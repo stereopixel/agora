@@ -1,0 +1,293 @@
+<!--
+	The frame every game sits in. A slim top bar (back asks before leaving: walking away silently
+	leaves the others waiting), the game's table as the stage, and the game's panels (players,
+	scores, log): a rail beside the table on wide screens, a sheet on smaller ones. The game draws
+	the stage.
+-->
+<script lang="ts" module>
+	import type { IconName } from '#lib/design/Icon.svelte';
+	export interface ShellPanel {
+		id: string;
+		label: string;
+		icon: IconName;
+	}
+</script>
+
+<script lang="ts">
+	import { beforeNavigate } from '$app/navigation';
+	import type { Snippet } from 'svelte';
+	import Icon from '#lib/design/Icon.svelte';
+	import type { LeaveMode } from '#lib/games/registry.js';
+	import Segmented from '#lib/design/Segmented.svelte';
+	import Settings from '#lib/design/Settings.svelte';
+	import Sheet from '#lib/design/Sheet.svelte';
+	import RulesReader from '#lib/design/RulesReader.svelte';
+	import ModeTag from '#lib/design/ModeTag.svelte';
+
+	interface Props {
+		title: string;
+		/** Next to the title: the table code, or "Practice". */
+		subtitle: string;
+		/** Whether `subtitle` is a table code (shown in mono). */
+		code?: boolean;
+		panels: ShellPanel[];
+		/** One panel's content. */
+		panel: Snippet<[string]>;
+		children: Snippet;
+		onLeave: (mode: LeaveMode) => void;
+		/** You and bots: leaving either keeps the game or ends it. */
+		practice?: boolean;
+		/** Leaving needs no confirmation once the game is over. */
+		over?: boolean;
+		home?: string;
+		/** How to play: a header button opens it in a sheet. */
+		rules?: Snippet;
+		/**
+		 * The game's player aid (costs, income tables): a Summary panel after the game's own,
+		 * so nobody has to open the rules for a number.
+		 */
+		aid?: Snippet;
+		/** Width of the rail on wide screens (default `w-80`). */
+		railClass?: string;
+		/** The expansions the table plays ("Ashfleet"), tagged next to the title. */
+		expansions?: string[];
+		/**
+		 * The other players' mats: on wide screens they fill the rail beside the board, above the
+		 * panels. (Below that the game draws them as a strip above its board.)
+		 */
+		side?: Snippet;
+		/**
+		 * Your mat as a column left of the board (`PlayerMat placement="side"`): pass it only
+		 * while `sideMat` matches (wide landscape windows); the game draws it below the board
+		 * otherwise.
+		 */
+		mine?: Snippet;
+		/** Width of that column (default `w-[22rem]`). */
+		mineClass?: string;
+	}
+	let {
+		title,
+		subtitle,
+		code = true,
+		panels: own,
+		panel: ownPanel,
+		children,
+		onLeave,
+		practice = false,
+		over = false,
+		home = '/',
+		rules,
+		aid,
+		railClass = 'w-80',
+		expansions = [],
+		side,
+		mine,
+		mineClass = 'w-[22rem]'
+	}: Props = $props();
+
+	let sheet = $state(false);
+	let tab = $state('');
+	let leaving = $state(false);
+	/** A choice was made: the page is on its way out. */
+	let gone = $state(false);
+	function choose(mode: LeaveMode) {
+		gone = true;
+		onLeave(mode);
+	}
+	let settings = $state(false);
+	let reading = $state(false);
+
+	const AID = 'aid';
+	const panels = $derived<ShellPanel[]>(
+		aid ? [...own, { id: AID, label: 'Summary', icon: 'info' }] : own
+	);
+	/** Phones show one header button per panel, or one "more" button when that's too many. */
+	const many = $derived(panels.length > 2);
+
+	const current = $derived(panels.find((p) => p.id === tab) ?? panels[0]);
+
+	function show(id: string) {
+		tab = id;
+		sheet = true;
+	}
+	function exit() {
+		if (over) location.href = home;
+		else leaving = true;
+	}
+	// The browser's back button asks too.
+	beforeNavigate((nav) => {
+		if (nav.type === 'popstate' && !over) {
+			nav.cancel();
+			leaving = true;
+		}
+	});
+</script>
+
+{#snippet panel(id: string)}
+	{#if id === AID && aid}{@render aid()}{:else}{@render ownPanel(id)}{/if}
+{/snippet}
+
+{#snippet tabs()}
+	{#if panels.length > 1}
+		<Segmented
+			options={panels.map((p) => ({ value: p.id, label: p.label, icon: p.icon }))}
+			bind:value={() => current?.id ?? '', (v) => (tab = v)}
+			kind="tabs"
+			label="Panels"
+		/>
+	{/if}
+{/snippet}
+
+<div class="flex h-dvh flex-col overflow-hidden bg-bg">
+	<header class="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3">
+		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
+			<Icon name="back" size={22} />
+		</button>
+		<p class="flex min-w-0 items-center gap-1.5">
+			<span class="shrink-0 font-semibold">{title}</span>
+			{#if expansions.length > 1}
+				<span class="flex sm:hidden">
+					<ModeTag name="+{expansions.length}" label={expansions.join(' + ')} />
+				</span>
+			{/if}
+			<span class="flex gap-1.5 {expansions.length > 1 ? 'max-sm:hidden' : ''}">
+				{#each expansions as x (x)}<ModeTag name={x} compact />{/each}
+			</span>
+			<span class="truncate text-sm text-ink-soft {code ? 'font-mono tracking-wider' : ''}">
+				{subtitle}
+			</span>
+		</p>
+		<nav class="ml-auto flex items-center" aria-label="Table">
+			{#each panels as p (p.id)}
+				<button
+					class="head-btn inline-flex lg:hidden {many ? 'max-sm:hidden' : ''}"
+					onclick={() => show(p.id)}
+					title={p.label}
+				>
+					<Icon name={p.icon} size={20} />
+					<span class="max-md:sr-only">{p.label}</span>
+				</button>
+			{/each}
+			{#if many}
+				<button
+					class="head-btn inline-flex sm:hidden"
+					onclick={() => show(current?.id ?? panels[0].id)}
+					title="Table details"
+				>
+					<Icon name="list" size={20} />
+					<span>Details</span>
+				</button>
+			{/if}
+			{#if rules}
+				<button class="head-btn inline-flex" onclick={() => (reading = true)} title="How to play">
+					<Icon name="book" size={20} />
+					<span class="max-xl:sr-only">Rules</span>
+				</button>
+			{/if}
+			<button
+				class="btn-icon"
+				onclick={() => (settings = true)}
+				aria-label="Settings"
+				title="Settings"
+			>
+				<Icon name="settings" size={20} />
+			</button>
+		</nav>
+	</header>
+
+	<div class="flex min-h-0 flex-1">
+		{#if mine}
+			<!-- your side of the table, left of the board -->
+			<div class="{mineClass} hidden shrink-0 flex-col px-3 lg:flex">{@render mine()}</div>
+		{/if}
+		<div
+			class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
+				? ''
+				: 'lg:ml-3'}"
+		>
+			{@render children()}
+		</div>
+		{#if side}
+			<!-- the other players' side of the table, then the panels, in one scroll -->
+			<aside
+				class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"
+				aria-label="The other players"
+			>
+				<div class="flex flex-col gap-2">{@render side()}</div>
+				<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
+				<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+			</aside>
+		{:else}
+			<aside
+				class="hidden {railClass} shrink-0 flex-col px-3 pb-3 lg:flex"
+				aria-label="Table details"
+			>
+				{@render tabs()}
+				<div class="mt-3 min-h-0 flex-1 overflow-y-auto px-1" role="tabpanel">
+					{@render panel(current?.id ?? '')}
+				</div>
+			</aside>
+		{/if}
+	</div>
+</div>
+
+<Sheet bind:open={sheet} title={current?.label ?? ''} variant="side">
+	{@render tabs()}
+	<div class="mt-4" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+</Sheet>
+
+<Settings bind:open={settings} />
+
+{#if rules}
+	<RulesReader
+		bind:open={reading}
+		game={expansions.length ? `${title} · ${expansions.join(' + ')}` : title}
+	>
+		{@render rules()}
+	</RulesReader>
+{/if}
+
+<Sheet
+	bind:open={leaving}
+	title="Leave the table?"
+	lead={practice
+		? 'Save this practice game to carry on later, or end it for good.'
+		: 'The others are still playing. A bot can take your seat so they can finish, but your cards stop being secret: anyone could read them.'}
+>
+	<div class="flex flex-col gap-2">
+		<button class="btn-primary" disabled={gone} onclick={() => choose(practice ? 'save' : 'bot')}>
+			{#if practice}
+				Save and leave
+			{:else}
+				<Icon name="bot" size={18} /> Leave, a bot takes my seat
+			{/if}
+		</button>
+		<button class="btn-secondary text-danger" disabled={gone} onclick={() => choose('end')}>
+			{practice ? 'End game' : 'End the game for everyone'}
+		</button>
+		<button class="btn-ghost" disabled={gone} onclick={() => (leaving = false)}>Stay</button>
+	</div>
+	{#if !practice}<p class="mt-3 text-sm text-ink-soft">Ending the game counts as a forfeit.</p>{/if}
+</Sheet>
+
+<style>
+	.head-btn {
+		min-width: 2.75rem;
+		height: 2.75rem;
+		align-items: center;
+		justify-content: center;
+		gap: 0.35rem;
+		border-radius: 0.75rem;
+		padding-inline: 0.55rem;
+		color: var(--ink);
+		font-size: 0.875rem;
+		font-weight: 550;
+	}
+	.head-btn:hover {
+		background: var(--surface-2);
+	}
+	.head-btn:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+</style>

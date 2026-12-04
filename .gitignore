@@ -1,0 +1,16 @@
+/target
+/.tools
+node_modules
+.svelte-kit
+web/build
+web/src/lib/engine/pkg
+.env
+.env.*
+!.env.example
+
+# Third-party rulebooks: private reference only, never shipped
+*.pdf
+crates/games/*/reference/
+
+# Stray screenshots
+/web/*.png

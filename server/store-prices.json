@@ -1,0 +1,23 @@
+{
+  "currency": "eur",
+  "prices": {
+    "hearts-back-ember": 199,
+    "hearts-back-lagoon": 199,
+    "hearts-table-claret": 299,
+    "hearts-table-felt": 299,
+    "hearts-pack-hearth": 399,
+    "hearts-pack-club": 399,
+    "quayside-rim-copper": 199,
+    "quayside-rim-frost": 199,
+    "quayside-board-lantern": 299,
+    "quayside-board-winter": 299,
+    "quayside-pack-lantern": 399,
+    "quayside-pack-winter": 399,
+    "emberholm-edge-obsidian": 199,
+    "emberholm-edge-gilt": 199,
+    "emberholm-sea-ashfall": 299,
+    "emberholm-sea-midsummer": 299,
+    "emberholm-pack-ashfall": 399,
+    "emberholm-pack-midsummer": 399
+  }
+}

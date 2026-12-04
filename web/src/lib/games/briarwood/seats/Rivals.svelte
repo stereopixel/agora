@@ -1,0 +1,91 @@
+<!--
+	The other seats: mats beside the board on wide screens, or a strip of tiles over it. Either
+	opens that seat's faction board.
+-->
+<script lang="ts">
+	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
+	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
+	import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
+	import type { GameTable } from '../../table.svelte.js';
+	import { FACTION_SHORT } from '../data.js';
+	import { eventText } from '../eventText.logic.js';
+	import FactionButton from '../faction/FactionButton.svelte';
+	import Holdings from '../Holdings.svelte';
+	import { matFor } from '../mat.js';
+	import type { Planner } from '../turn/planner.svelte.js';
+
+	interface Props {
+		watch: GameTable<PublicView, PrivateView, Action>;
+		p: Planner;
+		variant: 'rail' | 'strip';
+		pulse: (seat: number) => DeltaPulse | null;
+		onvisit: (seat: number) => void;
+	}
+	let { watch, p, variant, pulse, onvisit }: Props = $props();
+	const pub = $derived(p.pub);
+	const others = $derived(pub ? pub.players.map((_, s) => s).filter((s) => s !== p.me) : []);
+	const factionOf = (s: number) => pub?.players[s]?.faction ?? null;
+	const online = (s: number) => watch.isBot(s) || watch.online(s);
+
+	const lastEvent = (s: number): string | null => {
+		const e = [...(pub?.events ?? [])]
+			.reverse()
+			.find((x) => 'seat' in x && x.seat === s && x.type !== 'turn' && x.type !== 'drew');
+		return e ? eventText(e, watch.name) : null;
+	};
+</script>
+
+{#if variant === 'rail'}
+	{#each others as s (s)}
+		{@const f = factionOf(s)}
+		<OpponentMat
+			mat={pub ? matFor(pub, s) : undefined!}
+			name={watch.name(s)}
+			avatar={watch.avatar(s)}
+			bot={watch.isBot(s)}
+			online={online(s)}
+			turn={watch.waiting.includes(s)}
+			event={lastEvent(s)}
+			over={pub?.phase.type === 'over'}
+			pulse={pulse(s)}
+			onclick={f ? () => onvisit(s) : undefined}
+			action="Open {watch.name(s)}’s faction board"
+		>
+			{#snippet contents()}
+				{#if f}
+					<div class="mb-2 flex">
+						<FactionButton faction={f} seat={s} onclick={() => onvisit(s)} />
+					</div>
+				{/if}
+				<Holdings {pub} seat={s} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
+			{/snippet}
+		</OpponentMat>
+	{/each}
+{:else}
+	<ul class="bw-strip flex gap-2 overflow-x-auto px-2 pt-2 text-ink" aria-label="The other players">
+		{#each others as s (s)}
+			{@const f = factionOf(s)}
+			<li>
+				<OpponentMat
+					variant="mini"
+					mat={matFor(pub!, s)}
+					status={f ? FACTION_SHORT[f] : null}
+					name={watch.name(s)}
+					avatar={watch.avatar(s)}
+					bot={watch.isBot(s)}
+					online={online(s)}
+					pulse={pulse(s)}
+					onclick={() => onvisit(s)}
+				/>
+			</li>
+		{/each}
+	</ul>
+{/if}
+
+<style>
+	/* wide enough for a phone tile to name its faction; the strip scrolls */
+	.bw-strip :global(.mini) {
+		min-width: 11.75rem;
+		max-width: 13rem;
+	}
+</style>

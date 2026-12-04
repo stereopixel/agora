@@ -1,0 +1,183 @@
+{
+  "about": "Briarwood's art: clearings, woods, warrior figures, the otter pawn, buildings and tokens, all built by build.py (docs: art/README.md).",
+  "assets": [
+    {
+      "id": "glade-a",
+      "camera": "tile",
+      "extent": 2.2,
+      "tint": true,
+      "sizes": [
+        384
+      ]
+    },
+    {
+      "id": "glade-b",
+      "camera": "tile",
+      "extent": 2.2,
+      "tint": true,
+      "sizes": [
+        384
+      ]
+    },
+    {
+      "id": "grove-a",
+      "camera": "piece",
+      "extent": 1.5,
+      "tint": true,
+      "sizes": [
+        192
+      ],
+      "foot": 0.2
+    },
+    {
+      "id": "grove-b",
+      "camera": "piece",
+      "extent": 1.5,
+      "tint": true,
+      "sizes": [
+        192
+      ],
+      "foot": 0.2
+    },
+    {
+      "id": "pine",
+      "camera": "piece",
+      "extent": 1.0,
+      "tint": true,
+      "sizes": [
+        96
+      ],
+      "foot": 0.25
+    },
+    {
+      "id": "warrior-cat",
+      "camera": "piece",
+      "extent": 0.78,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.2
+    },
+    {
+      "id": "warrior-eagle",
+      "camera": "piece",
+      "extent": 0.78,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.2
+    },
+    {
+      "id": "warrior-hedgehog",
+      "camera": "piece",
+      "extent": 0.78,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.2
+    },
+    {
+      "id": "pawn-otter",
+      "camera": "piece",
+      "extent": 0.9,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.25
+    },
+    {
+      "id": "lodge",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.15
+    },
+    {
+      "id": "mill",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.15
+    },
+    {
+      "id": "workshop",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.15
+    },
+    {
+      "id": "eyrie",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.15
+    },
+    {
+      "id": "den",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        256
+      ],
+      "foot": 0.15
+    },
+    {
+      "id": "ruin",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": false,
+      "sizes": [
+        192
+      ],
+      "foot": 0.12
+    },
+    {
+      "id": "timber",
+      "camera": "piece",
+      "extent": 0.62,
+      "tint": false,
+      "sizes": [
+        128
+      ],
+      "foot": 0.08
+    },
+    {
+      "id": "dam",
+      "camera": "piece",
+      "extent": 0.7,
+      "tint": true,
+      "sizes": [
+        160
+      ],
+      "foot": 0.12
+    },
+    {
+      "id": "unrest",
+      "camera": "piece",
+      "extent": 0.62,
+      "tint": true,
+      "sizes": [
+        160
+      ],
+      "foot": 0.17
+    }
+  ]
+}

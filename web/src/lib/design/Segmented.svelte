@@ -1,0 +1,131 @@
+<!--
+	A row of mutually exclusive choices with a sliding highlight. `radio` for a setting (a
+	radiogroup), `tabs` to switch panels (a tablist; label panels with `tabId(value)`).
+	Arrow keys move between options.
+-->
+<script lang="ts" generics="T extends string | number">
+	import Icon, { type IconName } from './Icon.svelte';
+
+	interface Option {
+		value: T;
+		label: string;
+		/** Stands in for the word where three or more options get too narrow to read. */
+		icon?: IconName;
+	}
+	interface Props {
+		options: Option[];
+		value: T;
+		kind?: 'radio' | 'tabs';
+		label: string;
+		/** `table`: translucent, on a game table. */
+		tone?: 'surface' | 'table';
+		class?: string;
+		onchange?: (value: T) => void;
+	}
+	let {
+		options,
+		value = $bindable(),
+		kind = 'radio',
+		label,
+		tone = 'surface',
+		class: klass = '',
+		onchange
+	}: Props = $props();
+
+	function select(v: T) {
+		value = v;
+		onchange?.(v);
+	}
+
+	const index = $derived(
+		Math.max(
+			0,
+			options.findIndex((o) => o.value === value)
+		)
+	);
+	const tight = $derived(options.length > 2 && options.every((o) => o.icon));
+	let buttons: HTMLButtonElement[] = $state([]);
+
+	function key(e: KeyboardEvent) {
+		const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+		if (!d) return;
+		e.preventDefault();
+		const i = (index + d + options.length) % options.length;
+		select(options[i].value);
+		buttons[i]?.focus();
+	}
+</script>
+
+<div
+	class="seg relative grid rounded-xl p-1 {tone === 'table' ? 'bg-black/25' : 'bg-sunken'} {klass}"
+	class:tight
+	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr)); --i: {index}; --n: {options.length}"
+	role={kind === 'tabs' ? 'tablist' : 'radiogroup'}
+	aria-label={label}
+	tabindex="-1"
+	onkeydown={key}
+>
+	<span
+		class="thumb pointer-events-none absolute inset-y-1 left-1 rounded-lg {tone === 'table'
+			? 'bg-white/15'
+			: 'bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_var(--line)]'}"
+		aria-hidden="true"
+	></span>
+	{#each options as o, i (o.value)}
+		<button
+			type="button"
+			bind:this={buttons[i]}
+			class="relative z-10 h-11 truncate rounded-lg px-3 text-sm font-medium transition-colors {o.value ===
+			value
+				? tone === 'table'
+					? 'text-on-table'
+					: 'text-ink'
+				: tone === 'table'
+					? 'text-on-table-soft hover:text-on-table'
+					: 'text-ink-soft hover:text-ink'}"
+			role={kind === 'tabs' ? 'tab' : 'radio'}
+			aria-checked={kind === 'radio' ? o.value === value : undefined}
+			aria-selected={kind === 'tabs' ? o.value === value : undefined}
+			tabindex={o.value === value ? 0 : -1}
+			onclick={() => select(o.value)}
+		>
+			{#if tight && o.icon}<span class="glyph" aria-hidden="true">
+					<Icon name={o.icon} size={18} />
+				</span>{/if}
+			<span class="word">{o.label}</span>
+		</button>
+	{/each}
+</div>
+
+<style>
+	.tight {
+		container-type: inline-size;
+	}
+	.glyph {
+		display: none;
+	}
+	@container (max-width: 18rem) {
+		.tight button {
+			padding-inline: 0.125rem;
+			font-size: 0.75rem;
+		}
+	}
+	@container (max-width: 14rem) {
+		.glyph {
+			display: flex;
+			justify-content: center;
+		}
+		.word {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+	}
+	.thumb {
+		width: calc((100% - 0.5rem) / var(--n));
+		transform: translateX(calc(var(--i) * 100%));
+		transition: transform 0.25s var(--ease-out);
+	}
+</style>

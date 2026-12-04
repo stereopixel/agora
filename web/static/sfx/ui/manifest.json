@@ -1,0 +1,65 @@
+{
+	"pack": "ui",
+	"files": {
+		"ogg": "ui.ogg",
+		"mp3": "ui.mp3"
+	},
+	"sprites": {
+		"ui.tap": {
+			"start": 0.12,
+			"dur": 0.08
+		},
+		"ui.confirm": {
+			"start": 0.32,
+			"dur": 0.22
+		},
+		"ui.cancel": {
+			"start": 0.66,
+			"dur": 0.16
+		},
+		"ui.error": {
+			"start": 0.94,
+			"dur": 0.2
+		},
+		"ui.turn": {
+			"start": 1.26,
+			"dur": 0.9
+		},
+		"ui.notice": {
+			"start": 2.28,
+			"dur": 0.5
+		},
+		"ui.win": {
+			"start": 2.9,
+			"dur": 1.6
+		},
+		"ui.lose": {
+			"start": 4.62,
+			"dur": 1.2
+		},
+		"card.deal": {
+			"start": 5.94,
+			"dur": 0.14
+		},
+		"card.flip": {
+			"start": 6.2,
+			"dur": 0.18
+		},
+		"card.move": {
+			"start": 6.5,
+			"dur": 0.2
+		},
+		"dice.roll": {
+			"start": 6.82,
+			"dur": 1
+		},
+		"piece.place": {
+			"start": 7.94,
+			"dur": 0.16
+		},
+		"coin": {
+			"start": 8.22,
+			"dur": 0.5
+		}
+	}
+}

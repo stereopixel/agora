@@ -1,0 +1,322 @@
+<!--
+	A Briarwood table for one seat: the woods, your mat (prompt, hand, actions, and your faction's
+	tracks or Edict beside them), the other side's mat beside the board (wide) or as a strip. A
+	move is planned on the board (tap an action, then glades) and sent with one confirm; picks from
+	your hand (an ambush, a discard, Edict cards) are planned on the hand. Everything shown comes
+	from the engine snapshot; the engine checks every move.
+-->
+<script lang="ts">
+	import { MediaQuery } from 'svelte/reactivity';
+	import type { TableProps } from '../registry.js';
+	import Prompt from '#lib/design/Prompt.svelte';
+	import Sheet from '#lib/design/Sheet.svelte';
+	import Flights from '#lib/design/table/Flights.svelte';
+	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import ZoomPane from '#lib/design/table/ZoomPane.svelte';
+	import { earlySideMat } from '#lib/design/table/placement.svelte.js';
+	import GameShell, { type ShellPanel } from '#lib/screens/GameShell.svelte';
+	import Results from '#lib/screens/Results.svelte';
+	import { prefs } from '#lib/prefs.svelte.js';
+	import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
+	import StallNotice from '../StallNotice.svelte';
+	import { GameTable } from '../table.svelte.js';
+	import { urgency } from '../urgency.js';
+	import { turn, wait, work, type Status } from '../watch.svelte.js';
+	import BeatView from './BeatView.svelte';
+	import Board from './Board.svelte';
+	import TurnActions from './choose/TurnActions.svelte';
+	import { noMarks } from './draft.js';
+	import { winRule } from './ending.js';
+	import { eventText } from './eventText.logic.js';
+	import { gladeFacts } from './explain.js';
+	import BoardSheet from './faction/BoardSheet.svelte';
+	import { createFeeds } from './feeds.svelte.js';
+	import HowToPlay from './HowToPlay.svelte';
+	import { matFor } from './mat.js';
+	import PileSheet from './PileSheet.svelte';
+	import Piles from './Piles.svelte';
+	import { ofType } from './plan.js';
+	import Reading from './Reading.svelte';
+	import Reference from './Reference.svelte';
+	import MyMat from './seats/MyMat.svelte';
+	import Rivals from './seats/Rivals.svelte';
+	import SidePanel from './SidePanel.svelte';
+	import { Planner } from './turn/planner.svelte.js';
+	import { rehearsal, type Rehearsal } from './turn/rehearse.js';
+	import { headline, hintFor, waitingHint } from './words.js';
+
+	let {
+		rs,
+		act,
+		leave,
+		voteStall,
+		voteKick,
+		home = '/',
+		again = null,
+		practice = false,
+		skins,
+		rehearse
+	}: TableProps<Action> & {
+		/** For the design pages: a move to have planned when the table opens. */
+		rehearse?: Rehearsal;
+	} = $props();
+	const watch = new GameTable<PublicView, PrivateView, Action>(() => ({
+		rs,
+		act,
+		leave,
+		voteStall,
+		voteKick,
+		skins
+	}));
+	const { name, avatar } = watch;
+	const wide = new MediaQuery('(min-width: 1024px)');
+	/** Room under the board for a headline that says it all. */
+	const roomy = new MediaQuery('(min-width: 1280px)');
+	const p = new Planner(
+		() => ({
+			pub: watch.pub,
+			priv: watch.priv,
+			legal: watch.legal,
+			me: watch.snap?.me ?? rs.seat ?? 0,
+			busy: rs.busy,
+			wide: roomy.current,
+			confirms: prefs.confirmMoves,
+			name,
+			play: watch.play
+		}),
+		// read once: a rehearsal is set up as the table opens
+		(() => (rehearse ? rehearsal(rehearse) : undefined))()
+	);
+	const feeds = createFeeds(() => ({ pub: p.pub, me: p.me, myTurn: p.myTurn, name }));
+	const { happen } = feeds;
+	const pub = $derived(p.pub);
+
+	/** The woods' room the piles take: a stack down the left, or the chip in a short or slim one. */
+	const PILES = { w: 106, tall: 440, wide: 560, chip: { x: 0, y: 0, w: 110, h: 70 } };
+	/** A glade, or a seat's side of the table, opened to be looked at. */
+	let looking = $state<number | null>(null);
+	let visiting = $state<number | null>(null);
+
+	// ---- what to say -------------------------------------------------------------------------
+
+	const status = $derived.by((): Status => {
+		const shared = watch.activityStatus(!!pub, {
+			setup: 'Setting up',
+			shuffling: 'Shuffling',
+			revealing: 'Drawing',
+			drawing: 'Rolling'
+		});
+		if (shared || !pub) return shared ?? work('Setting up the table');
+		if (pub.phase.type === 'over') return wait('Game over');
+		if (p.myTurn && p.say) return turn(headline(p.say));
+		return wait('Waiting');
+	});
+	const hint = $derived.by(() => {
+		if (!pub || rs.busy || pub.phase.type === 'over') return '';
+		if (p.myTurn) return p.say ? hintFor(p.say) : '';
+		return waitingHint(pub, name);
+	});
+
+	const ending = $derived(watch.ending(pub?.outcome ?? [], 'played a card they didn’t hold'));
+	/** R12.1: a claim about a hidden card that turned out false. */
+	const forfeit = $derived(pub?.events.find((e) => e.type === 'forfeit'));
+	const sideMode = $derived(earlySideMat.current);
+
+	/**
+	 * Beside the board the others' mats already show their sides, and the column is narrow: the
+	 * Factions panel is for smaller windows, and for a hand you have been shown.
+	 */
+	const panels = $derived<ShellPanel[]>([
+		{ id: 'log', label: 'Log', icon: 'list' },
+		...(wide.current && !watch.priv?.seen.length
+			? []
+			: [{ id: 'factions', label: 'Factions', icon: 'shield' } as const]),
+		{ id: 'players', label: 'Players', icon: 'users' }
+	]);
+</script>
+
+{#snippet panel(id: string)}
+	<SidePanel
+		{id}
+		{watch}
+		{pub}
+		priv={watch.priv}
+		me={p.me}
+		pile={p.pile}
+		edictPlan={p.edictPlan}
+		{name}
+	/>
+{/snippet}
+{#snippet notice()}<StallNotice {watch} />{/snippet}
+{#snippet aid()}<Reference />{/snippet}
+{#snippet rules()}<HowToPlay />{/snippet}
+{#snippet side()}
+	<Rivals {watch} {p} variant="rail" pulse={feeds.pulse} onvisit={(s) => (visiting = s)} />
+{/snippet}
+{#snippet action()}<TurnActions {p} side={sideMode} />{/snippet}
+{#snippet whatNow(pressable: boolean, stacked: boolean, big: boolean)}
+	<Prompt
+		headline={status.text}
+		hint={big && !pressable ? 'Your choices are at the top of your column, on the left.' : hint}
+		tone={status.tone}
+		seats={status.tone === 'wait' ? watch.waiting : []}
+		steps={p.steps}
+		{stacked}
+		{big}
+		urgency={big ? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn }) : undefined}
+		action={pressable ? action : undefined}
+		notice={watch.notice ? notice : undefined}
+	/>
+{/snippet}
+{#snippet inMat()}{@render whatNow(true, false, true)}{/snippet}
+{#snippet inColumn()}{@render whatNow(true, true, false)}{/snippet}
+{#snippet underBoard()}{@render whatNow(!p.crowded, false, true)}{/snippet}
+{#snippet beats()}
+	{#if happen.beat && pub}
+		{#key happen.beat.id}
+			<BeatView beat={happen.beat.beat} ms={happen.beat.ms} {pub} {name} />
+		{/key}
+	{/if}
+{/snippet}
+{#snippet woods(sea: StageRoom & { left?: number })}
+	{#if pub}
+		<Board
+			{pub}
+			{sea}
+			targets={p.targets}
+			picked={p.from ?? (p.draft ? null : p.mill)}
+			marks={p.move?.marks ?? noMarks()}
+			ontap={p.myTurn ? p.tap : undefined}
+			oninspect={(g) => (looking = g)}
+			facts={(g) => gladeFacts(pub, g, name).join('\n')}
+			forests={p.forests}
+			pawnGhost={p.pawnGhost}
+			onforest={p.myTurn ? p.tapForest : undefined}
+			fresh={happen.placed}
+			hit={happen.hit}
+			trail={happen.trail}
+			pops={happen.pops}
+		/>
+	{/if}
+{/snippet}
+{#snippet myMat(placement: 'bottom' | 'side')}
+	<MyMat
+		{p}
+		{placement}
+		mat={feeds.myMat(pub ? matFor(pub, p.me) : undefined)}
+		{name}
+		avatar={avatar(p.me)}
+		prompt={placement === 'bottom' ? inMat : p.crowded ? inColumn : undefined}
+		onfaction={() => (visiting = p.me)}
+	/>
+{/snippet}
+{#snippet matSide()}{@render myMat('side')}{/snippet}
+
+<GameShell
+	title="Briarwood"
+	subtitle={practice ? 'Practice' : rs.code}
+	code={!practice}
+	{panels}
+	{panel}
+	{aid}
+	{rules}
+	{side}
+	mine={sideMode ? matSide : undefined}
+	mineClass="w-72 xl:w-[23rem] 2xl:w-[26rem]"
+	railClass={sideMode ? 'w-[17rem] xl:w-72 2xl:w-80' : 'w-96 xl:w-[26rem]'}
+	onLeave={leave}
+	{practice}
+	over={watch.over}
+	{home}
+>
+	<div class="flex min-h-0 flex-1 flex-col">
+		<Flights flights={feeds.flights} />
+		{#if !wide.current && pub}
+			<div class="flex items-center gap-2 pr-2">
+				<div class="min-w-0 flex-1">
+					<Rivals {watch} {p} variant="strip" pulse={feeds.pulse} onvisit={(s) => (visiting = s)} />
+				</div>
+				<div class="shrink-0 pt-2"><Piles {pub} compact onopen={(tab) => (p.pileTab = tab)} /></div>
+			</div>
+		{/if}
+		<!-- the whole stage is woods: the glades are fitted clear of what floats on it -->
+		<Stage
+			class="bw-stage"
+			news={feeds.news}
+			prompt={sideMode ? underBoard : undefined}
+			over={beats}
+		>
+			{#snippet children(room)}
+				{#if pub}
+					{@const stack =
+						wide.current && room.h >= PILES.tall && room.w >= PILES.wide ? PILES.w : 0}
+					{@const chip = wide.current && !stack}
+					{#if wide.current}
+						<div class="absolute top-2 left-2 z-10">
+							<Piles {pub} compact={chip} onopen={(tab) => (p.pileTab = tab)} />
+						</div>
+					{/if}
+					{#if wide.current}
+						{@render woods({
+							...room,
+							left: stack,
+							keep: stack
+								? [...room.keep, { x: 0, y: 0, w: stack, h: room.h }]
+								: chip
+									? [...room.keep, PILES.chip]
+									: room.keep
+						})}
+					{:else}
+						<ZoomPane {room} of="the woods" children={woods} />
+					{/if}
+				{/if}
+			{/snippet}
+		</Stage>
+		{#if !sideMode}{@render myMat('bottom')}{/if}
+	</div>
+	{#if pub}
+		<PileSheet
+			bind:tab={p.pileTab}
+			{pub}
+			take={p.mode === 'oddJobs' && p.myTurn
+				? {
+						cards: ofType(p.legal, 'oddJobs').map((a) => a.card),
+						run: (card) =>
+							(p.draft = ofType(p.legal, 'oddJobs').find((a) => a.card === card) ?? null)
+					}
+				: null}
+		/>
+	{/if}
+	{#if pub && looking !== null}
+		<Sheet
+			bind:open={() => looking !== null, (v) => (looking = v ? looking : null)}
+			title="Glade {looking + 1}"
+		>
+			<ul class="flex flex-col gap-1.5 text-sm">
+				{#each gladeFacts(pub, looking, name) as line (line)}<li>{line}</li>{/each}
+			</ul>
+		</Sheet>
+	{/if}
+	{#if pub}
+		<BoardSheet {pub} bind:seat={visiting} me={p.me} {name} pile={p.pile} edictPlan={p.edictPlan} />
+	{/if}
+	<Reading {p} />
+	{#if ending}
+		<Results
+			headline={ending.headline}
+			message={forfeit ? eventText(forfeit, name) : ending.message}
+			tone={ending.tone}
+			standings={ending.standings}
+			rule={pub ? winRule(pub) : undefined}
+			{home}
+			{again}
+		/>
+	{/if}
+</GameShell>
+
+<style>
+	:global(.bw-stage) {
+		background: var(--bw-ground);
+		color: var(--ink);
+	}
+</style>

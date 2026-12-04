@@ -1,0 +1,103 @@
+<!--
+	A Briarwood card face: its suit along the top, its name, its crafting cost as suit badges, and
+	what kind of card it is. A hidden card (`face` null) shows the back. Sized by its container
+	(the hand gives each card its width); every row is one height so a hand never jumps.
+-->
+<script lang="ts">
+	import { ITEM_NAME, SUIT_NAME, cardOf } from './data.js';
+	import SuitGlyph from './SuitGlyph.svelte';
+
+	interface Props {
+		face: number | null;
+		/** Compact: one line (the Edict, the discard pile). */
+		small?: boolean;
+	}
+	let { face, small = false }: Props = $props();
+	const d = $derived(face === null ? undefined : cardOf(face));
+	const kind = $derived.by(() => {
+		if (!d) return '';
+		switch (d.kind.type) {
+			case 'item':
+				return `${ITEM_NAME[d.kind.item]} · ${d.kind.points} pt`;
+			case 'persistent':
+				return 'Keep';
+			case 'wrath':
+				return 'Wrath';
+			case 'ambush':
+				return 'Ambush';
+			case 'dominance':
+				return 'Dominance';
+		}
+	});
+</script>
+
+{#if !d}
+	<div class="back size-full rounded-lg" aria-hidden="true"></div>
+{:else if small}
+	<div
+		class="paper flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold"
+		style:--suit="var(--bw-{d.suit})"
+	>
+		<SuitGlyph suit={d.suit} size={16} />
+		<span class="truncate">{d.name}</span>
+	</div>
+{:else}
+	<div class="sizer size-full">
+		<div
+			class="paper flex aspect-[5/7] size-full flex-col overflow-hidden rounded-lg"
+			style:--suit="var(--bw-{d.suit})"
+			aria-label="{d.name}, {SUIT_NAME[d.suit]}"
+		>
+			<div class="band flex h-[18%] items-center justify-between px-[6%]">
+				<SuitGlyph suit={d.suit} size={18} />
+				<span class="flex gap-0.5" title="Craft cost">
+					{#each d.cost as c, i (i)}
+						{#if c === 'any'}
+							<span class="any inline-block size-3.5 rounded-full"></span>
+						{:else}
+							<SuitGlyph suit={c.suit} size={14} />
+						{/if}
+					{/each}
+				</span>
+			</div>
+			<p class="name px-[7%] pt-[8%] leading-tight font-semibold">{d.name}</p>
+			<p class="kind mt-auto px-[7%] pb-[8%]">{kind}</p>
+		</div>
+	</div>
+{/if}
+
+<style>
+	.paper {
+		background: var(--bw-card);
+		color: var(--bw-card-ink);
+		box-shadow: var(--shadow-card, 0 1px 2px rgb(0 0 0 / 0.3));
+		border-left: 4px solid var(--suit);
+	}
+	.band {
+		background: var(--suit);
+	}
+	.sizer {
+		container-type: inline-size;
+	}
+	.name {
+		/* sized so the longest word fits a line: a name never breaks inside a word */
+		font-size: clamp(0.5rem, 13cqw, 0.9rem);
+		word-break: keep-all;
+	}
+	.kind {
+		font-size: clamp(0.55rem, 12cqw, 0.72rem);
+		color: color-mix(in srgb, var(--bw-card-ink) 70%, transparent);
+	}
+	.any {
+		background: white;
+		border: 2px solid var(--bw-card-ink);
+	}
+	.back {
+		background: repeating-linear-gradient(
+			45deg,
+			var(--back-a, var(--bw-forest)) 0 6px,
+			var(--back-b, var(--bw-forest-2)) 6px 12px
+		);
+		border: 2px solid var(--bw-card);
+	}
+</style>

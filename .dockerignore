@@ -1,0 +1,8 @@
+**/node_modules
+**/.svelte-kit
+web/build
+web/src/lib/engine/pkg
+target
+.tools
+.git
+.env*

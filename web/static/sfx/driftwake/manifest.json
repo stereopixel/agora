@@ -1,0 +1,29 @@
+{
+	"pack": "driftwake",
+	"files": {
+		"ogg": "driftwake.ogg",
+		"mp3": "driftwake.mp3"
+	},
+	"sprites": {
+		"driftwake.launch": {
+			"start": 0.12,
+			"dur": 0.9
+		},
+		"driftwake.done": {
+			"start": 1.14,
+			"dur": 0.9
+		},
+		"driftwake.failed": {
+			"start": 2.16,
+			"dur": 0.75
+		},
+		"driftwake.install": {
+			"start": 3.03,
+			"dur": 0.5
+		},
+		"driftwake.claim": {
+			"start": 3.65,
+			"dur": 1.1
+		}
+	}
+}

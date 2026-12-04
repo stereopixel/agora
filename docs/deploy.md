@@ -1,0 +1,177 @@
+# Deploying
+
+From a blank server to a live site with the TURN relay, backups and health checks, on [Dokploy](https://dokploy.com). Sales stay off: opening them later is [`opening-sales.md`](opening-sales.md).
+
+The stack is `compose.yml`, unchanged:
+
+| Service | Does |
+|---|---|
+| `web` | nginx serving the site, `/config.js`, and proxying `/api` and `/peerjs`. The only one with a domain. |
+| `server` | the API: relay credentials, and accounts and payments once sales open. |
+| `peer` | PeerJS signaling: introduces browsers to each other. |
+| `coturn` | the TURN relay, for players who can't connect directly or who hide their address. |
+| `postgres`, `migration`, `backup` | the database, its schema on every start, and nightly dumps. |
+
+Games never touch the server: they run between the players' browsers.
+
+## 1. Server
+
+- **Size:** 2 vCPU, 2 GB RAM and 20 GB disk is plenty to start. The relay is the part that grows, with players who need it.
+- **Network:** a public IPv4 address (coturn hands it to browsers).
+- **Dokploy:** install it (`curl -sSL https://dokploy.com/install.sh | sh`), open its panel on port 3000, and create the admin account.
+
+## 2. DNS
+
+Point an A record for the site at the server, e.g. `play.example.com`. TURN uses the same name.
+
+## 3. Firewall
+
+Open only these:
+
+| Port | For |
+|---|---|
+| 80, 443 TCP | the site (Traefik, from Dokploy) |
+| 3478 UDP and TCP | TURN |
+| 49160–49400 UDP | TURN relay traffic (`--min-port`/`--max-port` in `compose.yml`) |
+| 22 TCP | SSH |
+| 3000 TCP | the Dokploy panel (or close it and use an SSH tunnel) |
+
+Everything else in the stack binds to `127.0.0.1` or stays on Docker's network.
+
+## 4. Create the app
+
+In Dokploy: **Create project → Compose**, source **Git**, this repository, branch `main`, compose path `compose.yml`.
+
+## 5. Settings
+
+Under the app's **Environment**, set the variables below. Generate the secrets on any machine:
+
+```sh
+openssl rand -hex 24                 # POSTGRES_PASSWORD
+openssl rand -hex 32                 # BETTER_AUTH_SECRET
+openssl rand -hex 32                 # TURN_SECRET
+cd server && bun run keygen          # ENTITLEMENT_KID, ENTITLEMENT_KEY, ENTITLEMENT_KEYS
+```
+
+**Required:**
+
+| Variable | Value |
+|---|---|
+| `NODE_ENV` | `production` (the default in `compose.yml`) |
+| `PUBLIC_URL` | `https://play.example.com` |
+| `POSTGRES_PASSWORD` | the generated one. Production refuses fewer than 16 characters. |
+| `BETTER_AUTH_SECRET` | the generated one |
+| `TURN_SECRET` | the generated one (at least 32 characters) |
+| `TURN_URLS` | `turn:play.example.com:3478?transport=udp,turn:play.example.com:3478?transport=tcp` |
+| `COMPOSE_PROFILES` | `turn` (runs coturn) |
+| `ENTITLEMENT_KID`, `ENTITLEMENT_KEY`, `ENTITLEMENT_KEYS` | from `bun run keygen` |
+| `OPERATOR_NAME`, `OPERATOR_EMAIL`, `OPERATOR_ADDRESS` | who runs the site, shown on `/imprint` and `/privacy`. Address lines are separated by `;`. |
+
+**Optional, with their defaults:**
+
+| Variable | Default | |
+|---|---|---|
+| `STORE` | `false` | sales; see [`opening-sales.md`](opening-sales.md) |
+| `RELAY_ONLY` | `false` | `true` routes every player through the relay, so nobody ever sees another's address (slower, more relay traffic). Otherwise each player chooses in Settings. |
+| `SIGNALING` | `self` | `cloud` uses the PeerJS public broker instead of `peer` |
+| `TURN` | `api` | `none` turns the relay off (players behind strict networks then can't connect, and nobody can hide their address) |
+| `TURN_TTL` | `3600` | seconds a relay password lasts |
+| `PROXY_HOPS` | `1` | leave it: nginx works out the player's address, also behind Traefik |
+| `BACKUP_KEEP_DAYS`, `BACKUP_EVERY_HOURS` | `14`, `24` | |
+| `LOG_LEVEL` | `info` | |
+
+The API refuses to start in production with dev-grade settings and says which ones, so check the `server` log after the first deploy.
+
+## 6. Domain and TLS
+
+Under **Domains**: host `play.example.com`, service **`web`**, port **80**, HTTPS on with Let's Encrypt. Traefik terminates TLS, and nginx inside `web` sends HSTS.
+
+## 7. First deploy and checks
+
+Press **Deploy**. The first build compiles the game engines to WebAssembly and takes a few minutes. Then:
+
+```sh
+curl -s https://play.example.com/healthz            # ok
+curl -s https://play.example.com/api/readyz         # {"ok":true,"db":true}
+curl -sI https://play.example.com/ | grep -iE 'strict-transport|x-frame|content-security'
+curl -s https://play.example.com/config.js          # your operator details, store: false
+curl -s -o /dev/null -w '%{http_code}\n' https://play.example.com/store    # 404 while sales are off
+```
+
+In a browser:
+
+1. Open `/network`: it should find a **relayed** route. If not, check the firewall and `TURN_URLS`.
+2. Host a table on one device and join from a phone **on mobile data** (a different network), then play a hand. Turn on "Hide my IP address" in Settings on one of them and play again.
+3. Read `/privacy` and `/imprint`: your details, no placeholders.
+
+**Uptime monitoring:** point any monitor (Dokploy's, Uptime Kuma, a hosted one) at `https://play.example.com/api/readyz`. It answers 503 when the database is down.
+
+## 8. Backups
+
+The `backup` service dumps the database every night into the `backups` volume and keeps 14 days. That only covers mistakes, not losing the server, so **copy the volume off the machine**: in Dokploy, **Volume Backups** on `backups` to an S3-compatible bucket (or a nightly `rsync` of `/var/lib/docker/volumes/<project>_backups`).
+
+The database only holds accounts and purchases, so it's empty until sales open. Back it up from day one anyway.
+
+**Restore drill** (do it once, before you need it). From the app's directory on the server:
+
+```sh
+just backups                          # lists the dumps
+docker compose stop server
+just restore agora-20261129-030000.dump
+docker compose start server
+```
+
+Without `just`, the commands are in the `justfile`'s `backup`, `backups` and `restore` recipes.
+
+## 9. Updates and rollback
+
+- **Update:** push to `main`, then **Deploy** (or turn on auto-deploy). `migration` runs pending migrations before the API starts.
+- **Protocol changes:** everyone at a table must run the same protocol version and engine build. After any deploy that changes the engines or bumps `PROTOCOL_VERSION`, a player who reloads mid-game gets the new version and can't rejoin a table still running the old one. Deploy at a quiet hour.
+- **Roll back:** redeploy the previous commit from Dokploy's deployment list. A migration only rolls back by hand: `docker compose run --rm migration -database "postgres://agora:$POSTGRES_PASSWORD@postgres:5432/agora?sslmode=disable" down 1`.
+- **Rotating secrets:**
+  - `TURN_SECRET`: change it and redeploy. Passwords already handed out stop working, and tables reconnect with fresh ones.
+  - The entitlement key: `bun run keygen` with a new `kid`, keep the old public key in `ENTITLEMENT_KEYS` for 7 days.
+
+## 10. Opening sales
+
+When it's time: [`opening-sales.md`](opening-sales.md).
+
+## Optional: TURN over TLS
+
+Some networks only allow HTTPS. A relay on `turns:` port 5349 (TLS over TCP) reaches them too:
+
+1. Get a certificate for the TURN name. Traefik's Let's Encrypt certificate lives in Dokploy's `acme.json`; a separate `certbot certonly --standalone` is simpler.
+2. In `compose.yml`'s `coturn` command, replace `--no-tls` with `--tls-listening-port=5349 --cert=/certs/fullchain.pem --pkey=/certs/privkey.pem`, and mount the certificate directory at `/certs`.
+3. Open 5349 TCP, and add `turns:play.example.com:5349?transport=tcp` to `TURN_URLS`.
+
+Renew the certificate and restart coturn before it expires.
+
+## Test deployment (no database)
+
+For testing with people you know: `compose.prod.yml` runs only `web`, `peer` (signaling) and `coturn` (relay). There is no API or database, so no accounts or sales, and nothing is saved. Sections 4–7 above don't apply to it.
+
+1. **Image:** [`images.yml`](../.github/workflows/images.yml) builds `ghcr.io/stereopixel/agora-web` on every push to `main` that changes it. Wait for that run before deploying, or the server pulls the previous image. While the package is private, add `ghcr.io` under Dokploy's **Registry** with a GitHub token that has `read:packages`.
+2. **Server, DNS, firewall:** sections 1–3.
+3. **App:** **Create project → Compose**, this repository, branch `main`, compose path `compose.prod.yml`. Domain: service **`web`**, port **80**, HTTPS on.
+4. **Environment:**
+
+   | Variable | Value |
+   |---|---|
+   | `TURN_HOST` | the site's name, e.g. `play.example.com` (required) |
+   | `TURN_PASSWORD` | `openssl rand -hex 24` (required; no quotes or colons) |
+   | `TURN_USER` | optional, `agora` |
+   | `RELAY_ONLY` | optional, `false` |
+   | `OPERATOR_NAME`, `OPERATOR_EMAIL`, `OPERATOR_ADDRESS` | optional here; `/imprint` and `/privacy` show placeholders without them |
+   | `WEB_TAG` | optional, `latest`; `sha-<full commit>` rolls back to that build |
+
+5. **Check:** `/healthz` answers `ok`, and `/network` finds a **relayed** route.
+
+The relay password is in `/config.js`, so anyone who can open the site can use your relay's bandwidth. Change `TURN_PASSWORD` and redeploy to cut them off. Before opening the site to strangers, deploy `compose.yml` instead, whose relay passwords are short-lived.
+
+## What lives where
+
+- **Logs:** every service's logs rotate at 3 × 10 MB (`x-logging` in `compose.yml`). nginx's request log records no addresses.
+- **Data:**
+  - the `pgdata` volume holds the database;
+  - the `backups` volume holds the dumps;
+  - nothing else is stateful: tables live in players' browsers.

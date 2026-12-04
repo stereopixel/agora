@@ -1,0 +1,573 @@
+{
+  "ashfleet": {
+    "commodities": [
+      "paper",
+      "cloth",
+      "coin"
+    ],
+    "costs": {
+      "activate": [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      "guard": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ],
+      "kiln": [
+        0,
+        0,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      "palisade": [
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "promote": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    "editions": {
+      "large": {
+        "perCommodity": 18,
+        "shields": 8
+      },
+      "standard": {
+        "perCommodity": 12,
+        "shields": 6
+      }
+    },
+    "fleetSteps": 7,
+    "guardsPerRank": 2,
+    "heldLimit": 4,
+    "maxLevel": 5,
+    "palisadeRoom": 2,
+    "palisades": 3,
+    "progress": [
+      {
+        "count": 2,
+        "kind": "wharf",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 2,
+        "kind": "broker",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 6,
+        "kind": "factor",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 2,
+        "kind": "convoy",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 4,
+        "kind": "hoard",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 2,
+        "kind": "levy",
+        "point": false,
+        "track": "trade"
+      },
+      {
+        "count": 2,
+        "kind": "tithe",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 1,
+        "kind": "charter",
+        "point": true,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "turncoat",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "envoy",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "plot",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "arsonist",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 3,
+        "kind": "informer",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "rally",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "alliance",
+        "point": false,
+        "track": "politics"
+      },
+      {
+        "count": 2,
+        "kind": "augury",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "hoist",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 1,
+        "kind": "mason",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "surveyor",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "paddies",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "kiln",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "quarry",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 1,
+        "kind": "press",
+        "point": true,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "pathfinders",
+        "point": false,
+        "track": "science"
+      },
+      {
+        "count": 2,
+        "kind": "armourer",
+        "point": false,
+        "track": "science"
+      }
+    ],
+    "tracks": [
+      {
+        "commodity": 6,
+        "point": null,
+        "track": "trade"
+      },
+      {
+        "commodity": 7,
+        "point": "charter",
+        "track": "politics"
+      },
+      {
+        "commodity": 5,
+        "point": "press",
+        "track": "science"
+      }
+    ]
+  },
+  "costs": {
+    "card": [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+    ],
+    "city": [
+      0,
+      0,
+      0,
+      2,
+      3,
+      0,
+      0,
+      0
+    ],
+    "road": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "settlement": [
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "editions": {
+    "large": {
+      "devDeck": {
+        "corner": 3,
+        "harvest": 3,
+        "knight": 20,
+        "relic": 5,
+        "trailblazers": 3
+      },
+      "hexes": 30,
+      "landings": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        0,
+        1,
+        2,
+        2,
+        3,
+        4
+      ],
+      "perResource": 24,
+      "seats": [
+        5,
+        6
+      ],
+      "terrains": {
+        "desert": 2,
+        "fields": 6,
+        "forest": 6,
+        "hills": 5,
+        "mountain": 5,
+        "pasture": 6
+      },
+      "tokens": [
+        2,
+        2,
+        3,
+        3,
+        3,
+        4,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        6,
+        6,
+        8,
+        8,
+        8,
+        9,
+        9,
+        9,
+        10,
+        10,
+        10,
+        11,
+        11,
+        11,
+        12,
+        12
+      ],
+      "turns": "paired"
+    },
+    "standard": {
+      "devDeck": {
+        "corner": 2,
+        "harvest": 2,
+        "knight": 14,
+        "relic": 5,
+        "trailblazers": 2
+      },
+      "hexes": 19,
+      "landings": [
+        null,
+        null,
+        null,
+        null,
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "perResource": 19,
+      "seats": [
+        3,
+        4
+      ],
+      "terrains": {
+        "desert": 1,
+        "fields": 4,
+        "forest": 4,
+        "hills": 3,
+        "mountain": 3,
+        "pasture": 4
+      },
+      "tokens": [
+        2,
+        3,
+        3,
+        4,
+        4,
+        5,
+        5,
+        6,
+        6,
+        8,
+        8,
+        9,
+        9,
+        10,
+        10,
+        11,
+        11,
+        12
+      ],
+      "turns": "single"
+    }
+  },
+  "expansions": {
+    "ashfleet": {
+      "devDeck": false,
+      "openingCity": true,
+      "winPoints": 13
+    }
+  },
+  "handLimit": 7,
+  "pieces": {
+    "city": 4,
+    "road": 15,
+    "settlement": 5
+  },
+  "tidewild": {
+    "goals": {
+      "loomCloth": 6,
+      "raidCost": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "stageCost": [
+        0,
+        1,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0
+      ],
+      "stages": 5,
+      "walls": 3
+    },
+    "scenarios": [
+      {
+        "ashfleetOk": true,
+        "goal": null,
+        "id": "newShores",
+        "landfall": 2,
+        "maps": {
+          "large": "newShores-large",
+          "standard": "newShores-standard"
+        },
+        "winPoints": 14,
+        "winWithAshfleet": 16
+      },
+      {
+        "ashfleetOk": true,
+        "goal": null,
+        "id": "archipelago",
+        "landfall": 2,
+        "maps": {
+          "large": "archipelago-large",
+          "standard": "archipelago-standard"
+        },
+        "winPoints": 13,
+        "winWithAshfleet": 15
+      },
+      {
+        "ashfleetOk": true,
+        "goal": null,
+        "id": "fogbound",
+        "landfall": 1,
+        "maps": {
+          "large": "fogbound-large",
+          "standard": "fogbound-standard"
+        },
+        "winPoints": 12,
+        "winWithAshfleet": 14
+      },
+      {
+        "ashfleetOk": true,
+        "goal": null,
+        "id": "ashenDivide",
+        "landfall": 2,
+        "maps": {
+          "large": "ashenDivide-large",
+          "standard": "ashenDivide-standard"
+        },
+        "winPoints": 13,
+        "winWithAshfleet": 15
+      },
+      {
+        "ashfleetOk": true,
+        "goal": "weavers",
+        "id": "weavers",
+        "landfall": 1,
+        "maps": {
+          "large": "newShores-large",
+          "standard": "newShores-standard"
+        },
+        "winPoints": 14,
+        "winWithAshfleet": 16
+      },
+      {
+        "ashfleetOk": true,
+        "goal": "kin",
+        "id": "lostKin",
+        "landfall": 2,
+        "maps": {
+          "large": "archipelago-large",
+          "standard": "archipelago-standard"
+        },
+        "winPoints": 13,
+        "winWithAshfleet": 15
+      },
+      {
+        "ashfleetOk": true,
+        "goal": "works",
+        "id": "greatWorks",
+        "landfall": 2,
+        "maps": {
+          "large": "ashenDivide-large",
+          "standard": "ashenDivide-standard"
+        },
+        "winPoints": 13,
+        "winWithAshfleet": 15
+      },
+      {
+        "ashfleetOk": false,
+        "goal": "keeps",
+        "id": "wolfKeeps",
+        "landfall": 2,
+        "maps": {
+          "large": "newShores-large",
+          "standard": "newShores-standard"
+        },
+        "winPoints": 13,
+        "winWithAshfleet": 15
+      }
+    ],
+    "shipCost": [
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "ships": 15
+  },
+  "winPoints": 10,
+  "yields": {
+    "desert": null,
+    "fields": 3,
+    "forest": 0,
+    "hills": 1,
+    "mist": null,
+    "mountain": 4,
+    "pasture": 2,
+    "sea": null,
+    "vein": null
+  }
+}

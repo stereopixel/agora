@@ -1,0 +1,25 @@
+{
+	"pack": "quayside",
+	"files": {
+		"ogg": "quayside.ogg",
+		"mp3": "quayside.mp3"
+	},
+	"sprites": {
+		"quayside.offer": {
+			"start": 0.12,
+			"dur": 0.4
+		},
+		"quayside.deal": {
+			"start": 0.64,
+			"dur": 0.7
+		},
+		"quayside.reveal": {
+			"start": 1.46,
+			"dur": 0.8
+		},
+		"quayside.year": {
+			"start": 2.38,
+			"dur": 1.3
+		}
+	}
+}

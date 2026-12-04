@@ -1,0 +1,5 @@
+actions 1989
+turns 374
+winner 5
+scores [(5, 16), (0, 15), (2, 13), (3, 11), (4, 9), (1, 5)]
+state e6922b0eab52cc490c2d6ffa7435740000988d67eef20515fa7e5031e80399b9

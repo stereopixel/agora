@@ -1,0 +1,901 @@
+{
+  "aidCost": [
+    1,
+    2,
+    3
+  ],
+  "aidPoints": [
+    1,
+    2,
+    2
+  ],
+  "allyAidPoints": 2,
+  "cards": [
+    {
+      "copies": 2,
+      "cost": [],
+      "id": 0,
+      "kind": {
+        "type": "ambush"
+      },
+      "name": "Bird Ambush",
+      "suit": "bird"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 1,
+      "kind": {
+        "effect": "barkArmour",
+        "type": "persistent"
+      },
+      "name": "Bark Armour",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 2,
+      "kind": {
+        "item": "sword",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Blade Pedlar",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 3,
+      "kind": {
+        "item": "bag",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Feather Satchel",
+      "suit": "bird"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 4,
+      "kind": {
+        "effect": "noQuarter",
+        "type": "persistent"
+      },
+      "name": "No Quarter",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 5,
+      "kind": {
+        "item": "crossbow",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Night Bow",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 6,
+      "kind": {
+        "type": "dominance"
+      },
+      "name": "Bird Dominion",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        "any",
+        "any",
+        "any",
+        "any"
+      ],
+      "id": 7,
+      "kind": {
+        "effect": "grandClaim",
+        "type": "persistent"
+      },
+      "name": "Grand Claim",
+      "suit": "bird"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 8,
+      "kind": {
+        "effect": "tunnellers",
+        "type": "persistent"
+      },
+      "name": "Tunnellers",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 9,
+      "kind": {
+        "item": "boots",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Night Runners",
+      "suit": "bird"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 10,
+      "kind": {
+        "type": "ambush"
+      },
+      "name": "Rabbit Ambush",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 11,
+      "kind": {
+        "item": "boots",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Long Walk",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 12,
+      "kind": {
+        "item": "coins",
+        "points": 3,
+        "type": "item"
+      },
+      "name": "Harvest Fair",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 13,
+      "kind": {
+        "effect": "rabbitExchange",
+        "type": "persistent"
+      },
+      "name": "Rabbit Exchange",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 14,
+      "kind": {
+        "effect": "bootmaker",
+        "type": "persistent"
+      },
+      "name": "Bootmaker",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 15,
+      "kind": {
+        "effect": "warBurrow",
+        "type": "persistent"
+      },
+      "name": "War Burrow",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 16,
+      "kind": {
+        "type": "dominance"
+      },
+      "name": "Rabbit Dominion",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 17,
+      "kind": {
+        "type": "wrath"
+      },
+      "name": "Wrath of the Rabbit",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 18,
+      "kind": {
+        "item": "kettle",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Rabbit Kettle",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 19,
+      "kind": {
+        "item": "bag",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Hidden Pack",
+      "suit": "rabbit"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 20,
+      "kind": {
+        "type": "ambush"
+      },
+      "name": "Fox Ambush",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 21,
+      "kind": {
+        "item": "hammer",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Smithy",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 22,
+      "kind": {
+        "type": "dominance"
+      },
+      "name": "Fox Dominion",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 23,
+      "kind": {
+        "type": "wrath"
+      },
+      "name": "Wrath of the Fox",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 24,
+      "kind": {
+        "item": "sword",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Fox Steel",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 25,
+      "kind": {
+        "item": "bag",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Patched Rucksack",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 26,
+      "kind": {
+        "item": "coins",
+        "points": 3,
+        "type": "item"
+      },
+      "name": "Toll Bridge",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 27,
+      "kind": {
+        "item": "kettle",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Fox Kettle",
+      "suit": "fox"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "mouse"
+        },
+        {
+          "suit": "mouse"
+        },
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 28,
+      "kind": {
+        "effect": "highwayRobbery",
+        "type": "persistent"
+      },
+      "name": "Highway Robbery",
+      "suit": "fox"
+    },
+    {
+      "copies": 3,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 29,
+      "kind": {
+        "effect": "titheReeve",
+        "type": "persistent"
+      },
+      "name": "Tithe Reeve",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 30,
+      "kind": {
+        "item": "boots",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Walking Boots",
+      "suit": "fox"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 31,
+      "kind": {
+        "type": "ambush"
+      },
+      "name": "Mouse Ambush",
+      "suit": "mouse"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 32,
+      "kind": {
+        "effect": "eavesdroppers",
+        "type": "persistent"
+      },
+      "name": "Eavesdroppers",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 33,
+      "kind": {
+        "item": "crossbow",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Mouse Bow",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [],
+      "id": 34,
+      "kind": {
+        "type": "dominance"
+      },
+      "name": "Mouse Dominion",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        },
+        {
+          "suit": "mouse"
+        },
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 35,
+      "kind": {
+        "type": "wrath"
+      },
+      "name": "Wrath of the Mouse",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        },
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 36,
+      "kind": {
+        "item": "coins",
+        "points": 3,
+        "type": "item"
+      },
+      "name": "Strongbox",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 37,
+      "kind": {
+        "item": "bag",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Seed Sack",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 38,
+      "kind": {
+        "item": "kettle",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Mouse Kettle",
+      "suit": "mouse"
+    },
+    {
+      "copies": 2,
+      "cost": [
+        {
+          "suit": "mouse"
+        },
+        {
+          "suit": "mouse"
+        }
+      ],
+      "id": 39,
+      "kind": {
+        "effect": "pathfinders",
+        "type": "persistent"
+      },
+      "name": "Pathfinders",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "fox"
+        },
+        {
+          "suit": "fox"
+        }
+      ],
+      "id": 40,
+      "kind": {
+        "item": "sword",
+        "points": 2,
+        "type": "item"
+      },
+      "name": "Mouse Blade",
+      "suit": "mouse"
+    },
+    {
+      "copies": 1,
+      "cost": [
+        {
+          "suit": "rabbit"
+        }
+      ],
+      "id": 41,
+      "kind": {
+        "item": "boots",
+        "points": 1,
+        "type": "item"
+      },
+      "name": "Trail Boots",
+      "suit": "mouse"
+    }
+  ],
+  "dominancePoints": 10,
+  "eyrieDraws": [
+    3,
+    6
+  ],
+  "eyriePoints": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    4,
+    5
+  ],
+  "handLimit": 5,
+  "lodgeDraws": [
+    3,
+    5
+  ],
+  "quests": [
+    {
+      "id": 64,
+      "items": [
+        "kettle",
+        "boots"
+      ],
+      "name": "Deliver a Letter",
+      "suit": "rabbit"
+    },
+    {
+      "id": 65,
+      "items": [
+        "sword",
+        "sword"
+      ],
+      "name": "Drive off Brigands",
+      "suit": "rabbit"
+    },
+    {
+      "id": 66,
+      "items": [
+        "torch",
+        "crossbow"
+      ],
+      "name": "Face down a Boar",
+      "suit": "rabbit"
+    },
+    {
+      "id": 67,
+      "items": [
+        "torch",
+        "kettle"
+      ],
+      "name": "Rally the Village",
+      "suit": "rabbit"
+    },
+    {
+      "id": 68,
+      "items": [
+        "torch",
+        "sword"
+      ],
+      "name": "Night Watch",
+      "suit": "rabbit"
+    },
+    {
+      "id": 69,
+      "items": [
+        "kettle",
+        "boots"
+      ],
+      "name": "Deliver a Letter",
+      "suit": "fox"
+    },
+    {
+      "id": 70,
+      "items": [
+        "kettle",
+        "coins"
+      ],
+      "name": "Collect Alms",
+      "suit": "fox"
+    },
+    {
+      "id": 71,
+      "items": [
+        "torch",
+        "kettle"
+      ],
+      "name": "Rally the Village",
+      "suit": "fox"
+    },
+    {
+      "id": 72,
+      "items": [
+        "boots",
+        "bag"
+      ],
+      "name": "Haul Supplies",
+      "suit": "fox"
+    },
+    {
+      "id": 73,
+      "items": [
+        "torch",
+        "hammer"
+      ],
+      "name": "Mend a Barn",
+      "suit": "fox"
+    },
+    {
+      "id": 74,
+      "items": [
+        "boots",
+        "boots"
+      ],
+      "name": "Guide a Caravan",
+      "suit": "mouse"
+    },
+    {
+      "id": 75,
+      "items": [
+        "sword",
+        "sword"
+      ],
+      "name": "Drive off Brigands",
+      "suit": "mouse"
+    },
+    {
+      "id": 76,
+      "items": [
+        "torch",
+        "crossbow"
+      ],
+      "name": "Face down a Boar",
+      "suit": "mouse"
+    },
+    {
+      "id": 77,
+      "items": [
+        "torch",
+        "sword"
+      ],
+      "name": "Night Watch",
+      "suit": "mouse"
+    },
+    {
+      "id": 78,
+      "items": [
+        "boots",
+        "bag"
+      ],
+      "name": "Haul Supplies",
+      "suit": "mouse"
+    }
+  ],
+  "unrestCost": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3
+  ],
+  "unrestPoints": [
+    0,
+    1,
+    1,
+    1,
+    2,
+    2,
+    3,
+    4,
+    4,
+    4
+  ],
+  "winPoints": 30,
+  "worksCost": [
+    0,
+    1,
+    2,
+    3,
+    3,
+    4
+  ],
+  "worksPoints": [
+    [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      0,
+      2,
+      2,
+      3,
+      4,
+      5
+    ],
+    [
+      0,
+      1,
+      2,
+      3,
+      3,
+      4
+    ]
+  ]
+}

@@ -1,0 +1,19 @@
+[package]
+name = "game_quayside"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+agora_core.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+agora_sim.workspace = true
+agora_protocol = { workspace = true, features = ["adversary"] }
+agora_crypto.workspace = true
+serde_json.workspace = true

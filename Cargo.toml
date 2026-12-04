@@ -1,0 +1,80 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/agora_core",
+    "crates/agora_crypto",
+    "crates/agora_protocol",
+    "crates/agora_wasm",
+    "crates/agora_sim",
+    "crates/agora_hex",
+    "crates/games/hearts",
+    "crates/games/hearts/wasm",
+    "crates/games/quayside",
+    "crates/games/quayside/wasm",
+    "crates/games/emberholm",
+    "crates/games/emberholm/wasm",
+    "crates/games/dustreach",
+    "crates/games/dustreach/wasm",
+    "crates/games/briarwood",
+    "crates/games/briarwood/wasm",
+    "crates/games/driftwake",
+    "crates/games/driftwake/wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "UNLICENSED"
+publish = false
+
+[workspace.dependencies]
+agora_core = { path = "crates/agora_core" }
+agora_crypto = { path = "crates/agora_crypto" }
+agora_protocol = { path = "crates/agora_protocol" }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
+blake3 = { version = "1", default-features = false }
+base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+curve25519-dalek = { version = "5", default-features = false, features = ["alloc", "zeroize", "precomputed-tables"] }
+agora_sim = { path = "crates/agora_sim" }
+agora_hex = { path = "crates/agora_hex" }
+game_hearts = { path = "crates/games/hearts" }
+game_quayside = { path = "crates/games/quayside" }
+game_emberholm = { path = "crates/games/emberholm" }
+game_dustreach = { path = "crates/games/dustreach" }
+game_briarwood = { path = "crates/games/briarwood" }
+game_driftwake = { path = "crates/games/driftwake" }
+agora_wasm = { path = "crates/agora_wasm" }
+wasm-bindgen = "=0.2.130"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+
+# Curve arithmetic is unusably slow unoptimized; keep dependencies fast in dev and test builds.
+[profile.dev.package."*"]
+opt-level = 3
+
+# The Quayside bot searches deals; its sims are slow unoptimized.
+[profile.dev.package.game_quayside]
+opt-level = 2
+
+[profile.dev.package.game_emberholm]
+opt-level = 2
+
+[profile.dev.package.game_dustreach]
+opt-level = 2
+
+[profile.dev.package.game_briarwood]
+opt-level = 2
+
+[profile.dev.package.game_driftwake]
+opt-level = 2

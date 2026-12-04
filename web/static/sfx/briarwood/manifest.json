@@ -1,0 +1,41 @@
+{
+	"pack": "briarwood",
+	"files": {
+		"ogg": "briarwood.ogg",
+		"mp3": "briarwood.mp3"
+	},
+	"sprites": {
+		"briarwood.march": {
+			"start": 0.12,
+			"dur": 0.36
+		},
+		"briarwood.build": {
+			"start": 0.6,
+			"dur": 0.55
+		},
+		"briarwood.clash": {
+			"start": 1.27,
+			"dur": 0.55
+		},
+		"briarwood.ambush": {
+			"start": 1.94,
+			"dur": 0.4
+		},
+		"briarwood.decree": {
+			"start": 2.46,
+			"dur": 0.75
+		},
+		"briarwood.uprising": {
+			"start": 3.33,
+			"dur": 1
+		},
+		"briarwood.find": {
+			"start": 4.45,
+			"dur": 0.7
+		},
+		"briarwood.fall": {
+			"start": 5.27,
+			"dur": 0.9
+		}
+	}
+}

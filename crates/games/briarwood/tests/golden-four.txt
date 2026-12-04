@@ -1,0 +1,4 @@
+actions 196
+winner 2
+scores [(2, 31), (1, 18), (0, 8), (3, 5)]
+state 98a1af39796570a147220dcad90186808ae49194eec1ad3d4c0a10c3c8e16404

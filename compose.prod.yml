@@ -1,0 +1,90 @@
+# Test deployment for known users: the site, signaling and a TURN relay. No database, API,
+# accounts or sales, and nothing is saved. Dokploy: compose path `compose.prod.yml`, domain →
+# service `web`, port 80. docs/deploy.md ("Test deployment"). The full stack is compose.yml.
+#
+# The relay has one fixed password, readable in /config.js by anyone who can open the site.
+
+# Every service's logs rotate (Docker's default keeps them forever).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  web:
+    # Built and pushed by .github/workflows/images.yml.
+    image: ghcr.io/stereopixel/agora-web:${WEB_TAG:-latest}
+    pull_policy: always
+    environment:
+      SIGNALING: self
+      # No API: the relay's fixed credential goes straight into /config.js.
+      TURN: none
+      ICE_SERVERS: '[{"urls":["turn:${TURN_HOST:?set TURN_HOST}:3478?transport=udp","turn:${TURN_HOST}:3478?transport=tcp"],"username":"${TURN_USER:-agora}","credential":"${TURN_PASSWORD:?set TURN_PASSWORD}"}]'
+      STORE: "false"
+      RELAY_ONLY: ${RELAY_ONLY:-false}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+    expose:
+      - "80"
+    depends_on:
+      - peer
+    restart: unless-stopped
+    logging: *logging
+
+  # WebRTC signaling only: it introduces peers, then game traffic flows directly between them.
+  peer:
+    image: peerjs/peerjs-server:1.0.2
+    command: ["--port", "9000", "--path", "/", "--proxied", "true", "--alive_timeout", "60000", "--concurrent_limit", "5000"]
+    expose:
+      - "9000"
+    restart: unless-stopped
+    logging: *logging
+
+  # TURN relay for players behind strict NATs, with one fixed username and password (use hex:
+  # a quote or colon would break them). It needs host networking for its UDP port range, and
+  # refuses to relay to private, loopback and other special ranges.
+  coturn:
+    image: coturn/coturn:4.6.3
+    network_mode: host
+    command:
+      - -n
+      - --listening-port=3478
+      - --fingerprint
+      - --lt-cred-mech
+      - --user=${TURN_USER:-agora}:${TURN_PASSWORD:?set TURN_PASSWORD}
+      - --realm=${TURN_REALM:-agora}
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      - --min-port=49160
+      - --max-port=49400
+      - --user-quota=12
+      - --total-quota=1200
+      - --max-bps=1000000
+      - --stale-nonce=600
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      - --denied-peer-ip=192.88.99.0-192.88.99.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=198.51.100.0-198.51.100.255
+      - --denied-peer-ip=203.0.113.0-203.0.113.255
+      - --denied-peer-ip=224.0.0.0-255.255.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      - --denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --log-file=stdout
+      - --simple-log
+    restart: unless-stopped
+    logging: *logging

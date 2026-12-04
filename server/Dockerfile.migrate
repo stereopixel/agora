@@ -1,0 +1,5 @@
+# One-shot schema migrations (golang-migrate), with the SQL baked in so deploys need no mounts.
+FROM migrate/migrate:v4.18.3
+COPY sql /migrations
+ENTRYPOINT ["migrate", "-path=/migrations"]
+CMD ["-database", "postgres://agora:agora@postgres:5432/agora?sslmode=disable", "up"]

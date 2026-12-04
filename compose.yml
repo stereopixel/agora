@@ -1,0 +1,182 @@
+# Agora stack. `just up` builds and runs everything locally; Dokploy deploys the same file
+# (domain → service `web`, port 80). Games never touch the server: they run peer to peer in
+# players' browsers. The stack only serves the site, signaling, accounts and payments, and a TURN
+# relay for players who can't reach each other directly. docs/deploy.md walks through a deploy.
+
+# Every service's logs rotate (Docker's default keeps them forever).
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: agora
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agora}
+      POSTGRES_DB: agora
+    ports:
+      - "127.0.0.1:5434:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agora"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    volumes:
+      - pgdata:/var/lib/postgresql
+    restart: unless-stopped
+    logging: *logging
+
+  # Schema migrations (server/sql), run to completion before the API starts.
+  migration:
+    build:
+      context: ./server
+      dockerfile: Dockerfile.migrate
+    command: ["-database", "postgres://agora:${POSTGRES_PASSWORD:-agora}@postgres:5432/agora?sslmode=disable", "up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    logging: *logging
+
+  server:
+    build:
+      context: ./server
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      DATABASE_URL: postgres://agora:${POSTGRES_PASSWORD:-agora}@postgres:5432/agora
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:4380}
+      PROXY_HOPS: ${PROXY_HOPS:-1}
+      STORE: ${STORE:-false}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+      EMAIL_MODE: ${EMAIL_MODE:-smtp}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-Agora <no-reply@localhost>}
+      POLAR_ACCESS_TOKEN: ${POLAR_ACCESS_TOKEN:-}
+      POLAR_WEBHOOK_SECRET: ${POLAR_WEBHOOK_SECRET:-}
+      POLAR_SERVER: ${POLAR_SERVER:-sandbox}
+      ENTITLEMENT_KEY: ${ENTITLEMENT_KEY:-}
+      ENTITLEMENT_KID: ${ENTITLEMENT_KID:-k1}
+      ENTITLEMENT_KEYS: ${ENTITLEMENT_KEYS:-[]}
+      TURN_SECRET: ${TURN_SECRET:-}
+      TURN_URLS: ${TURN_URLS:-}
+      TURN_TTL: ${TURN_TTL:-3600}
+    ports:
+      - "127.0.0.1:4300:4300"
+    depends_on:
+      migration:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    logging: *logging
+
+  # TURN relay for players behind strict NATs. Credentials are short-lived HMACs from /api/turn
+  # (use-auth-secret), so nothing static ever reaches a browser. Host networking because a relay
+  # needs a wide UDP port range. It refuses to relay to private, loopback and other special
+  # ranges, so it can't be used to reach the host's own network.
+  coturn:
+    image: coturn/coturn:4.6.3
+    network_mode: host
+    command:
+      - -n
+      - --listening-port=3478
+      - --fingerprint
+      - --use-auth-secret
+      - --static-auth-secret=${TURN_SECRET:-}
+      - --realm=${TURN_REALM:-agora}
+      - --no-cli
+      - --no-tls
+      - --no-dtls
+      - --no-multicast-peers
+      - --min-port=49160
+      - --max-port=49400
+      - --user-quota=12
+      - --total-quota=1200
+      - --max-bps=1000000
+      - --stale-nonce=600
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+      - --denied-peer-ip=10.0.0.0-10.255.255.255
+      - --denied-peer-ip=100.64.0.0-100.127.255.255
+      - --denied-peer-ip=127.0.0.0-127.255.255.255
+      - --denied-peer-ip=169.254.0.0-169.254.255.255
+      - --denied-peer-ip=172.16.0.0-172.31.255.255
+      - --denied-peer-ip=192.0.0.0-192.0.0.255
+      - --denied-peer-ip=192.0.2.0-192.0.2.255
+      - --denied-peer-ip=192.88.99.0-192.88.99.255
+      - --denied-peer-ip=192.168.0.0-192.168.255.255
+      - --denied-peer-ip=198.18.0.0-198.19.255.255
+      - --denied-peer-ip=198.51.100.0-198.51.100.255
+      - --denied-peer-ip=203.0.113.0-203.0.113.255
+      - --denied-peer-ip=224.0.0.0-255.255.255.255
+      - --denied-peer-ip=::1
+      - --denied-peer-ip=64:ff9b::-64:ff9b::ffff:ffff
+      - --denied-peer-ip=::ffff:0.0.0.0-::ffff:255.255.255.255
+      - --denied-peer-ip=fc00::-fdff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --denied-peer-ip=fe80::-febf:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+      - --log-file=stdout
+      - --simple-log
+    profiles: ["turn"]
+    restart: unless-stopped
+    logging: *logging
+
+  # Nightly database dumps into the `backups` volume (14 days kept). `just backup` takes one now,
+  # `just restore <file>` puts one back. Copy the volume off this machine too: docs/deploy.md.
+  backup:
+    build:
+      context: ./deploy/backup
+    environment:
+      PGHOST: postgres
+      PGUSER: agora
+      PGDATABASE: agora
+      PGPASSWORD: ${POSTGRES_PASSWORD:-agora}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_EVERY_HOURS: ${BACKUP_EVERY_HOURS:-24}
+    volumes:
+      - backups:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+    logging: *logging
+
+  # WebRTC signaling only: it introduces peers, then game traffic flows directly between them.
+  peer:
+    image: peerjs/peerjs-server:1.0.2
+    command: ["--port", "9000", "--path", "/", "--proxied", "true", "--alive_timeout", "60000", "--concurrent_limit", "5000"]
+    expose:
+      - "9000"
+    restart: unless-stopped
+    logging: *logging
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/web/Dockerfile
+      args:
+        COMMIT_SHA: ${COMMIT_SHA:-}
+    environment:
+      SIGNALING: ${SIGNALING:-self}
+      ICE_SERVERS: ${ICE_SERVERS:-}
+      TURN: ${TURN:-api}
+      ENTITLEMENT_KEYS: ${ENTITLEMENT_KEYS:-[]}
+      STORE: ${STORE:-false}
+      RELAY_ONLY: ${RELAY_ONLY:-false}
+      OPERATOR_NAME: ${OPERATOR_NAME:-}
+      OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
+      OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+    ports:
+      - "127.0.0.1:4380:80"
+    depends_on:
+      - server
+      - peer
+    restart: unless-stopped
+    logging: *logging
+
+volumes:
+  pgdata:
+  backups:

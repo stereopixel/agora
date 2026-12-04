@@ -1,0 +1,144 @@
+{
+	"dam": {
+		"sizes": [
+			160
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.12
+	},
+	"den": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"eyrie": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"glade-a": {
+		"sizes": [
+			384
+		],
+		"extent": 2.2,
+		"tint": true
+	},
+	"glade-b": {
+		"sizes": [
+			384
+		],
+		"extent": 2.2,
+		"tint": true
+	},
+	"grove-a": {
+		"sizes": [
+			192
+		],
+		"extent": 1.5,
+		"tint": true,
+		"foot": 0.2
+	},
+	"grove-b": {
+		"sizes": [
+			192
+		],
+		"extent": 1.5,
+		"tint": true,
+		"foot": 0.2
+	},
+	"lodge": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"mill": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"pawn-otter": {
+		"sizes": [
+			256
+		],
+		"extent": 0.9,
+		"tint": true,
+		"foot": 0.25
+	},
+	"pine": {
+		"sizes": [
+			96
+		],
+		"extent": 1,
+		"tint": true,
+		"foot": 0.25
+	},
+	"ruin": {
+		"sizes": [
+			192
+		],
+		"extent": 0.7,
+		"tint": false,
+		"foot": 0.12
+	},
+	"timber": {
+		"sizes": [
+			128
+		],
+		"extent": 0.62,
+		"tint": false,
+		"foot": 0.08
+	},
+	"unrest": {
+		"sizes": [
+			160
+		],
+		"extent": 0.62,
+		"tint": true,
+		"foot": 0.17
+	},
+	"warrior-cat": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"warrior-eagle": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"warrior-hedgehog": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"workshop": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	}
+}

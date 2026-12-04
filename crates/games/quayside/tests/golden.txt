@@ -1,0 +1,5 @@
+actions 86
+deals 5
+money [842000, 862000, 793000, 803000]
+winner 1
+state e9838fb67cc1c6115c6e7579cf91f8f881aac81bafe07397297dc2a78706a6e2

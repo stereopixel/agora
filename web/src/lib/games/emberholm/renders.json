@@ -1,0 +1,141 @@
+{
+	"card-forest": {
+		"extent": 1.0,
+		"sizes": [
+			64,
+			128
+		],
+		"tint": false
+	},
+	"city": {
+		"extent": 1.05,
+		"sizes": [
+			64,
+			128
+		],
+		"tint": true
+	},
+	"die-5": {
+		"extent": 0.75,
+		"sizes": [
+			64,
+			128
+		],
+		"tint": false
+	},
+	"hex-desert": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-fields": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-forest": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-hills": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-mist": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-mountain": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-pasture": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"hex-vein": {
+		"sizes": [
+			128,
+			256
+		],
+		"extent": 2.1,
+		"tint": false
+	},
+	"knight-1": {
+		"sizes": [
+			64,
+			128
+		],
+		"extent": 0.95,
+		"tint": true,
+		"foot": 0.26
+	},
+	"knight-2": {
+		"sizes": [
+			64,
+			128
+		],
+		"extent": 0.95,
+		"tint": true,
+		"foot": 0.26
+	},
+	"knight-3": {
+		"sizes": [
+			64,
+			128
+		],
+		"extent": 0.95,
+		"tint": true,
+		"foot": 0.26
+	},
+	"road": {
+		"extent": 0.9,
+		"sizes": [
+			64,
+			128
+		],
+		"tint": true
+	},
+	"robber": {
+		"sizes": [
+			128
+		],
+		"extent": 1.0,
+		"tint": false,
+		"foot": 0.3
+	},
+	"settlement": {
+		"extent": 0.95,
+		"sizes": [
+			64,
+			128
+		],
+		"tint": true
+	}
+}

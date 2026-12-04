@@ -1,0 +1,1492 @@
+{
+  "ambitions": [
+    {
+      "goal": "daring",
+      "id": 0,
+      "name": "Daring",
+      "text": "Complete a job with 2 or more peril dice targeting you."
+    },
+    {
+      "goal": "broadside",
+      "id": 1,
+      "name": "Broadside",
+      "text": "Play at least 5 Damage on one job."
+    },
+    {
+      "goal": "overdrive",
+      "id": 2,
+      "name": "Overdrive",
+      "text": "Play at least 4 Reactors on one job."
+    },
+    {
+      "goal": "bareHull",
+      "id": 3,
+      "name": "Bare Hull",
+      "text": "Complete a Rescue without playing a Shield."
+    },
+    {
+      "goal": "leanRun",
+      "id": 4,
+      "name": "Lean Run",
+      "text": "Complete a Haul without playing a Thruster."
+    },
+    {
+      "goal": "handsOff",
+      "id": 5,
+      "name": "Hands Off",
+      "text": "Complete a Bounty without playing a Damage card."
+    },
+    {
+      "goal": "patchwork",
+      "id": 6,
+      "name": "Patchwork",
+      "text": "Have a Marrow, a Hollins, a Kestrel and a Veil module installed."
+    },
+    {
+      "goal": "loneGun",
+      "id": 7,
+      "name": "Lone Gun",
+      "text": "Complete a Bounty alone."
+    },
+    {
+      "goal": "marrowLoyalist",
+      "id": 8,
+      "name": "Marrow Loyalist",
+      "text": "Have 3 Marrow modules installed."
+    },
+    {
+      "goal": "deepPockets",
+      "id": 9,
+      "name": "Deep Pockets",
+      "text": "Have 8 or more Scrip at the end of your turn as Captain."
+    },
+    {
+      "goal": "fullMuster",
+      "id": 10,
+      "name": "Full Muster",
+      "text": "Play at least 3 Crew on one job."
+    },
+    {
+      "goal": "kestrelLoyalist",
+      "id": 11,
+      "name": "Kestrel Loyalist",
+      "text": "Have 3 Kestrel modules installed."
+    },
+    {
+      "goal": "soloHaul",
+      "id": 12,
+      "name": "Solo Haul",
+      "text": "Complete a Haul alone."
+    },
+    {
+      "goal": "afterburn",
+      "id": 13,
+      "name": "Afterburn",
+      "text": "Play at least 3 Thrusters on one job."
+    },
+    {
+      "goal": "turncoat",
+      "id": 14,
+      "name": "Turncoat",
+      "text": "Fail a job as an ally."
+    },
+    {
+      "goal": "pathfinder",
+      "id": 15,
+      "name": "Pathfinder",
+      "text": "Complete a Survey alone."
+    },
+    {
+      "goal": "holdTheLine",
+      "id": 16,
+      "name": "Hold the Line",
+      "text": "Play at least 3 Shields on one job."
+    },
+    {
+      "goal": "halcyonLoyalist",
+      "id": 17,
+      "name": "Halcyon Loyalist",
+      "text": "Have 2 Halcyon modules installed."
+    },
+    {
+      "goal": "veilLoyalist",
+      "id": 18,
+      "name": "Veil Loyalist",
+      "text": "Have 3 Veil modules installed."
+    },
+    {
+      "goal": "hollinsLoyalist",
+      "id": 19,
+      "name": "Hollins Loyalist",
+      "text": "Have 3 Hollins modules installed."
+    },
+    {
+      "goal": "refit",
+      "id": 20,
+      "name": "Refit",
+      "text": "Replace a module when you already have 4 installed."
+    },
+    {
+      "goal": "grandFleet",
+      "id": 21,
+      "name": "Grand Fleet",
+      "text": "Complete a job with every other player as an ally."
+    },
+    {
+      "goal": "loneRescuer",
+      "id": 22,
+      "name": "Lone Rescuer",
+      "text": "Complete a Rescue alone."
+    }
+  ],
+  "crew": [
+    {
+      "ability": "cipher",
+      "cost": 3,
+      "id": 0,
+      "maker": "hollins",
+      "name": "Cipher",
+      "role": "Strike lead",
+      "text": "Play as a Shield. Re-roll any of your peril dice."
+    },
+    {
+      "ability": "orlaFenn",
+      "cost": 3,
+      "id": 1,
+      "maker": "kestrel",
+      "name": "Orla Fenn",
+      "role": "Reactor hand",
+      "text": "+3 Actions. The Reactor requirement is 1 less."
+    },
+    {
+      "ability": "bastion7",
+      "cost": 3,
+      "id": 2,
+      "maker": "hollins",
+      "name": "Bastion-7",
+      "role": "Tactics unit",
+      "text": "Negate one of your peril dice. Play as Damage equal to the peril negated."
+    },
+    {
+      "ability": "relay4",
+      "cost": 2,
+      "id": 3,
+      "maker": "veil",
+      "name": "Relay-4",
+      "role": "Signals unit",
+      "text": "Retrieve a crew card from your play area or discard pile. +1 Action."
+    },
+    {
+      "ability": "hobDarrow",
+      "cost": 2,
+      "id": 4,
+      "maker": "hollins",
+      "name": "Hob Darrow",
+      "role": "Quartermaster",
+      "text": "Negate 1 peril. The Shield requirement is 1 less. +1 Card or +1 Action."
+    },
+    {
+      "ability": "jaxTallow",
+      "cost": 3,
+      "id": 5,
+      "maker": "marrow",
+      "name": "Jax Tallow",
+      "role": "Hotshot",
+      "text": "Play as Damage 4. Trash the top card of your draw pile."
+    },
+    {
+      "ability": "sableQuint",
+      "cost": 4,
+      "id": 6,
+      "maker": "marrow",
+      "name": "Sable Quint",
+      "role": "Bounty hunter",
+      "text": "Play as Damage 3. +1 Action."
+    },
+    {
+      "ability": "pellOstrin",
+      "cost": 2,
+      "id": 7,
+      "maker": "veil",
+      "name": "Pell Ostrin",
+      "role": "Scavenger",
+      "text": "+2 Cards. You may trash a card from your hand."
+    },
+    {
+      "ability": "admiralVos",
+      "cost": 3,
+      "id": 8,
+      "maker": "marrow",
+      "name": "Admiral Vos",
+      "role": "Fleet admiral",
+      "text": "Every participant's Damage cards count 1 more. +1 Action."
+    },
+    {
+      "ability": "tamsinRook",
+      "cost": 3,
+      "id": 9,
+      "maker": "kestrel",
+      "name": "Tamsin Rook",
+      "role": "Scout",
+      "text": "Look at your next 3 cards: play 1 without an Action, discard the rest. +1 Action."
+    },
+    {
+      "ability": "nimHalvard",
+      "cost": 2,
+      "id": 10,
+      "maker": "kestrel",
+      "name": "Nim Halvard",
+      "role": "Lieutenant",
+      "text": "Trash a card from your hand and add a Reactor to your discard pile. +1 Action."
+    },
+    {
+      "ability": "brisaKolt",
+      "cost": 4,
+      "id": 11,
+      "maker": "halcyon",
+      "name": "Brisa Kolt",
+      "role": "Mine engineer",
+      "text": "Trash a card from your hand. Subtract 2 from any one requirement. +1 Action."
+    },
+    {
+      "ability": "daceFerrow",
+      "cost": 4,
+      "id": 12,
+      "maker": "halcyon",
+      "name": "Dace Ferrow",
+      "role": "Saboteur",
+      "text": "Subtract 2 from any one requirement."
+    },
+    {
+      "ability": "wrenAshby",
+      "cost": 3,
+      "id": 13,
+      "maker": "veil",
+      "name": "Wren Ashby",
+      "role": "Daredevil pilot",
+      "text": "Discard any number of cards and draw as many. +1 Action."
+    },
+    {
+      "ability": "inesMarlow",
+      "cost": 3,
+      "id": 14,
+      "maker": "veil",
+      "name": "Ines Marlow",
+      "role": "Engine mechanic",
+      "text": "+3 Cards. The Thruster requirement is 1 less."
+    },
+    {
+      "ability": "cobbVarga",
+      "cost": 3,
+      "id": 15,
+      "maker": "marrow",
+      "name": "Cobb Varga",
+      "role": "Gunsmith",
+      "text": "+2 Cards. If one is a Damage card, play it without an Action as Damage 5."
+    },
+    {
+      "ability": "tessHallam",
+      "cost": 3,
+      "id": 16,
+      "maker": "hollins",
+      "name": "Tess Hallam",
+      "role": "Sergeant",
+      "text": "Negate 2 peril, or the Shield requirement is 2 less."
+    },
+    {
+      "ability": "miraSelk",
+      "cost": 4,
+      "id": 17,
+      "maker": "halcyon",
+      "name": "Mira Selk",
+      "role": "Ensign",
+      "text": "Subtract 1 from any one requirement. +1 Card and +1 Action."
+    },
+    {
+      "ability": "ruckDunmore",
+      "cost": 2,
+      "id": 18,
+      "maker": "marrow",
+      "name": "Ruck Dunmore",
+      "role": "Deckhand",
+      "text": "Play as Damage 2 or as a Shield."
+    },
+    {
+      "ability": "lioBrand",
+      "cost": 2,
+      "id": 19,
+      "maker": "veil",
+      "name": "Lio Brand",
+      "role": "Navigator",
+      "text": "Search your draw pile for a card and play it without an Action. Shuffle your draw pile."
+    }
+  ],
+  "dieFaces": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    2
+  ],
+  "hand": 5,
+  "jobs": [
+    {
+      "bonus": 1,
+      "dice": 2,
+      "id": 0,
+      "kind": "haul",
+      "name": "Bond Courier",
+      "need": [
+        0,
+        3,
+        0,
+        1,
+        0
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 1,
+      "kind": "bounty",
+      "name": "Cash a Warrant",
+      "need": [
+        2,
+        0,
+        0,
+        3,
+        0
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 2,
+      "kind": "rescue",
+      "name": "Cold Sleepers",
+      "need": [
+        4,
+        0,
+        4,
+        0,
+        0
+      ],
+      "renown": 3,
+      "scrip": 7
+    },
+    {
+      "bonus": 1,
+      "dice": 1,
+      "id": 3,
+      "kind": "haul",
+      "name": "Convoy Watch",
+      "need": [
+        0,
+        3,
+        0,
+        0,
+        1
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 0,
+      "dice": 0,
+      "id": 4,
+      "kind": "rescue",
+      "name": "Core Breach",
+      "need": [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "renown": 0,
+      "scrip": 3
+    },
+    {
+      "bonus": 1,
+      "dice": 3,
+      "id": 5,
+      "kind": "bounty",
+      "name": "Crack Wing",
+      "need": [
+        4,
+        0,
+        3,
+        8,
+        0
+      ],
+      "renown": 4,
+      "scrip": 6
+    },
+    {
+      "bonus": 0,
+      "dice": 4,
+      "id": 6,
+      "kind": "haul",
+      "name": "Crown Freight",
+      "need": [
+        0,
+        5,
+        0,
+        5,
+        2
+      ],
+      "renown": 5,
+      "scrip": 10
+    },
+    {
+      "bonus": 1,
+      "dice": 2,
+      "id": 7,
+      "kind": "rescue",
+      "name": "Curfew",
+      "need": [
+        0,
+        0,
+        2,
+        0,
+        2
+      ],
+      "renown": 1,
+      "scrip": 4
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 8,
+      "kind": "survey",
+      "name": "Dead World",
+      "need": [
+        5,
+        2,
+        0,
+        0,
+        3
+      ],
+      "renown": 3,
+      "scrip": 8
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 9,
+      "kind": "haul",
+      "name": "Dry Tanks",
+      "need": [
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 10,
+      "kind": "haul",
+      "name": "Exodus",
+      "need": [
+        0,
+        3,
+        0,
+        0,
+        2
+      ],
+      "renown": 2,
+      "scrip": 7
+    },
+    {
+      "bonus": 1,
+      "dice": 4,
+      "id": 11,
+      "kind": "bounty",
+      "name": "Flagship Hunt",
+      "need": [
+        5,
+        0,
+        5,
+        8,
+        0
+      ],
+      "renown": 5,
+      "scrip": 11
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 12,
+      "kind": "rescue",
+      "name": "Flare Escape",
+      "need": [
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 4,
+      "id": 13,
+      "kind": "rescue",
+      "name": "Gaol Moon",
+      "need": [
+        0,
+        4,
+        5,
+        2,
+        0
+      ],
+      "renown": 5,
+      "scrip": 10
+    },
+    {
+      "bonus": 1,
+      "dice": 2,
+      "id": 14,
+      "kind": "survey",
+      "name": "Ghost Hulk",
+      "need": [
+        3,
+        0,
+        0,
+        3,
+        0
+      ],
+      "renown": 1,
+      "scrip": 4
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 15,
+      "kind": "bounty",
+      "name": "Gunship Wall",
+      "need": [
+        0,
+        3,
+        0,
+        6,
+        0
+      ],
+      "renown": 3,
+      "scrip": 9
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 16,
+      "kind": "haul",
+      "name": "Hostage Proof",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        0
+      ],
+      "renown": 3,
+      "scrip": 4
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 17,
+      "kind": "bounty",
+      "name": "Hunter Pack",
+      "need": [
+        0,
+        0,
+        0,
+        6,
+        2
+      ],
+      "renown": 3,
+      "scrip": 6
+    },
+    {
+      "bonus": 1,
+      "dice": 1,
+      "id": 18,
+      "kind": "bounty",
+      "name": "Inner-World Duelist",
+      "need": [
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "renown": 1,
+      "scrip": 5
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 19,
+      "kind": "rescue",
+      "name": "Lifeboats",
+      "need": [
+        0,
+        0,
+        3,
+        3,
+        0
+      ],
+      "renown": 2,
+      "scrip": 7
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 20,
+      "kind": "rescue",
+      "name": "Liner Rescue",
+      "need": [
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 1,
+      "dice": 1,
+      "id": 21,
+      "kind": "survey",
+      "name": "Lost Probe",
+      "need": [
+        3,
+        2,
+        0,
+        0,
+        0
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 22,
+      "kind": "survey",
+      "name": "Lost Signal",
+      "need": [
+        3,
+        0,
+        0,
+        0,
+        1
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 23,
+      "kind": "haul",
+      "name": "Medic Rush",
+      "need": [
+        3,
+        4,
+        0,
+        4,
+        0
+      ],
+      "renown": 3,
+      "scrip": 8
+    },
+    {
+      "bonus": 0,
+      "dice": 0,
+      "id": 24,
+      "kind": "survey",
+      "name": "Odd Reading",
+      "need": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "renown": 0,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 25,
+      "kind": "survey",
+      "name": "Old Vaults",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        0
+      ],
+      "renown": 2,
+      "scrip": 7
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 26,
+      "kind": "bounty",
+      "name": "Patrol Cutter",
+      "need": [
+        0,
+        0,
+        2,
+        5,
+        0
+      ],
+      "renown": 3,
+      "scrip": 6
+    },
+    {
+      "bonus": 0,
+      "dice": 0,
+      "id": 27,
+      "kind": "haul",
+      "name": "Picket Slip",
+      "need": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "renown": 0,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 28,
+      "kind": "haul",
+      "name": "Powder Haul",
+      "need": [
+        0,
+        4,
+        3,
+        0,
+        0
+      ],
+      "renown": 3,
+      "scrip": 7
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 29,
+      "kind": "rescue",
+      "name": "Rebel Chief",
+      "need": [
+        0,
+        2,
+        4,
+        0,
+        2
+      ],
+      "renown": 4,
+      "scrip": 6
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 30,
+      "kind": "bounty",
+      "name": "Rival Crew",
+      "need": [
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      "renown": 1,
+      "scrip": 3
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 31,
+      "kind": "survey",
+      "name": "Rock Belt",
+      "need": [
+        4,
+        0,
+        0,
+        0,
+        3
+      ],
+      "renown": 2,
+      "scrip": 8
+    },
+    {
+      "bonus": 1,
+      "dice": 2,
+      "id": 32,
+      "kind": "bounty",
+      "name": "Siege of Carrow",
+      "need": [
+        0,
+        0,
+        0,
+        8,
+        0
+      ],
+      "renown": 3,
+      "scrip": 5
+    },
+    {
+      "bonus": 0,
+      "dice": 0,
+      "id": 33,
+      "kind": "bounty",
+      "name": "Slaver Raid",
+      "need": [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "renown": 0,
+      "scrip": 4
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 34,
+      "kind": "survey",
+      "name": "Smuggler's Cache",
+      "need": [
+        2,
+        0,
+        1,
+        0,
+        0
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 0,
+      "dice": 3,
+      "id": 35,
+      "kind": "survey",
+      "name": "Star Flare",
+      "need": [
+        5,
+        0,
+        3,
+        0,
+        0
+      ],
+      "renown": 3,
+      "scrip": 7
+    },
+    {
+      "bonus": 0,
+      "dice": 1,
+      "id": 36,
+      "kind": "haul",
+      "name": "Stim Drop",
+      "need": [
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 1,
+      "dice": 2,
+      "id": 37,
+      "kind": "rescue",
+      "name": "Stranded Envoy",
+      "need": [
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      "renown": 1,
+      "scrip": 2
+    },
+    {
+      "bonus": 0,
+      "dice": 2,
+      "id": 38,
+      "kind": "rescue",
+      "name": "Sunward Dash",
+      "need": [
+        0,
+        3,
+        3,
+        0,
+        0
+      ],
+      "renown": 2,
+      "scrip": 8
+    },
+    {
+      "bonus": 0,
+      "dice": 4,
+      "id": 39,
+      "kind": "survey",
+      "name": "The Maw",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        5
+      ],
+      "renown": 5,
+      "scrip": 12
+    }
+  ],
+  "mercDeck": [
+    [
+      "damage1",
+      2
+    ],
+    [
+      "damage2",
+      1
+    ],
+    [
+      "reactor",
+      3
+    ],
+    [
+      "shield",
+      3
+    ],
+    [
+      "thruster",
+      3
+    ]
+  ],
+  "modules": [
+    {
+      "ability": "spongeCoil",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 3,
+      "id": 0,
+      "maker": "veil",
+      "name": "Sponge Coil",
+      "text": "Start: +1 Card if you have no Reactor in hand."
+    },
+    {
+      "ability": "kickCore",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 4,
+      "id": 1,
+      "maker": "kestrel",
+      "name": "Kick Core",
+      "text": "Your first Reactor gives 1 more Action."
+    },
+    {
+      "ability": "wardShell",
+      "adds": [
+        "shield"
+      ],
+      "cost": 2,
+      "id": 2,
+      "maker": "veil",
+      "name": "Ward Shell",
+      "text": "Start: +1 Card if you have no Shield in hand."
+    },
+    {
+      "ability": "shroudField",
+      "adds": [],
+      "cost": 5,
+      "id": 3,
+      "maker": "hollins",
+      "name": "Shroud Field",
+      "text": "Roll 1 fewer peril die."
+    },
+    {
+      "ability": "spareBridge",
+      "adds": [],
+      "cost": 6,
+      "id": 4,
+      "maker": "kestrel",
+      "name": "Spare Bridge",
+      "text": "Start every job with +1 Action."
+    },
+    {
+      "ability": "shadeBattery",
+      "adds": [
+        "damage2"
+      ],
+      "cost": 4,
+      "id": 5,
+      "maker": "kestrel",
+      "name": "Shade Battery",
+      "text": "As 1 Action: discard a Damage 1 and a Damage 2 to deal 5 Damage."
+    },
+    {
+      "ability": "patchWall",
+      "adds": [
+        "shield"
+      ],
+      "cost": 3,
+      "id": 6,
+      "maker": "hollins",
+      "name": "Patch Wall",
+      "text": "As 1 Action: discard any 2 cards to play as a Shield."
+    },
+    {
+      "ability": "doubleWard",
+      "adds": [
+        "shield"
+      ],
+      "cost": 4,
+      "id": 7,
+      "maker": "hollins",
+      "name": "Double Ward",
+      "text": "Your first Shield counts as 2 Shields."
+    },
+    {
+      "ability": "echoPlate",
+      "adds": [
+        "shield"
+      ],
+      "cost": 3,
+      "id": 8,
+      "maker": "kestrel",
+      "name": "Echo Plate",
+      "text": "Play your first Shield without an Action."
+    },
+    {
+      "ability": "boltVanes",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 3,
+      "id": 9,
+      "maker": "veil",
+      "name": "Bolt Vanes",
+      "text": "Start: +1 Card if you have no Thruster in hand."
+    },
+    {
+      "ability": "wideRack",
+      "adds": [],
+      "cost": 6,
+      "id": 10,
+      "maker": "veil",
+      "name": "Wide Rack",
+      "text": "Your hand limit is 6."
+    },
+    {
+      "ability": "towFins",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 2,
+      "id": 11,
+      "maker": "veil",
+      "name": "Tow Fins",
+      "text": "Start: your allies draw 1 card each."
+    },
+    {
+      "ability": "overchargeCell",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 3,
+      "id": 12,
+      "maker": "marrow",
+      "name": "Overcharge Cell",
+      "text": "As 1 Action: play a Damage 1 as a Damage 3, then add a Miss to your discard pile."
+    },
+    {
+      "ability": "phaseCell",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 3,
+      "id": 13,
+      "maker": "marrow",
+      "name": "Phase Cell",
+      "text": "If you play 2 or more Reactors, the Damage requirement is 1 less."
+    },
+    {
+      "ability": "loaderCell",
+      "adds": [
+        "reactor",
+        "reactor"
+      ],
+      "cost": 3,
+      "id": 14,
+      "maker": "marrow",
+      "name": "Loader Cell",
+      "text": "Play your first Damage card without an Action."
+    },
+    {
+      "ability": "jumpCell",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 5,
+      "id": 15,
+      "maker": "marrow",
+      "name": "Jump Cell",
+      "text": "Draw 2 cards when you play your first Damage card."
+    },
+    {
+      "ability": "slugDriver",
+      "adds": [
+        "damage1",
+        "damage1",
+        "miss"
+      ],
+      "cost": 3,
+      "id": 16,
+      "maker": "marrow",
+      "name": "Slug Driver",
+      "text": "Trash a Damage 1 from your hand: the Damage requirement is 3 less."
+    },
+    {
+      "ability": "longRail",
+      "adds": [
+        "damage2",
+        "miss"
+      ],
+      "cost": 3,
+      "id": 17,
+      "maker": "marrow",
+      "name": "Long Rail",
+      "text": "The Damage requirement is 2 less if you play no Shield."
+    },
+    {
+      "ability": "twinTurrets",
+      "adds": [
+        "damage1",
+        "damage1"
+      ],
+      "cost": 2,
+      "id": 18,
+      "maker": "marrow",
+      "name": "Twin Turrets",
+      "text": "As 1 Action: discard 2 Damage 1 to deal 4 Damage."
+    },
+    {
+      "ability": "quadBeam",
+      "adds": [
+        "damage3"
+      ],
+      "cost": 4,
+      "id": 19,
+      "maker": "marrow",
+      "name": "Quad Beam",
+      "text": "Start: +2 Cards if you have no Damage card in hand."
+    },
+    {
+      "ability": "relayStack",
+      "adds": [
+        "thruster",
+        "thruster"
+      ],
+      "cost": 4,
+      "id": 20,
+      "maker": "veil",
+      "name": "Relay Stack",
+      "text": "Once per job: discard up to 3 cards; each ally draws that many."
+    },
+    {
+      "ability": "talonMount",
+      "adds": [
+        "damage2",
+        "miss"
+      ],
+      "cost": 3,
+      "id": 21,
+      "maker": "kestrel",
+      "name": "Talon Mount",
+      "text": "Every participant may play one Damage 1 without an Action."
+    },
+    {
+      "ability": "stormLens",
+      "adds": [
+        "shield",
+        "shield"
+      ],
+      "cost": 4,
+      "id": 22,
+      "maker": "veil",
+      "name": "Storm Lens",
+      "text": "Start: +1 Card per peril die targeting you."
+    },
+    {
+      "ability": "pulseFeed",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 2,
+      "id": 23,
+      "maker": "kestrel",
+      "name": "Pulse Feed",
+      "text": "Your allies start with +1 Action."
+    },
+    {
+      "ability": "twinPress",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 3,
+      "id": 24,
+      "maker": "kestrel",
+      "name": "Twin Press",
+      "text": "As 1 Action: discard 2 of the same card to play as a Shield, Thruster, Reactor or Damage 1."
+    },
+    {
+      "ability": "blueValve",
+      "adds": [
+        "reactor"
+      ],
+      "cost": 3,
+      "id": 25,
+      "maker": "kestrel",
+      "name": "Blue Valve",
+      "text": "The Reactor requirement is 1 less."
+    },
+    {
+      "ability": "hiveRack",
+      "adds": [
+        "damage2",
+        "miss"
+      ],
+      "cost": 4,
+      "id": 26,
+      "maker": "kestrel",
+      "name": "Hive Rack",
+      "text": "Discard a Damage 1 from your hand: +2 Actions."
+    },
+    {
+      "ability": "graftHull",
+      "adds": [
+        "shield"
+      ],
+      "cost": 3,
+      "id": 27,
+      "maker": "hollins",
+      "name": "Graft Hull",
+      "text": "Once per job: trash a card from your hand to block 1 of your peril."
+    },
+    {
+      "ability": "mirrorBay",
+      "adds": [],
+      "cost": 6,
+      "id": 28,
+      "maker": "halcyon",
+      "name": "Mirror Bay",
+      "text": "Once per job: play a crew card from your play area again (it costs an Action)."
+    },
+    {
+      "ability": "ironProw",
+      "adds": [
+        "shield",
+        "shield"
+      ],
+      "cost": 6,
+      "id": 29,
+      "maker": "halcyon",
+      "name": "Iron Prow",
+      "text": "Each Shield you play also makes the Damage requirement 1 less."
+    },
+    {
+      "ability": "spinnerGun",
+      "adds": [
+        "damage3",
+        "miss"
+      ],
+      "cost": 5,
+      "id": 30,
+      "maker": "halcyon",
+      "name": "Spinner Gun",
+      "text": "The Damage requirement is 1 less."
+    },
+    {
+      "ability": "drainCoil",
+      "adds": [
+        "reactor",
+        "reactor"
+      ],
+      "cost": 5,
+      "id": 31,
+      "maker": "halcyon",
+      "name": "Drain Coil",
+      "text": "Start: +1 Action for each ally."
+    },
+    {
+      "ability": "chaser",
+      "adds": [
+        "thruster",
+        "thruster"
+      ],
+      "cost": 6,
+      "id": 32,
+      "maker": "halcyon",
+      "name": "Chaser",
+      "text": "Once per job: discard up to 3 cards, then draw that many."
+    },
+    {
+      "ability": "quantumRam",
+      "adds": [
+        "damage3",
+        "miss"
+      ],
+      "cost": 7,
+      "id": 33,
+      "maker": "halcyon",
+      "name": "Quantum Ram",
+      "text": "Once per job: play a Damage 1 as a Damage 3."
+    },
+    {
+      "ability": "bulwark",
+      "adds": [
+        "shield"
+      ],
+      "cost": 3,
+      "id": 34,
+      "maker": "hollins",
+      "name": "Bulwark",
+      "text": "The Shield requirement is 1 less."
+    },
+    {
+      "ability": "pairVanes",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 3,
+      "id": 35,
+      "maker": "veil",
+      "name": "Pair Vanes",
+      "text": "The Thruster requirement is 1 less."
+    },
+    {
+      "ability": "leadVanes",
+      "adds": [
+        "thruster"
+      ],
+      "cost": 3,
+      "id": 36,
+      "maker": "veil",
+      "name": "Lead Vanes",
+      "text": "As Captain, start: +1 Card."
+    }
+  ],
+  "negotiations": 2,
+  "sockets": 4,
+  "soloRanks": [
+    [
+      "Deckhand",
+      0
+    ],
+    [
+      "Mate",
+      100
+    ],
+    [
+      "Captain",
+      150
+    ],
+    [
+      "Commodore",
+      200
+    ],
+    [
+      "Legend",
+      250
+    ]
+  ],
+  "soloRounds": 10,
+  "startDeck": [
+    [
+      "damage1",
+      2
+    ],
+    [
+      "reactor",
+      3
+    ],
+    [
+      "shield",
+      2
+    ],
+    [
+      "thruster",
+      2
+    ],
+    [
+      "miss",
+      1
+    ]
+  ],
+  "startScrip": 2,
+  "supply": [
+    [
+      "reactor",
+      30
+    ],
+    [
+      "thruster",
+      25
+    ],
+    [
+      "shield",
+      25
+    ],
+    [
+      "damage1",
+      20
+    ],
+    [
+      "damage2",
+      10
+    ],
+    [
+      "damage3",
+      5
+    ],
+    [
+      "miss",
+      15
+    ]
+  ],
+  "wideHand": 6,
+  "winRenown": 10
+}

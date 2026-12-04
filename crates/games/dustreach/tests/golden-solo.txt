@@ -1,0 +1,4 @@
+actions 35
+winner 0
+scores [(0, 20)]
+state 4413a778725fa37b161c7a0fda42a3bd8c553e2e327b64b4ddfa9b22fa96bc9c

@@ -1,0 +1,48 @@
+<!-- The Board as your table plays it: what can be tapped and what is in hand, above your mat. -->
+<script lang="ts">
+	import type { PublicView } from '#lib/engine/driftwake.js';
+	import type { Look } from '../look/look.svelte.js';
+	import type { Planner } from '../turn/planner.svelte.js';
+	import Board from './Board.svelte';
+
+	interface Props {
+		plan: Planner;
+		look: Look;
+		pub: PublicView;
+		me: number;
+		name: (seat: number) => string;
+		rolling: number | null;
+		/** Room kept clear below for the prompt. */
+		bottom: number;
+	}
+	let { plan, look, pub, me, name, rolling, bottom }: Props = $props();
+</script>
+
+<div class="scroll absolute inset-x-0 top-0 overflow-auto" style:bottom="{bottom}px">
+	<Board
+		{pub}
+		{me}
+		{name}
+		jobs={plan.targets.jobs}
+		job={plan.picked.job}
+		onjob={plan.tapJob}
+		yard={plan.targets.yard}
+		yardPick={plan.picked.yard}
+		onyard={plan.tapYard}
+		crew={plan.targets.crew}
+		crewPick={plan.picked.crew}
+		oncrew={plan.tapCrew}
+		merc={plan.targets.merc}
+		mercPick={plan.picked.merc}
+		onmerc={plan.tapMerc}
+		{rolling}
+		onread={look.read}
+		onpiles={() => look.openPile(me)}
+	/>
+</div>
+
+<style>
+	.scroll {
+		container-type: size;
+	}
+</style>

@@ -1,0 +1,65 @@
+{
+	"pack": "emberholm",
+	"files": {
+		"ogg": "emberholm.ogg",
+		"mp3": "emberholm.mp3"
+	},
+	"sprites": {
+		"emberholm.robber": {
+			"start": 0.12,
+			"dur": 0.45
+		},
+		"emberholm.fleet": {
+			"start": 0.69,
+			"dur": 1.3
+		},
+		"emberholm.palisade": {
+			"start": 2.11,
+			"dur": 0.4
+		},
+		"emberholm.guard": {
+			"start": 2.63,
+			"dur": 0.35
+		},
+		"emberholm.improve": {
+			"start": 3.1,
+			"dur": 0.6
+		},
+		"emberholm.metropolis": {
+			"start": 3.82,
+			"dur": 1.5
+		},
+		"emberholm.card": {
+			"start": 5.44,
+			"dur": 0.2
+		},
+		"emberholm.ship": {
+			"start": 5.76,
+			"dur": 0.7
+		},
+		"emberholm.reveal": {
+			"start": 6.58,
+			"dur": 0.9
+		},
+		"emberholm.landfall": {
+			"start": 7.6,
+			"dur": 1.2
+		},
+		"emberholm.corsair": {
+			"start": 8.92,
+			"dur": 0.7
+		},
+		"emberholm.cloth": {
+			"start": 9.74,
+			"dur": 0.35
+		},
+		"emberholm.stage": {
+			"start": 10.21,
+			"dur": 0.5
+		},
+		"emberholm.raid": {
+			"start": 10.83,
+			"dur": 0.6
+		}
+	}
+}

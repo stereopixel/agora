@@ -1,0 +1,577 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * Design tokens ("walnut"). The frame around a game is cream paper and walnut wood; colour is
+ * kept for meaning: players (seat colours), your turn (accent), danger. Components use these
+ * through the Tailwind theme below (bg-surface, text-ink, bg-accent…), never raw hex.
+ * The frame's colours are `light-dark()` pairs, following the `color-scheme` set for Auto,
+ * Light and Dark.
+ *
+ * Each game paints its own table with the --table tokens (skins override them); cards keep
+ * their colours in both themes.
+ */
+:root {
+	--bg: light-dark(#f3ead9, #17100b);
+	--surface: light-dark(#fdf8ee, #221812);
+	--surface-2: light-dark(#ece0ca, #2e2119);
+	--sunken: light-dark(#e5d7bd, #100b07);
+	--ink: light-dark(#2e1d12, #f3e8d4);
+	--ink-soft: light-dark(#66503e, #c2ae93);
+	--ink-faint: light-dark(#74604d, #a08d76);
+	--line: light-dark(#e0d0b2, #3a2a1f);
+	--line-strong: light-dark(#c9b18a, #553f2e);
+
+	--accent: light-dark(#7d5210, #dd9f74);
+	--accent-ink: light-dark(#fff8ea, #1d130a);
+	--accent-soft: light-dark(#f1dfb6, #43281a);
+	--danger: #bb2d1b;
+	--danger-soft: #fbe7e4;
+	--danger-ink: #ffffff;
+	--good: #127644;
+	--good-soft: #e1f4ea;
+	--warn: light-dark(#7f5200, #f0b440);
+	--warn-soft: #fbf0d9;
+
+	/* One colour and shape per seat, so a player is recognisable everywhere. */
+	--seat-0: #d55e00;
+	--seat-1: #2f8fcc;
+	--seat-2: #009e73;
+	--seat-3: #e0a100;
+	--seat-4: #cc79a7;
+	--seat-5: #a77d4b;
+	--seat-6: #7b8797;
+	--seat-7: #7f9a2e;
+	--on-seat-0: #ffffff;
+	--on-seat-1: #ffffff;
+	--on-seat-2: #ffffff;
+	--on-seat-3: #15171c;
+	--on-seat-4: #15171c;
+	--on-seat-5: #ffffff;
+	--on-seat-6: #ffffff;
+	--on-seat-7: #ffffff;
+
+	/* The game table (skins override these). */
+	--table: #2b3138;
+	--table-2: #20252b;
+	--table-line: rgb(255 255 255 / 0.08);
+	--on-table: #eef0f2;
+	--on-table-soft: #b9bfc7;
+	/* Penalty points on the table. */
+	--on-table-hot: #ff9d8f;
+
+	/* Each game's own colour (covers, accents on its pages). */
+	--game-hearts: #b3263a;
+	--game-hearts-2: #6e1222;
+	--game-quayside: #13707a;
+	--game-quayside-2: #0b3d4a;
+	--game-emberholm: #a5442a;
+	--game-emberholm-2: #3b1d18;
+	--game-dustreach: #b0582a;
+	--game-dustreach-2: #3a1c14;
+	--game-briarwood: #4f7a3a;
+	--game-briarwood-2: #1f3320;
+	--game-driftwake: #2f5d8a;
+	--game-driftwake-2: #111b2e;
+
+	/* Dustreach's board: a landlocked red continent (flats, hills, outback, waste around it) and the Sleepers' violet. */
+	--dr-waste: #8a5a3c;
+	--dr-waste-2: #7a4e34;
+	--dr-waste-3: #96643f;
+	--dr-water: #3f7f93;
+	--dr-water-2: #6fb0bf;
+	--dr-day: #f1c46b;
+	--dr-dusk: #c4713f;
+	--dr-night: #2a2140;
+	--dr-coastal: #d9c7a0;
+	--dr-outback: #c4713f;
+	--dr-hills: #8e7a55;
+	--dr-line: rgb(0 0 0 / 0.28);
+	--dr-coal: #2b2b30;
+	--dr-iron: #8a93a0;
+	--dr-gold: #e0b43a;
+	--dr-phosphate: #f0ece0;
+	--dr-ember: #ff9a45;
+	--dr-sleeper: #6b3fa0;
+	--dr-blight: #5c3b2e;
+	--dr-farm: #6f9a4a;
+
+	/* Briarwood's woods: glades on a forest floor, paths, a river; suits on the glades and cards. */
+	--bw-ground: #6f8a4e;
+	--bw-ground-2: #5e7a42;
+	--bw-forest: #36592f;
+	--bw-forest-2: #2b4a26;
+	--bw-path: #d8c79a;
+	--bw-river: #4f93b5;
+	--bw-glade: #efe6cc;
+	--bw-glade-ink: #2b2a22;
+	--bw-fox: #8e4a2a;
+	--bw-rabbit: #4f8a2b;
+	--bw-mouse: #7d4fa6;
+	--bw-bird: #4a5f8f;
+	--bw-ruin: #8d877a;
+	--bw-timber: #8a5a2b;
+	--bw-card: #f8f3e4;
+	--bw-card-ink: #2b2a22;
+	/* Briarwood's faction boards: each faction's own cloth, and the bands of a turn. */
+	--bw-cats: #a94f1d;
+	--bw-eagles: #2b3c70;
+	--bw-hedgehogs: #35692d;
+	--bw-otter: #213f3d;
+	--bw-dawn: #a85c0c;
+	--bw-day: #2c6694;
+	--bw-dusk: #3a3f57;
+	--bw-on-cloth: #fff8e8;
+
+	/* Driftwake: a dark star chart of jobs, paper cards; each requirement (and the kinds that meet
+	   it) one colour, each maker one, the peril dice amber. */
+	--dw-space: #101827;
+	--dw-space-2: #18233a;
+	--dw-panel: #1f2b45;
+	--dw-line: rgb(255 255 255 / 0.12);
+	--dw-card: #f6f3ec;
+	--dw-card-ink: #1d2230;
+	--dw-band-ink: #fff;
+	--dw-reactor: #d9822b;
+	--dw-thruster: #3a86c8;
+	--dw-shield: #2f9a72;
+	--dw-damage: #c8413b;
+	--dw-crew: #8a5cc2;
+	--dw-miss: #8c8f99;
+	--dw-halcyon: #c79a24;
+	--dw-kestrel: #b8582a;
+	--dw-veil: #5a62c4;
+	--dw-marrow: #9c2f3f;
+	--dw-hollins: #2f8580;
+	--dw-peril: #f2c14e;
+	--dw-peril-ink: #2a1e05;
+	--dw-renown: #e8c35a;
+
+	/* Quayside's board: a stone-and-paper harbour town on the sea, like a printed board. */
+	--qs-street: #a9a397;
+	--qs-street-ink: #26241f;
+	--qs-pavement: #d6cebd;
+	--qs-kerb: #7d7566;
+	--qs-plaza: #e4dccb;
+	--qs-garden: #a9c08f;
+	--qs-garden-2: #6d8e57;
+	--qs-water: #2c6672;
+	--qs-water-2: #5d939b;
+	--qs-lot: #f8f4ea;
+	--qs-pip: #ffffff;
+	/* What dresses the open ground: stone, timber, awning cloth, leaves, spray. */
+	--qs-stone: #d3cbba;
+	--qs-stone-2: #a79f8e;
+	--qs-wood: #b8905a;
+	--qs-wood-2: #7d5a36;
+	--qs-awn: #bb3b30;
+	--qs-cream: #f4ecd8;
+	--qs-leaf-d: #4b6c3c;
+	--qs-splash: #d6ecef;
+	/* Emberholm: a volcanic island in a cold sea. Terrains double as resource colours. */
+	--eh-sea: #2d6b7d;
+	--eh-sea-2: #1c4a59;
+	--eh-sea-grid: rgb(255 255 255 / 0.1);
+	--eh-vein: #c99a2e;
+	--eh-vein-glint: #fff1b8;
+	--eh-mist: #b9c3c6;
+	--eh-mist-2: #e4e9ea;
+	--eh-surf: #cfe3e2;
+	--eh-shore: #e2d3ae;
+	--eh-forest: #2f6b35;
+	--eh-hills: #a9492a;
+	--eh-pasture: #7a9a3c;
+	--eh-fields: #b8861c;
+	--eh-mountain: #6a6f77;
+	--eh-desert: #d9c18c;
+	--eh-glow: #f07a2f;
+	--eh-token: #f7f0de;
+	--eh-token-ink: #2b2620;
+	--eh-hot: #b3261e;
+	--eh-robber: #2a2422;
+	--eh-robber-2: #6b625e;
+	/* Ashfleet (Emberholm's expansion): commodities, the three tracks, the raiders. */
+	--eh-paper: #8a6a32;
+	--eh-cloth: #7b4a86;
+	--eh-coin: #2f7e93;
+	--ash-trade: var(--eh-cloth);
+	--ash-politics: var(--eh-coin);
+	--ash-science: var(--eh-paper);
+	--ash-fleet: #2a2422;
+	--ash-danger: #b3261e;
+	/* Ashfleet's production dice: yellow and red (the red one opens gates, A2.2). */
+	--die-yellow: #f2c94c;
+	--die-yellow-pip: #3a2a05;
+	--die-red: #c8352b;
+	--die-red-pip: #fff6ef;
+	/* A rules expansion, wherever one is named (host sheet, lobby, header, history). */
+	--expansion: #9c3d24;
+	--expansion-soft: #f6e3dc;
+	--expansion-ink: #7a2b17;
+	--qs-lot-edge: #a99e88;
+	--qs-ink: #2b2a26;
+	--qs-ink-soft: #5c5548;
+	/* Its 12 trades: one family per full size (3 blues, 4 greens, 5 ambers, 6 reds). */
+	--trade-0: #2563a6;
+	--trade-1: #4a6277;
+	--trade-2: #0e6f78;
+	--trade-3: #2c6e3f;
+	--trade-4: #5f6a14;
+	--trade-5: #1a6b56;
+	--trade-6: #985a0b;
+	--trade-7: #86502f;
+	--trade-8: #a4461c;
+	--trade-9: #b0263a;
+	--trade-10: #6d3f8c;
+	--trade-11: #962a5f;
+
+	/* Cards. */
+	--card: #ffffff;
+	--card-edge: #d9d9d4;
+	--card-red: #d12f2f;
+	--card-black: #15171c;
+	--card-blue: #1f63c6;
+	--card-green: #138a4a;
+	--back-a: #4f46e5;
+	--back-b: #2e2899;
+
+	--shadow-float:
+		0 18px 50px -12px light-dark(rgb(62 36 16 / 0.32), rgb(0 0 0 / 0.7)),
+		0 2px 6px light-dark(rgb(62 36 16 / 0.1), rgb(0 0 0 / 0.4));
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -6px rgb(0 0 0 / 0.35);
+
+	/* The home page's board (`design/hero`). */
+	--hero-board: light-dark(#8a5a35, #5d3c24);
+	--hero-slab: light-dark(#5e3a20, #3a2415);
+	--hero-slab-2: light-dark(#482b17, #2a190e);
+	--hero-tile: light-dark(#f8eed8, #d9c7a4);
+	--hero-tile-2: light-dark(#ecdcba, #c5b08a);
+	--hero-corner: light-dark(#3f2615, #2b1a0f);
+	--hero-plaza: light-dark(#a8764a, #744d30);
+	--hero-line: light-dark(rgb(46 29 18 / 0.28), rgb(0 0 0 / 0.35));
+	--hero-peg: light-dark(#f8eed8, #d9c7a4);
+	--hero-token: light-dark(#e2bd82, #c9a26b);
+	--hero-token-2: light-dark(#4d2f1b, #3a2415);
+	--hero-die: light-dark(#fdf6e6, #efe2c6);
+	--hero-die-2: light-dark(#eadbb9, #d3c09a);
+	--hero-die-3: light-dark(#cfbb93, #ad9871);
+	--hero-die-pip: #2e1d12;
+	--hero-shadow: light-dark(rgb(62 36 16 / 0.2), rgb(0 0 0 / 0.42));
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme='light']) {
+		--danger: #ff7a66;
+		--danger-soft: #3a1b17;
+		--danger-ink: #0d0e11;
+		--good: #4cc98b;
+		--good-soft: #12301f;
+		--warn-soft: #33270f;
+		--table: #252a31;
+		--table-2: #181c21;
+		--qs-street: #8e897e;
+		--qs-pavement: #bdb5a4;
+		--qs-plaza: #cbc3b1;
+		--qs-water: #1f4b54;
+		--qs-water-2: #3f747c;
+		--qs-lot: #ebe5d8;
+		--qs-pip: #ffffff;
+		--eh-sea: #173f4b;
+		--eh-sea-2: #0e2a33;
+		--eh-sea-grid: rgb(255 255 255 / 0.07);
+		--eh-vein: #a77d1f;
+		--eh-vein-glint: #ffe28a;
+		--eh-mist: #56616a;
+		--eh-mist-2: #7b868d;
+		--eh-surf: #6c9ea2;
+		--eh-shore: #b9a985;
+		--ash-fleet: #d9cfc8;
+		--ash-danger: #f2857a;
+		--die-yellow: #e5b93a;
+		--die-yellow-pip: #2a1e03;
+		--die-red: #d9473c;
+		--die-red-pip: #fff6ef;
+		--expansion: #e0835f;
+		--expansion-soft: #3a2019;
+		--expansion-ink: #f2b39a;
+		color-scheme: dark;
+	}
+}
+:root[data-theme='dark'] {
+	--danger: #ff7a66;
+	--danger-soft: #3a1b17;
+	--danger-ink: #0d0e11;
+	--good: #4cc98b;
+	--good-soft: #12301f;
+	--warn-soft: #33270f;
+	--table: #252a31;
+	--table-2: #181c21;
+	--qs-street: #8e897e;
+	--qs-pavement: #bdb5a4;
+	--qs-plaza: #cbc3b1;
+	--qs-water: #1f4b54;
+	--qs-water-2: #3f747c;
+	--qs-lot: #ebe5d8;
+	--qs-pip: #ffffff;
+	--eh-sea: #173f4b;
+	--eh-sea-2: #0e2a33;
+	--eh-sea-grid: rgb(255 255 255 / 0.07);
+	--eh-vein: #a77d1f;
+	--eh-vein-glint: #ffe28a;
+	--eh-mist: #56616a;
+	--eh-mist-2: #7b868d;
+	--eh-surf: #6c9ea2;
+	--eh-shore: #b9a985;
+	--ash-fleet: #d9cfc8;
+	--ash-danger: #f2857a;
+	--die-yellow: #e5b93a;
+	--die-yellow-pip: #2a1e03;
+	--die-red: #d9473c;
+	--die-red-pip: #fff6ef;
+	--expansion: #e0835f;
+	--expansion-soft: #3a2019;
+	--expansion-ink: #f2b39a;
+	color-scheme: dark;
+}
+
+@theme inline {
+	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-sunken: var(--sunken);
+	--color-ink: var(--ink);
+	--color-ink-soft: var(--ink-soft);
+	--color-ink-faint: var(--ink-faint);
+	--color-line: var(--line);
+	--color-line-strong: var(--line-strong);
+	--color-accent: var(--accent);
+	--color-accent-ink: var(--accent-ink);
+	--color-accent-soft: var(--accent-soft);
+	--color-danger: var(--danger);
+	--color-danger-soft: var(--danger-soft);
+	--color-danger-ink: var(--danger-ink);
+	--color-good: var(--good);
+	--color-good-soft: var(--good-soft);
+	--color-warn: var(--warn);
+	--color-warn-soft: var(--warn-soft);
+	--color-table: var(--table);
+	--color-table-2: var(--table-2);
+	--color-on-table: var(--on-table);
+	--color-on-table-soft: var(--on-table-soft);
+	--color-on-table-hot: var(--on-table-hot);
+	--color-card: var(--card);
+	--shadow-card: var(--shadow-card);
+	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+	html {
+		background: var(--bg);
+		color: var(--ink);
+		font-family: var(--font-sans);
+		font-feature-settings: 'cv11', 'ss01';
+		-webkit-font-smoothing: antialiased;
+		-webkit-tap-highlight-color: transparent;
+	}
+	body {
+		min-height: 100dvh;
+		background: var(--bg);
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
+	}
+	::selection {
+		background: var(--accent);
+		color: var(--accent-ink);
+	}
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.02em;
+		text-wrap: balance;
+	}
+}
+
+/* The game table: a flat surface with a soft light from above. */
+@utility table-surface {
+	background:
+		radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.06), transparent 60%),
+		linear-gradient(var(--table), var(--table-2));
+	color: var(--on-table);
+}
+
+/* Buttons are utilities so they compose with other classes. */
+@utility btn {
+	@apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-45;
+}
+@utility btn-sm {
+	@apply h-9 rounded-lg px-3 text-sm;
+}
+@utility btn-lg {
+	@apply h-13 rounded-2xl px-6 text-base;
+}
+/* The main action: ink on paper. */
+@utility btn-primary {
+	@apply btn bg-ink text-bg not-disabled:hover:opacity-88 not-disabled:active:scale-[0.98] disabled:bg-sunken disabled:text-ink-faint disabled:opacity-100;
+}
+/* The one thing to do right now in a game ("Pass", "Agree"). */
+@utility btn-accent {
+	@apply btn bg-accent text-accent-ink not-disabled:hover:opacity-90 not-disabled:active:scale-[0.98];
+}
+@utility btn-secondary {
+	@apply btn border border-line-strong bg-surface text-ink not-disabled:hover:bg-surface-2;
+}
+@utility btn-ghost {
+	@apply btn text-ink-soft not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink;
+}
+@utility btn-danger {
+	@apply btn bg-danger text-danger-ink not-disabled:hover:opacity-90;
+}
+@utility btn-icon {
+	@apply inline-grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft transition duration-150 select-none not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink disabled:opacity-40;
+}
+
+/* A flat card on the page. */
+@utility panel {
+	@apply rounded-2xl border border-line bg-surface;
+}
+
+/* Small label above a field or section. */
+@utility label {
+	@apply text-[0.8125rem] font-medium text-ink-soft;
+}
+
+@utility field {
+	@apply h-11 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink transition placeholder:text-ink-faint focus:border-accent focus:outline-none focus-visible:outline-none;
+	box-shadow: 0 0 0 0 transparent;
+	&:focus {
+		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+	}
+}
+
+/* A small label chip ("Host", "Moon Shooter"). */
+@utility tag {
+	@apply inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs font-medium whitespace-nowrap text-ink;
+}
+
+/* A text link inside prose. */
+@utility link {
+	@apply font-medium text-accent hover:underline;
+}
+
+@utility code-text {
+	@apply font-mono font-semibold tracking-[0.18em] uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* Player aids (each game's Reference panel): a compact numbers table and numbered steps. */
+@layer components {
+	/* `design/tooltip.ts` */
+	.hover-tip {
+		position: fixed;
+		z-index: 60;
+		width: max-content;
+		max-width: min(18rem, calc(100vw - 16px));
+		border-radius: 0.7rem;
+		background: var(--ink);
+		padding: 0.5rem 0.7rem;
+		color: var(--bg);
+		font-size: 0.8rem;
+		font-weight: 450;
+		line-height: 1.4;
+		white-space: pre-line;
+		pointer-events: none;
+		box-shadow: var(--shadow-float);
+	}
+
+	.ref-table {
+		width: 100%;
+		border-collapse: collapse;
+		font-variant-numeric: tabular-nums;
+	}
+	.ref-table :is(th, td) {
+		padding: 0.3125rem 0.25rem;
+		text-align: center;
+		border-bottom: 1px solid var(--line);
+	}
+	.ref-table :is(th[scope='row'], thead th:first-child) {
+		padding-left: 0;
+		text-align: left;
+		font-weight: 500;
+		color: var(--ink-soft);
+		white-space: nowrap;
+	}
+	.ref-table thead th {
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
+	.ref-table .now {
+		background: color-mix(in srgb, var(--accent) 14%, transparent);
+		color: var(--ink);
+		font-weight: 600;
+	}
+	.ref-steps {
+		display: grid;
+		gap: 0.375rem;
+		counter-reset: step;
+	}
+	.ref-steps > li {
+		display: flex;
+		align-items: baseline;
+		gap: 0.625rem;
+		counter-increment: step;
+	}
+	.ref-steps > li::before {
+		content: counter(step);
+		display: inline-grid;
+		flex: none;
+		place-items: center;
+		width: 1.25rem;
+		height: 1.25rem;
+		border-radius: 999px;
+		background: var(--surface-2);
+		color: var(--ink-soft);
+		font-size: 0.75rem;
+		font-weight: 600;
+	}
+}
+
+/* Briarwood's faction board opens as a wide card; on phones it stays a bottom sheet. */
+@media (min-width: 640px) {
+	dialog.sheet.bw-board-sheet {
+		width: min(calc(100vw - 2rem), 66rem);
+		max-height: 94dvh;
+	}
+}
+dialog.sheet.bw-board-sheet {
+	max-height: 94dvh;
+}
+
+/* A parchment panel on a faction board: the same paper in light and dark. */
+.bw-paper {
+	min-width: 0;
+	border-radius: 0.6rem;
+	background: var(--bw-card);
+	color: var(--bw-card-ink);
+	padding: 0.6rem 0.75rem;
+}
+.bw-paper > h4 {
+	margin-bottom: 0.35rem;
+	text-align: center;
+	font-size: 0.95rem;
+	font-weight: 750;
+}

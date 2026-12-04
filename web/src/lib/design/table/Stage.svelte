@@ -1,0 +1,112 @@
+<!--
+	A table's stage: the game's own setting to every edge, with what floats on it (a status card
+	along the top, kept updates, the prompt along the bottom beside a column mat) measured so the
+	board is fitted clear of it. Its box is the table's `data-board`: nothing here changes its size.
+-->
+<script lang="ts" module>
+	import type { KeepOut } from '#lib/games/fit.js';
+	export interface StageRoom {
+		/** The stage in CSS pixels. */
+		w: number;
+		h: number;
+		/** Where something floats over the setting. */
+		keep: KeepOut[];
+		/** The room taken along the top and the bottom, for a stage that lays out in HTML. */
+		top: number;
+		bottom: number;
+	}
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { prefs } from '#lib/prefs.svelte.js';
+	import type { News } from '#lib/games/news.svelte.js';
+	import NewsSlot from './NewsSlot.svelte';
+	import UnderBoard from './UnderBoard.svelte';
+
+	interface Props {
+		/** The board or the table's middle, filling the stage. */
+		children: Snippet<[StageRoom]>;
+		/** A status card floating along the top; `statusWidth` is its CSS width. */
+		status?: Snippet;
+		statusWidth?: string;
+		/** The prompt along the bottom, when your mat is a column beside the board. */
+		prompt?: Snippet;
+		news: News;
+		/** Beats over the middle. */
+		over?: Snippet;
+		class?: string;
+	}
+	let {
+		children,
+		status,
+		statusWidth = 'max-content',
+		prompt,
+		news,
+		over,
+		class: klass = ''
+	}: Props = $props();
+
+	let w = $state(0);
+	let h = $state(0);
+	let statusW = $state(0);
+	let statusH = $state(0);
+	let promptH = $state(0);
+	let newsW = $state(0);
+	let newsH = $state(0);
+	const lift = $derived(prompt ? promptH : 0);
+	const top = $derived(status && statusH ? statusH + 8 : 0);
+	const kept = $derived(prefs.keepNews && newsH ? newsH + 14 : 0);
+	const keep = $derived<KeepOut[]>([
+		...(top ? [{ x: (w - statusW) / 2, y: 0, w: statusW, h: top }] : []),
+		...(lift ? [{ x: 0, y: h - lift, w, h: lift }] : []),
+		...(kept ? [{ x: (w - newsW) / 2, y: h - lift - kept, w: newsW, h: kept }] : [])
+	]);
+</script>
+
+<div
+	data-board
+	class="relative min-h-40 flex-1 overflow-hidden {klass}"
+	bind:clientWidth={w}
+	bind:clientHeight={h}
+>
+	<div class="absolute inset-0">{@render children({ w, h, keep, top, bottom: lift + kept })}</div>
+	{#if status}
+		<div
+			class="status"
+			style:width={statusWidth}
+			bind:offsetWidth={statusW}
+			bind:offsetHeight={statusH}
+		>
+			{@render status()}
+		</div>
+	{/if}
+	{#if over}
+		<div class="pointer-events-none absolute inset-x-0 top-0" style:bottom="{lift + kept}px">
+			{@render over()}
+		</div>
+	{/if}
+	{#if prefs.keepNews}
+		<div class="pointer-events-none absolute inset-x-0 top-0" style:bottom="{lift}px">
+			<div class="pointer-events-auto">
+				<NewsSlot {news} bind:width={newsW} bind:height={newsH} />
+			</div>
+		</div>
+	{/if}
+	{#if prompt}
+		<div class="absolute inset-x-0 bottom-0 z-10" bind:offsetHeight={promptH}>
+			<UnderBoard>{@render prompt()}</UnderBoard>
+		</div>
+	{/if}
+</div>
+
+<style>
+	.status {
+		position: absolute;
+		top: 8px;
+		left: 50%;
+		z-index: 10;
+		max-width: calc(100% - 16px);
+		translate: -50% 0;
+	}
+</style>

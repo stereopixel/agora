@@ -1,0 +1,542 @@
+/**
+ * A seat's side of the session: talks to the host over one link at a time, keeps its replica
+ * in step with the log and sends what the replica owes. Survives links coming and going.
+ */
+import {
+	createEngine,
+	seatKey,
+	gameAuto,
+	loadGame,
+	type Autoplay,
+	type Engine,
+	type Snapshot
+} from '#lib/engine/index.js';
+import type { Link } from '#lib/net/link.js';
+import { fromBase64, randomBytes, toBase64 } from './bytes.js';
+import type { Dice } from './dice.js';
+import {
+	checkpointOk,
+	entriesOk,
+	REFUSE_CODES,
+	type Checkpoint,
+	type RefuseCode,
+	type PlayerInfo,
+	type SeatProfile,
+	seatProfile,
+	type RoomInfo,
+	type ToHost,
+	type ToPeer
+} from './messages.js';
+import { MAX_NAME, cleanText } from '#lib/profile/clean.js';
+import { Replica } from './replica.js';
+import type { SeatRecord, SeatStore } from './store.js';
+
+export type { Autoplay };
+
+export interface ClientOptions {
+	code: string;
+	name: string;
+	/** What this seat shows beside its name; bots show none. */
+	profile?: SeatProfile;
+	clientId: string;
+	store: SeatStore | null;
+	/** Where this seat's secret and its engine's randomness come from (`dice.ts`). */
+	dice?: Dice;
+	/** Saved with the seat: a practice table resumes as one. */
+	practice?: boolean;
+	bot?: Autoplay;
+	/** Moves made without asking; defaults to the game's own (`GameModule.auto`). */
+	auto?: Autoplay;
+	botDelayMs?: number;
+	onChange?: () => void;
+	/** The link closed or the host said goodbye. */
+	onLost?: (reason: string, final: boolean) => void;
+	onRefused?: (reason: string, code?: RefuseCode) => void;
+	onFork?: (reason: string) => void;
+	/** The others voted this seat off the table; it has handed the seat to a bot. */
+	onKicked?: () => void;
+	/** Our own messages, as they go to the host (the room also gives them to the mesh). */
+	onSubmit?: (msgs: Uint8Array[]) => void;
+	/** A host this seat must not follow (it was caught censoring). */
+	rejectHost?: (seat: number) => boolean;
+	/** The account's token for this seat's key, to show in its `Join` (if it's ready by then). */
+	badge?: () => string | null;
+	/** The skins this seat asks to show, in its `Join` (cosmetic; peers decide what counts). */
+	look?: () => string[];
+	/** A private table's password, sent with the hello. */
+	password?: string;
+}
+
+/** How a connection attempt ended. */
+export type Welcome = 'welcomed' | 'rejected' | 'closed';
+
+export class Client {
+	room: RoomInfo | null = null;
+	seat: number | null = null;
+	epoch = 0;
+	hostSeat = 0;
+	started = false;
+	players: PlayerInfo[] = [];
+	replica: Replica | null = null;
+	/** The latest checkpoint our host signed (what we tell peers about where we are). */
+	checkpoint: Checkpoint | null = null;
+	/** The seat's secret: made up front, so the lobby can get a badge for its key in time. */
+	private secret: Uint8Array;
+	private link: Link | null = null;
+	private lastHeard = 0;
+	private lastSubmit = 0;
+	private pumping: Promise<void> = Promise.resolve();
+	/** Incoming messages are handled one at a time (a welcome may wait for the engine). */
+	private inbox: Promise<void> = Promise.resolve();
+	private botTimer: ReturnType<typeof setTimeout> | undefined;
+	private closed = false;
+	/** The game has ended (finished, stopped or halted). */
+	private over = false;
+	private settle: ((w: Welcome) => void) | null = null;
+	/** The log length our last hello reported: the host's prefix digest is taken there. */
+	private helloHave = 0;
+	/** We handed our seat over after the table voted us off. */
+	private leftKicked = false;
+
+	constructor(private opts: ClientOptions) {
+		this.secret = this.roll('secret');
+	}
+
+	private roll(use: string): Uint8Array {
+		return this.opts.dice?.(`${this.opts.clientId} ${use}`, 32) ?? randomBytes(32);
+	}
+
+	get code() {
+		return this.opts.code;
+	}
+
+	/** The signing key this seat will join with (hex), once the game's engine is loaded. */
+	seatKey(): string | null {
+		try {
+			return this.room ? seatKey(this.room.game, this.secret) : null;
+		} catch {
+			return null;
+		}
+	}
+
+	/** Resumes a seat from storage (before connecting anywhere). The game must be loaded. */
+	resume(saved: { record: SeatRecord; log: Uint8Array[]; outbox: Uint8Array[] }) {
+		const r = saved.record;
+		this.room = {
+			code: r.code,
+			id: r.setup.room,
+			game: r.game,
+			seats: r.setup.seats,
+			config: r.setup.config
+		};
+		this.seat = r.seat;
+		this.epoch = r.epoch;
+		this.hostSeat = r.hostSeat;
+		this.started = true;
+		this.secret = fromBase64(r.secret);
+		this.players = r.players.map((p) => ({ ...p, online: false }));
+		const engine = createEngine(r.game, r.setup, r.seat, this.secret, this.roll('engine'));
+		this.dress(engine);
+		this.replica = Replica.resume(engine, this.opts.store, r.code, saved.log, saved.outbox);
+	}
+
+	/**
+	 * Uses `link` to reach the host from now on and says hello. Resolves once the host welcomed
+	 * us, we turned it down (`rejectHost`, a version mismatch), or the link closed.
+	 */
+	connect(link: Link): Promise<Welcome> {
+		const old = this.link;
+		this.link = link;
+		old?.close();
+		this.settle?.('closed');
+		const result = new Promise<Welcome>((resolve) => (this.settle = resolve));
+		this.lastHeard = Date.now();
+		link.onMessage = (m) => {
+			if (link !== this.link) return;
+			this.lastHeard = Date.now();
+			this.inbox = this.inbox.then(() => this.handle(link, m as ToPeer)).catch(() => {});
+		};
+		link.onClose = (reason) => {
+			if (link !== this.link) return;
+			this.link = null;
+			this.settled('closed');
+			if (!this.closed) this.opts.onLost?.(reason, false);
+		};
+		this.helloHave = this.replica?.length ?? 0;
+		this.send({
+			t: 'hello',
+			client: this.opts.clientId,
+			name: this.opts.name,
+			...(this.opts.profile ? { profile: this.opts.profile } : {}),
+			seat: this.started ? this.seat : null,
+			bot: !!this.opts.bot,
+			have: this.helloHave,
+			...(this.opts.password ? { password: this.opts.password } : {})
+		});
+		return result;
+	}
+
+	private settled(w: Welcome) {
+		const s = this.settle;
+		this.settle = null;
+		s?.(w);
+	}
+
+	get connected(): boolean {
+		return !!this.link?.open;
+	}
+
+	/** Ms since the host was last heard from. */
+	get silence(): number {
+		return Date.now() - this.lastHeard;
+	}
+
+	ping() {
+		this.send({ t: 'ping' });
+	}
+
+	/** Closes the link to the host; `onLost` follows unless the client is closed. */
+	dropLink() {
+		this.link?.close();
+	}
+
+	/** Leaves the current host without telling anyone (`onLost` does not fire). */
+	detach() {
+		const link = this.link;
+		this.link = null;
+		link?.close();
+		this.settled('closed');
+	}
+
+	/** Closes for good: the link, and the engine's wasm memory (nothing reads it again). */
+	close() {
+		this.closed = true;
+		clearTimeout(this.botTimer);
+		this.dropLink();
+		const engine = this.replica?.engine;
+		this.replica = null;
+		engine?.free();
+	}
+
+	snapshot(): Snapshot | null {
+		return this.replica?.snapshot() ?? null;
+	}
+
+	private send(msg: ToHost) {
+		this.link?.send(msg);
+	}
+
+	private async handle(link: Link, msg: ToPeer) {
+		if (link !== this.link) return;
+		switch (msg.t) {
+			case 'welcome':
+				return this.welcome(link, msg);
+			case 'roster':
+				// The host checked them, but a host can't be trusted with what we render.
+				if (!Array.isArray(msg.players)) return;
+				this.players = msg.players.flatMap((p) => {
+					const seat = p?.seat;
+					if (!Number.isInteger(seat) || seat < 0 || seat >= 8) return [];
+					const profile = seatProfile(p.profile);
+					return [
+						{
+							seat,
+							name: cleanText(p.name, MAX_NAME) || `Player ${seat + 1}`,
+							...(profile ? { profile } : {}),
+							online: p.online === true,
+							bot: p.bot === true,
+							token: typeof p.token === 'string' ? p.token.slice(0, 64) : ''
+						}
+					];
+				});
+				if (msg.started && !this.started) this.begin();
+				this.opts.onChange?.();
+				return;
+			case 'log':
+				// A host can't make us decode (or store) something no signed message could be.
+				if (!entriesOk(msg.msgs, 256) || !Number.isInteger(msg.from) || msg.from < 0) return;
+				this.onLog(msg.from, msg.msgs);
+				if (msg.cp && checkpointOk(msg.cp) && this.replica?.length === msg.cp.len) {
+					this.checkpoint = msg.cp;
+				}
+				return;
+			case 'refuse':
+				this.closed = true;
+				this.settled('rejected');
+				this.opts.onRefused?.(
+					typeof msg.reason === 'string' ? msg.reason.slice(0, 200) : 'Refused.',
+					REFUSE_CODES.includes(msg.code as RefuseCode) ? msg.code : undefined
+				);
+				return;
+			case 'bye':
+				this.closed = true;
+				this.dropLink();
+				this.opts.onLost?.(typeof msg.reason === 'string' ? msg.reason.slice(0, 200) : '', true);
+				return;
+			case 'ping':
+				return;
+		}
+	}
+
+	private async welcome(link: Link, msg: Extract<ToPeer, { t: 'welcome' }>) {
+		if (this.replica && this.room && msg.room.id !== this.room.id) {
+			this.opts.onFork?.('This host is running a different table.');
+			return;
+		}
+		if (this.opts.rejectHost?.(msg.hostSeat)) {
+			this.detach();
+			return;
+		}
+		let build;
+		try {
+			build = await loadGame(msg.room.game);
+		} catch {
+			return this.refuseSelf(`This table plays ${msg.room.game}, which this page can't load.`);
+		}
+		if (link !== this.link) return;
+		if (build.engine !== msg.engine) {
+			return this.refuseSelf(
+				`This table runs version ${msg.engine}; you have ${build.engine}. Reload the page to update (or ask the host to).`
+			);
+		}
+		this.room = msg.room;
+		this.seat = msg.seat;
+		this.epoch = msg.epoch;
+		this.hostSeat = msg.hostSeat;
+		if (msg.started && !this.started) this.begin();
+		const r = this.replica;
+		if (r) {
+			// Our log may have grown since the hello; the host's prefix is at what we had then.
+			const common = Math.min(this.helloHave, msg.logLen);
+			if (msg.prefix !== null && r.digestAt(common) !== msg.prefix) {
+				this.opts.onFork?.(
+					`The new host's log differs from ours at entry ${common}. The table can't continue.`
+				);
+				return;
+			}
+			if (r.length > msg.logLen) {
+				this.send({ t: 'tail', from: msg.logLen, msgs: r.log.slice(msg.logLen).map(toBase64) });
+			}
+			this.submit(r.outbox);
+			void this.saveRecord();
+		}
+		this.settled('welcomed');
+		this.opts.onChange?.();
+		this.pump();
+	}
+
+	private refuseSelf(reason: string) {
+		this.closed = true;
+		this.settled('rejected');
+		this.dropLink();
+		this.opts.onRefused?.(reason);
+	}
+
+	/** The game started: sit down with this seat's secret. The game must be loaded. */
+	begin() {
+		if (!this.room || this.seat === null || this.replica) return;
+		this.started = true;
+		const setup = {
+			room: this.room.id,
+			seats: this.room.seats,
+			config: this.room.config
+		};
+		const engine = createEngine(this.room.game, setup, this.seat, this.secret, this.roll('engine'));
+		this.dress(engine);
+		this.replica = new Replica(engine, this.opts.store, this.code);
+		// The seed is stored before anything is signed with it.
+		void this.serial(() => this.saveRecord());
+		this.pump();
+	}
+
+	/**
+	 * Puts our look, and the account's badge if one is ready, in our `Join`. Both are cosmetic:
+	 * never wait for them, and a bad one only means nothing shown.
+	 */
+	private dress(engine: Engine) {
+		const look = this.opts.look?.() ?? [];
+		if (look.length) engine.setLook(look);
+		const token = this.opts.badge?.();
+		if (token) engine.setBadge(token);
+	}
+
+	private async saveRecord() {
+		const { room, seat, secret, replica } = this;
+		if (!room || seat === null || !secret || !replica || !this.opts.store) return;
+		// A resumed log is replayed without passing `onLog`: ask the engine.
+		const stage = this.snapshot()?.stage.kind;
+		this.over ||= stage === 'done' || stage === 'halted';
+		await this.opts.store.save({
+			code: room.code,
+			game: room.game,
+			setup: { room: room.id, seats: room.seats, config: room.config },
+			seat,
+			secret: toBase64(secret),
+			clientId: this.opts.clientId,
+			epoch: this.epoch,
+			hostSeat: this.hostSeat,
+			players: this.players,
+			updated: Date.now(),
+			over: this.over,
+			...(this.opts.practice ? { practice: true } : {})
+		});
+	}
+
+	/** Applies log entries (from the host, or from a peer once checked against a checkpoint). */
+	onLog(from: number, msgs: string[]) {
+		const r = this.replica;
+		// A closed client (its page left the table) must never act on the log again: a newer one
+		// may hold this seat now, and two signing for one seat would fork its chain.
+		if (!r || this.closed) return;
+		for (let i = 0; i < msgs.length; i++) {
+			const res = r.ingest(from + i, fromBase64(msgs[i]));
+			if (res === 'gap') {
+				this.send({ t: 'sync', have: r.length });
+				break;
+			}
+		}
+		const stage = this.snapshot()?.stage.kind;
+		if (!this.over && (stage === 'done' || stage === 'halted')) {
+			this.over = true;
+			void this.saveRecord();
+		}
+		this.opts.onChange?.();
+		this.pump();
+	}
+
+	/**
+	 * Runs `fn` after everything queued before it. Signing and sending go through here, so the
+	 * host always receives a seat's messages in sequence order.
+	 */
+	private serial<T>(fn: () => Promise<T>): Promise<T> {
+		const run = this.pumping.then(fn);
+		this.pumping = run.then(
+			() => {},
+			() => {}
+		);
+		return run;
+	}
+
+	private submit(msgs: Uint8Array[]) {
+		if (!msgs.length) return;
+		this.lastSubmit = Date.now();
+		this.send({ t: 'submit', msgs: msgs.map(toBase64) });
+		this.opts.onSubmit?.(msgs);
+	}
+
+	/** Passes other seats' messages on to the host (it ignores ones it already logged). */
+	relay(msgs: Uint8Array[]) {
+		if (msgs.length) this.send({ t: 'submit', msgs: msgs.map(toBase64) });
+	}
+
+	/** Sends whatever the replica owes, in order, then lets a bot or auto-move act. */
+	pump() {
+		void this.serial(async () => {
+			const r = this.replica;
+			if (!r || this.closed) return;
+			this.submit(await r.drain());
+			if (this.kickedOff()) return;
+			this.autoplay();
+		});
+	}
+
+	/**
+	 * Voted off the table: an honest client hands its seat to a bot at once (until it does, the
+	 * table waits on it and refuses its moves). True once that's under way.
+	 */
+	private kickedOff(): boolean {
+		if (this.leftKicked) return true;
+		const snap = this.snapshot();
+		const me = this.seat;
+		// Already handed over: this client is the bot that plays the seat now.
+		if (!snap || me === null || !snap.kicked.includes(me) || snap.handedOver.includes(me)) {
+			return false;
+		}
+		this.leftKicked = true;
+		void this.serial(async () => {
+			const r = this.replica;
+			if (r && !this.closed) this.submit([await r.handover()]);
+		});
+		this.opts.onKicked?.();
+		return true;
+	}
+
+	/** Votes to remove `seat`'s player. Throws RuleError if the table can't vote on it now. */
+	kick(seat: number): Promise<void> {
+		return this.serial(async () => {
+			const r = this.replica;
+			if (!r) return;
+			this.submit([await r.kick(seat)]);
+			this.opts.onChange?.();
+		});
+	}
+
+	/**
+	 * Resends messages the host hasn't logged after a while (it may have lost them in a host
+	 * change). The host ignores ones it already has.
+	 */
+	resendStale(afterMs: number) {
+		const r = this.replica;
+		if (r?.outbox.length && Date.now() - this.lastSubmit > afterMs) this.submit(r.outbox);
+	}
+
+	/** A move or message of ours is on its way to the log. */
+	get busy(): boolean {
+		return (this.replica?.outbox.length ?? 0) > 0;
+	}
+
+	private autoplay() {
+		const snap = this.snapshot();
+		// Wait for our last move to be logged before choosing another.
+		if (!snap || !snap.legal.length || this.busy) return;
+		const auto = (this.opts.auto ?? (this.room ? gameAuto(this.room.game) : undefined))?.(snap);
+		if (auto != null) return void this.act(auto).catch(() => {});
+		if (!this.opts.bot) return;
+		clearTimeout(this.botTimer);
+		this.botTimer = setTimeout(() => {
+			const now = this.snapshot();
+			if (this.closed || !now || !now.legal.length || this.busy) return;
+			// A game with its own bot (Rust) plays it; the others get the room's bot.
+			const own = this.replica?.engine.bot();
+			const choice = own ? own.action : this.opts.bot?.(now);
+			if (choice != null) void this.act(choice).catch(() => {});
+		}, this.opts.botDelayMs ?? 600);
+	}
+
+	/** Signs and sends a move. Throws RuleError. */
+	act(action: unknown): Promise<void> {
+		return this.serial(async () => {
+			const r = this.replica;
+			if (!r) throw new Error('the game has not started');
+			if (this.closed) throw new Error('this seat has left the table');
+			this.submit([await r.act(action)]);
+			this.opts.onChange?.();
+		});
+	}
+
+	/** Quits: the game ends for everyone and this seat forfeits (a signed abort). */
+	abort(reason: string): Promise<void> {
+		return this.serial(async () => {
+			const r = this.replica;
+			if (r) this.submit([await r.abort(reason)]);
+		});
+	}
+
+	/** Votes that `seats` hold up the table. Throws RuleError if the table isn't waiting on them. */
+	stall(seats: number[]): Promise<void> {
+		return this.serial(async () => {
+			const r = this.replica;
+			if (!r) return;
+			this.submit([await r.stall(seats)]);
+			this.opts.onChange?.();
+		});
+	}
+
+	/** Leaves the seat to a bot (publishing its secret). */
+	handover(): Promise<void> {
+		return this.serial(async () => {
+			const r = this.replica;
+			if (r) this.submit([await r.handover()]);
+		});
+	}
+}

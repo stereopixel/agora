@@ -1,0 +1,5 @@
+actions 834
+turns 236
+winner 4
+scores [(4, 10), (5, 7), (0, 6), (1, 6), (3, 4), (2, 3)]
+state d21717bfe8966fa2e94bf0d0f9f1d43374557463b62f6f4149bf053f12487cc0

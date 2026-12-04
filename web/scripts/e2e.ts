@@ -1,0 +1,371 @@
+// End to end: real Chrome browsers play a game over WebRTC through a local PeerJS server, every
+// seat played by its bot. Mid-game the host's tab is closed: a guest must take over hosting, the
+// old host reopens the page and resumes its seat from IndexedDB, and the game must finish with
+// every browser agreeing.
+//
+// Every page also keeps a fixed window (a phone or a desktop) and samples the size of its board
+// (`[data-board]`) all game: the board must never change size while playing (a button or row
+// appearing in one phase must not squeeze it).
+//
+//   hearts (default): 4 browsers, the host leaves mid-hand.
+//   quayside: 3 browsers, the host leaves while everyone is trading.
+//   emberholm: 3 browsers, the host leaves a few turns into the game.
+//   dustreach: 3 browsers, the host leaves once the Ports are down and some time has passed.
+//   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
+//   driftwake: 4 browsers; the host leaves while a job is being flown, a few turns in.
+//   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in.
+//   emberholm6: 6 browsers on the large island (paired turns), the host leaves after a second turn.
+//   ashfleet: 4 browsers play Emberholm's Ashfleet expansion; the host leaves once the fleet has
+//     landed. Every browser must show the expansion it agreed to.
+//   ashfleet6: 6 browsers, Ashfleet on the large island; the host leaves on a second turn.
+//   tidewild: 4 browsers play Tidewild's New Shores; the host leaves once a ship is out.
+//   tidewild6: 6 browsers, Tidewild's Fogbound on its large map (mist draws, paired turns); the
+//     host leaves on a second turn after some mist has lifted.
+//   tidewild-ash: 4 browsers, Tidewild's Archipelago with Ashfleet; the host leaves once the fleet
+//     has landed and a ship is out.
+//   tidewild-ash6: 6 browsers, New Shores with Ashfleet on its large map; the host leaves on a
+//     second turn.
+//   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
+//     have been brought home.
+//
+// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|briarwood|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Env: CHROME (browser binary), HEADFUL=1 to watch.
+import type { BrowserContext, Page } from 'puppeteer-core';
+import {
+	launch,
+	log,
+	newPage,
+	run,
+	startPeer,
+	startWeb,
+	state as stateOf,
+	until
+} from './e2e-lib.js';
+
+const PEER_PORT = 9137;
+const WEB_PORT = 4317;
+const GAME = process.argv[2] ?? 'hearts';
+const PLAN = {
+	hearts: {
+		seats: 4,
+		code: 'E2EHT',
+		query: '&targetScore=26',
+		/** When to close the host's tab. */
+		midGame: (s: State) => (s.snapshot?.logLen ?? 0) > 45,
+		what: 'mid-hand'
+	},
+	quayside: {
+		seats: 3,
+		code: 'E2EQS',
+		query: '&game=quayside&seats=3',
+		midGame: (s: State) =>
+			s.snapshot?.public?.phase === 'trading' && (s.snapshot?.public?.year ?? 0) >= 1,
+		what: 'while trading in year 2'
+	},
+	dustreach: {
+		seats: 3,
+		code: 'E2EDR',
+		query: '&game=dustreach&seats=3',
+		midGame: (s: State) =>
+			s.snapshot?.public?.phase === 'playing' && (s.snapshot?.logLen ?? 0) > 40,
+		what: 'once the Ports are down'
+	},
+	briarwood: {
+		seats: 4,
+		code: 'E2EBW',
+		query: '&game=briarwood&seats=4',
+		midGame: (s: State) => (s.snapshot?.public?.logged ?? 0) > 120,
+		what: 'a few rounds in'
+	},
+	driftwake: {
+		seats: 4,
+		code: 'E2EDW',
+		query: '&game=driftwake&seats=4',
+		midGame: (s: State) =>
+			(s.snapshot?.public?.turn ?? 0) >= 4 && s.snapshot?.public?.phase === 'execute',
+		what: 'while a job is flown, four turns in'
+	},
+	driftwake2: {
+		seats: 2,
+		code: 'E2EDT',
+		query: '&game=driftwake&seats=2',
+		midGame: (s: State) => (s.snapshot?.public?.turn ?? 0) >= 4,
+		what: 'four turns in'
+	},
+	emberholm: {
+		seats: 3,
+		code: 'E2EEH',
+		query: '&game=emberholm&seats=3',
+		midGame: (s: State) => (s.snapshot?.public?.turn ?? 0) >= 8,
+		what: 'eight turns in'
+	},
+	emberholm6: {
+		seats: 6,
+		code: 'E2EH6',
+		query: '&game=emberholm&seats=6',
+		midGame: (s: State) => (s.snapshot?.public?.turn ?? 0) >= 8 && s.snapshot?.public?.lead != null,
+		what: 'on a second turn, eight turns in'
+	},
+	ashfleet: {
+		seats: 4,
+		code: 'E2EAF',
+		query: '&game=emberholm&seats=4&ashfleet=true',
+		midGame: (s: State) =>
+			!!s.snapshot?.public?.expansions?.includes('ashfleet') &&
+			(s.snapshot?.public?.ashfleet?.attacks ?? 0) >= 1,
+		what: 'after the fleet has landed'
+	},
+	ashfleet6: {
+		seats: 6,
+		code: 'E2EA6',
+		query: '&game=emberholm&seats=6&ashfleet=true',
+		midGame: (s: State) =>
+			!!s.snapshot?.public?.expansions?.includes('ashfleet') &&
+			(s.snapshot?.public?.turn ?? 0) >= 8 &&
+			s.snapshot?.public?.lead != null,
+		what: 'on an Ashfleet second turn, eight turns in'
+	},
+	tidewild: {
+		seats: 4,
+		code: 'E2ETW',
+		query: '&game=emberholm&seats=4&tidewild=newShores',
+		midGame: (s: State) =>
+			s.snapshot?.public?.tidewild?.scenario === 'newShores' &&
+			(s.snapshot?.public?.tidewild?.ships.some((x) => x !== null) ?? false) &&
+			(s.snapshot?.public?.turn ?? 0) >= 8,
+		what: 'with ships out, eight turns in'
+	},
+	tidewild6: {
+		seats: 6,
+		code: 'E2ET6',
+		query: '&game=emberholm&seats=6&tidewild=fogbound',
+		midGame: (s: State) =>
+			s.snapshot?.public?.tidewild?.scenario === 'fogbound' &&
+			(s.snapshot?.public?.turn ?? 0) >= 8 &&
+			s.snapshot?.public?.lead != null,
+		what: 'on a Fogbound second turn, eight turns in'
+	},
+	'tidewild-ash': {
+		seats: 4,
+		code: 'E2ETA',
+		query: '&game=emberholm&seats=4&ashfleet=true&tidewild=archipelago',
+		midGame: (s: State) =>
+			!!s.snapshot?.public?.expansions?.includes('ashfleet') &&
+			s.snapshot?.public?.tidewild?.scenario === 'archipelago' &&
+			(s.snapshot?.public?.ashfleet?.attacks ?? 0) >= 1 &&
+			(s.snapshot?.public?.tidewild?.ships.some((x) => x !== null) ?? false),
+		what: 'after the fleet has landed, with ships out'
+	},
+	'tidewild-ash6': {
+		seats: 6,
+		code: 'E2ET7',
+		query: '&game=emberholm&seats=6&ashfleet=true&tidewild=newShores',
+		midGame: (s: State) =>
+			!!s.snapshot?.public?.expansions?.includes('ashfleet') &&
+			s.snapshot?.public?.tidewild?.scenario === 'newShores' &&
+			(s.snapshot?.public?.turn ?? 0) >= 8 &&
+			s.snapshot?.public?.lead != null,
+		what: 'on a second turn with both expansions, eight turns in'
+	},
+	'tidewild-goals': {
+		seats: 4,
+		code: 'E2ETG',
+		query: '&game=emberholm&seats=4&tidewild=lostKin',
+		midGame: (s: State) =>
+			s.snapshot?.public?.tidewild?.scenario === 'lostKin' &&
+			(s.snapshot?.public?.tidewild?.goal?.tally.some((n) => n > 0) ?? false),
+		what: 'after kin have been brought home'
+	}
+}[GAME];
+if (!PLAN) throw new Error(`no end-to-end plan for ${GAME}`);
+const CODE = PLAN.code;
+const SEATS = PLAN.seats;
+
+interface Snap {
+	logLen: number;
+	digest: string;
+	activity: string;
+	stage: { kind: string; reason?: string | null; cheaters?: number[] };
+	rejections: { seat: number; reason: string }[];
+	public?: {
+		phase?: string;
+		year?: number;
+		turn?: number;
+		/** Briarwood: events ever logged. */
+		logged?: number;
+		lead?: number | null;
+		expansions?: string[];
+		ashfleet?: { attacks: number } | null;
+		tidewild?: {
+			scenario: string;
+			ships: (number | null)[];
+			mist: number;
+			goal?: { tally: number[] } | null;
+		} | null;
+	} | null;
+}
+interface State {
+	phase: string;
+	isHost: boolean;
+	epoch: number;
+	seat: number | null;
+	snapshot: Snap | null;
+	/** Seats this browser is linked to directly. */
+	mesh: number[];
+}
+
+const pages: Page[] = [];
+
+await run(
+	async () => {
+		startPeer(PEER_PORT);
+		const ORIGIN = await startWeb(WEB_PORT, { peer: PEER_PORT });
+		const browser = await launch();
+		const contexts: BrowserContext[] = [];
+
+		/** Seat i's window: phones and desktops in turn. */
+		const VIEWPORTS = Array.from({ length: SEATS }, (_, i) =>
+			i % 2 ? { width: 390, height: 844 } : { width: 1280, height: 800 }
+		);
+		async function open(ctx: BrowserContext, url: string, seat: number): Promise<Page> {
+			const page = await newPage(ctx, { signaling: 'self', iceServers: [] });
+			await page.setViewport(VIEWPORTS[seat]);
+			// Every distinct board size seen from a moment after play starts until the game is over.
+			await page.evaluateOnNewDocument(() => {
+				const w = window as unknown as {
+					__boardSizes: string[];
+					__agora?: () => { phase?: string; snapshot?: { stage?: { kind?: string } } };
+				};
+				w.__boardSizes = [];
+				let since = 0;
+				setInterval(() => {
+					const s = w.__agora?.();
+					const el = document.querySelector('[data-board]');
+					if (!el || s?.phase !== 'playing' || s.snapshot?.stage?.kind === 'done') return;
+					// Let the first layout settle (fonts, the board's first paint).
+					if (!since) since = Date.now();
+					if (Date.now() - since < 3000) return;
+					const r = el.getBoundingClientRect();
+					const size = `${Math.round(r.width)}x${Math.round(r.height)}`;
+					if (!w.__boardSizes.includes(size)) w.__boardSizes.push(size);
+				}, 200);
+			});
+			await page.goto(url);
+			return page;
+		}
+		const state = (p: Page) => stateOf<State>(p);
+
+		for (let i = 0; i < SEATS; i++) contexts.push(await browser.createBrowserContext());
+		pages.push(await open(contexts[0], `${ORIGIN}/room?code=${CODE}&host=1&bot=1${PLAN.query}`, 0));
+		await until('host lobby', async () => (await state(pages[0]))?.phase === 'lobby');
+		log('host is up');
+		for (let i = 1; i < SEATS; i++) {
+			pages.push(await open(contexts[i], `${ORIGIN}/room?code=${CODE}&bot=1`, i));
+			await until(`guest ${i} seated`, async () => (await state(pages[i]))?.seat === i);
+		}
+		log('everyone seated over WebRTC');
+		await until('host sees a full table', async () => {
+			const s = (await state(pages[0])) as (State & { players: unknown[] }) | undefined;
+			return (s?.players.length ?? 0) === SEATS;
+		});
+		const clicked = await pages[0].evaluate(() => {
+			const b = [...document.querySelectorAll('button')].find((b) =>
+				b.textContent?.includes('Start the game')
+			);
+			b?.click();
+			return b ? `${b.textContent?.trim()} disabled=${b.disabled}` : 'no button';
+		});
+		log(`clicked: ${clicked}`);
+		await until(
+			'the deal starts',
+			async () => (await state(pages[0]))?.phase === 'playing',
+			10_000
+		);
+		log('dealt');
+
+		const lens = async () =>
+			Promise.all(pages.map(async (p) => (await state(p))?.snapshot?.logLen ?? 0));
+		await until('every browser linked to every other', async () => {
+			const all = await Promise.all(pages.map(state));
+			return all.every((s) => s?.mesh.length === SEATS - 1);
+		});
+		log('the seats are linked directly (mesh)');
+		await until(
+			PLAN.what,
+			async () => (await Promise.all(pages.map(state))).every((s) => s && PLAN.midGame(s)),
+			300_000
+		);
+		log(`${PLAN.what}, at log lengths ${await lens()}; closing the host's tab`);
+		await pages[0].close();
+
+		const guests = pages.slice(1);
+		const newHost = await until('a guest takes over', async () => {
+			for (const p of guests) {
+				const s = await state(p);
+				if (s?.isHost) return s;
+			}
+			return null;
+		});
+		log(`seat ${newHost.seat} is hosting epoch ${newHost.epoch}`);
+		for (const p of guests) {
+			const s = (await state(p)) as (State & { trace?: string[] }) | undefined;
+			log(`  seat ${s?.seat} trace: ${s?.trace?.join(' | ')}`);
+		}
+
+		pages[0] = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&bot=1`, 0);
+		await until('old host resumes', async () => {
+			const s = await state(pages[0]);
+			return s?.phase === 'playing' && !s.isHost && s.seat === 0;
+		});
+		log('the old host resumed its seat from IndexedDB');
+
+		const finals = await until(
+			'the game ends everywhere',
+			async () => {
+				const all = await Promise.all(pages.map(state));
+				return all.every((s) => s?.snapshot?.stage.kind === 'done') ? all : null;
+			},
+			300_000
+		);
+		const digests = new Set(finals.map((s) => s!.snapshot!.digest));
+		const stage = finals[0]!.snapshot!.stage;
+		log(
+			`game over at log length ${finals[0]!.snapshot!.logLen}; ${digests.size} distinct log digest(s)`
+		);
+		if (digests.size !== 1) throw new Error('browsers disagree about the log');
+		if (stage.reason || stage.cheaters?.length)
+			throw new Error(`unclean end: ${JSON.stringify(stage)}`);
+		const rejected = finals.flatMap((s) => s!.snapshot!.rejections);
+		log(
+			`rejected moves seen: ${rejected.length} (${[...new Set(rejected.map((r) => r.reason))].join('; ')})`
+		);
+		const sizes = await Promise.all(
+			pages.map((p) =>
+				p.evaluate(() => (window as unknown as { __boardSizes: string[] }).__boardSizes)
+			)
+		);
+		sizes.forEach((sz, i) =>
+			log(`  seat ${i} at ${VIEWPORTS[i].width}x${VIEWPORTS[i].height}: board ${sz.join(', ')}`)
+		);
+		const moved = sizes.findIndex((sz) => sz.length !== 1);
+		if (moved >= 0)
+			throw new Error(`seat ${moved}'s board changed size mid-game: ${sizes[moved].join(' → ')}`);
+		log('every board kept its size all game');
+	},
+	async () => {
+		for (const p of pages) {
+			const s = (await stateOf(p).catch(() => null)) as
+				| (State & {
+						message?: string;
+						trace?: string[];
+						snapshot: Snap & { waitingOn: number[]; public: { phase: string } | null };
+				  })
+				| null
+				| undefined;
+			if (s)
+				log(
+					`seat ${s.seat} ${s.phase} host=${s.isHost} epoch=${s.epoch} log=${s.snapshot?.logLen} ${s.snapshot?.activity} waiting=${s.snapshot?.waitingOn} game=${s.snapshot?.public?.phase} msg=${s.message} trace=${JSON.stringify(s.trace?.slice(-6))} rej=${JSON.stringify(s.snapshot?.rejections)}`
+				);
+		}
+	}
+);

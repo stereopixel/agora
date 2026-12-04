@@ -1,0 +1,86 @@
+//! Driftwake over the real protocol: independent peers, mental-poker decks, signed log, shared
+//! dice.
+
+use agora_core::{Game, SeatKnowledge};
+use agora_protocol::{Received, TableConfig, Verdict};
+use agora_sim::{Bot, NetSim};
+use game_driftwake::{Action, Config, Driftwake};
+
+struct Engine;
+impl Bot<Driftwake> for Engine {
+    fn choose(&mut self, g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Action {
+        self.pick(g, sk, legal).unwrap_or_else(|| legal[0].clone())
+    }
+
+    /// As a handed-over seat plays: no move when the bot has none (an onlooker, a Captain
+    /// waiting on answers).
+    fn pick(&mut self, g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Option<Action> {
+        g.bot(sk).filter(|a| legal.contains(a))
+    }
+}
+
+fn cfg(game: Config, seats: u8) -> TableConfig<Driftwake> {
+    TableConfig { room: [14; 16], seats, game }
+}
+
+fn bots(seats: u8) -> Vec<Box<dyn Bot<Driftwake>>> {
+    (0..seats).map(|_| Box::new(Engine) as _).collect()
+}
+
+#[test]
+fn full_games_over_the_wire_end_clean() {
+    // Solo, two players with hired hands, and a crew of three.
+    for (seats, seed) in [(1, 1), (2, 2), (3, 3)] {
+        let mut sim = NetSim::new(cfg(Config::default(), seats), seed);
+        let verdict =
+            sim.run(&mut bots(seats), 200_000).unwrap_or_else(|e| panic!("{seats} seats: {e}"));
+        assert_eq!(verdict, Verdict::Clean);
+        let bad: Vec<_> =
+            sim.incidents.iter().filter(|(_, _, r)| *r != Received::Accepted).collect();
+        assert!(bad.is_empty(), "{bad:?}");
+        let outcome = sim.table(0).game().expect("game").outcome().expect("outcome").clone();
+        for t in &sim.tables {
+            assert_eq!(t.game().and_then(Game::outcome), Some(&outcome), "every peer agrees");
+        }
+    }
+}
+
+#[test]
+fn a_rigged_shuffle_is_caught() {
+    let mut sim = NetSim::new(cfg(Config::default(), 3), 5);
+    sim.tables[1].cheats.shuffle = Some(Box::new(|deck, joint, codec| {
+        let p = codec.point(0).expect("card 0");
+        deck[0] = agora_crypto::elgamal::Ciphertext::open(p)
+            .rerandomize(&curve25519_dalek::Scalar::from(5u64), joint);
+    }));
+    let verdict = sim.run(&mut bots(3), 20_000).expect("stops");
+    assert_eq!(verdict, Verdict::Cheated(1));
+}
+
+/// Pins one seeded game per table size: the rules or the bot changing shows up here.
+/// `UPDATE_GOLDEN=1 cargo test -p game_driftwake --test net golden` rewrites them.
+#[test]
+fn golden_replay() {
+    for (seats, file) in
+        [(1, "golden-solo.txt"), (2, "golden-two.txt"), (4, "golden.txt"), (5, "golden-five.txt")]
+    {
+        let mut sim =
+            agora_sim::Sim::<Driftwake>::new(&Config::default(), seats, 2026).expect("setup");
+        let outcome = sim.run(&mut bots(seats), 200_000).expect("finishes");
+        let g = sim.game();
+        let summary = format!(
+            "actions {}\nturns {}\nwinners {:?}\nscores {:?}\nstate {}\n",
+            sim.log.len(),
+            g.turn,
+            outcome.winners,
+            outcome.standings.0.iter().map(|p| (p.seat, p.score)).collect::<Vec<_>>(),
+            agora_core::state_hash(g).iter().map(|b| format!("{b:02x}")).collect::<String>(),
+        );
+        let path = format!("{}/tests/{file}", env!("CARGO_MANIFEST_DIR"));
+        if std::env::var_os("UPDATE_GOLDEN").is_some() {
+            std::fs::write(&path, &summary).expect("write golden");
+        }
+        let want = std::fs::read_to_string(&path).unwrap_or_default();
+        assert_eq!(summary, want, "{file}: the seeded game changed (UPDATE_GOLDEN=1 if intended)");
+    }
+}

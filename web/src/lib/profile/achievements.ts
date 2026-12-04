@@ -1,0 +1,288 @@
+/**
+ * Achievements: original milestones per game, plus a few earned across games. Each one names
+ * the title it unlocks. Per-game ones are judged by the game's engine at the end of a finished
+ * game, from the log every seat holds (so a seat can't earn one the table didn't see); the
+ * cross-game ones come from this browser's own history. Other players see the ones a player
+ * pins, as a claim this browser made: there is no server to vouch for them.
+ */
+import type { GameId } from '#lib/engine/index.js';
+import type { IconName } from '#lib/design/Icon.svelte';
+
+export interface Achievement {
+	id: string;
+	/** The game it belongs to, or null for one earned across games. */
+	game: GameId | null;
+	/** The expansion it's earned in (`GAMES[game].expansions`); absent: the base game. */
+	expansion?: string;
+	name: string;
+	/** How to earn it. */
+	how: string;
+	icon: IconName;
+}
+
+export const ACHIEVEMENTS: Achievement[] = [
+	{
+		id: 'briarwood.win',
+		game: 'briarwood',
+		name: 'Master of the Woods',
+		how: 'Win a game of Briarwood.',
+		icon: 'trophy'
+	},
+	{
+		id: 'briarwood.dominion',
+		game: 'briarwood',
+		name: 'Dominion',
+		how: 'Win a game of Briarwood with a dominance card.',
+		icon: 'crown'
+	},
+	{
+		id: 'briarwood.industry',
+		game: 'briarwood',
+		name: 'Full Steam',
+		how: 'End a game as the Marquise de Cat with all six of one building.',
+		icon: 'coins'
+	},
+	{
+		id: 'briarwood.rookery',
+		game: 'briarwood',
+		name: 'Rookery',
+		how: 'End a game as the Eyrie Dynasties with five or more eyries.',
+		icon: 'star'
+	},
+	{
+		id: 'briarwood.groundswell',
+		game: 'briarwood',
+		name: 'Groundswell',
+		how: 'End a game as the Woodland Alliance with seven or more unrest on the board.',
+		icon: 'spark'
+	},
+	{
+		id: 'briarwood.wayfarer',
+		game: 'briarwood',
+		name: 'Wayfarer',
+		how: 'End a game as the Vagabond with four or more quests done.',
+		icon: 'moon'
+	},
+	{
+		id: 'driftwake.win',
+		game: 'driftwake',
+		name: 'Name on Every Dock',
+		how: 'Win a game of Driftwake.',
+		icon: 'trophy'
+	},
+	{
+		id: 'driftwake.legend',
+		game: 'driftwake',
+		name: 'Legend of the Drift',
+		how: 'Score 250 or more in a solo game of Driftwake.',
+		icon: 'crown'
+	},
+	{
+		id: 'driftwake.ambitious',
+		game: 'driftwake',
+		name: 'Ambitious',
+		how: 'End a game of Driftwake with three or more ambitions claimed.',
+		icon: 'star'
+	},
+	{
+		id: 'driftwake.grand-fleet',
+		game: 'driftwake',
+		name: 'Grand Fleet',
+		how: 'Claim the Grand Fleet ambition in Driftwake.',
+		icon: 'spark'
+	},
+	{
+		id: 'driftwake.full-refit',
+		game: 'driftwake',
+		name: 'Full Refit',
+		how: 'End a game of Driftwake with all four module sockets filled.',
+		icon: 'coins'
+	},
+	{
+		id: 'dustreach.survive',
+		game: 'dustreach',
+		name: 'Held the Line',
+		how: 'Finish a game of Dustreach ahead of the Sleepers.',
+		icon: 'shield'
+	},
+	{
+		id: 'dustreach.slayer',
+		game: 'dustreach',
+		name: 'Cthulhu Slayer',
+		how: 'Destroy a Cthulhu tile.',
+		icon: 'star'
+	},
+	{
+		id: 'dustreach.homestead',
+		game: 'dustreach',
+		name: 'Homesteader',
+		how: 'End a game with six un-blighted farms.',
+		icon: 'spark'
+	},
+	{
+		id: 'hearts.win',
+		game: 'hearts',
+		name: 'Lowest Wins',
+		how: 'Win a game of Hearts.',
+		icon: 'trophy'
+	},
+	{
+		id: 'hearts.moon',
+		game: 'hearts',
+		name: 'Moon Shooter',
+		how: 'Take every heart and the queen of spades in one hand.',
+		icon: 'moon'
+	},
+	{
+		id: 'hearts.clean',
+		game: 'hearts',
+		name: 'Clean Hands',
+		how: 'Finish a hand without taking a point.',
+		icon: 'spark'
+	},
+	{
+		id: 'hearts.dodge',
+		game: 'hearts',
+		name: 'Queen Dodger',
+		how: 'Win without ever taking the queen of spades.',
+		icon: 'shield'
+	},
+	{
+		id: 'hearts.comeback',
+		game: 'hearts',
+		name: 'Comeback',
+		how: 'Win from last place at the end of a hand.',
+		icon: 'refresh'
+	},
+	{
+		id: 'quayside.win',
+		game: 'quayside',
+		name: 'Harbour Baron',
+		how: 'Win a game of Quayside.',
+		icon: 'trophy'
+	},
+	{
+		id: 'quayside.full',
+		game: 'quayside',
+		name: 'Full House',
+		how: 'Grow a business to its trade’s full size.',
+		icon: 'star'
+	},
+	{
+		id: 'quayside.dealer',
+		game: 'quayside',
+		name: 'Dealmaker',
+		how: 'Close a deal with every other player in one game.',
+		icon: 'swap'
+	},
+	{
+		id: 'quayside.shops',
+		game: 'quayside',
+		name: 'Shopkeeper',
+		how: 'End a game with more shops than anyone else.',
+		icon: 'coins'
+	},
+	{
+		id: 'emberholm.win',
+		game: 'emberholm',
+		name: 'Island Keeper',
+		how: 'Win a game of Emberholm.',
+		icon: 'trophy'
+	},
+	{
+		id: 'emberholm.crowns',
+		game: 'emberholm',
+		name: 'Both Honours',
+		how: 'Hold the longest road and the largest watch when you win.',
+		icon: 'crown'
+	},
+	{
+		id: 'emberholm.corner',
+		game: 'emberholm',
+		name: 'Cornered',
+		how: 'Take five or more cards when you corner the market.',
+		icon: 'coins'
+	},
+	{
+		id: 'emberholm.landslide',
+		game: 'emberholm',
+		name: 'Landslide',
+		how: 'Win with nobody else above six points.',
+		icon: 'spark'
+	},
+	{
+		id: 'emberholm.ashfleet.win',
+		game: 'emberholm',
+		expansion: 'ashfleet',
+		name: 'Fleetbreaker',
+		how: 'Win a game of Emberholm with the Ashfleet expansion.',
+		icon: 'trophy'
+	},
+	{
+		id: 'emberholm.ashfleet.shield',
+		game: 'emberholm',
+		expansion: 'ashfleet',
+		name: 'Shield of the Isle',
+		how: 'Hold three Shields at once.',
+		icon: 'shield'
+	},
+	{
+		id: 'emberholm.ashfleet.metropolises',
+		game: 'emberholm',
+		expansion: 'ashfleet',
+		name: 'Two Metropolises',
+		how: 'End a game holding two metropolises.',
+		icon: 'crown'
+	},
+	{
+		id: 'emberholm.ashfleet.unbroken',
+		game: 'emberholm',
+		expansion: 'ashfleet',
+		name: 'Unbroken',
+		how: 'Win after the fleet has landed without ever losing a city to it.',
+		icon: 'star'
+	},
+	{
+		id: 'any.ten',
+		game: null,
+		name: 'Regular',
+		how: 'Finish ten games with other people.',
+		icon: 'users'
+	},
+	{
+		id: 'any.tour',
+		game: null,
+		name: 'Grand Tour',
+		how: 'Finish a game of every kind.',
+		icon: 'cards'
+	},
+	{
+		id: 'any.sport',
+		game: null,
+		name: 'Good Sport',
+		how: 'Finish twenty games without leaving one early.',
+		icon: 'shield'
+	}
+];
+
+export const achievement = (id: string) => ACHIEVEMENTS.find((a) => a.id === id);
+
+/** Titles anyone can wear, before earning any. */
+export const STARTER_TITLES = [
+	'Newcomer',
+	'Weekend Player',
+	'Rules Lawyer',
+	'Snack Keeper',
+	'Quiet Strategist',
+	'Wildcard',
+	'Card Shuffler',
+	'Table Talker'
+];
+
+/** Every title this browser may wear: the starters and one per earned achievement. */
+export function titlesFor(earned: readonly string[]): string[] {
+	return [
+		...STARTER_TITLES,
+		...ACHIEVEMENTS.filter((a) => earned.includes(a.id)).map((a) => a.name)
+	];
+}

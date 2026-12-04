@@ -1,0 +1,181 @@
+{
+  "about": "Emberholm's art: pieces (settlement, city, road, robber, knights), terrain hexes (flat tiles with soft relief), a card and a die. The tiles, robber and knights are built by build.py (docs: art/README.md).",
+  "assets": [
+    {
+      "id": "settlement",
+      "camera": "piece",
+      "extent": 0.95,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ],
+      "collection": "village"
+    },
+    {
+      "id": "city",
+      "camera": "piece",
+      "extent": 1.05,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ],
+      "collection": "town"
+    },
+    {
+      "id": "road",
+      "camera": "tile",
+      "extent": 0.9,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ],
+      "collection": "trail"
+    },
+    {
+      "id": "card-forest",
+      "camera": "card",
+      "extent": 1.0,
+      "tint": false,
+      "sizes": [
+        64,
+        128
+      ]
+    },
+    {
+      "id": "die-5",
+      "camera": "piece",
+      "extent": 0.75,
+      "tint": false,
+      "sizes": [
+        64,
+        128
+      ]
+    },
+    {
+      "id": "hex-forest",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-hills",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-pasture",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-fields",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-mountain",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-desert",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-mist",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "hex-vein",
+      "camera": "tile",
+      "extent": 2.1,
+      "tint": false,
+      "sizes": [
+        128,
+        256
+      ]
+    },
+    {
+      "id": "robber",
+      "camera": "piece",
+      "extent": 1.0,
+      "foot": 0.3,
+      "tint": false,
+      "sizes": [
+        128
+      ]
+    },
+    {
+      "id": "knight-1",
+      "camera": "piece",
+      "extent": 0.95,
+      "foot": 0.26,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ]
+    },
+    {
+      "id": "knight-2",
+      "camera": "piece",
+      "extent": 0.95,
+      "foot": 0.26,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ]
+    },
+    {
+      "id": "knight-3",
+      "camera": "piece",
+      "extent": 0.95,
+      "foot": 0.26,
+      "tint": true,
+      "sizes": [
+        64,
+        128
+      ]
+    }
+  ]
+}

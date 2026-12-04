@@ -1,0 +1,511 @@
+{
+  "units": [
+    {
+      "name": "Infantry",
+      "gold": 1,
+      "capacity": 2,
+      "supply": 10,
+      "range": 1
+    },
+    {
+      "name": "Armoured Car",
+      "gold": 3,
+      "capacity": 2,
+      "supply": 5,
+      "range": 2
+    },
+    {
+      "name": "Artillery",
+      "gold": 5,
+      "capacity": 2,
+      "supply": 3,
+      "range": 1
+    },
+    {
+      "name": "Armoured Train",
+      "gold": 4,
+      "capacity": 3,
+      "supply": 4,
+      "range": 0
+    },
+    {
+      "name": "Airship",
+      "gold": 5,
+      "capacity": 2,
+      "supply": 3,
+      "range": 4
+    }
+  ],
+  "goods": [
+    "Coal",
+    "Iron",
+    "Gold",
+    "Phosphate"
+  ],
+  "farms": [
+    "Corn",
+    "Cattle",
+    "Sheep"
+  ],
+  "kinds": [
+    "Cthulhu",
+    "Gloomtide",
+    "Wingborn",
+    "Risen",
+    "Wardens",
+    "Temple",
+    "Empty"
+  ],
+  "tiles": [
+    [
+      2,
+      1,
+      1,
+      3
+    ],
+    [
+      2,
+      1,
+      1,
+      3
+    ],
+    [
+      2,
+      1,
+      1,
+      3
+    ],
+    [
+      3,
+      1,
+      0,
+      2
+    ],
+    [
+      3,
+      1,
+      0,
+      2
+    ],
+    [
+      3,
+      1,
+      1,
+      2
+    ],
+    [
+      3,
+      1,
+      1,
+      2
+    ],
+    [
+      5,
+      1,
+      1,
+      5
+    ],
+    [
+      5,
+      1,
+      1,
+      5
+    ],
+    [
+      5,
+      1,
+      1,
+      5
+    ],
+    [
+      1,
+      1,
+      2,
+      6
+    ],
+    [
+      6,
+      1,
+      0,
+      0
+    ],
+    [
+      6,
+      1,
+      0,
+      0
+    ],
+    [
+      6,
+      1,
+      0,
+      0
+    ],
+    [
+      6,
+      1,
+      0,
+      0
+    ],
+    [
+      2,
+      2,
+      1,
+      4
+    ],
+    [
+      3,
+      2,
+      1,
+      4
+    ],
+    [
+      3,
+      2,
+      1,
+      4
+    ],
+    [
+      4,
+      2,
+      2,
+      4
+    ],
+    [
+      4,
+      2,
+      2,
+      4
+    ],
+    [
+      5,
+      2,
+      2,
+      6
+    ],
+    [
+      5,
+      2,
+      2,
+      6
+    ],
+    [
+      1,
+      2,
+      2,
+      8
+    ],
+    [
+      1,
+      2,
+      3,
+      8
+    ],
+    [
+      6,
+      2,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      6,
+      14
+    ],
+    [
+      1,
+      3,
+      4,
+      11
+    ],
+    [
+      1,
+      3,
+      4,
+      11
+    ],
+    [
+      2,
+      3,
+      1,
+      6
+    ],
+    [
+      2,
+      3,
+      2,
+      6
+    ],
+    [
+      3,
+      3,
+      1,
+      6
+    ],
+    [
+      3,
+      3,
+      1,
+      6
+    ],
+    [
+      4,
+      3,
+      2,
+      7
+    ],
+    [
+      4,
+      3,
+      2,
+      7
+    ],
+    [
+      6,
+      3,
+      0,
+      0
+    ]
+  ],
+  "personalities": [
+    {
+      "name": "Agent Marlowe",
+      "kind": "oneUse",
+      "text": "Play on your turn: flip two tiles of your choice face up, and take 2 VP."
+    },
+    {
+      "name": "Alder Castle",
+      "kind": "persistent",
+      "text": "When a Sleeper walks onto one of your farms it takes 2 damage; if that destroys it, the farm is not blighted."
+    },
+    {
+      "name": "Alistair Prowse",
+      "kind": "persistent",
+      "text": "Your Armoured Cars soak 3 damage."
+    },
+    {
+      "name": "Bess Kinloch",
+      "kind": "persistent",
+      "text": "Every unit of yours has +1 off-rail range."
+    },
+    {
+      "name": "Bombardier Hale",
+      "kind": "combat",
+      "text": "Once per combat, with Artillery present: 1 damage to a Sleeper of your choice."
+    },
+    {
+      "name": "Boris Kessel",
+      "kind": "persistent",
+      "text": "Your Armoured Trains soak 4 damage."
+    },
+    {
+      "name": "Captain Wake",
+      "kind": "oneUse",
+      "text": "Play on your turn: take one unit of your choice from the supply."
+    },
+    {
+      "name": "Colonel Rahm",
+      "kind": "combat",
+      "text": "Once per combat: 1 damage to one Sleeper you fight."
+    },
+    {
+      "name": "Corporal Fenn",
+      "kind": "combat",
+      "text": "Once per combat, after a card is drawn and before it counts: withdraw your Airships, or everything else, or all; the card still hits those who stay."
+    },
+    {
+      "name": "Count Lorne",
+      "kind": "combat",
+      "text": "You start each combat with 4 Sanity instead of 3."
+    },
+    {
+      "name": "Dagny Voss",
+      "kind": "persistent",
+      "text": "When you farm, you may place two farms of one kind (three farms at most)."
+    },
+    {
+      "name": "Desmond Ash",
+      "kind": "oneUse",
+      "text": "Play on your turn: remove one revealed Temple and everything on it, for no points."
+    },
+    {
+      "name": "Donal Brae",
+      "kind": "oneUse",
+      "text": "Play on your turn: take 2 Coal, 2 Iron and 2 Gold."
+    },
+    {
+      "name": "Fern Calder",
+      "kind": "oneUse",
+      "text": "Play on your turn: place two farms by the usual rules, for no time; each still pays 1 Gold."
+    },
+    {
+      "name": "Dr Falk",
+      "kind": "combat",
+      "text": "Once per combat: a unit of yours that would be lost returns to your Barracks instead."
+    },
+    {
+      "name": "General Sato",
+      "kind": "combat",
+      "text": "Once per combat: lose one of your units in the force to deal 2 damage to one Sleeper."
+    },
+    {
+      "name": "Hal Mercer",
+      "kind": "persistent",
+      "text": "When you mine (not Phosphate) take one extra from the supply."
+    },
+    {
+      "name": "Ilya Dragan",
+      "kind": "persistent",
+      "text": "When Sleepers reach your Port, each takes 2 damage at once."
+    },
+    {
+      "name": "June Orchard",
+      "kind": "oneUse",
+      "text": "Play on your turn, before the end: turn one or two of your blighted farms back."
+    },
+    {
+      "name": "Juliet Ward",
+      "kind": "combat",
+      "text": "Once per combat, with an Airship present: 1 damage to a Sleeper of your choice."
+    },
+    {
+      "name": "Kit Aldous",
+      "kind": "persistent",
+      "text": "If Sleepers walk onto your farm they stop; afterwards you may Attack that hex before the farm is blighted."
+    },
+    {
+      "name": "Kelvin Hart",
+      "kind": "oneUse",
+      "text": "Play on your turn: take one card from the display."
+    },
+    {
+      "name": "Lady Marsh",
+      "kind": "oneUse",
+      "text": "Play on your turn: take 4 Coal."
+    },
+    {
+      "name": "Lonnie Gray",
+      "kind": "oneUse",
+      "text": "Play on your turn: 2 damage to any revealed Sleeper, Temples too."
+    },
+    {
+      "name": "Lord Ashby",
+      "kind": "oneUse",
+      "text": "Play on your turn: take 4 Gold."
+    },
+    {
+      "name": "Lt Rao",
+      "kind": "combat",
+      "text": "Once per combat, with Armoured Cars present: 1 damage to a Sleeper of your choice, even a Temple."
+    },
+    {
+      "name": "Luca Bruni",
+      "kind": "combat",
+      "text": "Once per combat, after a card resolves: remove one damage cube from one of your units."
+    },
+    {
+      "name": "Mad Hatter Ames",
+      "kind": "score",
+      "text": "End: 1 VP per Sleeper tile you destroyed alone."
+    },
+    {
+      "name": "Mr Wells",
+      "kind": "score",
+      "text": "End: 1 VP per un-blighted Sheep farm."
+    },
+    {
+      "name": "Mrs Pell",
+      "kind": "score",
+      "text": "End: 1 VP per 3 tracks you laid."
+    },
+    {
+      "name": "Mara Reed",
+      "kind": "score",
+      "text": "End: 1 VP per un-blighted Corn farm."
+    },
+    {
+      "name": "Tom Ridley",
+      "kind": "score",
+      "text": "End: 1 VP per un-blighted Cattle farm."
+    },
+    {
+      "name": "Professor Vance",
+      "kind": "persistent",
+      "text": "Your Attack actions cost 1 less time (at least 1)."
+    },
+    {
+      "name": "Tim Brook",
+      "kind": "oneUse",
+      "text": "Play on your turn: lay two tracks (paying 1 Coal and 1 Iron) for no time."
+    },
+    {
+      "name": "Yvonne Cole",
+      "kind": "oneUse",
+      "text": "Play on your turn: take 4 Iron."
+    },
+    {
+      "name": "Zhao Lin",
+      "kind": "persistent",
+      "text": "Your Airships soak 3 damage."
+    }
+  ],
+  "revelations": [
+    [
+      "Reveal",
+      "the lowest-numbered face-down tile is flipped; an Empty one is removed"
+    ],
+    [
+      "Reveal and hunt",
+      "as Reveal, then six movement cards move only that tile"
+    ],
+    [
+      "Assassinate",
+      "the two right-most cards on the display are lost; two new ones replace them"
+    ],
+    [
+      "Spawn",
+      "each face-up Temple spawns a level 3 tile (level 2 if none are left)"
+    ],
+    [
+      "No event",
+      "nothing happens, but the Sleepers still check for movement"
+    ],
+    [
+      "Boon",
+      "every player takes the goods shown"
+    ]
+  ],
+  "revelationCards": [
+    0,
+    5,
+    0,
+    4,
+    0,
+    0,
+    1,
+    5,
+    2,
+    4,
+    1,
+    3,
+    2,
+    3,
+    0
+  ],
+  "boxes": [
+    "Railway A",
+    "Railway B",
+    "Mine",
+    "Buy unit",
+    "Farm",
+    "Recruit",
+    "Trade",
+    "Attack"
+  ],
+  "trackEnd": 53,
+  "sleeperStart": 22,
+  "cubes": 20,
+  "sanity": 3,
+  "portGap": 3
+}

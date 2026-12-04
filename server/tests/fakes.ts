@@ -1,0 +1,54 @@
+import type { Kysely } from "kysely";
+import type { AppDeps } from "../src/app";
+import type { Product, Shop } from "../src/billing/shop";
+import type { Database } from "../src/db/types";
+import { Ed25519Key } from "../src/lib/ed25519";
+import { TokenSigner } from "../src/lib/entitlements";
+
+export const PRODUCTS: Product[] = [
+  { productId: "prod_1", item: "back-ember", name: "Ember card backs", price: 199, currency: "eur" },
+];
+
+export class FakeShop implements Shop {
+  open = true;
+  checkouts: { productId: string; userId: string; email: string; successUrl: string }[] = [];
+  async catalog() {
+    return this.open ? PRODUCTS : [];
+  }
+  async checkout(args: { productId: string; userId: string; email: string; successUrl: string }) {
+    this.checkouts.push(args);
+    return `https://sandbox.polar.example/checkout/${args.productId}`;
+  }
+  async portal(userId: string) {
+    return `https://sandbox.polar.example/portal/${userId}`;
+  }
+}
+
+/** Requests carrying `x-test-user: <id>` are signed in as that user. */
+export const TEST_USER_HEADER = "x-test-user";
+
+export const SIGNING_SEED = "01".repeat(32);
+export const testSigner = () => new TokenSigner("k1", new Ed25519Key(SIGNING_SEED));
+
+export function testDeps(over: Partial<AppDeps> = {}): AppDeps {
+  return {
+    pingDb: async () => true,
+    db: null as unknown as Kysely<Database>,
+    auth: {
+      handler: async () => new Response("auth", { status: 200 }),
+      session: async (h) => {
+        const id = h.get(TEST_USER_HEADER);
+        return id ? { id, email: `${id}@example.test`, name: id } : null;
+      },
+    },
+    store: true,
+    shop: new FakeShop(),
+    signer: testSigner(),
+    turn: { secret: "turn-secret", urls: ["turn:turn.example.test:3478"], ttlSecs: 3600 },
+    webhookSecret: "whsec-test",
+    publicUrl: "http://localhost:5180",
+    proxyHops: 1,
+    now: () => 1_700_000_000_000,
+    ...over,
+  };
+}

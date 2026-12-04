@@ -1,0 +1,2218 @@
+{
+  "cells": [
+    {
+      "index": 0,
+      "row": 0,
+      "col": 1,
+      "q": 0,
+      "r": 0,
+      "x": -6.928203,
+      "y": -8.25,
+      "terrain": "outback",
+      "neighbours": [
+        1,
+        7
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 1,
+      "row": 0,
+      "col": 2,
+      "q": 1,
+      "r": 0,
+      "x": -5.196152,
+      "y": -8.25,
+      "terrain": "outback",
+      "neighbours": [
+        0,
+        2,
+        7,
+        8
+      ],
+      "portSite": false,
+      "level": 1,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 2,
+      "row": 0,
+      "col": 3,
+      "q": 2,
+      "r": 0,
+      "x": -3.4641016,
+      "y": -8.25,
+      "terrain": "outback",
+      "neighbours": [
+        1,
+        3,
+        8,
+        9
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 3,
+      "row": 0,
+      "col": 4,
+      "q": 3,
+      "r": 0,
+      "x": -1.7320509,
+      "y": -8.25,
+      "terrain": "outback",
+      "neighbours": [
+        2,
+        4,
+        9,
+        10
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 4,
+      "row": 0,
+      "col": 5,
+      "q": 4,
+      "r": 0,
+      "x": 0.0,
+      "y": -8.25,
+      "terrain": "hills",
+      "neighbours": [
+        3,
+        5,
+        10,
+        11
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 5,
+      "row": 0,
+      "col": 6,
+      "q": 5,
+      "r": 0,
+      "x": 1.7320504,
+      "y": -8.25,
+      "terrain": "coastal",
+      "neighbours": [
+        4,
+        6,
+        11,
+        12
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 6,
+      "row": 0,
+      "col": 7,
+      "q": 6,
+      "r": 0,
+      "x": 3.4641013,
+      "y": -8.25,
+      "terrain": "coastal",
+      "neighbours": [
+        5,
+        12,
+        13
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 7,
+      "row": 1,
+      "col": 1,
+      "q": 0,
+      "r": 1,
+      "x": -6.0621777,
+      "y": -6.75,
+      "terrain": "outback",
+      "neighbours": [
+        0,
+        1,
+        8,
+        14,
+        15
+      ],
+      "portSite": false,
+      "level": 2,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 8,
+      "row": 1,
+      "col": 2,
+      "q": 1,
+      "r": 1,
+      "x": -4.330127,
+      "y": -6.75,
+      "terrain": "outback",
+      "neighbours": [
+        1,
+        2,
+        7,
+        9,
+        15,
+        16
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 9,
+      "row": 1,
+      "col": 3,
+      "q": 2,
+      "r": 1,
+      "x": -2.5980763,
+      "y": -6.75,
+      "terrain": "outback",
+      "neighbours": [
+        2,
+        3,
+        8,
+        10,
+        16,
+        17
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 10,
+      "row": 1,
+      "col": 4,
+      "q": 3,
+      "r": 1,
+      "x": -0.86602545,
+      "y": -6.75,
+      "terrain": "hills",
+      "neighbours": [
+        3,
+        4,
+        9,
+        11,
+        17,
+        18
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 11,
+      "row": 1,
+      "col": 5,
+      "q": 4,
+      "r": 1,
+      "x": 0.86602545,
+      "y": -6.75,
+      "terrain": "hills",
+      "neighbours": [
+        4,
+        5,
+        10,
+        12,
+        18,
+        19
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 12,
+      "row": 1,
+      "col": 6,
+      "q": 5,
+      "r": 1,
+      "x": 2.5980763,
+      "y": -6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        5,
+        6,
+        11,
+        13,
+        19,
+        20
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 13,
+      "row": 1,
+      "col": 7,
+      "q": 6,
+      "r": 1,
+      "x": 4.3301272,
+      "y": -6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        6,
+        12,
+        20,
+        21
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 14,
+      "row": 2,
+      "col": 1,
+      "q": -1,
+      "r": 2,
+      "x": -6.928203,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        7,
+        15,
+        22
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 15,
+      "row": 2,
+      "col": 2,
+      "q": 0,
+      "r": 2,
+      "x": -5.196152,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        7,
+        8,
+        14,
+        16,
+        22,
+        23
+      ],
+      "portSite": false,
+      "level": 2,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 16,
+      "row": 2,
+      "col": 3,
+      "q": 1,
+      "r": 2,
+      "x": -3.4641016,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        8,
+        9,
+        15,
+        17,
+        23,
+        24
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 17,
+      "row": 2,
+      "col": 4,
+      "q": 2,
+      "r": 2,
+      "x": -1.7320509,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        9,
+        10,
+        16,
+        18,
+        24,
+        25
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 18,
+      "row": 2,
+      "col": 5,
+      "q": 3,
+      "r": 2,
+      "x": 0.0,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        10,
+        11,
+        17,
+        19,
+        25,
+        26
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 19,
+      "row": 2,
+      "col": 6,
+      "q": 4,
+      "r": 2,
+      "x": 1.7320504,
+      "y": -5.25,
+      "terrain": "outback",
+      "neighbours": [
+        11,
+        12,
+        18,
+        20,
+        26,
+        27
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 20,
+      "row": 2,
+      "col": 7,
+      "q": 5,
+      "r": 2,
+      "x": 3.4641013,
+      "y": -5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        12,
+        13,
+        19,
+        21,
+        27,
+        28
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 21,
+      "row": 2,
+      "col": 8,
+      "q": 6,
+      "r": 2,
+      "x": 5.196152,
+      "y": -5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        13,
+        20,
+        28,
+        29
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 22,
+      "row": 3,
+      "col": 1,
+      "q": -1,
+      "r": 3,
+      "x": -6.0621777,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        14,
+        15,
+        23,
+        30,
+        31
+      ],
+      "portSite": false,
+      "level": 2,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 23,
+      "row": 3,
+      "col": 2,
+      "q": 0,
+      "r": 3,
+      "x": -4.330127,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        15,
+        16,
+        22,
+        24,
+        31,
+        32
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 24,
+      "row": 3,
+      "col": 3,
+      "q": 1,
+      "r": 3,
+      "x": -2.5980763,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        16,
+        17,
+        23,
+        25,
+        32,
+        33
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 25,
+      "row": 3,
+      "col": 4,
+      "q": 2,
+      "r": 3,
+      "x": -0.86602545,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        17,
+        18,
+        24,
+        26,
+        33,
+        34
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 26,
+      "row": 3,
+      "col": 5,
+      "q": 3,
+      "r": 3,
+      "x": 0.86602545,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        18,
+        19,
+        25,
+        27,
+        34,
+        35
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 27,
+      "row": 3,
+      "col": 6,
+      "q": 4,
+      "r": 3,
+      "x": 2.5980763,
+      "y": -3.75,
+      "terrain": "outback",
+      "neighbours": [
+        19,
+        20,
+        26,
+        28,
+        35,
+        36
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        3,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 28,
+      "row": 3,
+      "col": 7,
+      "q": 5,
+      "r": 3,
+      "x": 4.3301272,
+      "y": -3.75,
+      "terrain": "coastal",
+      "neighbours": [
+        20,
+        21,
+        27,
+        29,
+        36,
+        37
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 29,
+      "row": 3,
+      "col": 8,
+      "q": 6,
+      "r": 3,
+      "x": 6.062178,
+      "y": -3.75,
+      "terrain": "coastal",
+      "neighbours": [
+        21,
+        28,
+        37
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 30,
+      "row": 4,
+      "col": 1,
+      "q": -2,
+      "r": 4,
+      "x": -6.928203,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        22,
+        31,
+        38
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 31,
+      "row": 4,
+      "col": 2,
+      "q": -1,
+      "r": 4,
+      "x": -5.196152,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        22,
+        23,
+        30,
+        32,
+        38,
+        39
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 32,
+      "row": 4,
+      "col": 3,
+      "q": 0,
+      "r": 4,
+      "x": -3.4641016,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        23,
+        24,
+        31,
+        33,
+        39,
+        40
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 33,
+      "row": 4,
+      "col": 4,
+      "q": 1,
+      "r": 4,
+      "x": -1.7320509,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        24,
+        25,
+        32,
+        34,
+        40,
+        41
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 34,
+      "row": 4,
+      "col": 5,
+      "q": 2,
+      "r": 4,
+      "x": 0.0,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        25,
+        26,
+        33,
+        35,
+        41,
+        42
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 35,
+      "row": 4,
+      "col": 6,
+      "q": 3,
+      "r": 4,
+      "x": 1.7320504,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        26,
+        27,
+        34,
+        36,
+        42,
+        43
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        3,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 36,
+      "row": 4,
+      "col": 7,
+      "q": 4,
+      "r": 4,
+      "x": 3.4641013,
+      "y": -2.25,
+      "terrain": "outback",
+      "neighbours": [
+        27,
+        28,
+        35,
+        37,
+        43,
+        44
+      ],
+      "portSite": false,
+      "level": 2,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 37,
+      "row": 4,
+      "col": 8,
+      "q": 5,
+      "r": 4,
+      "x": 5.196152,
+      "y": -2.25,
+      "terrain": "coastal",
+      "neighbours": [
+        28,
+        29,
+        36,
+        44,
+        45
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 38,
+      "row": 5,
+      "col": 1,
+      "q": -2,
+      "r": 5,
+      "x": -6.0621777,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        30,
+        31,
+        39,
+        46,
+        47
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 39,
+      "row": 5,
+      "col": 2,
+      "q": -1,
+      "r": 5,
+      "x": -4.330127,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        31,
+        32,
+        38,
+        40,
+        47,
+        48
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 40,
+      "row": 5,
+      "col": 3,
+      "q": 0,
+      "r": 5,
+      "x": -2.5980763,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        32,
+        33,
+        39,
+        41,
+        48,
+        49
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 41,
+      "row": 5,
+      "col": 4,
+      "q": 1,
+      "r": 5,
+      "x": -0.86602545,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        33,
+        34,
+        40,
+        42,
+        49,
+        50
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 42,
+      "row": 5,
+      "col": 5,
+      "q": 2,
+      "r": 5,
+      "x": 0.86602545,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        34,
+        35,
+        41,
+        43,
+        50,
+        51
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 43,
+      "row": 5,
+      "col": 6,
+      "q": 3,
+      "r": 5,
+      "x": 2.5980763,
+      "y": -0.75,
+      "terrain": "outback",
+      "neighbours": [
+        35,
+        36,
+        42,
+        44,
+        51,
+        52
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        3,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 44,
+      "row": 5,
+      "col": 7,
+      "q": 4,
+      "r": 5,
+      "x": 4.3301272,
+      "y": -0.75,
+      "terrain": "hills",
+      "neighbours": [
+        36,
+        37,
+        43,
+        45,
+        52,
+        53
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 45,
+      "row": 5,
+      "col": 8,
+      "q": 5,
+      "r": 5,
+      "x": 6.062178,
+      "y": -0.75,
+      "terrain": "coastal",
+      "neighbours": [
+        37,
+        44,
+        53
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 46,
+      "row": 6,
+      "col": 1,
+      "q": -3,
+      "r": 6,
+      "x": -6.928203,
+      "y": 0.75,
+      "terrain": "outback",
+      "neighbours": [
+        38,
+        47,
+        54
+      ],
+      "portSite": false,
+      "level": 3,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 47,
+      "row": 6,
+      "col": 2,
+      "q": -2,
+      "r": 6,
+      "x": -5.196152,
+      "y": 0.75,
+      "terrain": "outback",
+      "neighbours": [
+        38,
+        39,
+        46,
+        48,
+        54,
+        55
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 48,
+      "row": 6,
+      "col": 3,
+      "q": -1,
+      "r": 6,
+      "x": -3.4641016,
+      "y": 0.75,
+      "terrain": "outback",
+      "neighbours": [
+        39,
+        40,
+        47,
+        49,
+        55,
+        56
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "index": 49,
+      "row": 6,
+      "col": 4,
+      "q": 0,
+      "r": 6,
+      "x": -1.7320509,
+      "y": 0.75,
+      "terrain": "outback",
+      "neighbours": [
+        40,
+        41,
+        48,
+        50,
+        56,
+        57
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 50,
+      "row": 6,
+      "col": 5,
+      "q": 1,
+      "r": 6,
+      "x": 0.0,
+      "y": 0.75,
+      "terrain": "hills",
+      "neighbours": [
+        41,
+        42,
+        49,
+        51,
+        57,
+        58
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 51,
+      "row": 6,
+      "col": 6,
+      "q": 2,
+      "r": 6,
+      "x": 1.7320504,
+      "y": 0.75,
+      "terrain": "outback",
+      "neighbours": [
+        42,
+        43,
+        50,
+        52,
+        58,
+        59
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        3,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 52,
+      "row": 6,
+      "col": 7,
+      "q": 3,
+      "r": 6,
+      "x": 3.4641013,
+      "y": 0.75,
+      "terrain": "hills",
+      "neighbours": [
+        43,
+        44,
+        51,
+        53,
+        59,
+        60
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 53,
+      "row": 6,
+      "col": 8,
+      "q": 4,
+      "r": 6,
+      "x": 5.196152,
+      "y": 0.75,
+      "terrain": "hills",
+      "neighbours": [
+        44,
+        45,
+        52,
+        60,
+        61
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 54,
+      "row": 7,
+      "col": 1,
+      "q": -3,
+      "r": 7,
+      "x": -6.0621777,
+      "y": 2.25,
+      "terrain": "outback",
+      "neighbours": [
+        46,
+        47,
+        55,
+        62,
+        63
+      ],
+      "portSite": false,
+      "level": 3,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 55,
+      "row": 7,
+      "col": 2,
+      "q": -2,
+      "r": 7,
+      "x": -4.330127,
+      "y": 2.25,
+      "terrain": "outback",
+      "neighbours": [
+        47,
+        48,
+        54,
+        56,
+        63,
+        64
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 56,
+      "row": 7,
+      "col": 3,
+      "q": -1,
+      "r": 7,
+      "x": -2.5980763,
+      "y": 2.25,
+      "terrain": "outback",
+      "neighbours": [
+        48,
+        49,
+        55,
+        57,
+        64,
+        65
+      ],
+      "portSite": false,
+      "level": 1,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 57,
+      "row": 7,
+      "col": 4,
+      "q": 0,
+      "r": 7,
+      "x": -0.86602545,
+      "y": 2.25,
+      "terrain": "outback",
+      "neighbours": [
+        49,
+        50,
+        56,
+        58,
+        65,
+        66
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 58,
+      "row": 7,
+      "col": 5,
+      "q": 1,
+      "r": 7,
+      "x": 0.86602545,
+      "y": 2.25,
+      "terrain": "hills",
+      "neighbours": [
+        50,
+        51,
+        57,
+        59,
+        66,
+        67
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 59,
+      "row": 7,
+      "col": 6,
+      "q": 2,
+      "r": 7,
+      "x": 2.5980763,
+      "y": 2.25,
+      "terrain": "hills",
+      "neighbours": [
+        51,
+        52,
+        58,
+        60,
+        67,
+        68
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 60,
+      "row": 7,
+      "col": 7,
+      "q": 3,
+      "r": 7,
+      "x": 4.3301272,
+      "y": 2.25,
+      "terrain": "hills",
+      "neighbours": [
+        52,
+        53,
+        59,
+        61,
+        68,
+        69
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 61,
+      "row": 7,
+      "col": 8,
+      "q": 4,
+      "r": 7,
+      "x": 6.062178,
+      "y": 2.25,
+      "terrain": "coastal",
+      "neighbours": [
+        53,
+        60,
+        69,
+        70
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 62,
+      "row": 8,
+      "col": 1,
+      "q": -4,
+      "r": 8,
+      "x": -6.928203,
+      "y": 3.75,
+      "terrain": "hills",
+      "neighbours": [
+        54,
+        63,
+        71
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 63,
+      "row": 8,
+      "col": 2,
+      "q": -3,
+      "r": 8,
+      "x": -5.196152,
+      "y": 3.75,
+      "terrain": "outback",
+      "neighbours": [
+        54,
+        55,
+        62,
+        64,
+        71,
+        72
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 64,
+      "row": 8,
+      "col": 3,
+      "q": -2,
+      "r": 8,
+      "x": -3.4641016,
+      "y": 3.75,
+      "terrain": "outback",
+      "neighbours": [
+        55,
+        56,
+        63,
+        65,
+        72,
+        73
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        3,
+        0
+      ]
+    },
+    {
+      "index": 65,
+      "row": 8,
+      "col": 4,
+      "q": -1,
+      "r": 8,
+      "x": -1.7320509,
+      "y": 3.75,
+      "terrain": "hills",
+      "neighbours": [
+        56,
+        57,
+        64,
+        66,
+        73,
+        74
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 66,
+      "row": 8,
+      "col": 5,
+      "q": 0,
+      "r": 8,
+      "x": 0.0,
+      "y": 3.75,
+      "terrain": "hills",
+      "neighbours": [
+        57,
+        58,
+        65,
+        67,
+        74,
+        75
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 67,
+      "row": 8,
+      "col": 6,
+      "q": 1,
+      "r": 8,
+      "x": 1.7320504,
+      "y": 3.75,
+      "terrain": "hills",
+      "neighbours": [
+        58,
+        59,
+        66,
+        68,
+        75,
+        76
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 68,
+      "row": 8,
+      "col": 7,
+      "q": 2,
+      "r": 8,
+      "x": 3.4641013,
+      "y": 3.75,
+      "terrain": "coastal",
+      "neighbours": [
+        59,
+        60,
+        67,
+        69,
+        76,
+        77
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 69,
+      "row": 8,
+      "col": 8,
+      "q": 3,
+      "r": 8,
+      "x": 5.196152,
+      "y": 3.75,
+      "terrain": "coastal",
+      "neighbours": [
+        60,
+        61,
+        68,
+        70,
+        77,
+        78
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 70,
+      "row": 8,
+      "col": 9,
+      "q": 4,
+      "r": 8,
+      "x": 6.928203,
+      "y": 3.75,
+      "terrain": "coastal",
+      "neighbours": [
+        61,
+        69,
+        78
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 71,
+      "row": 9,
+      "col": 1,
+      "q": -4,
+      "r": 9,
+      "x": -6.0621777,
+      "y": 5.25,
+      "terrain": "hills",
+      "neighbours": [
+        62,
+        63,
+        72,
+        79,
+        80
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 72,
+      "row": 9,
+      "col": 2,
+      "q": -3,
+      "r": 9,
+      "x": -4.330127,
+      "y": 5.25,
+      "terrain": "hills",
+      "neighbours": [
+        63,
+        64,
+        71,
+        73,
+        80,
+        81
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 73,
+      "row": 9,
+      "col": 3,
+      "q": -2,
+      "r": 9,
+      "x": -2.5980763,
+      "y": 5.25,
+      "terrain": "hills",
+      "neighbours": [
+        64,
+        65,
+        72,
+        74,
+        81,
+        82
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 74,
+      "row": 9,
+      "col": 4,
+      "q": -1,
+      "r": 9,
+      "x": -0.86602545,
+      "y": 5.25,
+      "terrain": "hills",
+      "neighbours": [
+        65,
+        66,
+        73,
+        75,
+        82,
+        83
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 75,
+      "row": 9,
+      "col": 5,
+      "q": 0,
+      "r": 9,
+      "x": 0.86602545,
+      "y": 5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        66,
+        67,
+        74,
+        76,
+        83,
+        84
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 76,
+      "row": 9,
+      "col": 6,
+      "q": 1,
+      "r": 9,
+      "x": 2.5980763,
+      "y": 5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        67,
+        68,
+        75,
+        77,
+        84
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 77,
+      "row": 9,
+      "col": 7,
+      "q": 2,
+      "r": 9,
+      "x": 4.3301272,
+      "y": 5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        68,
+        69,
+        76,
+        78
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 78,
+      "row": 9,
+      "col": 8,
+      "q": 3,
+      "r": 9,
+      "x": 6.062178,
+      "y": 5.25,
+      "terrain": "coastal",
+      "neighbours": [
+        69,
+        70,
+        77
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 79,
+      "row": 10,
+      "col": 1,
+      "q": -5,
+      "r": 10,
+      "x": -6.928203,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        71,
+        80,
+        85
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 80,
+      "row": 10,
+      "col": 2,
+      "q": -4,
+      "r": 10,
+      "x": -5.196152,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        71,
+        72,
+        79,
+        81,
+        85,
+        86
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 81,
+      "row": 10,
+      "col": 3,
+      "q": -3,
+      "r": 10,
+      "x": -3.4641016,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        72,
+        73,
+        80,
+        82,
+        86,
+        87
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 82,
+      "row": 10,
+      "col": 4,
+      "q": -2,
+      "r": 10,
+      "x": -1.7320509,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        73,
+        74,
+        81,
+        83,
+        87
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 83,
+      "row": 10,
+      "col": 5,
+      "q": -1,
+      "r": 10,
+      "x": 0.0,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        74,
+        75,
+        82,
+        84
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 84,
+      "row": 10,
+      "col": 6,
+      "q": 0,
+      "r": 10,
+      "x": 1.7320504,
+      "y": 6.75,
+      "terrain": "coastal",
+      "neighbours": [
+        75,
+        76,
+        83
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 85,
+      "row": 11,
+      "col": 1,
+      "q": -5,
+      "r": 11,
+      "x": -6.0621777,
+      "y": 8.25,
+      "terrain": "coastal",
+      "neighbours": [
+        79,
+        80,
+        86
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 86,
+      "row": 11,
+      "col": 2,
+      "q": -4,
+      "r": 11,
+      "x": -4.330127,
+      "y": 8.25,
+      "terrain": "coastal",
+      "neighbours": [
+        80,
+        81,
+        85,
+        87
+      ],
+      "portSite": false,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "index": 87,
+      "row": 11,
+      "col": 3,
+      "q": -3,
+      "r": 11,
+      "x": -2.5980763,
+      "y": 8.25,
+      "terrain": "coastal",
+      "neighbours": [
+        81,
+        82,
+        86
+      ],
+      "portSite": true,
+      "level": 0,
+      "resources": [
+        0,
+        0,
+        0,
+        0
+      ]
+    }
+  ]
+}
