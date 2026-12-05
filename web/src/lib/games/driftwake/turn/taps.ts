@@ -1,8 +1,8 @@
 /** What can be tapped on the board, and the move a tap there offers. Pure. */
 import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
-import { crewOf, faceName, moduleDef } from '../data.js';
-import { crewMoves, modeMoves, yardMoves } from '../moves.js';
-import { ABILITY_MODULE, abilityLabel, howLabel, ofType, playsOf } from '../plan.js';
+import { crewOf, faceName, shipPartDef } from '../data.js';
+import { crewMoves, modeMoves, armoryMoves } from '../moves.js';
+import { ABILITY_SHIP_PART, abilityLabel, howLabel, ofType, playsOf } from '../plan.js';
 import type { ChooserState, TapMode } from '../table.types.js';
 
 /** A card's face, as this seat knows it (its hand, or any public card). */
@@ -20,20 +20,20 @@ export function faceOf(
 	return null;
 }
 
-export const jobTargets = (pub: PublicView, legal: Action[], mode: TapMode | null): number[] =>
+export const contractTargets = (pub: PublicView, legal: Action[], mode: TapMode | null): number[] =>
 	pub.board.flatMap((_, slot) => (modeMoves(legal, pub.phase, mode, slot).length ? [slot] : []));
 
-export const yardTargets = (pub: PublicView, legal: Action[], mode: TapMode | null): number[] =>
-	pub.yard.flatMap((_, s) => (yardMoves(legal, mode, s).length ? [s] : []));
+export const armoryTargets = (pub: PublicView, legal: Action[], mode: TapMode | null): number[] =>
+	pub.armory.flatMap((_, s) => (armoryMoves(legal, mode, s).length ? [s] : []));
 
 export const crewTargets = (pub: PublicView, legal: Action[], mode: TapMode | null): number[] =>
 	pub.crewRow.filter((c) => crewMoves(legal, mode, c.card).length).map((c) => c.card);
 
 export const mercTargets = (legal: Action[]): number[] => ofType(legal, 'hire').map((a) => a.card);
 
-/** The move a tap on a module in the Yard offers. */
-export const yardMove = (legal: Action[], mode: TapMode | null, slot: number): Action | null =>
-	yardMoves(legal, mode, slot)[0] ?? null;
+/** The move a tap on a ship part in the Armory offers. */
+export const armoryMove = (legal: Action[], mode: TapMode | null, slot: number): Action | null =>
+	armoryMoves(legal, mode, slot)[0] ?? null;
 
 /** The move a tap on a crew card for hire offers. */
 export const crewMove = (legal: Action[], mode: TapMode | null, card: number): Action | null =>
@@ -41,7 +41,7 @@ export const crewMove = (legal: Action[], mode: TapMode | null, card: number): A
 
 type Face = (card: number) => number | null;
 
-/** The ways to hire a hand for the job. */
+/** The ways to hire a hand for the contract. */
 export function mercChoices(
 	pub: PublicView,
 	legal: Action[],
@@ -76,9 +76,9 @@ export function cardChoices(
 
 /** What a hired hand costs now (D12.2). */
 const handPrice = (pub: PublicView, face: number) =>
-	crewOf(face) ? '1 Renown' : `${1 + pub.mercRound + (pub.run?.hired ?? 0)} Scrip`;
+	crewOf(face) ? '1 Prestige' : `${1 + pub.mercRound + (pub.run?.hired ?? 0)} Credits`;
 
-/** Every hired hand the Captain's share can pay for. */
+/** Every hired hand the Mission Leader's share can pay for. */
 export function hireChoices(pub: PublicView, legal: Action[], face: Face): ChooserState {
 	return {
 		title: 'Hire a hand',
@@ -100,15 +100,15 @@ export function buyChoices(pub: PublicView, legal: Action[]): ChooserState {
 	return {
 		title: 'Buy',
 		choices: [
-			...ofType(legal, 'buyModule').map((a) => {
-				const m = moduleDef(pub.yard[a.slot]!);
-				return { label: m.name, note: `${m.cost} Scrip. ${m.text}`, action: a as Action };
+			...ofType(legal, 'buyShipPart').map((a) => {
+				const m = shipPartDef(pub.armory[a.slot]!);
+				return { label: m.name, note: `${m.cost} Credits. ${m.text}`, action: a as Action };
 			}),
 			...ofType(legal, 'buyCrew').map((a) => {
 				const f = pub.crewRow.find((x) => x.card === a.card)!.face;
 				return {
 					label: faceName(f),
-					note: `${crewOf(f)?.cost} Scrip`,
+					note: `${crewOf(f)?.cost} Credits`,
 					face: f,
 					action: a as Action
 				};
@@ -117,14 +117,16 @@ export function buyChoices(pub: PublicView, legal: Action[]): ChooserState {
 	};
 }
 
-/** Every module ability you may use now. */
-export function moduleChoices(legal: Action[], modules: number[]): ChooserState {
+/** Every ship part ability you may use now. */
+export function shipPartChoices(legal: Action[], shipParts: number[]): ChooserState {
 	return {
-		title: 'Use a module',
+		title: 'Use a ship part',
 		choices: ofType(legal, 'use').map((a) => {
-			const m = modules.find((id) => moduleDef(id).ability === ABILITY_MODULE[a.ability.type]);
+			const m = shipParts.find(
+				(id) => shipPartDef(id).ability === ABILITY_SHIP_PART[a.ability.type]
+			);
 			return {
-				label: `${m !== undefined ? moduleDef(m).name : 'Module'}: ${abilityLabel(a.ability)}`,
+				label: `${m !== undefined ? shipPartDef(m).name : 'Ship Part'}: ${abilityLabel(a.ability)}`,
 				action: a
 			};
 		})

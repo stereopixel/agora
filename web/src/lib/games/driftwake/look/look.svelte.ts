@@ -1,4 +1,4 @@
-/** What is open to be looked at: a card or job, a ship, a pile. Nothing here is a move. */
+/** What is open to be looked at: a card or contract, a ship, a pile. Nothing here is a move. */
 import type { Reading } from '../ReadSheet.svelte';
 
 /** A seat's discards, or the supply. */

@@ -4,13 +4,13 @@ import { newsOf } from './news.js';
 import { oppStatus, promptButtons, promptHint, seatVariants } from './prompt.logic.js';
 
 const pub = (over: object = {}) =>
-	({ run: null, captain: 0, phase: 'planning', ...over }) as unknown as PublicView;
+	({ run: null, missionLeader: 0, phase: 'planning', ...over }) as unknown as PublicView;
 
 describe('what another seat’s badge says', () => {
 	test('several awaited at once are deciding, not each on their turn', () => {
 		expect(oppStatus(pub(), 1, [1, 2, 3])).toBe('Deciding');
 		expect(oppStatus(pub(), 1, [1])).toBeNull();
-		expect(oppStatus(pub(), 0, [1, 2])).toBe('Captain');
+		expect(oppStatus(pub(), 0, [1, 2])).toBe('Mission Leader');
 	});
 
 	test('the floor outranks the rest', () => {
@@ -23,14 +23,14 @@ describe('updates a Driftwake player may keep', () => {
 	const ctx = { who: (s: number) => ['You', 'Ada'][s], text: () => 'Powder Haul done' };
 
 	test('what was paid and lost, under what caused it', () => {
-		const item = newsOf([{ type: 'paid', seat: 1, renown: 2, scrip: -1 }] as Event[], ctx)!;
+		const item = newsOf([{ type: 'paid', seat: 1, prestige: 2, credits: -1 }] as Event[], ctx)!;
 		expect(item.title).toBe('Powder Haul done');
 		expect(item.lines.map((l) => [l.who, l.parts.map((p) => [p.n, p.label])])).toEqual([
 			[
 				'Ada',
 				[
-					[2, 'Renown'],
-					[-1, 'Scrip']
+					[2, 'Prestige'],
+					[-1, 'Credits']
 				]
 			]
 		]);
@@ -62,7 +62,13 @@ describe('the prompt’s buttons', () => {
 });
 
 describe('several proposals', () => {
-	const share = (seat: number, scrip: number) => ({ seat, renown: 0, scrip, bonus: 0, dice: 0 });
+	const share = (seat: number, credits: number) => ({
+		seat,
+		prestige: 0,
+		credits,
+		bonus: 0,
+		dice: 0
+	});
 	const terms = {
 		name: (s: number) => ['You', 'Ada'][s],
 		proposals: [
@@ -79,14 +85,14 @@ describe('several proposals', () => {
 
 	test('more say whose and what you get, numbered when even that matches', () => {
 		expect(promptButtons(accept(1, 2, 3), 0, terms).map((b) => b.label)).toEqual([
-			'Agree · Ada: 2 Scrip',
-			'Agree · Ada: 3 Scrip',
-			'Agree · Ada: 3 Scrip #2'
+			'Agree · Ada: 2 Credits',
+			'Agree · Ada: 3 Credits',
+			'Agree · Ada: 3 Credits #2'
 		]);
 	});
 
-	test('holding dock is left to its own tile', () => {
-		expect(promptButtons([{ type: 'holdDock' }], 0)).toEqual([]);
+	test('staying at base is left to its own tile', () => {
+		expect(promptButtons([{ type: 'stayAtBase' }], 0)).toEqual([]);
 	});
 });
 

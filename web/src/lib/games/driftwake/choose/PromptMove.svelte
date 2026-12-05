@@ -9,7 +9,7 @@
 	let { plan, busy }: { plan: Planner; busy: boolean } = $props();
 
 	const help = (b: BarButton) =>
-		b.label === 'Hold dock' ? TILE_HELP.dock : b.do === 'compose' ? TILE_HELP.terms : null;
+		b.label === 'Stay at base' ? TILE_HELP.base : b.do === 'compose' ? TILE_HELP.terms : null;
 
 	function onkeydown(e: KeyboardEvent) {
 		const back = plan.bar.find((b) => b.do === 'undo' || b.do === 'close');

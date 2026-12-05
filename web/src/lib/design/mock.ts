@@ -945,6 +945,38 @@ export async function dustreachRoom(state: DustreachState): Promise<RoomState> {
 	};
 }
 
+export type MarchwallState = 'place' | 'closing' | 'deploy' | 'waiting' | 'finished';
+
+/**
+ * Seat 0 at moments of real three-player games (`marchwall-views.json`, made by the engine:
+ * `DUMP_VIEWS=1 cargo test -p game_marchwall --test sim design_views`).
+ */
+export async function marchwallRoom(state: MarchwallState): Promise<RoomState> {
+	const views = (await import('./marchwall-views.json')).default as unknown as Record<
+		MarchwallState,
+		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+	>;
+	const rs = await quaysideRoom('trading');
+	const v = views[state];
+	return {
+		...rs,
+		room: { ...rs.room!, game: 'marchwall', seats: 3, config: { farmers: true } },
+		players: rs.players.slice(0, 3),
+		snapshot: {
+			...rs.snapshot!,
+			stage:
+				state === 'finished'
+					? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+					: { kind: 'playing' },
+			activity: state === 'finished' ? 'done' : 'playing',
+			waitingOn: v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: v.legal
+		}
+	};
+}
+
 export type BriarwoodState =
 	| 'pick'
 	| 'keep'
@@ -1082,7 +1114,7 @@ export async function briarwoodRoom(state: BriarwoodState): Promise<RoomState> {
 
 export type DriftwakeState =
 	| 'planning'
-	| 'holdDock'
+	| 'stayAtBase'
 	| 'negotiate'
 	| 'invited'
 	| 'execute'
@@ -1091,7 +1123,7 @@ export type DriftwakeState =
 	| 'rewards'
 	| 'refit'
 	| 'buying'
-	| 'ambitions'
+	| 'objectives'
 	| 'over'
 	| 'duel'
 	| 'duelOver'
@@ -1124,7 +1156,7 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 	return {
 		...rs,
 		seat: v.me,
-		room: { ...rs.room!, game: 'driftwake', seats: pub.seats, config: { noBigJobs: false } },
+		room: { ...rs.room!, game: 'driftwake', seats: pub.seats, config: { noBigContracts: false } },
 		players: names.map((name, seat) => ({ seat, name, online: true, bot: false, token: '' })),
 		hostSeat: 0,
 		snapshot: {
@@ -1144,26 +1176,26 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 
 /**
  * A real Driftwake moment played as a beat: the same view a few events earlier, then as it is, so
- * the table plays the dice (`roll`, the floor of a four-player job) or a job's result (`result`,
+ * the table plays the dice (`roll`, the floor of a four-player contract) or a contract's result (`result`,
  * its rewards step).
  */
 export async function driftwakeBeat(
 	kind: 'roll' | 'result' | 'buy'
 ): Promise<{ before: RoomState; after: RoomState }> {
 	if (kind === 'buy') {
-		// the buying step, then the first module of the Yard bought and installed
+		// the buying step, then the first ship part of the Armory bought and installed
 		const before = await driftwakeRoom('buying');
 		const pub = before.snapshot!.public as {
 			seq: number;
 			events: object[];
-			captain: number;
-			yard: (number | null)[];
+			missionLeader: number;
+			armory: (number | null)[];
 		};
-		const module = pub.yard.find((m) => m !== null)!;
+		const shipPart = pub.armory.find((m) => m !== null)!;
 		const events = [
 			...pub.events,
-			{ type: 'bought', seat: pub.captain, module, crew: null },
-			{ type: 'installed', seat: pub.captain, module }
+			{ type: 'bought', seat: pub.missionLeader, shipPart, crew: null },
+			{ type: 'installed', seat: pub.missionLeader, shipPart }
 		];
 		const after: RoomState = {
 			...before,

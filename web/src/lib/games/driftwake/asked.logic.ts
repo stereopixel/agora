@@ -1,8 +1,8 @@
 /** The choosers the table waits on. Pure. */
 import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
-import { RULES, crewOf, faceName, moduleDef } from './data.js';
+import { RULES, crewOf, faceName, shipPartDef } from './data.js';
 import { howLabel, ofType } from './plan.js';
-import { split } from './ambitions.js';
+import { split } from './objectives.js';
 import type { ChooserState, PromptButton } from './table.types.js';
 
 type Run = NonNullable<PublicView['run']>;
@@ -41,13 +41,13 @@ export function askedChooser({
 	myPrompt,
 	faceOf
 }: AskedCtx): ChooserState | null {
-	const keep = ofType(legal, 'keepAmbitions');
+	const keep = ofType(legal, 'keepObjectives');
 	if (keep.length) {
 		const offered = keep.map((a) => a.drop);
 		return {
-			title: `Which ${offered.length > 2 ? 'ambitions do' : 'ambition do'} you keep?`,
+			title: `Which ${offered.length > 2 ? 'objectives do' : 'objective do'} you keep?`,
 			choices: keep.map((a) => {
-				const { kept, dropped } = split(priv.ambitions, offered, a.drop);
+				const { kept, dropped } = split(priv.objectives, offered, a.drop);
 				const texts = kept.map((d) => (kept.length > 1 ? `${d.name}: ${d.text}` : d.text));
 				return {
 					label: `Keep ${kept.map((d) => d.name).join(' and ')}`,
@@ -95,23 +95,23 @@ export function askedChooser({
 			})
 		};
 	}
-	// D8.2: a bonus card comes from the module or the crew deck, then is kept or put back.
+	// D8.2: a bonus card comes from the ship part or the crew deck, then is kept or put back.
 	const decks = ofType(legal, 'bonusDeck');
 	if (decks.length)
 		return {
 			title: 'Your bonus card: from which deck?',
 			choices: decks.map((a) => ({
-				label: a.crew ? 'The crew deck' : 'The module deck',
+				label: a.crew ? 'The crew deck' : 'The ship part deck',
 				note: a.crew
 					? `Its top card: a crew card for your deck (${pub.crewLeft} left).`
-					: `A random module to install (${pub.modulesLeft} left).`,
+					: `A random ship part to install (${pub.shipPartsLeft} left).`,
 				action: a
 			}))
 		};
 	const keeps = ofType(legal, 'bonusKeep');
 	if (keeps.length && pub.bonus) {
 		const [, m, c] = pub.bonus;
-		const what = m !== null ? moduleDef(m).name : c ? faceName(c.face) : 'it';
+		const what = m !== null ? shipPartDef(m).name : c ? faceName(c.face) : 'it';
 		return {
 			title: `Keep ${what}?`,
 			choices: keeps
@@ -120,7 +120,7 @@ export function askedChooser({
 					label: a.keep ? `Keep ${what}` : 'Put it back',
 					note: a.keep
 						? m !== null
-							? moduleDef(m).text
+							? shipPartDef(m).text
 							: c
 								? (crewOf(c.face)?.text ?? undefined)
 								: undefined
@@ -134,22 +134,22 @@ export function askedChooser({
 	const remove = ofType(legal, 'remove');
 	if (remove.length && mine)
 		return {
-			title: 'A fifth module: remove one',
+			title: 'A fifth ship part: remove one',
 			choices: remove.map((a) => ({
-				label: `Remove ${moduleDef(mine.modules[a.module]).name}`,
-				note: moduleDef(mine.modules[a.module]).text,
+				label: `Remove ${shipPartDef(mine.shipParts[a.shipPart]).name}`,
+				note: shipPartDef(mine.shipParts[a.shipPart]).text,
 				action: a
 			}))
 		};
 	const claims = ofType(legal, 'claim');
 	if (claims.length)
 		return {
-			title: 'Claim ambitions',
+			title: 'Claim objectives',
 			choices: claims.map((a) => ({
 				label: a.cards.length
-					? `Claim ${a.cards.map((c) => RULES.ambitions[c.face - 200]?.name).join(' and ')}`
+					? `Claim ${a.cards.map((c) => RULES.objectives[c.face - 200]?.name).join(' and ')}`
 					: 'Claim none',
-				note: a.cards.length ? `+${a.cards.length} Renown` : undefined,
+				note: a.cards.length ? `+${a.cards.length} Prestige` : undefined,
 				no: !a.cards.length,
 				action: a
 			}))

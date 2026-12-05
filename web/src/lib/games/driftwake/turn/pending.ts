@@ -2,16 +2,20 @@
 import type { Action } from '#lib/engine/driftwake.js';
 import type { Draft } from '../table.types.js';
 
-/** The Board slot the move in hand is about. */
+/** The Dispatch slot the move in hand is about. */
 export function pickedSlot(draft: Draft | null): number | null {
 	const a = draft?.action;
-	return a?.type === 'solo' || a?.type === 'negotiate' || a?.type === 'swapJob' ? a.slot : null;
+	return a?.type === 'solo' || a?.type === 'negotiate' || a?.type === 'swapContract'
+		? a.slot
+		: null;
 }
 
-/** The module in the Yard it is about. */
-export function pickedYard(draft: Draft | null): number | null {
+/** The ship part in the Armory it is about. */
+export function pickedArmory(draft: Draft | null): number | null {
 	const a = draft?.action;
-	return a?.type === 'buyModule' || a?.type === 'swapModule' || a?.type === 'clear' ? a.slot : null;
+	return a?.type === 'buyShipPart' || a?.type === 'swapShipPart' || a?.type === 'clear'
+		? a.slot
+		: null;
 }
 
 /** The crew card for hire it is about. */

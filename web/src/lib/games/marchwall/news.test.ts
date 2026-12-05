@@ -1,0 +1,66 @@
+import { describe, expect, test } from 'bun:test';
+import type { Event } from '#lib/engine/marchwall.js';
+import { anchor, beats, countsDown } from './beats.js';
+import { logLine, newsItem } from './news.js';
+import { beatCue, endCue } from './sounds.js';
+
+const who = (seat: number) => `Seat ${seat}`;
+const scored: Event = {
+	kind: 'scored',
+	feature: 'town',
+	members: [
+		{ tile: 0, piece: { town: 0 } },
+		{ tile: 1, piece: { town: 0 } }
+	],
+	points: 4,
+	seats: [0, 1],
+	returned: [],
+	last: false
+};
+
+describe('news and the log', () => {
+	test('a shared scoring names both and gives a line each', () => {
+		expect(logLine(scored, { who })).toBe('Seat 0 and Seat 1 scored 4 each for a town of 2 tiles.');
+		expect(newsItem(scored, { who })?.lines.map((l) => [l.seat, l.parts[0].n])).toEqual([
+			[0, 4],
+			[1, 4]
+		]);
+	});
+
+	test('a scoring that pays no one is logged but not kept', () => {
+		const free: Event = { ...scored, seats: [] };
+		expect(logLine(free, { who })).toBe('a town of 2 tiles closed with no one on it.');
+		expect(newsItem(free, { who })).toBeNull();
+	});
+});
+
+describe('beats and sounds', () => {
+	test('events become beats in order; the final count is tracked', () => {
+		const list = beats([
+			{ kind: 'placed', seat: 0, x: 1, y: 0, tile: 0, rot: 0 },
+			{ ...scored, last: true },
+			{ kind: 'finished' }
+		]);
+		expect(list.map((b) => b.kind)).toEqual(['land', 'score']);
+		expect(countsDown(list)).toBe(1);
+	});
+
+	test('points float from one of the feature’s own spots', () => {
+		const board = [
+			{ x: 0, y: 0, tile: 0, rot: 0 },
+			{ x: 1, y: 0, tile: 0, rot: 2 }
+		];
+		const [x] = anchor(board, (scored as Extract<Event, { kind: 'scored' }>).members);
+		expect(x).toBeGreaterThan(0);
+		expect(x).toBeLessThan(200);
+	});
+
+	test('yours is full volume, a scoring nobody takes is silent', () => {
+		expect(beatCue({ kind: 'send', seat: 0, tile: 0 }, 0, 3)).toEqual({ id: 'piece.place' });
+		expect(
+			beatCue({ kind: 'score', seats: [], points: 4, members: [], returned: [], last: false }, 0, 3)
+		).toBeNull();
+		expect(endCue([{ seat: 0, score: 9, rank: 1 }], 0).id).toBe('ui.win');
+		expect(endCue([{ seat: 0, score: 9, rank: 2 }], 0).id).toBe('ui.lose');
+	});
+});

@@ -5,7 +5,7 @@
 <script lang="ts">
 	import ConfirmCard from '#lib/design/ConfirmCard.svelte';
 	import type { PublicView } from '#lib/engine/driftwake.js';
-	import { currentJob } from '../plan.js';
+	import { currentContract } from '../plan.js';
 	import type { Planner } from '../turn/planner.svelte.js';
 	import Chooser from './Chooser.svelte';
 	import Terms from './Terms.svelte';
@@ -20,15 +20,15 @@
 		roomy: boolean;
 	}
 	let { plan, pub, me, name, busy, roomy }: Props = $props();
-	const negotiatedJob = $derived(pub ? currentJob(pub) : null);
+	const negotiatedContract = $derived(pub ? currentContract(pub) : null);
 </script>
 
 {#if plan.move}<div class="w-full"><ConfirmCard move={plan.move} {roomy} /></div>{/if}
 
-{#if plan.composing && negotiatedJob !== null && pub}
+{#if plan.composing && negotiatedContract !== null && pub}
 	<Terms
-		jobId={negotiatedJob}
-		captain={pub.captain}
+		contractId={negotiatedContract}
+		missionLeader={pub.missionLeader}
 		{me}
 		seats={pub.seats}
 		{name}

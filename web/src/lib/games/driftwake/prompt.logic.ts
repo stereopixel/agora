@@ -18,7 +18,7 @@ export function promptButtons(legal: Action[], me: number, terms?: Terms): Promp
 	for (const a of legal) {
 		switch (a.type) {
 			case 'launch':
-				// The Captain's order (D14.3): yours first here, the others behind "Who goes first".
+				// The Mission Leader's order (D14.3): yours first here, the others behind "Who goes first".
 				if (a.order[0] === me) out.push({ label: `Launch${tag(a.id)}`, action: a });
 				break;
 			case 'goSolo':
@@ -137,7 +137,8 @@ export function promptHint(c: {
 	if (c.composing) return 'Name who comes along and what they get, then propose.';
 	if (c.asked) return c.asked.choices.length > 1 ? 'Pick one.' : '';
 	if (!c.myMove) {
-		if (phase === 'negotiate') return 'Anyone may propose terms while the Captain negotiates.';
+		if (phase === 'negotiate')
+			return 'Anyone may propose terms while the Mission Leader negotiates.';
 		if (run && run.stage === 'play' && phase === 'execute')
 			return run.floor === me ? 'You have the floor.' : `${name(run.floor)} has the floor.`;
 		return '';
@@ -145,16 +146,17 @@ export function promptHint(c: {
 	switch (phase) {
 		case 'planning':
 			return mode
-				? 'Tap a job on the Board.'
-				: 'Tap a job to take it alone or negotiate, or hold dock.';
-		case 'holdDock':
-			return 'You may replace one job for free. Done goes on to Buying.';
+				? 'Tap a contract on the Dispatch.'
+				: 'Tap a contract to take it alone or negotiate, or stay at base.';
+		case 'stayAtBase':
+			return 'You may replace one contract for free. Done goes on to Buying.';
 		case 'negotiate':
-			return pub.captain === me
+			return pub.missionLeader === me
 				? 'Launch terms everyone agreed to, go alone, or give up.'
 				: 'Agree, or propose your own.';
 		case 'execute':
-			if (run?.stage === 'ready') return 'Before the roll: claims for your modules are made now.';
+			if (run?.stage === 'ready')
+				return 'Before the roll: claims for your ship parts are made now.';
 			{
 				const n = run?.work.find((w) => w.seat === me)?.actions ?? 0;
 				return `${n} ${n === 1 ? 'Action' : 'Actions'} left. Tap a card to play it; Done hands the floor on.`;
@@ -162,11 +164,11 @@ export function promptHint(c: {
 		case 'rewards':
 			return pub.bonus?.[1] !== null || pub.bonus?.[2]
 				? 'Keep it, or put it under its deck.'
-				: 'A bonus card from the module or crew deck.';
+				: 'A bonus card from the ship part or crew deck.';
 		case 'buying':
-			return mode === 'swapYard'
-				? 'Tap a module or crew card to swap it out.'
-				: 'Tap a module or crew card in the Yard to buy it.';
+			return mode === 'swapArmory'
+				? 'Tap a ship part or crew card to swap it out.'
+				: 'Tap a ship part or crew card in the Armory to buy it.';
 	}
 	return '';
 }
@@ -174,11 +176,11 @@ export function promptHint(c: {
 export function promptSteps(pub: PublicView): PromptStep[] {
 	if (pub.phase === 'over') return [];
 	const phase = pub.phase;
-	const order = ['planning', 'negotiate', 'execute', 'buying', 'ambitions'];
+	const order = ['planning', 'negotiate', 'execute', 'buying', 'objectives'];
 	const at = Math.max(
 		0,
 		order.indexOf(
-			phase === 'holdDock'
+			phase === 'stayAtBase'
 				? 'planning'
 				: phase === 'rewards' || phase === 'refit'
 					? 'execute'
@@ -195,14 +197,14 @@ export function promptSteps(pub: PublicView): PromptStep[] {
 }
 
 /** The headline of your own turn. */
-export function myTurnText(pub: PublicView, captain: boolean): string {
+export function myTurnText(pub: PublicView, missionLeader: boolean): string {
 	switch (pub.phase) {
 		case 'planning':
-			return 'Pick a job';
-		case 'holdDock':
-			return 'Replace a job?';
+			return 'Pick a contract';
+		case 'stayAtBase':
+			return 'Replace a contract?';
 		case 'negotiate':
-			return captain ? 'Agree terms' : 'Terms for you';
+			return missionLeader ? 'Agree terms' : 'Terms for you';
 		case 'execute':
 			return pub.run?.stage === 'ready' ? 'Ready to roll' : 'Your floor';
 		case 'rewards':
@@ -217,6 +219,6 @@ export function oppStatus(pub: PublicView, s: number, waiting: readonly number[]
 	const run = pub.run;
 	if (pub.phase === 'execute' && run?.stage === 'play' && run.floor === s) return 'has the floor';
 	if (waiting.length > 1 && waiting.includes(s)) return 'Deciding';
-	if (pub.captain === s && pub.phase !== 'over') return 'Captain';
+	if (pub.missionLeader === s && pub.phase !== 'over') return 'Mission Leader';
 	return null;
 }

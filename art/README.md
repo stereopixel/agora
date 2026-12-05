@@ -28,7 +28,7 @@ from its render; anything else falls back to the board's own SVG glyphs.
 - **Facing.** The camera looks from −Y toward +Y: a piece's front faces −Y. Up is +Z.
 - **Seat colours are not modelled.** A player's pieces (`tint: true`) are neutral white/light grey
   with all their shading; the web multiplies them by the seat colour (`--seat-N`), so every seat,
-  colour-vision setting and skin works from one render. Keep a seat's *shape* mark readable on
+  colour-vision setting and skin works from one render. Keep a seat's _shape_ mark readable on
   the piece's top or front (the web also draws it).
 - **No lights or cameras in the file.** `render.py` builds `agora.sun` and `agora.cam.*` on every
   run so every asset shares one light (soft key from the top left) and three cameras: `piece`
@@ -59,7 +59,22 @@ from its render; anything else falls back to the board's own SVG glyphs.
   shared wood.
 - **Low poly, small files.** Save compressed (File ▸ Save ▸ Compress). Textures: our own, or CC0
   (e.g. Poly Haven), listed in `LICENSES.md`. No commercial game art, names or likenesses.
-- **Budget.** Each game's renders stay under 400 KB in total; a web test fails over it.
+- **Budget.** Each game's renders stay under 400 KB in total (Marchwall, with 96 tile images:
+  800 KB); a web test fails over it.
+
+## Marchwall
+
+`art/marchwall/geometry.py` is the one source of every tile's shapes: it checks that each layout's
+meadow patches match the engine's fields, and writes `web/src/lib/games/marchwall/shapes.json`
+(outlines and follower spots; `python3 art/marchwall/geometry.py`). `build.py` models all 24
+layouts from the same shapes, each in four turns (`tile-<layout>-<rot>`, so the light stays at the
+top left), and the two followers (a standing wayfarer and a lying herder, both tinted).
+
+Tiles join because every edge is drawn the same way: a town side is the whole edge with walls
+starting at the corners, a road meets the middle of its edge square on, meadow mottling fades to
+one colour at the edges, nothing tall stands within `MARGIN` of an edge, and models run past the
+edge while the camera frames exactly one tile. Two surfaces must never overlap at one height
+(it renders as a dark line along the join). `/design?s=art-marchwall` lays out random legal boards.
 
 ## Briarwood
 

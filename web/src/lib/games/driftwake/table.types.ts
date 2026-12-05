@@ -19,8 +19,8 @@ export interface Draft {
 	/** What it was about when drafted (`draft.ts`): it falls if that changes. */
 	standing: string;
 }
-/** What a tap on a job or in the Yard does. */
-export type TapMode = 'solo' | 'negotiate' | 'swap' | 'swapYard' | 'clear';
+/** What a tap on a contract or in the Armory does. */
+export type TapMode = 'solo' | 'negotiate' | 'swap' | 'swapArmory' | 'clear';
 export interface PromptButton {
 	label: string;
 	action: Action;

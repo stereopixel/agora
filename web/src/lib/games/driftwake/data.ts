@@ -3,21 +3,21 @@
  * game_driftwake`: never retyped here), and the words the table uses for them.
  */
 import rulesJson from './rules.json';
-import type { JobKind, Kind, Maker, Req } from '#lib/engine/driftwake.js';
+import type { ContractKind, Kind, Maker, Req } from '#lib/engine/driftwake.js';
 
-export interface JobDef {
+export interface ContractDef {
 	id: number;
 	name: string;
-	kind: JobKind;
+	kind: ContractKind;
 	/** Per requirement, `REQS` order. */
 	need: [number, number, number, number, number];
 	dice: number;
-	renown: number;
-	scrip: number;
+	prestige: number;
+	credits: number;
 	bonus: number;
 }
 
-export interface ModuleDef {
+export interface ShipPartDef {
 	id: number;
 	name: string;
 	maker: Maker;
@@ -37,7 +37,7 @@ export interface CrewDef {
 	text: string;
 }
 
-export interface AmbitionDef {
+export interface ObjectiveDef {
 	id: number;
 	name: string;
 	goal: string;
@@ -45,10 +45,10 @@ export interface AmbitionDef {
 }
 
 export interface Rules {
-	jobs: JobDef[];
-	modules: ModuleDef[];
+	contracts: ContractDef[];
+	shipParts: ShipPartDef[];
 	crew: CrewDef[];
-	ambitions: AmbitionDef[];
+	objectives: ObjectiveDef[];
 	dieFaces: number[];
 	hand: number;
 	wideHand: number;
@@ -59,8 +59,8 @@ export interface Rules {
 	startDeck: [Kind, number][];
 	mercDeck: [Kind, number][];
 	supply: [Kind, number][];
-	startScrip: number;
-	winRenown: number;
+	startCredits: number;
+	winPrestige: number;
 }
 
 export const RULES = rulesJson as unknown as Rules;
@@ -78,7 +78,7 @@ export const KINDS: Kind[] = [
 export const REQS: Req[] = ['reactor', 'thruster', 'shield', 'damage', 'crew'];
 export const MAKERS: Maker[] = ['halcyon', 'kestrel', 'veil', 'marrow', 'hollins'];
 export const CREW_BASE = 100;
-export const AMBITION_BASE = 200;
+export const OBJECTIVE_BASE = 200;
 
 export const KIND_NAME: Record<Kind, string> = {
 	reactor: 'Reactor',
@@ -94,11 +94,11 @@ export const KIND_NAME: Record<Kind, string> = {
 export const KIND_TEXT: Record<Kind, string> = {
 	reactor: '+2 Actions. Counts as 1 Reactor.',
 	thruster: '+2 Cards. Counts as 1 Thruster.',
-	shield: 'Blocks 1 of your peril. Counts as 1 Shield.',
+	shield: 'Blocks 1 of your hazard. Counts as 1 Shield.',
 	damage1: '1 Damage.',
 	damage2: '2 Damage.',
 	damage3: '3 Damage.',
-	miss: 'Nothing. Some modules and crew use it.'
+	miss: 'Nothing. Some ship parts and crew use it.'
 };
 
 export const REQ_NAME: Record<Req, string> = {
@@ -117,7 +117,7 @@ export const MAKER_NAME: Record<Maker, string> = {
 	hollins: 'Hollins'
 };
 
-export const JOB_KIND_NAME: Record<JobKind, string> = {
+export const CONTRACT_KIND_NAME: Record<ContractKind, string> = {
 	rescue: 'Rescue',
 	haul: 'Haul',
 	bounty: 'Bounty',
@@ -148,17 +148,17 @@ export function reqOfKind(k: Kind): Req | null {
 
 export const kindOf = (face: number): Kind | null => KINDS[face] ?? null;
 export const crewOf = (face: number): CrewDef | null =>
-	face >= CREW_BASE && face < AMBITION_BASE ? (RULES.crew[face - CREW_BASE] ?? null) : null;
-export const ambitionOf = (face: number): AmbitionDef | null =>
-	face >= AMBITION_BASE ? (RULES.ambitions[face - AMBITION_BASE] ?? null) : null;
-export const job = (id: number): JobDef => RULES.jobs[id];
-export const moduleDef = (id: number): ModuleDef => RULES.modules[id];
+	face >= CREW_BASE && face < OBJECTIVE_BASE ? (RULES.crew[face - CREW_BASE] ?? null) : null;
+export const objectiveOf = (face: number): ObjectiveDef | null =>
+	face >= OBJECTIVE_BASE ? (RULES.objectives[face - OBJECTIVE_BASE] ?? null) : null;
+export const contract = (id: number): ContractDef => RULES.contracts[id];
+export const shipPartDef = (id: number): ShipPartDef => RULES.shipParts[id];
 
-/** A card's name: a kind's, a crew member's or an ambition's. */
+/** A card's name: a kind's, a crew member's or an objective's. */
 export function faceName(face: number): string {
 	const k = kindOf(face);
 	if (k) return KIND_NAME[k];
-	return crewOf(face)?.name ?? ambitionOf(face)?.name ?? 'Card';
+	return crewOf(face)?.name ?? objectiveOf(face)?.name ?? 'Card';
 }
 
 /** The colour a card is drawn in: its requirement's, or its maker's for crew. */
@@ -172,11 +172,11 @@ export function faceColor(face: number): string {
 	return c ? MAKER_COLOR[c.maker] : 'var(--dw-crew)';
 }
 
-/** A job's rewards in a few words: "2 Renown · 5 Scrip · 1 bonus". */
-export function rewards(j: Pick<JobDef, 'renown' | 'scrip' | 'bonus'>): string {
+/** A contract's rewards in a few words: "2 Prestige · 5 Credits · 1 bonus". */
+export function rewards(j: Pick<ContractDef, 'prestige' | 'credits' | 'bonus'>): string {
 	const parts = [];
-	if (j.renown) parts.push(`${j.renown} Renown`);
-	if (j.scrip) parts.push(`${j.scrip} Scrip`);
+	if (j.prestige) parts.push(`${j.prestige} Prestige`);
+	if (j.credits) parts.push(`${j.credits} Credits`);
 	if (j.bonus) parts.push(`${j.bonus} bonus`);
 	return parts.join(' · ') || 'nothing';
 }

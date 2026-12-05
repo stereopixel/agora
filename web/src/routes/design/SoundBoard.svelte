@@ -74,31 +74,31 @@
 	];
 	const scenes: { name: string; note: string; cues: () => Cue[] }[] = [
 		{
-			name: 'Driftwake: a job flown',
-			note: 'Launch, the peril dice, cards played, done, pay, a module bolted in.',
+			name: 'Driftwake: a contract flown',
+			note: 'Launch, the hazard dice, cards played, done, pay, a shipPart bolted in.',
 			cues: () =>
 				dwEventCues(
 					[
-						{ type: 'launched', job: 1, shares: [] },
+						{ type: 'launched', contract: 1, shares: [] },
 						{ type: 'rolled', seat: ME, dice: [1, 2] },
 						{ type: 'played', seat: ME, face: 0, kind: 'reactor' },
 						{ type: 'played', seat: 2, face: 3, kind: 'damage1' },
-						{ type: 'done', job: 1, success: true },
-						{ type: 'paid', seat: ME, renown: 2, scrip: 3 },
-						{ type: 'installed', seat: ME, module: 4 }
+						{ type: 'done', contract: 1, success: true },
+						{ type: 'paid', seat: ME, prestige: 2, credits: 3 },
+						{ type: 'installed', seat: ME, shipPart: 4 }
 					],
 					ME,
 					SEATS
 				).map((c, i) => ({ ...c, delay: i * 0.5 }))
 		},
 		{
-			name: 'Driftwake: a job failed, an ambition claimed',
+			name: 'Driftwake: a contract failed, an objective claimed',
 			note: 'The dull end, then a fanfare from across the table.',
 			cues: () =>
 				dwEventCues(
 					[
-						{ type: 'done', job: 2, success: false },
-						{ type: 'claimed', seat: 3, ambition: 1 }
+						{ type: 'done', contract: 2, success: false },
+						{ type: 'claimed', seat: 3, objective: 1 }
 					],
 					ME,
 					SEATS

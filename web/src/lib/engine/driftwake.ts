@@ -6,7 +6,7 @@ export type { Place };
 export type Kind = 'reactor' | 'thruster' | 'shield' | 'damage1' | 'damage2' | 'damage3' | 'miss';
 export type Req = 'reactor' | 'thruster' | 'shield' | 'damage' | 'crew';
 export type Maker = 'halcyon' | 'kestrel' | 'veil' | 'marrow' | 'hollins';
-export type JobKind = 'rescue' | 'haul' | 'bounty' | 'survey';
+export type ContractKind = 'rescue' | 'haul' | 'bounty' | 'survey';
 /** D12, D13: a crew of 3–5, two players with hired hands, or one alone for ten rounds. */
 export type Mode = 'crew' | 'duel' | 'solo';
 export type PhaseName =
@@ -14,26 +14,26 @@ export type PhaseName =
 	| 'keep'
 	| 'planning'
 	| 'negotiate'
-	| 'holdDock'
+	| 'stayAtBase'
 	| 'execute'
 	| 'rewards'
 	| 'refit'
 	| 'buying'
-	| 'ambitions'
+	| 'objectives'
 	| 'over';
 
 export interface Config {
-	/** D13.4: a solo game without the four-dice jobs. */
-	noBigJobs: boolean;
+	/** D13.4: a solo game without the four-dice contracts. */
+	noBigContracts: boolean;
 }
 
-/** A card and its face: an action card `0..=6` (`Kind` order), crew `100 + id`, ambition `200 + id`. */
+/** A card and its face: an action card `0..=6` (`Kind` order), crew `100 + id`, objective `200 + id`. */
 export interface Shown {
 	card: number;
 	face: number;
 }
 
-/** How a card is played: the choices some crew and modules ask for (D7.9, D7.10). */
+/** How a card is played: the choices some crew and ship parts ask for (D7.9, D7.10). */
 export interface How {
 	req: Req | null;
 	alt: boolean;
@@ -58,11 +58,11 @@ export type Ability =
 	| { type: 'mirrorBay'; card: number; how: How }
 	| { type: 'chaser'; cards: Shown[] };
 
-/** One seat's part of a job's terms (D5.1). */
+/** One seat's part of a contract's terms (D5.1). */
 export interface Share {
 	seat: number;
-	renown: number;
-	scrip: number;
+	prestige: number;
+	credits: number;
 	bonus: number;
 	dice: number;
 }
@@ -83,13 +83,13 @@ export interface Die {
 export interface WorkView {
 	seat: number;
 	actions: number;
-	/** Peril dice this seat's share carries. */
+	/** Hazard dice this seat's share carries. */
 	assigned: number;
 	dice: Die[];
 	ready: boolean;
 	passed: boolean;
 	blocks: number;
-	peril: number;
+	hazard: number;
 	damage: number;
 	reactors: number;
 	thrusters: number;
@@ -104,7 +104,7 @@ export type Prompt =
 	| { type: 'pell'; seat: number };
 
 export interface RunView {
-	job: number;
+	contract: number;
 	slot: number;
 	shares: Share[];
 	stage: 'ready' | 'play';
@@ -119,17 +119,17 @@ export interface RunView {
 	left: [number, number, number, number, number];
 	vos: number;
 	hired: number;
-	oweRenown: number;
-	oweScrip: number;
+	owePrestige: number;
+	oweCredits: number;
 	prompts: Prompt[];
 	/** Tamsin Rook's three, face up. */
 	peek: Shown[];
 }
 
 export interface SeatView {
-	renown: number;
-	scrip: number;
-	modules: number[];
+	prestige: number;
+	credits: number;
+	shipParts: number[];
 	/** Cards in this player's deck by kind (`Kind` order). */
 	kinds: [number, number, number, number, number, number, number];
 	crew: number[];
@@ -139,56 +139,56 @@ export interface SeatView {
 	/** Faces, top last. */
 	discard: number[];
 	play: Shown[];
-	ambitions: number;
+	objectives: number;
 	handLimit: number;
 	netWorth: number;
 }
 
 export type Event =
-	| { type: 'firstCaptain'; seat: number; dice: number[][] }
+	| { type: 'firstMissionLeader'; seat: number; dice: number[][] }
 	| { type: 'turn'; seat: number; turn: number }
-	| { type: 'swappedJob'; seat: number; job: number; paid: boolean }
-	| { type: 'heldDock'; seat: number }
-	| { type: 'negotiating'; seat: number; job: number }
+	| { type: 'swappedContract'; seat: number; contract: number; paid: boolean }
+	| { type: 'stayedAtBase'; seat: number }
+	| { type: 'negotiating'; seat: number; contract: number }
 	| { type: 'proposed'; seat: number; id: number }
 	| { type: 'accepted'; seat: number; id: number }
 	| { type: 'declined'; seat: number; id: number }
-	| { type: 'gaveUp'; seat: number; job: number }
-	| { type: 'launched'; job: number; shares: Share[] }
+	| { type: 'gaveUp'; seat: number; contract: number }
+	| { type: 'launched'; contract: number; shares: Share[] }
 	| { type: 'rolled'; seat: number; dice: number[] }
 	| { type: 'played'; seat: number; face: number; kind: Kind | null }
-	| { type: 'used'; seat: number; module: string }
+	| { type: 'used'; seat: number; shipPart: string }
 	| { type: 'hired'; seat: number; face: number }
 	| { type: 'drew'; seat: number; count: number }
 	| { type: 'trashed'; seat: number; face: number }
 	| { type: 'floor'; seat: number }
-	| { type: 'done'; job: number; success: boolean }
-	| { type: 'paid'; seat: number; renown: number; scrip: number }
-	| { type: 'peril'; seat: number; lost: number }
-	| { type: 'installed'; seat: number; module: number }
-	| { type: 'removed'; seat: number; module: number }
-	| { type: 'bought'; seat: number; module: number | null; crew: number | null }
-	| { type: 'claimed'; seat: number; ambition: number }
+	| { type: 'done'; contract: number; success: boolean }
+	| { type: 'paid'; seat: number; prestige: number; credits: number }
+	| { type: 'hazard'; seat: number; lost: number }
+	| { type: 'installed'; seat: number; shipPart: number }
+	| { type: 'removed'; seat: number; shipPart: number }
+	| { type: 'bought'; seat: number; shipPart: number | null; crew: number | null }
+	| { type: 'claimed'; seat: number; objective: number }
 	| { type: 'forfeit'; seat: number };
 
 export interface PublicView {
 	seats: number;
 	mode: Mode;
-	captain: number;
+	missionLeader: number;
 	turn: number;
 	phase: PhaseName;
 	/** Negotiations given up this turn (D4.3.1: two at most). */
 	negotiated: number;
 	swapped: boolean;
-	/** The Board slot under negotiation. */
+	/** The Dispatch slot under negotiation. */
 	negotiating: number | null;
 	proposals: Proposal[];
-	/** Job ids, by slot. */
+	/** Contract ids, by slot. */
 	board: (number | null)[];
-	jobsLeft: number;
-	/** Module ids, by slot. */
-	yard: (number | null)[];
-	modulesLeft: number;
+	contractsLeft: number;
+	/** Ship Part ids, by slot. */
+	armory: (number | null)[];
+	shipPartsLeft: number;
 	crewRow: Shown[];
 	crewLeft: number;
 	mercRow: Shown[];
@@ -198,7 +198,7 @@ export interface PublicView {
 	players: SeatView[];
 	run: RunView | null;
 	success: boolean | null;
-	/** Seat taking a bonus card; the module or crew card drawn, waiting on keep or not. */
+	/** Seat taking a bonus card; the ship part or crew card drawn, waiting on keep or not. */
 	bonus: [number, number | null, Shown | null] | null;
 	refit: number | null;
 	claiming: number[];
@@ -214,7 +214,7 @@ export interface PublicView {
 	revoked: number | null;
 }
 
-export interface AmbitionView {
+export interface ObjectiveView {
 	card: number;
 	id: number;
 	met: boolean;
@@ -223,16 +223,16 @@ export interface AmbitionView {
 export interface PrivateView {
 	seat: number;
 	hand: Shown[];
-	ambitions: AmbitionView[];
+	objectives: ObjectiveView[];
 	/** Lio Brand: the draw pile being searched. */
 	search: Shown[];
 	handKinds: [number, number, number, number, number, number, number];
 }
 
 export type Action =
-	| { type: 'keepAmbitions'; drop: number }
-	| { type: 'swapJob'; slot: number }
-	| { type: 'holdDock' }
+	| { type: 'keepObjectives'; drop: number }
+	| { type: 'swapContract'; slot: number }
+	| { type: 'stayAtBase' }
 	| { type: 'solo'; slot: number }
 	| { type: 'negotiate'; slot: number }
 	| { type: 'propose'; shares: Share[] }
@@ -250,10 +250,10 @@ export type Action =
 	| { type: 'trash'; card: Shown | null }
 	| { type: 'bonusDeck'; crew: boolean }
 	| { type: 'bonusKeep'; keep: boolean }
-	| { type: 'remove'; module: number }
-	| { type: 'buyModule'; slot: number }
+	| { type: 'remove'; shipPart: number }
+	| { type: 'buyShipPart'; slot: number }
 	| { type: 'buyCrew'; card: number }
-	| { type: 'swapModule'; slot: number }
+	| { type: 'swapShipPart'; slot: number }
 	| { type: 'swapCrew'; card: number }
 	| { type: 'clear'; slot: number }
 	| { type: 'done' }

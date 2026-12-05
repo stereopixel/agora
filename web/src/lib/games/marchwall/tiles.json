@@ -1,0 +1,620 @@
+[
+  {
+    "banner": false,
+    "copies": 4,
+    "fields": [
+      {
+        "slots": 2056,
+        "towns": 1
+      },
+      {
+        "slots": 992,
+        "towns": 0
+      }
+    ],
+    "id": "town-road-across",
+    "priory": false,
+    "roads": [
+      10
+    ],
+    "sides": [
+      "town",
+      "road",
+      "meadow",
+      "road"
+    ],
+    "towns": [
+      1
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 504,
+        "towns": 1
+      }
+    ],
+    "id": "town-corner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "town",
+      "meadow",
+      "meadow",
+      "town"
+    ],
+    "towns": [
+      9
+    ]
+  },
+  {
+    "banner": true,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 7,
+        "towns": 1
+      },
+      {
+        "slots": 448,
+        "towns": 1
+      }
+    ],
+    "id": "town-through-banner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "town",
+      "meadow",
+      "town"
+    ],
+    "towns": [
+      10
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 5,
+    "fields": [
+      {
+        "slots": 3647,
+        "towns": 1
+      }
+    ],
+    "id": "town-cap",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "meadow",
+      "town",
+      "meadow"
+    ],
+    "towns": [
+      4
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 4,
+    "fields": [
+      {
+        "slots": 2063,
+        "towns": 0
+      },
+      {
+        "slots": 96,
+        "towns": 0
+      },
+      {
+        "slots": 768,
+        "towns": 0
+      }
+    ],
+    "id": "village-three",
+    "priory": false,
+    "roads": [
+      2,
+      4,
+      8
+    ],
+    "sides": [
+      "meadow",
+      "road",
+      "road",
+      "road"
+    ],
+    "towns": []
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 2049,
+        "towns": 0
+      },
+      {
+        "slots": 964,
+        "towns": 1
+      }
+    ],
+    "id": "town-cap-bend-west",
+    "priory": false,
+    "roads": [
+      9
+    ],
+    "sides": [
+      "road",
+      "town",
+      "meadow",
+      "road"
+    ],
+    "towns": [
+      2
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 2056,
+        "towns": 1
+      },
+      {
+        "slots": 96,
+        "towns": 0
+      },
+      {
+        "slots": 768,
+        "towns": 0
+      }
+    ],
+    "id": "town-village",
+    "priory": false,
+    "roads": [
+      2,
+      4,
+      8
+    ],
+    "sides": [
+      "town",
+      "road",
+      "road",
+      "road"
+    ],
+    "towns": [
+      1
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 455,
+        "towns": 3
+      }
+    ],
+    "id": "two-towns-opposite",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "town",
+      "meadow",
+      "town"
+    ],
+    "towns": [
+      2,
+      8
+    ]
+  },
+  {
+    "banner": true,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 4032,
+        "towns": 1
+      }
+    ],
+    "id": "town-corner-banner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "town",
+      "town",
+      "meadow",
+      "meadow"
+    ],
+    "towns": [
+      3
+    ]
+  },
+  {
+    "banner": true,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 264,
+        "towns": 1
+      },
+      {
+        "slots": 96,
+        "towns": 0
+      }
+    ],
+    "id": "town-corner-road-banner",
+    "priory": false,
+    "roads": [
+      6
+    ],
+    "sides": [
+      "town",
+      "road",
+      "road",
+      "town"
+    ],
+    "towns": [
+      9
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 4,
+    "fields": [
+      {
+        "slots": 4095,
+        "towns": 0
+      }
+    ],
+    "id": "priory",
+    "priory": true,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "meadow",
+      "meadow",
+      "meadow"
+    ],
+    "towns": []
+  },
+  {
+    "banner": false,
+    "copies": 8,
+    "fields": [
+      {
+        "slots": 2063,
+        "towns": 0
+      },
+      {
+        "slots": 992,
+        "towns": 0
+      }
+    ],
+    "id": "road-straight",
+    "priory": false,
+    "roads": [
+      10
+    ],
+    "sides": [
+      "meadow",
+      "road",
+      "meadow",
+      "road"
+    ],
+    "towns": []
+  },
+  {
+    "banner": false,
+    "copies": 9,
+    "fields": [
+      {
+        "slots": 3855,
+        "towns": 0
+      },
+      {
+        "slots": 96,
+        "towns": 0
+      }
+    ],
+    "id": "road-bend",
+    "priory": false,
+    "roads": [
+      6
+    ],
+    "sides": [
+      "meadow",
+      "road",
+      "road",
+      "meadow"
+    ],
+    "towns": []
+  },
+  {
+    "banner": true,
+    "copies": 1,
+    "fields": [
+      {
+        "slots": 3584,
+        "towns": 1
+      }
+    ],
+    "id": "town-three-banner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "town",
+      "town",
+      "town",
+      "meadow"
+    ],
+    "towns": [
+      7
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 63,
+        "towns": 3
+      }
+    ],
+    "id": "two-towns-corner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "meadow",
+      "town",
+      "town"
+    ],
+    "towns": [
+      4,
+      8
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 4079,
+        "towns": 0
+      }
+    ],
+    "id": "priory-road",
+    "priory": true,
+    "roads": [
+      2
+    ],
+    "sides": [
+      "meadow",
+      "road",
+      "meadow",
+      "meadow"
+    ],
+    "towns": []
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 2049,
+        "towns": 0
+      },
+      {
+        "slots": 516,
+        "towns": 1
+      }
+    ],
+    "id": "town-corner-road",
+    "priory": false,
+    "roads": [
+      9
+    ],
+    "sides": [
+      "road",
+      "town",
+      "town",
+      "road"
+    ],
+    "towns": [
+      6
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 7,
+        "towns": 1
+      }
+    ],
+    "id": "town-three",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "town",
+      "town",
+      "town"
+    ],
+    "towns": [
+      14
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 1,
+    "fields": [
+      {
+        "slots": 512,
+        "towns": 1
+      },
+      {
+        "slots": 2048,
+        "towns": 1
+      }
+    ],
+    "id": "town-three-road",
+    "priory": false,
+    "roads": [
+      8
+    ],
+    "sides": [
+      "town",
+      "town",
+      "town",
+      "road"
+    ],
+    "towns": [
+      7
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 3,
+    "fields": [
+      {
+        "slots": 2119,
+        "towns": 1
+      },
+      {
+        "slots": 768,
+        "towns": 0
+      }
+    ],
+    "id": "town-cap-bend-east",
+    "priory": false,
+    "roads": [
+      12
+    ],
+    "sides": [
+      "meadow",
+      "town",
+      "road",
+      "road"
+    ],
+    "towns": [
+      2
+    ]
+  },
+  {
+    "banner": true,
+    "copies": 2,
+    "fields": [
+      {
+        "slots": 8,
+        "towns": 1
+      },
+      {
+        "slots": 32,
+        "towns": 1
+      }
+    ],
+    "id": "town-three-road-banner",
+    "priory": false,
+    "roads": [
+      2
+    ],
+    "sides": [
+      "town",
+      "road",
+      "town",
+      "town"
+    ],
+    "towns": [
+      13
+    ]
+  },
+  {
+    "banner": true,
+    "copies": 1,
+    "fields": [],
+    "id": "town-four-banner",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "town",
+      "town",
+      "town",
+      "town"
+    ],
+    "towns": [
+      15
+    ]
+  },
+  {
+    "banner": false,
+    "copies": 1,
+    "fields": [
+      {
+        "slots": 2049,
+        "towns": 0
+      },
+      {
+        "slots": 12,
+        "towns": 0
+      },
+      {
+        "slots": 96,
+        "towns": 0
+      },
+      {
+        "slots": 768,
+        "towns": 0
+      }
+    ],
+    "id": "village-four",
+    "priory": false,
+    "roads": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "sides": [
+      "road",
+      "road",
+      "road",
+      "road"
+    ],
+    "towns": []
+  },
+  {
+    "banner": false,
+    "copies": 1,
+    "fields": [
+      {
+        "slots": 7,
+        "towns": 1
+      },
+      {
+        "slots": 448,
+        "towns": 1
+      }
+    ],
+    "id": "town-through",
+    "priory": false,
+    "roads": [],
+    "sides": [
+      "meadow",
+      "town",
+      "meadow",
+      "town"
+    ],
+    "towns": [
+      10
+    ]
+  }
+]

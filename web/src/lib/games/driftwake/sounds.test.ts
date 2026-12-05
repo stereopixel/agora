@@ -26,13 +26,13 @@ describe('Driftwake sounds', () => {
 		expect(p).toEqual({ id: 'card.move', gain: 1, pan: p.pan });
 	});
 
-	test('a job done or failed, a module and an ambition use the pack', () => {
+	test('a contract done or failed, a ship part and an objective use the pack', () => {
 		const cues = eventCues(
 			[
-				{ type: 'done', job: 1, success: true },
-				{ type: 'done', job: 2, success: false },
-				{ type: 'installed', seat: 2, module: 3 },
-				{ type: 'claimed', seat: 0, ambition: 1 }
+				{ type: 'done', contract: 1, success: true },
+				{ type: 'done', contract: 2, success: false },
+				{ type: 'installed', seat: 2, shipPart: 3 },
+				{ type: 'claimed', seat: 0, objective: 1 }
 			],
 			0,
 			4

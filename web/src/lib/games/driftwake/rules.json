@@ -1,142 +1,644 @@
 {
-  "ambitions": [
+  "contracts": [
     {
-      "goal": "daring",
+      "bonus": 1,
+      "credits": 2,
+      "dice": 2,
       "id": 0,
-      "name": "Daring",
-      "text": "Complete a job with 2 or more peril dice targeting you."
+      "kind": "haul",
+      "name": "Bond Courier",
+      "need": [
+        0,
+        3,
+        0,
+        1,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "broadside",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
       "id": 1,
-      "name": "Broadside",
-      "text": "Play at least 5 Damage on one job."
+      "kind": "bounty",
+      "name": "Cash a Warrant",
+      "need": [
+        2,
+        0,
+        0,
+        3,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "overdrive",
+      "bonus": 0,
+      "credits": 7,
+      "dice": 3,
       "id": 2,
-      "name": "Overdrive",
-      "text": "Play at least 4 Reactors on one job."
+      "kind": "rescue",
+      "name": "Cold Sleepers",
+      "need": [
+        4,
+        0,
+        4,
+        0,
+        0
+      ],
+      "prestige": 3
     },
     {
-      "goal": "bareHull",
+      "bonus": 1,
+      "credits": 2,
+      "dice": 1,
       "id": 3,
-      "name": "Bare Hull",
-      "text": "Complete a Rescue without playing a Shield."
+      "kind": "haul",
+      "name": "Convoy Watch",
+      "need": [
+        0,
+        3,
+        0,
+        0,
+        1
+      ],
+      "prestige": 1
     },
     {
-      "goal": "leanRun",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 0,
       "id": 4,
-      "name": "Lean Run",
-      "text": "Complete a Haul without playing a Thruster."
+      "kind": "rescue",
+      "name": "Core Breach",
+      "need": [
+        1,
+        0,
+        1,
+        0,
+        0
+      ],
+      "prestige": 0
     },
     {
-      "goal": "handsOff",
+      "bonus": 1,
+      "credits": 6,
+      "dice": 3,
       "id": 5,
-      "name": "Hands Off",
-      "text": "Complete a Bounty without playing a Damage card."
+      "kind": "bounty",
+      "name": "Crack Wing",
+      "need": [
+        4,
+        0,
+        3,
+        8,
+        0
+      ],
+      "prestige": 4
     },
     {
-      "goal": "patchwork",
+      "bonus": 0,
+      "credits": 10,
+      "dice": 4,
       "id": 6,
-      "name": "Patchwork",
-      "text": "Have a Marrow, a Hollins, a Kestrel and a Veil module installed."
+      "kind": "haul",
+      "name": "Crown Freight",
+      "need": [
+        0,
+        5,
+        0,
+        5,
+        2
+      ],
+      "prestige": 5
     },
     {
-      "goal": "loneGun",
+      "bonus": 1,
+      "credits": 4,
+      "dice": 2,
       "id": 7,
-      "name": "Lone Gun",
-      "text": "Complete a Bounty alone."
+      "kind": "rescue",
+      "name": "Curfew",
+      "need": [
+        0,
+        0,
+        2,
+        0,
+        2
+      ],
+      "prestige": 1
     },
     {
-      "goal": "marrowLoyalist",
+      "bonus": 0,
+      "credits": 8,
+      "dice": 2,
       "id": 8,
-      "name": "Marrow Loyalist",
-      "text": "Have 3 Marrow modules installed."
+      "kind": "survey",
+      "name": "Dead World",
+      "need": [
+        5,
+        2,
+        0,
+        0,
+        3
+      ],
+      "prestige": 3
     },
     {
-      "goal": "deepPockets",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
       "id": 9,
-      "name": "Deep Pockets",
-      "text": "Have 8 or more Scrip at the end of your turn as Captain."
+      "kind": "haul",
+      "name": "Dry Tanks",
+      "need": [
+        0,
+        2,
+        0,
+        2,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "fullMuster",
+      "bonus": 0,
+      "credits": 7,
+      "dice": 2,
       "id": 10,
-      "name": "Full Muster",
-      "text": "Play at least 3 Crew on one job."
+      "kind": "haul",
+      "name": "Exodus",
+      "need": [
+        0,
+        3,
+        0,
+        0,
+        2
+      ],
+      "prestige": 2
     },
     {
-      "goal": "kestrelLoyalist",
+      "bonus": 1,
+      "credits": 11,
+      "dice": 4,
       "id": 11,
-      "name": "Kestrel Loyalist",
-      "text": "Have 3 Kestrel modules installed."
+      "kind": "bounty",
+      "name": "Flagship Hunt",
+      "need": [
+        5,
+        0,
+        5,
+        8,
+        0
+      ],
+      "prestige": 5
     },
     {
-      "goal": "soloHaul",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
       "id": 12,
-      "name": "Solo Haul",
-      "text": "Complete a Haul alone."
+      "kind": "rescue",
+      "name": "Flare Escape",
+      "need": [
+        0,
+        1,
+        2,
+        0,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "afterburn",
+      "bonus": 0,
+      "credits": 10,
+      "dice": 4,
       "id": 13,
-      "name": "Afterburn",
-      "text": "Play at least 3 Thrusters on one job."
+      "kind": "rescue",
+      "name": "Gaol Moon",
+      "need": [
+        0,
+        4,
+        5,
+        2,
+        0
+      ],
+      "prestige": 5
     },
     {
-      "goal": "turncoat",
+      "bonus": 1,
+      "credits": 4,
+      "dice": 2,
       "id": 14,
-      "name": "Turncoat",
-      "text": "Fail a job as an ally."
+      "kind": "survey",
+      "name": "Ghost Hulk",
+      "need": [
+        3,
+        0,
+        0,
+        3,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "pathfinder",
+      "bonus": 0,
+      "credits": 9,
+      "dice": 3,
       "id": 15,
-      "name": "Pathfinder",
-      "text": "Complete a Survey alone."
+      "kind": "bounty",
+      "name": "Gunship Wall",
+      "need": [
+        0,
+        3,
+        0,
+        6,
+        0
+      ],
+      "prestige": 3
     },
     {
-      "goal": "holdTheLine",
+      "bonus": 0,
+      "credits": 4,
+      "dice": 2,
       "id": 16,
-      "name": "Hold the Line",
-      "text": "Play at least 3 Shields on one job."
+      "kind": "haul",
+      "name": "Hostage Proof",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        0
+      ],
+      "prestige": 3
     },
     {
-      "goal": "halcyonLoyalist",
+      "bonus": 0,
+      "credits": 6,
+      "dice": 3,
       "id": 17,
-      "name": "Halcyon Loyalist",
-      "text": "Have 2 Halcyon modules installed."
+      "kind": "bounty",
+      "name": "Hunter Pack",
+      "need": [
+        0,
+        0,
+        0,
+        6,
+        2
+      ],
+      "prestige": 3
     },
     {
-      "goal": "veilLoyalist",
+      "bonus": 1,
+      "credits": 5,
+      "dice": 1,
       "id": 18,
-      "name": "Veil Loyalist",
-      "text": "Have 3 Veil modules installed."
+      "kind": "bounty",
+      "name": "Inner-World Duelist",
+      "need": [
+        0,
+        0,
+        0,
+        5,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "hollinsLoyalist",
+      "bonus": 0,
+      "credits": 7,
+      "dice": 2,
       "id": 19,
-      "name": "Hollins Loyalist",
-      "text": "Have 3 Hollins modules installed."
+      "kind": "rescue",
+      "name": "Lifeboats",
+      "need": [
+        0,
+        0,
+        3,
+        3,
+        0
+      ],
+      "prestige": 2
     },
     {
-      "goal": "refit",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
       "id": 20,
-      "name": "Refit",
-      "text": "Replace a module when you already have 4 installed."
+      "kind": "rescue",
+      "name": "Liner Rescue",
+      "need": [
+        0,
+        0,
+        2,
+        0,
+        1
+      ],
+      "prestige": 1
     },
     {
-      "goal": "grandFleet",
+      "bonus": 1,
+      "credits": 2,
+      "dice": 1,
       "id": 21,
-      "name": "Grand Fleet",
-      "text": "Complete a job with every other player as an ally."
+      "kind": "survey",
+      "name": "Lost Probe",
+      "need": [
+        3,
+        2,
+        0,
+        0,
+        0
+      ],
+      "prestige": 1
     },
     {
-      "goal": "loneRescuer",
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
       "id": 22,
-      "name": "Lone Rescuer",
-      "text": "Complete a Rescue alone."
+      "kind": "survey",
+      "name": "Lost Signal",
+      "need": [
+        3,
+        0,
+        0,
+        0,
+        1
+      ],
+      "prestige": 1
+    },
+    {
+      "bonus": 0,
+      "credits": 8,
+      "dice": 2,
+      "id": 23,
+      "kind": "haul",
+      "name": "Medic Rush",
+      "need": [
+        3,
+        4,
+        0,
+        4,
+        0
+      ],
+      "prestige": 3
+    },
+    {
+      "bonus": 0,
+      "credits": 3,
+      "dice": 0,
+      "id": 24,
+      "kind": "survey",
+      "name": "Odd Reading",
+      "need": [
+        1,
+        0,
+        0,
+        1,
+        0
+      ],
+      "prestige": 0
+    },
+    {
+      "bonus": 0,
+      "credits": 7,
+      "dice": 2,
+      "id": 25,
+      "kind": "survey",
+      "name": "Old Vaults",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        0
+      ],
+      "prestige": 2
+    },
+    {
+      "bonus": 0,
+      "credits": 6,
+      "dice": 3,
+      "id": 26,
+      "kind": "bounty",
+      "name": "Patrol Cutter",
+      "need": [
+        0,
+        0,
+        2,
+        5,
+        0
+      ],
+      "prestige": 3
+    },
+    {
+      "bonus": 0,
+      "credits": 3,
+      "dice": 0,
+      "id": 27,
+      "kind": "haul",
+      "name": "Picket Slip",
+      "need": [
+        0,
+        1,
+        1,
+        0,
+        0
+      ],
+      "prestige": 0
+    },
+    {
+      "bonus": 0,
+      "credits": 7,
+      "dice": 2,
+      "id": 28,
+      "kind": "haul",
+      "name": "Powder Haul",
+      "need": [
+        0,
+        4,
+        3,
+        0,
+        0
+      ],
+      "prestige": 3
+    },
+    {
+      "bonus": 0,
+      "credits": 6,
+      "dice": 3,
+      "id": 29,
+      "kind": "rescue",
+      "name": "Rebel Chief",
+      "need": [
+        0,
+        2,
+        4,
+        0,
+        2
+      ],
+      "prestige": 4
+    },
+    {
+      "bonus": 0,
+      "credits": 3,
+      "dice": 1,
+      "id": 30,
+      "kind": "bounty",
+      "name": "Rival Crew",
+      "need": [
+        0,
+        0,
+        1,
+        2,
+        0
+      ],
+      "prestige": 1
+    },
+    {
+      "bonus": 0,
+      "credits": 8,
+      "dice": 2,
+      "id": 31,
+      "kind": "survey",
+      "name": "Rock Belt",
+      "need": [
+        4,
+        0,
+        0,
+        0,
+        3
+      ],
+      "prestige": 2
+    },
+    {
+      "bonus": 1,
+      "credits": 5,
+      "dice": 2,
+      "id": 32,
+      "kind": "bounty",
+      "name": "Siege of Carrow",
+      "need": [
+        0,
+        0,
+        0,
+        8,
+        0
+      ],
+      "prestige": 3
+    },
+    {
+      "bonus": 0,
+      "credits": 4,
+      "dice": 0,
+      "id": 33,
+      "kind": "bounty",
+      "name": "Slaver Raid",
+      "need": [
+        0,
+        1,
+        0,
+        1,
+        0
+      ],
+      "prestige": 0
+    },
+    {
+      "bonus": 0,
+      "credits": 2,
+      "dice": 1,
+      "id": 34,
+      "kind": "survey",
+      "name": "Smuggler's Cache",
+      "need": [
+        2,
+        0,
+        1,
+        0,
+        0
+      ],
+      "prestige": 1
+    },
+    {
+      "bonus": 0,
+      "credits": 7,
+      "dice": 3,
+      "id": 35,
+      "kind": "survey",
+      "name": "Star Flare",
+      "need": [
+        5,
+        0,
+        3,
+        0,
+        0
+      ],
+      "prestige": 3
+    },
+    {
+      "bonus": 0,
+      "credits": 2,
+      "dice": 1,
+      "id": 36,
+      "kind": "haul",
+      "name": "Stim Drop",
+      "need": [
+        1,
+        2,
+        0,
+        0,
+        0
+      ],
+      "prestige": 1
+    },
+    {
+      "bonus": 1,
+      "credits": 2,
+      "dice": 2,
+      "id": 37,
+      "kind": "rescue",
+      "name": "Stranded Envoy",
+      "need": [
+        0,
+        0,
+        2,
+        2,
+        0
+      ],
+      "prestige": 1
+    },
+    {
+      "bonus": 0,
+      "credits": 8,
+      "dice": 2,
+      "id": 38,
+      "kind": "rescue",
+      "name": "Sunward Dash",
+      "need": [
+        0,
+        3,
+        3,
+        0,
+        0
+      ],
+      "prestige": 2
+    },
+    {
+      "bonus": 0,
+      "credits": 12,
+      "dice": 4,
+      "id": 39,
+      "kind": "survey",
+      "name": "The Maw",
+      "need": [
+        4,
+        4,
+        0,
+        0,
+        5
+      ],
+      "prestige": 5
     }
   ],
   "crew": [
@@ -147,7 +649,7 @@
       "maker": "hollins",
       "name": "Cipher",
       "role": "Strike lead",
-      "text": "Play as a Shield. Re-roll any of your peril dice."
+      "text": "Play as a Shield. Re-roll any of your hazard dice."
     },
     {
       "ability": "orlaFenn",
@@ -165,7 +667,7 @@
       "maker": "hollins",
       "name": "Bastion-7",
       "role": "Tactics unit",
-      "text": "Negate one of your peril dice. Play as Damage equal to the peril negated."
+      "text": "Negate one of your hazard dice. Play as Damage equal to the hazard negated."
     },
     {
       "ability": "relay4",
@@ -183,7 +685,7 @@
       "maker": "hollins",
       "name": "Hob Darrow",
       "role": "Quartermaster",
-      "text": "Negate 1 peril. The Shield requirement is 1 less. +1 Card or +1 Action."
+      "text": "Negate 1 hazard. The Shield requirement is 1 less. +1 Card or +1 Action."
     },
     {
       "ability": "jaxTallow",
@@ -291,7 +793,7 @@
       "maker": "hollins",
       "name": "Tess Hallam",
       "role": "Sergeant",
-      "text": "Negate 2 peril, or the Shield requirement is 2 less."
+      "text": "Negate 2 hazard, or the Shield requirement is 2 less."
     },
     {
       "ability": "miraSelk",
@@ -330,648 +832,6 @@
     2
   ],
   "hand": 5,
-  "jobs": [
-    {
-      "bonus": 1,
-      "dice": 2,
-      "id": 0,
-      "kind": "haul",
-      "name": "Bond Courier",
-      "need": [
-        0,
-        3,
-        0,
-        1,
-        0
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 1,
-      "kind": "bounty",
-      "name": "Cash a Warrant",
-      "need": [
-        2,
-        0,
-        0,
-        3,
-        0
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 2,
-      "kind": "rescue",
-      "name": "Cold Sleepers",
-      "need": [
-        4,
-        0,
-        4,
-        0,
-        0
-      ],
-      "renown": 3,
-      "scrip": 7
-    },
-    {
-      "bonus": 1,
-      "dice": 1,
-      "id": 3,
-      "kind": "haul",
-      "name": "Convoy Watch",
-      "need": [
-        0,
-        3,
-        0,
-        0,
-        1
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 0,
-      "dice": 0,
-      "id": 4,
-      "kind": "rescue",
-      "name": "Core Breach",
-      "need": [
-        1,
-        0,
-        1,
-        0,
-        0
-      ],
-      "renown": 0,
-      "scrip": 3
-    },
-    {
-      "bonus": 1,
-      "dice": 3,
-      "id": 5,
-      "kind": "bounty",
-      "name": "Crack Wing",
-      "need": [
-        4,
-        0,
-        3,
-        8,
-        0
-      ],
-      "renown": 4,
-      "scrip": 6
-    },
-    {
-      "bonus": 0,
-      "dice": 4,
-      "id": 6,
-      "kind": "haul",
-      "name": "Crown Freight",
-      "need": [
-        0,
-        5,
-        0,
-        5,
-        2
-      ],
-      "renown": 5,
-      "scrip": 10
-    },
-    {
-      "bonus": 1,
-      "dice": 2,
-      "id": 7,
-      "kind": "rescue",
-      "name": "Curfew",
-      "need": [
-        0,
-        0,
-        2,
-        0,
-        2
-      ],
-      "renown": 1,
-      "scrip": 4
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 8,
-      "kind": "survey",
-      "name": "Dead World",
-      "need": [
-        5,
-        2,
-        0,
-        0,
-        3
-      ],
-      "renown": 3,
-      "scrip": 8
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 9,
-      "kind": "haul",
-      "name": "Dry Tanks",
-      "need": [
-        0,
-        2,
-        0,
-        2,
-        0
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 10,
-      "kind": "haul",
-      "name": "Exodus",
-      "need": [
-        0,
-        3,
-        0,
-        0,
-        2
-      ],
-      "renown": 2,
-      "scrip": 7
-    },
-    {
-      "bonus": 1,
-      "dice": 4,
-      "id": 11,
-      "kind": "bounty",
-      "name": "Flagship Hunt",
-      "need": [
-        5,
-        0,
-        5,
-        8,
-        0
-      ],
-      "renown": 5,
-      "scrip": 11
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 12,
-      "kind": "rescue",
-      "name": "Flare Escape",
-      "need": [
-        0,
-        1,
-        2,
-        0,
-        0
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 4,
-      "id": 13,
-      "kind": "rescue",
-      "name": "Gaol Moon",
-      "need": [
-        0,
-        4,
-        5,
-        2,
-        0
-      ],
-      "renown": 5,
-      "scrip": 10
-    },
-    {
-      "bonus": 1,
-      "dice": 2,
-      "id": 14,
-      "kind": "survey",
-      "name": "Ghost Hulk",
-      "need": [
-        3,
-        0,
-        0,
-        3,
-        0
-      ],
-      "renown": 1,
-      "scrip": 4
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 15,
-      "kind": "bounty",
-      "name": "Gunship Wall",
-      "need": [
-        0,
-        3,
-        0,
-        6,
-        0
-      ],
-      "renown": 3,
-      "scrip": 9
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 16,
-      "kind": "haul",
-      "name": "Hostage Proof",
-      "need": [
-        4,
-        4,
-        0,
-        0,
-        0
-      ],
-      "renown": 3,
-      "scrip": 4
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 17,
-      "kind": "bounty",
-      "name": "Hunter Pack",
-      "need": [
-        0,
-        0,
-        0,
-        6,
-        2
-      ],
-      "renown": 3,
-      "scrip": 6
-    },
-    {
-      "bonus": 1,
-      "dice": 1,
-      "id": 18,
-      "kind": "bounty",
-      "name": "Inner-World Duelist",
-      "need": [
-        0,
-        0,
-        0,
-        5,
-        0
-      ],
-      "renown": 1,
-      "scrip": 5
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 19,
-      "kind": "rescue",
-      "name": "Lifeboats",
-      "need": [
-        0,
-        0,
-        3,
-        3,
-        0
-      ],
-      "renown": 2,
-      "scrip": 7
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 20,
-      "kind": "rescue",
-      "name": "Liner Rescue",
-      "need": [
-        0,
-        0,
-        2,
-        0,
-        1
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 1,
-      "dice": 1,
-      "id": 21,
-      "kind": "survey",
-      "name": "Lost Probe",
-      "need": [
-        3,
-        2,
-        0,
-        0,
-        0
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 22,
-      "kind": "survey",
-      "name": "Lost Signal",
-      "need": [
-        3,
-        0,
-        0,
-        0,
-        1
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 23,
-      "kind": "haul",
-      "name": "Medic Rush",
-      "need": [
-        3,
-        4,
-        0,
-        4,
-        0
-      ],
-      "renown": 3,
-      "scrip": 8
-    },
-    {
-      "bonus": 0,
-      "dice": 0,
-      "id": 24,
-      "kind": "survey",
-      "name": "Odd Reading",
-      "need": [
-        1,
-        0,
-        0,
-        1,
-        0
-      ],
-      "renown": 0,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 25,
-      "kind": "survey",
-      "name": "Old Vaults",
-      "need": [
-        4,
-        4,
-        0,
-        0,
-        0
-      ],
-      "renown": 2,
-      "scrip": 7
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 26,
-      "kind": "bounty",
-      "name": "Patrol Cutter",
-      "need": [
-        0,
-        0,
-        2,
-        5,
-        0
-      ],
-      "renown": 3,
-      "scrip": 6
-    },
-    {
-      "bonus": 0,
-      "dice": 0,
-      "id": 27,
-      "kind": "haul",
-      "name": "Picket Slip",
-      "need": [
-        0,
-        1,
-        1,
-        0,
-        0
-      ],
-      "renown": 0,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 28,
-      "kind": "haul",
-      "name": "Powder Haul",
-      "need": [
-        0,
-        4,
-        3,
-        0,
-        0
-      ],
-      "renown": 3,
-      "scrip": 7
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 29,
-      "kind": "rescue",
-      "name": "Rebel Chief",
-      "need": [
-        0,
-        2,
-        4,
-        0,
-        2
-      ],
-      "renown": 4,
-      "scrip": 6
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 30,
-      "kind": "bounty",
-      "name": "Rival Crew",
-      "need": [
-        0,
-        0,
-        1,
-        2,
-        0
-      ],
-      "renown": 1,
-      "scrip": 3
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 31,
-      "kind": "survey",
-      "name": "Rock Belt",
-      "need": [
-        4,
-        0,
-        0,
-        0,
-        3
-      ],
-      "renown": 2,
-      "scrip": 8
-    },
-    {
-      "bonus": 1,
-      "dice": 2,
-      "id": 32,
-      "kind": "bounty",
-      "name": "Siege of Carrow",
-      "need": [
-        0,
-        0,
-        0,
-        8,
-        0
-      ],
-      "renown": 3,
-      "scrip": 5
-    },
-    {
-      "bonus": 0,
-      "dice": 0,
-      "id": 33,
-      "kind": "bounty",
-      "name": "Slaver Raid",
-      "need": [
-        0,
-        1,
-        0,
-        1,
-        0
-      ],
-      "renown": 0,
-      "scrip": 4
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 34,
-      "kind": "survey",
-      "name": "Smuggler's Cache",
-      "need": [
-        2,
-        0,
-        1,
-        0,
-        0
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 0,
-      "dice": 3,
-      "id": 35,
-      "kind": "survey",
-      "name": "Star Flare",
-      "need": [
-        5,
-        0,
-        3,
-        0,
-        0
-      ],
-      "renown": 3,
-      "scrip": 7
-    },
-    {
-      "bonus": 0,
-      "dice": 1,
-      "id": 36,
-      "kind": "haul",
-      "name": "Stim Drop",
-      "need": [
-        1,
-        2,
-        0,
-        0,
-        0
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 1,
-      "dice": 2,
-      "id": 37,
-      "kind": "rescue",
-      "name": "Stranded Envoy",
-      "need": [
-        0,
-        0,
-        2,
-        2,
-        0
-      ],
-      "renown": 1,
-      "scrip": 2
-    },
-    {
-      "bonus": 0,
-      "dice": 2,
-      "id": 38,
-      "kind": "rescue",
-      "name": "Sunward Dash",
-      "need": [
-        0,
-        3,
-        3,
-        0,
-        0
-      ],
-      "renown": 2,
-      "scrip": 8
-    },
-    {
-      "bonus": 0,
-      "dice": 4,
-      "id": 39,
-      "kind": "survey",
-      "name": "The Maw",
-      "need": [
-        4,
-        4,
-        0,
-        0,
-        5
-      ],
-      "renown": 5,
-      "scrip": 12
-    }
-  ],
   "mercDeck": [
     [
       "damage1",
@@ -994,7 +854,148 @@
       3
     ]
   ],
-  "modules": [
+  "negotiations": 2,
+  "objectives": [
+    {
+      "goal": "daring",
+      "id": 0,
+      "name": "Daring",
+      "text": "Complete a contract with 2 or more hazard dice targeting you."
+    },
+    {
+      "goal": "broadside",
+      "id": 1,
+      "name": "Broadside",
+      "text": "Play at least 5 Damage on one contract."
+    },
+    {
+      "goal": "overdrive",
+      "id": 2,
+      "name": "Overdrive",
+      "text": "Play at least 4 Reactors on one contract."
+    },
+    {
+      "goal": "bareHull",
+      "id": 3,
+      "name": "Bare Hull",
+      "text": "Complete a Rescue without playing a Shield."
+    },
+    {
+      "goal": "leanRun",
+      "id": 4,
+      "name": "Lean Run",
+      "text": "Complete a Haul without playing a Thruster."
+    },
+    {
+      "goal": "handsOff",
+      "id": 5,
+      "name": "Hands Off",
+      "text": "Complete a Bounty without playing a Damage card."
+    },
+    {
+      "goal": "patchwork",
+      "id": 6,
+      "name": "Patchwork",
+      "text": "Have a Marrow, a Hollins, a Kestrel and a Veil ship part installed."
+    },
+    {
+      "goal": "loneGun",
+      "id": 7,
+      "name": "Lone Gun",
+      "text": "Complete a Bounty alone."
+    },
+    {
+      "goal": "marrowLoyalist",
+      "id": 8,
+      "name": "Marrow Loyalist",
+      "text": "Have 3 Marrow ship parts installed."
+    },
+    {
+      "goal": "deepPockets",
+      "id": 9,
+      "name": "Deep Pockets",
+      "text": "Have 8 or more Credits at the end of your turn as Mission Leader."
+    },
+    {
+      "goal": "fullMuster",
+      "id": 10,
+      "name": "Full Muster",
+      "text": "Play at least 3 Crew on one contract."
+    },
+    {
+      "goal": "kestrelLoyalist",
+      "id": 11,
+      "name": "Kestrel Loyalist",
+      "text": "Have 3 Kestrel ship parts installed."
+    },
+    {
+      "goal": "soloHaul",
+      "id": 12,
+      "name": "Solo Haul",
+      "text": "Complete a Haul alone."
+    },
+    {
+      "goal": "afterburn",
+      "id": 13,
+      "name": "Afterburn",
+      "text": "Play at least 3 Thrusters on one contract."
+    },
+    {
+      "goal": "turncoat",
+      "id": 14,
+      "name": "Turncoat",
+      "text": "Fail a contract as an ally."
+    },
+    {
+      "goal": "pathfinder",
+      "id": 15,
+      "name": "Pathfinder",
+      "text": "Complete a Survey alone."
+    },
+    {
+      "goal": "holdTheLine",
+      "id": 16,
+      "name": "Hold the Line",
+      "text": "Play at least 3 Shields on one contract."
+    },
+    {
+      "goal": "halcyonLoyalist",
+      "id": 17,
+      "name": "Halcyon Loyalist",
+      "text": "Have 2 Halcyon ship parts installed."
+    },
+    {
+      "goal": "veilLoyalist",
+      "id": 18,
+      "name": "Veil Loyalist",
+      "text": "Have 3 Veil ship parts installed."
+    },
+    {
+      "goal": "hollinsLoyalist",
+      "id": 19,
+      "name": "Hollins Loyalist",
+      "text": "Have 3 Hollins ship parts installed."
+    },
+    {
+      "goal": "refit",
+      "id": 20,
+      "name": "Refit",
+      "text": "Replace a ship part when you already have 4 installed."
+    },
+    {
+      "goal": "grandFleet",
+      "id": 21,
+      "name": "Grand Fleet",
+      "text": "Complete a contract with every other player as an ally."
+    },
+    {
+      "goal": "loneRescuer",
+      "id": 22,
+      "name": "Lone Rescuer",
+      "text": "Complete a Rescue alone."
+    }
+  ],
+  "shipParts": [
     {
       "ability": "spongeCoil",
       "adds": [
@@ -1035,7 +1036,7 @@
       "id": 3,
       "maker": "hollins",
       "name": "Shroud Field",
-      "text": "Roll 1 fewer peril die."
+      "text": "Roll 1 fewer hazard die."
     },
     {
       "ability": "spareBridge",
@@ -1044,7 +1045,7 @@
       "id": 4,
       "maker": "kestrel",
       "name": "Spare Bridge",
-      "text": "Start every job with +1 Action."
+      "text": "Start every contract with +1 Action."
     },
     {
       "ability": "shadeBattery",
@@ -1224,7 +1225,7 @@
       "id": 20,
       "maker": "veil",
       "name": "Relay Stack",
-      "text": "Once per job: discard up to 3 cards; each ally draws that many."
+      "text": "Once per contract: discard up to 3 cards; each ally draws that many."
     },
     {
       "ability": "talonMount",
@@ -1248,7 +1249,7 @@
       "id": 22,
       "maker": "veil",
       "name": "Storm Lens",
-      "text": "Start: +1 Card per peril die targeting you."
+      "text": "Start: +1 Card per hazard die targeting you."
     },
     {
       "ability": "pulseFeed",
@@ -1304,7 +1305,7 @@
       "id": 27,
       "maker": "hollins",
       "name": "Graft Hull",
-      "text": "Once per job: trash a card from your hand to block 1 of your peril."
+      "text": "Once per contract: trash a card from your hand to block 1 of your hazard."
     },
     {
       "ability": "mirrorBay",
@@ -1313,7 +1314,7 @@
       "id": 28,
       "maker": "halcyon",
       "name": "Mirror Bay",
-      "text": "Once per job: play a crew card from your play area again (it costs an Action)."
+      "text": "Once per contract: play a crew card from your play area again (it costs an Action)."
     },
     {
       "ability": "ironProw",
@@ -1361,7 +1362,7 @@
       "id": 32,
       "maker": "halcyon",
       "name": "Chaser",
-      "text": "Once per job: discard up to 3 cards, then draw that many."
+      "text": "Once per contract: discard up to 3 cards, then draw that many."
     },
     {
       "ability": "quantumRam",
@@ -1373,7 +1374,7 @@
       "id": 33,
       "maker": "halcyon",
       "name": "Quantum Ram",
-      "text": "Once per job: play a Damage 1 as a Damage 3."
+      "text": "Once per contract: play a Damage 1 as a Damage 3."
     },
     {
       "ability": "bulwark",
@@ -1406,10 +1407,9 @@
       "id": 36,
       "maker": "veil",
       "name": "Lead Vanes",
-      "text": "As Captain, start: +1 Card."
+      "text": "As Mission Leader, start: +1 Card."
     }
   ],
-  "negotiations": 2,
   "sockets": 4,
   "soloRanks": [
     [
@@ -1421,7 +1421,7 @@
       100
     ],
     [
-      "Captain",
+      "Mission Leader",
       150
     ],
     [
@@ -1434,6 +1434,7 @@
     ]
   ],
   "soloRounds": 10,
+  "startCredits": 2,
   "startDeck": [
     [
       "damage1",
@@ -1456,7 +1457,6 @@
       1
     ]
   ],
-  "startScrip": 2,
   "supply": [
     [
       "reactor",
@@ -1488,5 +1488,5 @@
     ]
   ],
   "wideHand": 6,
-  "winRenown": 10
+  "winPrestige": 10
 }

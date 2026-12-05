@@ -4,22 +4,22 @@ mod common;
 
 use agora_core::{CardId, Game};
 use common::*;
-use game_driftwake::cards::{self, AMBITION_BASE, Crew, Goal, Kind, Mod, Req};
+use game_driftwake::cards::{self, Crew, Goal, Kind, Mod, OBJECTIVE_BASE, Req};
 use game_driftwake::*;
 
-fn give_ambition(t: &mut T, seat: u8, goal: Goal) -> Shown {
-    let face = AMBITION_BASE + goal as u16;
+fn give_objective(t: &mut T, seat: u8, goal: Goal) -> Shown {
+    let face = OBJECTIVE_BASE + goal as u16;
     let (card, from) =
         t.g.zones
             .cards(Zone::AmbDeck)
             .iter()
             .map(|&c| (c, Zone::AmbDeck))
             .chain((0..t.g.seats).flat_map(|s| {
-                t.g.zones.cards(Zone::Ambitions(s)).iter().map(move |&c| (c, Zone::Ambitions(s)))
+                t.g.zones.cards(Zone::Objectives(s)).iter().map(move |&c| (c, Zone::Objectives(s)))
             }))
             .find(|&(c, _)| t.pk.get(c) == Some(CardId(face)))
-            .expect("ambition");
-    t.g.zones.move_card(card, from, Zone::Ambitions(seat)).expect("move");
+            .expect("objective");
+    t.g.zones.move_card(card, from, Zone::Objectives(seat)).expect("move");
     Shown { card, face }
 }
 
@@ -36,11 +36,11 @@ fn d2_setup() {
         assert_eq!(t.g.hand(s).len(), 5, "D2.1 five cards in hand");
         assert_eq!(t.g.zones.len(Zone::Draw(s)), 5);
         assert_eq!(t.g.players[s as usize].kinds, [3, 2, 2, 2, 0, 0, 1], "D2.1 starting deck");
-        assert_eq!(t.scrip(s), 2, "D2.1 two Scrip");
-        assert_eq!(t.g.zones.len(Zone::Ambitions(s)), 2, "D2.4 keep two");
+        assert_eq!(t.credits(s), 2, "D2.1 two Credits");
+        assert_eq!(t.g.zones.len(Zone::Objectives(s)), 2, "D2.4 keep two");
     }
-    assert!(t.g.board.iter().all(|j| j.is_some_and(|j| cards::job_def(j).dice <= 2)), "D2.3");
-    assert!(t.g.yard.iter().all(Option::is_some), "D2.2 six modules");
+    assert!(t.g.board.iter().all(|j| j.is_some_and(|j| cards::contract_def(j).dice <= 2)), "D2.3");
+    assert!(t.g.armory.iter().all(Option::is_some), "D2.2 six ship parts");
     assert_eq!(t.g.zones.len(Zone::CrewRow), 3, "D2.2 three crew");
     assert_eq!(t.g.zones.len(Zone::AmbDeck), 23 - 8, "D2.4 the third goes back under");
     assert_eq!(t.g.zones.len(Zone::MercRow), 0, "no hired hands with 4");
@@ -56,45 +56,45 @@ fn d2_6_two_players_add_hired_hands() {
 // ---- D4 Planning ------------------------------------------------------------------------------
 
 #[test]
-fn d4_1_a_job_swap_costs_one_scrip_once() {
+fn d4_1_a_contract_swap_costs_one_credits_once() {
     let mut t = T::new(3);
     let old = t.g.board[2];
-    t.ok(0, Action::SwapJob { slot: 2 });
-    assert_eq!(t.scrip(0), 1);
+    t.ok(0, Action::SwapContract { slot: 2 });
+    assert_eq!(t.credits(0), 1);
     assert_ne!(t.g.board[2], old);
-    assert_eq!(t.g.jobs.bottom, vec![old.expect("job")], "under the deck");
-    assert_eq!(t.refused(0, Action::SwapJob { slot: 3 }), "swapped");
+    assert_eq!(t.g.contracts.bottom, vec![old.expect("contract")], "under the deck");
+    assert_eq!(t.refused(0, Action::SwapContract { slot: 3 }), "swapped");
 }
 
 #[test]
-fn d4_4_hold_dock() {
+fn d4_4_stay_at_base() {
     let mut t = T::new(3);
-    t.ok(0, Action::HoldDock);
-    assert_eq!(t.scrip(0), 3, "D4.4.2");
-    assert_eq!(t.g.zones.len(Zone::Ambitions(0)), 4, "D4.4.1 draws two");
+    t.ok(0, Action::StayAtBase);
+    assert_eq!(t.credits(0), 3, "D4.4.2");
+    assert_eq!(t.g.zones.len(Zone::Objectives(0)), 4, "D4.4.1 draws two");
     assert_eq!(t.refused(0, Action::Done), "wrong_phase", "keep one first");
-    let first_held = t.g.zones.cards(Zone::Ambitions(0))[0];
-    assert_eq!(t.refused(0, Action::KeepAmbitions { drop: first_held }), "not_drawn");
-    let drop = t.g.zones.cards(Zone::Ambitions(0))[3];
-    t.ok(0, Action::KeepAmbitions { drop });
-    assert_eq!(t.g.zones.len(Zone::Ambitions(0)), 3);
+    let first_held = t.g.zones.cards(Zone::Objectives(0))[0];
+    assert_eq!(t.refused(0, Action::KeepObjectives { drop: first_held }), "not_drawn");
+    let drop = t.g.zones.cards(Zone::Objectives(0))[3];
+    t.ok(0, Action::KeepObjectives { drop });
+    assert_eq!(t.g.zones.len(Zone::Objectives(0)), 3);
     // D4.4.4: a free replacement.
-    t.ok(0, Action::SwapJob { slot: 0 });
-    assert_eq!(t.scrip(0), 3);
+    t.ok(0, Action::SwapContract { slot: 0 });
+    assert_eq!(t.credits(0), 3);
     assert_eq!(t.phase(), "buying", "D4.4.5");
 }
 
 #[test]
-fn d4_3_1_two_negotiations_then_alone_or_dock() {
+fn d4_3_1_two_negotiations_then_alone_or_base() {
     let mut t = T::new(3);
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::GiveUp);
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::GiveUp);
     assert_eq!(t.refused(0, Action::Negotiate { slot: 1 }), "negotiated");
-    assert!(t.g.board[0].is_some(), "D4.3.2 a failed negotiation's job stays");
+    assert!(t.g.board[0].is_some(), "D4.3.2 a failed negotiation's contract stays");
     t.hand(0, &[]);
-    t.job(0, "Core Breach");
+    t.contract(0, "Core Breach");
     t.ok(0, Action::Solo { slot: 0 });
 }
 
@@ -108,14 +108,20 @@ fn d4_solo_has_no_one_to_negotiate_with() {
 
 fn shares(list: &[(u8, u8, u8, u8, u8)]) -> Vec<Share> {
     list.iter()
-        .map(|&(seat, renown, scrip, bonus, dice)| Share { seat, renown, scrip, bonus, dice })
+        .map(|&(seat, prestige, credits, bonus, dice)| Share {
+            seat,
+            prestige,
+            credits,
+            bonus,
+            dice,
+        })
         .collect()
 }
 
 #[test]
-fn d5_1_terms_share_out_exactly_the_job() {
+fn d5_1_terms_share_out_exactly_the_contract() {
     let mut t = T::new(3);
-    t.job(0, "Rival Crew"); // 1 Renown, 3 Scrip, 1 die
+    t.contract(0, "Rival Crew"); // 1 Prestige, 3 Credits, 1 die
     t.ok(0, Action::Negotiate { slot: 0 });
     let short = shares(&[(0, 1, 2, 0, 1), (1, 0, 0, 0, 0)]);
     assert_eq!(t.refused(0, Action::Propose { shares: short }), "terms");
@@ -127,7 +133,7 @@ fn d5_1_terms_share_out_exactly_the_job() {
 #[test]
 fn d5_4_everyone_named_accepts_before_launch() {
     let mut t = T::new(3);
-    t.job(0, "Rival Crew");
+    t.contract(0, "Rival Crew");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(
         0,
@@ -140,18 +146,18 @@ fn d5_4_everyone_named_accepts_before_launch() {
     assert_eq!(t.g.holding().iter().collect::<Vec<_>>(), vec![0, 2], "the table waits on 2");
     t.ok(2, Action::Decline { id: 1 });
     assert_eq!(t.refused(0, launch), "no_proposal", "a decline ends the proposal");
-    // An ally proposes; the Captain must accept it too.
+    // An ally proposes; the Mission Leader must accept it too.
     t.ok(1, Action::Propose { shares: shares(&[(0, 1, 1, 0, 0), (1, 0, 2, 0, 1)]) });
     assert_eq!(t.refused(0, Action::Launch { id: 2, order: vec![0, 1] }), "not_agreed");
     t.ok(0, Action::Accept { id: 2 });
     t.ok(0, Action::Launch { id: 2, order: vec![1, 0] });
-    assert_eq!(t.run().floor, 1, "D14.3 the first in the Captain's order holds the floor");
+    assert_eq!(t.run().floor, 1, "D14.3 the first in the Mission Leader's order holds the floor");
 }
 
 #[test]
 fn d5_5_an_ally_is_paid_whether_or_not_it_helped() {
     let mut t = T::new(3);
-    t.job(0, "Core Breach"); // R1 S1, 3 Scrip
+    t.contract(0, "Core Breach"); // R1 S1, 3 Credits
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::Propose { shares: shares(&[(0, 0, 1, 0, 0), (1, 0, 2, 0, 0)]) });
     t.ok(1, Action::Accept { id: 1 });
@@ -161,7 +167,7 @@ fn d5_5_an_ally_is_paid_whether_or_not_it_helped() {
     t.play(0, h[1]);
     t.pass(0);
     t.pass(1);
-    assert_eq!((t.scrip(0), t.scrip(1)), (3, 4));
+    assert_eq!((t.credits(0), t.credits(1)), (3, 4));
     assert_eq!(t.g.hand(1).len(), 5, "D8.4.3 an ally draws a fresh hand");
 }
 
@@ -206,43 +212,47 @@ fn d3_4_an_empty_draw_pile_is_the_discard_shuffled() {
 }
 
 #[test]
-fn d7_3_d8_3_shields_block_and_peril_costs_renown() {
+fn d7_3_d8_3_shields_block_and_hazard_costs_prestige() {
     let mut t = T::new(3);
-    t.g.players[0].renown = 3;
+    t.g.players[0].prestige = 3;
     let h = t.hand(0, &[R, S, D2, M]);
     t.solo("Rival Crew", &[2]); // S1 D2, 1 die
-    assert_eq!(t.work(0).dice.len(), 1, "D6.2 the Captain rolls every die alone");
+    assert_eq!(t.work(0).dice.len(), 1, "D6.2 the Mission Leader rolls every die alone");
     t.play(0, h[0]);
     t.play(0, h[1]);
     t.play(0, h[2]);
-    assert_eq!(t.work(0).peril(), 1);
+    assert_eq!(t.work(0).hazard(), 1);
     t.pass(0);
     // D8.2 then D8.3: 3 + 1 − 1.
-    assert_eq!(t.renown(0), 3);
-    assert_eq!(t.scrip(0), 5);
+    assert_eq!(t.prestige(0), 3);
+    assert_eq!(t.credits(0), 5);
 }
 
 #[test]
-fn d8_3_renown_never_below_zero_and_failure_still_costs() {
+fn d8_3_prestige_never_below_zero_and_failure_still_costs() {
     let mut t = T::new(3);
     t.hand(0, &[M]);
     t.solo("Rival Crew", &[2]);
     t.pass(0);
-    assert_eq!(t.renown(0), 0);
+    assert_eq!(t.prestige(0), 0);
     assert!(
-        t.g.events.iter().any(|e| matches!(e, Event::Peril { seat: 0, lost: 0 })),
-        "the event says what was lost, not the peril taken"
+        t.g.events.iter().any(|e| matches!(e, Event::Hazard { seat: 0, lost: 0 })),
+        "the event says what was lost, not the hazard taken"
     );
-    assert_eq!(t.scrip(0), 2, "D8.5 no rewards");
+    assert_eq!(t.credits(0), 2, "D8.5 no rewards");
     assert_eq!(t.phase(), "buying");
-    assert_eq!(t.g.job_discard, vec![job_id("Rival Crew")], "D8.4.2 the job is discarded");
+    assert_eq!(
+        t.g.contract_discard,
+        vec![contract_id("Rival Crew")],
+        "D8.4.2 the contract is discarded"
+    );
     assert!(t.g.board[0].is_some(), "and replaced");
 }
 
 #[test]
 fn d6_5_the_floor_passes_along_the_order() {
     let mut t = T::new(4);
-    t.job(0, "Core Breach");
+    t.contract(0, "Core Breach");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(
         0,
@@ -259,7 +269,7 @@ fn d6_5_the_floor_passes_along_the_order() {
     t.play(2, h2[0]);
     t.pass(2);
     assert_eq!(t.run().floor, 0);
-    // D14.3: the Captain may hand the floor to anyone still playing.
+    // D14.3: the Mission Leader may hand the floor to anyone still playing.
     t.ok(0, Action::Pass { to: Some(1) });
     assert_eq!(t.run().floor, 1);
 }
@@ -400,22 +410,22 @@ fn bastion_7_negates_a_die_for_damage() {
     let h = t.hand(0, &[crew_face(Crew::Bastion7), M]);
     t.solo("Rival Crew", &[2]);
     t.play_how(0, h[0], How { die: Some(0), ..How::default() });
-    assert_eq!(t.work(0).peril(), 0);
+    assert_eq!(t.work(0).hazard(), 0);
     assert_eq!(t.run().damage(), 2);
 }
 
 #[test]
-fn hob_darrow_and_tess_hallam_negate_peril() {
+fn hob_darrow_and_tess_hallam_negate_hazard() {
     let mut t = T::new(3);
     let h = t.hand(0, &[R, crew_face(Crew::HobDarrow), crew_face(Crew::TessHallam)]);
     t.stack(0, &[M]);
     t.solo("Siege of Carrow", &[2, 2]);
     t.play(0, h[0]);
     t.play(0, h[1]);
-    assert_eq!(t.work(0).peril(), 3);
+    assert_eq!(t.work(0).hazard(), 3);
     assert_eq!(t.g.hand(0).len(), 2, "Hob: +1 Card");
     t.play(0, h[2]);
-    assert_eq!(t.work(0).peril(), 1);
+    assert_eq!(t.work(0).hazard(), 1);
 }
 
 #[test]
@@ -466,7 +476,7 @@ fn wren_ashby_discards_and_draws() {
     assert_eq!(faces, vec![R, S]);
 }
 
-// ---- D7.10 Modules ----------------------------------------------------------------------------
+// ---- D7.10 Ship Parts ----------------------------------------------------------------------------
 
 #[test]
 fn echo_plate_and_loader_cell_make_firsts_free() {
@@ -509,7 +519,7 @@ fn long_rail_spinner_gun_phase_cell_and_valves() {
     t.install(0, Mod::BlueValve);
     let h = t.hand(0, &[R, R, S, M]);
     t.solo("Crack Wing", &[0, 0, 0]); // R4 S3 D8
-    let need = cards::job_def(job_id("Crack Wing")).need;
+    let need = cards::contract_def(contract_id("Crack Wing")).need;
     assert_eq!(t.left()[Req::Damage.idx()], u16::from(need[3]) - 3, "Long Rail and Spinner Gun");
     assert_eq!(t.left()[Req::Reactor.idx()], u16::from(need[0]) - 1, "Blue Valve");
     t.play(0, h[0]);
@@ -581,7 +591,7 @@ fn slug_driver_and_graft_hull_trash() {
     t.ok(0, Action::Use { ability: Ability::SlugDriver { card: h[0] } });
     assert_eq!(t.left()[Req::Damage.idx()], 0);
     t.ok(0, Action::Use { ability: Ability::GraftHull { card: h[1] } });
-    assert_eq!(t.work(0).peril(), 1);
+    assert_eq!(t.work(0).hazard(), 1);
     assert_eq!(t.refused(0, Action::Use { ability: Ability::GraftHull { card: h[2] } }), "once");
 }
 
@@ -625,7 +635,7 @@ fn mirror_bay_replays_a_crew_card() {
 }
 
 #[test]
-fn start_of_job_modules() {
+fn start_of_contract_ship_parts() {
     let mut t = T::new(3);
     t.install(0, Mod::SpareBridge);
     t.install(0, Mod::StormLens);
@@ -637,13 +647,13 @@ fn start_of_job_modules() {
     t.stack(0, &[M, M, M, M]);
     t.hand(1, &[]);
     t.stack(1, &[M, M]);
-    t.job(0, "Rival Crew");
+    t.contract(0, "Rival Crew");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::Propose { shares: shares(&[(0, 1, 2, 0, 1), (1, 0, 1, 0, 0)]) });
     t.ok(1, Action::Accept { id: 1 });
     t.dice.push_back(die(2));
     t.ok(0, Action::Launch { id: 1, order: vec![0, 1] });
-    // Captain: 1 + Spare Bridge + Pulse Feed; Storm Lens (1 die) + Lead Vanes + Tow Fins.
+    // Mission Leader: 1 + Spare Bridge + Pulse Feed; Storm Lens (1 die) + Lead Vanes + Tow Fins.
     assert_eq!(t.work(0).actions, 3);
     assert_eq!(t.g.hand(0).len(), 3);
     // Ally: 1 + Drain Coil (one ally).
@@ -656,7 +666,7 @@ fn shroud_field_rolls_one_fewer() {
     let mut t = T::new(3);
     t.install(0, Mod::ShroudField);
     t.hand(0, &[M]);
-    t.job(0, "Siege of Carrow");
+    t.contract(0, "Siege of Carrow");
     t.dice.push_back(die(2));
     t.ok(0, Action::Solo { slot: 0 });
     assert_eq!(t.phase(), "execute");
@@ -670,7 +680,7 @@ fn d7_10_1_no_x_in_hand_is_a_promise() {
     t.install(0, Mod::SpongeCoil);
     t.hand(0, &[S]);
     t.stack(0, &[M]);
-    t.job(0, "Core Breach");
+    t.contract(0, "Core Breach");
     t.ok(0, Action::Solo { slot: 0 });
     t.ok(0, Action::Ready { fewer: false, claims: vec![Mod::SpongeCoil] });
     assert_eq!(t.g.hand(0).len(), 2, "+1 Card");
@@ -680,7 +690,7 @@ fn d7_10_1_no_x_in_hand_is_a_promise() {
     let mut t = T::new(3);
     t.install(0, Mod::SpongeCoil);
     t.hand(0, &[R]);
-    t.job(0, "Core Breach");
+    t.contract(0, "Core Breach");
     t.ok(0, Action::Solo { slot: 0 });
     t.ok(0, Action::Ready { fewer: false, claims: vec![Mod::SpongeCoil] });
     t.pass(0);
@@ -692,7 +702,7 @@ fn d7_10_1_no_x_in_hand_is_a_promise() {
 fn talon_mount_frees_a_damage_1_for_every_participant() {
     let mut t = T::new(3);
     t.install(1, Mod::TalonMount);
-    t.job(0, "Rival Crew");
+    t.contract(0, "Rival Crew");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::Propose { shares: shares(&[(0, 1, 2, 0, 1), (1, 0, 1, 0, 0)]) });
     t.ok(1, Action::Accept { id: 1 });
@@ -700,7 +710,7 @@ fn talon_mount_frees_a_damage_1_for_every_participant() {
     t.dice.push_back(die(0));
     t.ok(0, Action::Launch { id: 1, order: vec![0, 1] });
     t.play(0, h[0]);
-    assert_eq!(t.work(0).actions, 1, "free on the owner's job");
+    assert_eq!(t.work(0).actions, 1, "free on the owner's contract");
     t.play(0, h[1]);
     assert_eq!(t.work(0).actions, 0, "one per participant");
 }
@@ -710,7 +720,7 @@ fn relay_stack_and_chaser() {
     let mut t = T::new(3);
     t.install(0, Mod::RelayStack);
     t.install(0, Mod::Chaser);
-    t.job(0, "Core Breach");
+    t.contract(0, "Core Breach");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::Propose { shares: shares(&[(0, 0, 2, 0, 0), (1, 0, 1, 0, 0)]) });
     t.ok(1, Action::Accept { id: 1 });
@@ -731,7 +741,7 @@ fn relay_stack_and_chaser() {
 // ---- D8.2 Bonus cards, D9 Buying --------------------------------------------------------------
 
 #[test]
-fn d8_2_a_bonus_module_installs_with_its_cards() {
+fn d8_2_a_bonus_ship_part_installs_with_its_cards() {
     let mut t = T::new(3);
     let h = t.hand(0, &[R, R, D3, D2]);
     t.solo("Inner-World Duelist", &[0]); // D5, bonus 1
@@ -741,10 +751,10 @@ fn d8_2_a_bonus_module_installs_with_its_cards() {
     t.pass(0);
     assert_eq!(t.phase(), "rewards");
     t.ok(0, Action::BonusDeck { crew: false });
-    let m = t.g.public_view(&t.pk).bonus.and_then(|b| b.1).expect("module drawn");
+    let m = t.g.public_view(&t.pk).bonus.and_then(|b| b.1).expect("ship part drawn");
     t.ok(0, Action::BonusKeep { keep: true });
-    assert_eq!(t.g.players[0].modules, vec![m]);
-    let adds = cards::module_def(m).adds.len();
+    assert_eq!(t.g.players[0].ship_parts, vec![m]);
+    let adds = cards::ship_part_def(m).adds.len();
     assert_eq!(t.g.zones.len(Zone::Discard(0)), 4 + adds, "D9.2 its cards join the discard pile");
     assert_eq!(t.phase(), "buying");
 }
@@ -766,35 +776,35 @@ fn d8_2_a_bonus_crew_card_kept_or_put_under() {
 }
 
 #[test]
-fn d9_buying_and_a_fifth_module() {
+fn d9_buying_and_a_fifth_ship_part() {
     let mut t = T::new(3);
-    t.ok(0, Action::HoldDock);
-    let drop = t.g.zones.cards(Zone::Ambitions(0))[3];
-    t.ok(0, Action::KeepAmbitions { drop });
+    t.ok(0, Action::StayAtBase);
+    let drop = t.g.zones.cards(Zone::Objectives(0))[3];
+    t.ok(0, Action::KeepObjectives { drop });
     t.ok(0, Action::Done);
     for m in [Mod::WideRack, Mod::SpareBridge, Mod::Bulwark, Mod::EchoPlate] {
         t.install(0, m);
     }
-    t.g.players[0].scrip = 10;
-    t.g.yard[0] = Some(module_id(Mod::PairVanes));
-    t.ok(0, Action::BuyModule { slot: 0 });
-    assert_eq!(t.scrip(0), 7);
-    assert_eq!(t.phase(), "refit", "D9.3 a fifth module");
-    assert_eq!(t.refused(0, Action::Remove { module: 4 }), "socket");
-    t.ok(0, Action::Remove { module: 0 });
+    t.g.players[0].credits = 10;
+    t.g.armory[0] = Some(ship_part_id(Mod::PairVanes));
+    t.ok(0, Action::BuyShipPart { slot: 0 });
+    assert_eq!(t.credits(0), 7);
+    assert_eq!(t.phase(), "refit", "D9.3 a fifth ship part");
+    assert_eq!(t.refused(0, Action::Remove { ship_part: 4 }), "socket");
+    t.ok(0, Action::Remove { ship_part: 0 });
     let names: Vec<_> =
-        t.g.players[0].modules.iter().map(|&m| cards::module_def(m).ability).collect();
+        t.g.players[0].ship_parts.iter().map(|&m| cards::ship_part_def(m).ability).collect();
     assert_eq!(names, vec![Mod::SpareBridge, Mod::Bulwark, Mod::EchoPlate, Mod::PairVanes]);
     assert!(t.g.met(0, Goal::Refit));
-    assert!(t.g.yard[0].is_some(), "D9.1 replaced at once");
+    assert!(t.g.armory[0].is_some(), "D9.1 replaced at once");
     // D9.5: one paid swap.
-    t.ok(0, Action::SwapModule { slot: 1 });
-    assert_eq!(t.refused(0, Action::SwapModule { slot: 2 }), "swapped");
+    t.ok(0, Action::SwapShipPart { slot: 1 });
+    assert_eq!(t.refused(0, Action::SwapShipPart { slot: 2 }), "swapped");
     let crew = t.g.zones.cards(Zone::CrewRow)[0];
     let cost = u16::from(cards::crew_of_face(t.face(crew)).expect("crew").cost);
-    let before = t.scrip(0);
+    let before = t.credits(0);
     t.ok(0, Action::BuyCrew { card: crew });
-    assert_eq!(t.scrip(0), before - cost);
+    assert_eq!(t.credits(0), before - cost);
     assert!(t.g.zones.contains(Zone::Discard(0), crew), "D9.4");
     assert_eq!(t.g.zones.len(Zone::CrewRow), 3);
 }
@@ -803,38 +813,38 @@ fn d9_buying_and_a_fifth_module() {
 fn d3_3_wide_rack_draws_six() {
     let mut t = T::new(3);
     t.install(0, Mod::WideRack);
-    t.ok(0, Action::HoldDock);
-    let drop = t.g.zones.cards(Zone::Ambitions(0))[3];
-    t.ok(0, Action::KeepAmbitions { drop });
+    t.ok(0, Action::StayAtBase);
+    let drop = t.g.zones.cards(Zone::Objectives(0))[3];
+    t.ok(0, Action::KeepObjectives { drop });
     t.ok(0, Action::Done);
     t.ok(0, Action::Done);
     assert_eq!(t.g.hand(0).len(), 6);
 }
 
-// ---- D10 Ambitions, D11 The end ---------------------------------------------------------------
+// ---- D10 Objectives, D11 The end ---------------------------------------------------------------
 
 #[test]
 fn d10_claims_at_the_end_of_the_turn() {
     let mut t = T::new(3);
-    let rescuer = give_ambition(&mut t, 0, Goal::LoneRescuer);
-    let gun = give_ambition(&mut t, 0, Goal::LoneGun);
+    let rescuer = give_objective(&mut t, 0, Goal::LoneRescuer);
+    let gun = give_objective(&mut t, 0, Goal::LoneGun);
     let h = t.hand(0, &[R, S, M]);
     t.solo("Core Breach", &[]); // a Rescue
     t.play(0, h[0]);
     t.play(0, h[1]);
     t.pass(0);
     t.ok(0, Action::Done);
-    assert_eq!(t.phase(), "ambitions");
+    assert_eq!(t.phase(), "objectives");
     assert_eq!(t.refused(0, Action::Claim { cards: vec![gun] }), "not_met");
     t.ok(0, Action::Claim { cards: vec![rescuer] });
-    assert_eq!(t.renown(0), 1, "D10.1");
-    assert_eq!(t.g.captain, 1, "D3.2.4");
+    assert_eq!(t.prestige(0), 1, "D10.1");
+    assert_eq!(t.g.mission_leader, 1, "D3.2.4");
 }
 
 #[test]
 fn d10_3_turncoat_fails_as_an_ally() {
     let mut t = T::new(3);
-    t.job(0, "Rival Crew");
+    t.contract(0, "Rival Crew");
     t.ok(0, Action::Negotiate { slot: 0 });
     t.ok(0, Action::Propose { shares: shares(&[(0, 1, 2, 0, 1), (1, 0, 1, 0, 0)]) });
     t.ok(1, Action::Accept { id: 1 });
@@ -843,18 +853,18 @@ fn d10_3_turncoat_fails_as_an_ally() {
     t.dice.push_back(die(0));
     t.ok(0, Action::Launch { id: 1, order: vec![0, 1] });
     assert!(t.g.met(1, Goal::Turncoat));
-    assert!(!t.g.met(0, Goal::Turncoat), "the Captain isn't an ally");
+    assert!(!t.g.met(0, Goal::Turncoat), "the Mission Leader isn't an ally");
 }
 
 #[test]
-fn d11_ten_renown_then_net_worth() {
+fn d11_ten_prestige_then_net_worth() {
     let mut t = T::new(3);
-    t.g.players[0].renown = 10;
-    t.g.players[1].renown = 12;
+    t.g.players[0].prestige = 10;
+    t.g.players[1].prestige = 12;
     t.install(0, Mod::MirrorBay);
-    t.ok(0, Action::HoldDock);
-    let drop = t.g.zones.cards(Zone::Ambitions(0))[3];
-    t.ok(0, Action::KeepAmbitions { drop });
+    t.ok(0, Action::StayAtBase);
+    let drop = t.g.zones.cards(Zone::Objectives(0))[3];
+    t.ok(0, Action::KeepObjectives { drop });
     t.ok(0, Action::Done);
     t.ok(0, Action::Done);
     let o = t.g.outcome().expect("D11.1 over at the end of the turn");
@@ -868,7 +878,7 @@ fn merc(t: &T, face: u16) -> Option<agora_core::CardRef> {
 }
 
 #[test]
-fn d12_hired_hands_are_paid_from_the_captains_share() {
+fn d12_hired_hands_are_paid_from_the_mission_leaders_share() {
     let mut t = T::new(2);
     // Make the row known: two Shields and a crew card.
     let row = t.g.zones.cards(Zone::MercRow).to_vec();
@@ -888,14 +898,14 @@ fn d12_hired_hands_are_paid_from_the_captains_share() {
         t.g.faces.insert(c.0, f);
     }
     let h = t.hand(0, &[R]);
-    t.solo("Liner Rescue", &[0]); // S2 C1: 1 Renown, 3 Scrip
+    t.solo("Liner Rescue", &[0]); // S2 C1: 1 Prestige, 3 Credits
     let s1 = merc(&t, S).expect("shield");
     t.ok(0, Action::Hire { card: s1, how: How::default() });
     assert_eq!(t.work(0).blocks, 0, "D12.3 hired Shields don't block");
-    assert_eq!(t.run().owe_scrip, 1);
+    assert_eq!(t.run().owe_credits, 1);
     let s2 = merc(&t, S).expect("shield");
     t.ok(0, Action::Hire { card: s2, how: How::default() });
-    assert_eq!(t.run().owe_scrip, 3, "D12.2 1, then 2");
+    assert_eq!(t.run().owe_credits, 3, "D12.2 1, then 2");
     let r = merc(&t, R).expect("reactor");
     assert_eq!(
         t.refused(0, Action::Hire { card: r, how: How::default() }),
@@ -905,7 +915,7 @@ fn d12_hired_hands_are_paid_from_the_captains_share() {
     t.play(0, h[0]);
     t.pass(0);
     assert_eq!(t.phase(), "buying");
-    assert_eq!(t.scrip(0), 2, "D14.6 a failed job owes nothing");
+    assert_eq!(t.credits(0), 2, "D14.6 a failed contract owes nothing");
 }
 
 #[test]
@@ -913,46 +923,46 @@ fn d13_solo_lasts_ten_rounds() {
     let mut t = T::new(1);
     for round in 1..=10u16 {
         assert_eq!(t.g.turn, round);
-        t.ok(0, Action::HoldDock);
-        if let Phase::HoldDock { keep: true, .. } = t.g.phase {
-            let n = t.g.zones.len(Zone::Ambitions(0));
-            let drop = t.g.zones.cards(Zone::Ambitions(0))[n - 1];
-            t.ok(0, Action::KeepAmbitions { drop });
+        t.ok(0, Action::StayAtBase);
+        if let Phase::StayAtBase { keep: true, .. } = t.g.phase {
+            let n = t.g.zones.len(Zone::Objectives(0));
+            let drop = t.g.zones.cards(Zone::Objectives(0))[n - 1];
+            t.ok(0, Action::KeepObjectives { drop });
         }
         t.ok(0, Action::Done);
         t.ok(0, Action::Done);
-        if matches!(t.g.phase, Phase::Ambitions { .. }) {
+        if matches!(t.g.phase, Phase::Objectives { .. }) {
             t.ok(0, Action::Claim { cards: vec![] });
         }
     }
     let o = t.g.outcome().expect("D13.1 over after ten rounds");
     assert_eq!(o.score, Some(t.g.solo_score()));
-    assert_eq!(t.g.solo_score(), 2 + 10, "D13.5 Scrip counts");
+    assert_eq!(t.g.solo_score(), 2 + 10, "D13.5 Credits counts");
 }
 
 #[test]
-fn d13_4_solo_may_drop_the_four_dice_jobs() {
-    let t = T::with(Config { no_big_jobs: true }, 1);
-    let all = t.g.jobs.pool.iter().chain(t.g.board.iter().flatten());
-    assert!(all.clone().all(|&j| cards::job_def(j).dice < 4));
+fn d13_4_solo_may_drop_the_four_dice_contracts() {
+    let t = T::with(Config { no_big_contracts: true }, 1);
+    let all = t.g.contracts.pool.iter().chain(t.g.board.iter().flatten());
+    assert!(all.clone().all(|&j| cards::contract_def(j).dice < 4));
     assert_eq!(all.count(), 36);
 }
 
 #[test]
 fn d13_5_a_legend_scores_250() {
     let mut t = T::new(1);
-    t.g.players[0].renown = 24;
-    t.g.players[0].scrip = 20;
+    t.g.players[0].prestige = 24;
+    t.g.players[0].credits = 20;
     t.g.turn = 10;
-    t.ok(0, Action::HoldDock);
-    if let Phase::HoldDock { keep: true, .. } = t.g.phase {
-        let n = t.g.zones.len(Zone::Ambitions(0));
-        let drop = t.g.zones.cards(Zone::Ambitions(0))[n - 1];
-        t.ok(0, Action::KeepAmbitions { drop });
+    t.ok(0, Action::StayAtBase);
+    if let Phase::StayAtBase { keep: true, .. } = t.g.phase {
+        let n = t.g.zones.len(Zone::Objectives(0));
+        let drop = t.g.zones.cards(Zone::Objectives(0))[n - 1];
+        t.ok(0, Action::KeepObjectives { drop });
     }
     t.ok(0, Action::Done);
     t.ok(0, Action::Done);
-    if matches!(t.g.phase, Phase::Ambitions { .. }) {
+    if matches!(t.g.phase, Phase::Objectives { .. }) {
         t.ok(0, Action::Claim { cards: vec![] });
     }
     assert!(t.g.outcome().is_some(), "D13.1 the tenth round ends it");

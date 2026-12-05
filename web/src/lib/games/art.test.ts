@@ -8,6 +8,8 @@ import { join } from 'node:path';
 
 const STATIC = join(import.meta.dir, '../../../static/art');
 const BUDGET = 400 * 1024;
+/** A game with more to draw than that: Marchwall renders 24 tile layouts in each of four turns. */
+const BIGGER: Record<string, number> = { marchwall: 800 * 1024 };
 
 type Index = Record<string, { sizes: number[]; extent: number; tint: boolean; foot?: number }>;
 
@@ -23,9 +25,10 @@ describe('rendered art', () => {
 		const dir = join(STATIC, g.id);
 		const files = existsSync(dir) ? readdirSync(dir) : [];
 
-		test(`${g.id}: within ${BUDGET / 1024} KB`, () => {
+		const budget = BIGGER[g.id] ?? BUDGET;
+		test(`${g.id}: within ${budget / 1024} KB`, () => {
 			const total = files.reduce((a, f) => a + statSync(join(dir, f)).size, 0);
-			expect(total).toBeLessThanOrEqual(BUDGET);
+			expect(total).toBeLessThanOrEqual(budget);
 		});
 
 		test(`${g.id}: renders.json names exactly the files there are`, () => {

@@ -29,8 +29,8 @@ export interface FeedEnv {
 }
 
 const LOOKS = {
-	renown: { color: 'var(--dw-renown)', icon: PATHS.renown, label: 'Renown' },
-	scrip: { color: 'var(--ink-soft)', icon: PATHS.scrip, label: 'Scrip' }
+	prestige: { color: 'var(--dw-prestige)', icon: PATHS.prestige, label: 'Prestige' },
+	credits: { color: 'var(--ink-soft)', icon: PATHS.credits, label: 'Credits' }
 } satisfies Record<string, PartLook>;
 const partLook = (p: Part): PartLook =>
 	p.what === 'card'
@@ -62,20 +62,20 @@ export function createFeeds(env: FeedEnv) {
 	});
 	$effect(() => () => happen.stop());
 	const pulse = (seat: number): DeltaPulse | null => pulseOf(happen.gains[seat], partLook);
-	/** Your own mat: the change takes your Renown's (or Scrip's) place for a moment. */
+	/** Your own mat: the change takes your Prestige's (or Credits's) place for a moment. */
 	const myMat = $derived.by(() => {
 		const m = env.mats()[me];
 		const g = happen.gains[me];
 		if (!m || !g) return m ?? null;
-		const change = (what: 'renown' | 'scrip') => {
+		const change = (what: 'prestige' | 'credits') => {
 			const n = g.parts.find((p) => p.what === what)?.n;
 			return n ? { n, key: g.id, delay: g.delay, hold: g.hold } : null;
 		};
 		return {
 			...m,
-			// The solo score is worked out from both; Renown alone is the score otherwise.
-			change: pub?.mode === 'solo' ? null : change('renown'),
-			stats: m.stats.map((x) => (x.id === 'scrip' ? { ...x, change: change('scrip') } : x))
+			// The solo score is worked out from both; Prestige alone is the score otherwise.
+			change: pub?.mode === 'solo' ? null : change('prestige'),
+			stats: m.stats.map((x) => (x.id === 'credits' ? { ...x, change: change('credits') } : x))
 		};
 	});
 

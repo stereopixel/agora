@@ -11,7 +11,7 @@ impl Bot<Driftwake> for Engine {
         self.pick(g, sk, legal).unwrap_or_else(|| legal[0].clone())
     }
 
-    /// As a handed-over seat plays: no move when the bot has none (an onlooker, a Captain
+    /// As a handed-over seat plays: no move when the bot has none (an onlooker, a Mission Leader
     /// waiting on answers).
     fn pick(&mut self, g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Option<Action> {
         g.bot(sk).filter(|a| legal.contains(a))
@@ -36,12 +36,12 @@ fn check(sim: &Sim<Driftwake>) {
         actions += kinds;
         crew += p.crew.len();
         if !matches!(g.phase, Phase::Refit { .. }) {
-            assert!(p.modules.len() <= 4, "D9.3 four sockets");
+            assert!(p.ship_parts.len() <= 4, "D9.3 four sockets");
         }
         assert_eq!(
             g.zones.len(Zone::Claimed(s)),
             p.claimed.len(),
-            "D10.1 claimed ambitions stay face up"
+            "D10.1 claimed objectives stay face up"
         );
     }
     let supply: usize = KINDS.iter().map(|&k| g.zones.len(Zone::Supply(k))).sum();
@@ -174,7 +174,7 @@ fn bot_stats() {
                 let mut add = |k: &str, n: i64| *c.entry(k.into()).or_default() += n;
                 match e {
                     Event::Turn { .. } => add("turns", 1),
-                    Event::HeldDock { .. } => add("holdDock", 1),
+                    Event::StayedAtBase { .. } => add("stayAtBase", 1),
                     Event::Negotiating { .. } => add("negotiations", 1),
                     Event::GaveUp { .. } => add("gaveUp", 1),
                     Event::Launched { shares, .. } => {
@@ -185,11 +185,11 @@ fn bot_stats() {
                         add(&format!("{}{team}", if *success { "success" } else { "failure" }), 1);
                         team = 1;
                     }
-                    Event::Paid { renown, .. } => add("renownPaid", i64::from(*renown)),
-                    Event::Peril { lost, .. } => add("renownLost", i64::from(*lost)),
-                    Event::Claimed { .. } => add("ambitions", 1),
-                    Event::SwappedJob { paid: true, .. } => add("paidSwaps", 1),
-                    Event::Bought { module: Some(_), .. } => add("modules", 1),
+                    Event::Paid { prestige, .. } => add("prestigePaid", i64::from(*prestige)),
+                    Event::Hazard { lost, .. } => add("prestigeLost", i64::from(*lost)),
+                    Event::Claimed { .. } => add("objectives", 1),
+                    Event::SwappedContract { paid: true, .. } => add("paidSwaps", 1),
+                    Event::Bought { ship_part: Some(_), .. } => add("shipParts", 1),
                     Event::Bought { crew: Some(_), .. } => add("crew", 1),
                     Event::Declined { .. } => add("declined", 1),
                     _ => {}
@@ -202,17 +202,17 @@ fn bot_stats() {
                     .iter()
                     .flatten()
                     .map(|&j| {
-                        let d = cards::job_def(j);
-                        (d.name, d.need, d.dice, d.renown, d.scrip)
+                        let d = cards::contract_def(j);
+                        (d.name, d.need, d.dice, d.prestige, d.credits)
                     })
                     .collect();
                 println!(
-                    "seed {seed} stuck: board {names:?}\nrenown {:?} kinds {:?} modules {:?} jobs left {} discard {}",
-                    g.players.iter().map(|p| p.renown).collect::<Vec<_>>(),
+                    "seed {seed} stuck: board {names:?}\nrenown {:?} kinds {:?} ship parts {:?} contracts left {} discard {}",
+                    g.players.iter().map(|p| p.prestige).collect::<Vec<_>>(),
                     g.players.iter().map(|p| p.kinds).collect::<Vec<_>>(),
-                    g.players.iter().map(|p| p.modules.clone()).collect::<Vec<_>>(),
-                    g.jobs.len(),
-                    g.job_discard.len()
+                    g.players.iter().map(|p| p.ship_parts.clone()).collect::<Vec<_>>(),
+                    g.contracts.len(),
+                    g.contract_discard.len()
                 );
                 break;
             }
@@ -221,7 +221,7 @@ fn bot_stats() {
     println!("{seats} seats: {c:?}");
 }
 
-/// Each solo job the bots take, with the Captain's hand and what happened.
+/// Each solo contract the bots take, with the Mission Leader's hand and what happened.
 #[test]
 #[ignore]
 fn trace_solos() {
@@ -245,18 +245,21 @@ fn trace_solos() {
                 | Event::Used { .. }
                 | Event::Done { .. }
                 | Event::Drew { .. }
-                | Event::Peril { .. } => println!("  {e:?}"),
+                | Event::Hazard { .. } => println!("  {e:?}"),
                 _ => {}
             }
         }
         if let (Phase::Planning { .. }, Phase::Execute { run }) = (&before.phase, &g.phase) {
-            let p = sim.peer(g.captain);
-            let h: Vec<u16> =
-                g.hand(g.captain).iter().filter_map(|&c| p.private.get(c).map(|f| f.0)).collect();
-            let j = cards::job_def(run.job);
+            let p = sim.peer(g.mission_leader);
+            let h: Vec<u16> = g
+                .hand(g.mission_leader)
+                .iter()
+                .filter_map(|&c| p.private.get(c).map(|f| f.0))
+                .collect();
+            let j = cards::contract_def(run.contract);
             println!(
-                "SOLO {} need {:?} dice {} hand {h:?} modules {:?}",
-                j.name, j.need, j.dice, g.players[g.captain as usize].modules
+                "SOLO {} need {:?} dice {} hand {h:?} ship parts {:?}",
+                j.name, j.need, j.dice, g.players[g.mission_leader as usize].ship_parts
             );
             shown += 1;
             if shown > 25 {
@@ -292,14 +295,18 @@ fn trace_bot_game() {
     }
     let g = sim.game();
     println!(
-        "board {:?} jobs {} discard {:?} hands {:?} kinds {:?}",
+        "board {:?} contracts {} discard {:?} hands {:?} kinds {:?}",
         g.board,
-        g.jobs.len(),
-        g.job_discard,
+        g.contracts.len(),
+        g.contract_discard,
         (0..seats).map(|s| g.hand(s).len()).collect::<Vec<_>>(),
         g.players.iter().map(|p| p.kinds).collect::<Vec<_>>()
     );
-    println!("turn {} renown {:?}", g.turn, g.players.iter().map(|p| p.renown).collect::<Vec<_>>());
+    println!(
+        "turn {} prestige {:?}",
+        g.turn,
+        g.players.iter().map(|p| p.prestige).collect::<Vec<_>>()
+    );
 }
 
 /// `/design` states from real seeded games, from the seat that has the move.
@@ -321,7 +328,7 @@ fn design_views() {
     };
     let four = [
         "planning",
-        "holdDock",
+        "stayAtBase",
         "negotiate",
         "invited",
         "execute",
@@ -330,7 +337,7 @@ fn design_views() {
         "rewards",
         "refit",
         "buying",
-        "ambitions",
+        "objectives",
         "over",
     ];
     let two = ["duel", "duelOver"];
@@ -357,16 +364,16 @@ fn design_views() {
         let mut steps = 0;
         loop {
             let g = sim.game();
-            let captain = g.captain;
+            let mission_leader = g.mission_leader;
             let mut want: Vec<(&str, u8)> = vec![];
             match &g.phase {
-                Phase::Planning { .. } if g.hand(captain).len() == 5 && g.turn > 4 => {
-                    want.push(("planning", captain));
+                Phase::Planning { .. } if g.hand(mission_leader).len() == 5 && g.turn > 4 => {
+                    want.push(("planning", mission_leader));
                 }
-                Phase::HoldDock { keep: true, .. } => want.push(("holdDock", captain)),
+                Phase::StayAtBase { keep: true, .. } => want.push(("stayAtBase", mission_leader)),
                 Phase::Negotiate { proposals, .. } => {
                     if let Some(p) = proposals.iter().find(|p| p.shares.len() >= 3) {
-                        want.push(("negotiate", captain));
+                        want.push(("negotiate", mission_leader));
                         if let Some(s) =
                             p.shares.iter().map(|s| s.seat).find(|&s| !p.accepted.contains(s))
                         {
@@ -378,17 +385,17 @@ fn design_views() {
                     let floor = run.floor;
                     let hand = g.hand(floor).len();
                     let played = run.count.iter().sum::<u8>();
-                    if floor == captain && run.work.len() >= 3 && played >= 2 && hand >= 3 {
+                    if floor == mission_leader && run.work.len() >= 3 && played >= 2 && hand >= 3 {
                         want.push(("execute", floor));
                         want.push(("duel", floor));
                         want.push(("solo", floor));
                         want.push(("five", floor));
                     }
-                    if floor == captain && run.work.len() == 1 && played >= 2 && hand >= 3 {
+                    if floor == mission_leader && run.work.len() == 1 && played >= 2 && hand >= 3 {
                         want.push(("duel", floor));
                         want.push(("solo", floor));
                     }
-                    if floor != captain && played >= 2 && hand >= 2 {
+                    if floor != mission_leader && played >= 2 && hand >= 2 {
                         want.push(("ally", floor));
                     }
                     if let Some(Prompt::Peek { seat }) = run.prompts.first() {
@@ -399,12 +406,12 @@ fn design_views() {
                     want.push(("rewards", bonus[0].seat));
                 }
                 Phase::Refit { seat, .. } => want.push(("refit", *seat)),
-                Phase::Buying { .. } if g.players[captain as usize].scrip >= 5 => {
-                    want.push(("buying", captain));
+                Phase::Buying { .. } if g.players[mission_leader as usize].credits >= 5 => {
+                    want.push(("buying", mission_leader));
                 }
-                Phase::Ambitions { left } => {
+                Phase::Objectives { left } => {
                     if let Some(s) = left.iter().next() {
-                        want.push(("ambitions", s));
+                        want.push(("objectives", s));
                     }
                 }
                 _ => {}

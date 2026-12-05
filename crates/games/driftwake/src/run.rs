@@ -1,10 +1,10 @@
-//! A job, from launch to its end (D6–D8.1): the roll, the start of the job, the floor, every
-//! card and module ability (D7), and hired hands (D12).
+//! A contract, from launch to its end (D6–D8.1): the roll, the start of the contract, the floor, every
+//! card and ship part ability (D7), and hired hands (D12).
 
-use crate::ambitions::JobFeat;
 use crate::cards::{self, Crew, Kind, Mod, REQS, Req};
 use crate::claims::Claim;
 use crate::flow::{check, trash_from, want};
+use crate::objectives::ContractFeat;
 use crate::{
     Ability, Action, Bonus, Die, Driftwake, Event, Faces, How, Mode, Pending, Phase, Prompt, Run,
     Share, Shown, Stage, Work, Zone, err,
@@ -13,15 +13,15 @@ use agora_core::{CardRef, Ctx, RuleError, RuleResult, Seat, distinct};
 
 const DAMAGE: [Kind; 3] = [Kind::Damage1, Kind::Damage2, Kind::Damage3];
 
-/// Modules whose start draw needs "no X in hand" (D7.10.1).
+/// Ship Parts whose start draw needs "no X in hand" (D7.10.1).
 const CLAIMED: [Mod; 4] = [Mod::SpongeCoil, Mod::WardShell, Mod::BoltVanes, Mod::QuadBeam];
 
 fn wk(run: &mut Run, seat: Seat) -> RuleResult<&mut Work> {
-    run.work_mut(seat).ok_or_else(|| err("not_in_job", "you aren't on this job"))
+    run.work_mut(seat).ok_or_else(|| err("not_in_contract", "you aren't on this contract"))
 }
 
-/// D5.4, D4.3: the job begins; participants with a choice before the roll make it.
-pub fn launch(g: &mut Driftwake, slot: u8, job: u8, shares: Vec<Share>, order: Vec<Seat>) {
+/// D5.4, D4.3: the contract begins; participants with a choice before the roll make it.
+pub fn launch(g: &mut Driftwake, slot: u8, contract: u8, shares: Vec<Share>, order: Vec<Seat>) {
     let work = order
         .iter()
         .map(|&s| {
@@ -33,7 +33,7 @@ pub fn launch(g: &mut Driftwake, slot: u8, job: u8, shares: Vec<Share>, order: V
         })
         .collect();
     let run = Run {
-        job,
+        contract,
         slot,
         shares,
         stage: Stage::Ready,
@@ -43,15 +43,15 @@ pub fn launch(g: &mut Driftwake, slot: u8, job: u8, shares: Vec<Share>, order: V
         reduce: [0; 5],
         vos: 0,
         merc_damage: 0,
-        owe_renown: 0,
-        owe_scrip: 0,
+        owe_prestige: 0,
+        owe_credits: 0,
         hired: 0,
         prompts: vec![],
     };
     g.phase = Phase::Execute { run: Box::new(run) };
 }
 
-/// Takes the running job out of the phase while `f` works on it with the table.
+/// Takes the running contract out of the phase while `f` works on it with the table.
 fn with_run<T>(
     g: &mut Driftwake,
     f: impl FnOnce(&mut Driftwake, &mut Run) -> RuleResult<T>,
@@ -65,7 +65,7 @@ fn with_run<T>(
     r
 }
 
-/// One automatic step of the job; false when a player must act.
+/// One automatic step of the contract; false when a player must act.
 pub fn step(g: &mut Driftwake, ctx: &mut Ctx) -> bool {
     let Some(run) = g.run() else { return false };
     match run.stage {
@@ -90,7 +90,7 @@ pub fn step(g: &mut Driftwake, ctx: &mut Ctx) -> bool {
                 return false;
             }
             if run.work.iter().all(|w| w.passed) {
-                end_job(g);
+                end_contract(g);
                 return true;
             }
             let floor = run.floor;
@@ -114,7 +114,7 @@ fn rolled_dice(w: &Work) -> u8 {
     w.assigned.saturating_sub(u8::from(w.fewer))
 }
 
-/// D6.2: the dice land; then the start of the job (D6.3).
+/// D6.2: the dice land; then the start of the contract (D6.3).
 pub fn rolled(g: &mut Driftwake, values: &[u32], ctx: &mut Ctx) {
     let _ = with_run(g, |g, run| {
         let mut i = 0;
@@ -157,7 +157,7 @@ fn owns(g: &Driftwake, seat: Seat, m: Mod) -> bool {
     g.players[seat as usize].has(m)
 }
 
-/// D6.3, D7.10: start-of-job abilities, every participant's at once.
+/// D6.3, D7.10: start-of-contract abilities, every participant's at once.
 fn start(g: &mut Driftwake, run: &mut Run, ctx: &mut Ctx) {
     let seats: Vec<Seat> = run.seats().collect();
     let allies = seats.len().saturating_sub(1) as u8;
@@ -175,7 +175,7 @@ fn start(g: &mut Driftwake, run: &mut Run, ctx: &mut Ctx) {
         if owns(g, s, Mod::DrainCoil) {
             w.actions += allies;
         }
-        if owns(g, s, Mod::LeadVanes) && s == g.captain {
+        if owns(g, s, Mod::LeadVanes) && s == g.mission_leader {
             cards += 1;
         }
         if owns(g, s, Mod::StormLens) {
@@ -215,16 +215,17 @@ fn can_act(g: &Driftwake, run: &Run, seat: Seat) -> bool {
                 .iter()
                 .any(|&c| g.face(c).is_some_and(|f| f >= cards::CREW_BASE))
     });
-    let hire = seat == g.captain && g.mode() != Mode::Crew && !g.zones.is_empty(Zone::MercRow);
+    let hire =
+        seat == g.mission_leader && g.mode() != Mode::Crew && !g.zones.is_empty(Zone::MercRow);
     mirror || hire
 }
 
 /// D14.3: the floor passes along the order to the next participant still playing; the
-/// Captain may hand it to anyone still playing.
+/// Mission Leader may hand it to anyone still playing.
 fn pass_floor(g: &mut Driftwake, run: &mut Run, from: Seat, to: Option<Seat>) {
     let live = |s: Seat| run.work(s).is_some_and(|w| !w.passed);
     let next = match to {
-        Some(t) if from == g.captain && live(t) => Some(t),
+        Some(t) if from == g.mission_leader && live(t) => Some(t),
         _ => {
             let n = run.work.len();
             let i = run.work.iter().position(|w| w.seat == from).unwrap_or(0);
@@ -274,7 +275,7 @@ fn cat_of(face: u16, how: &How) -> Cat {
     }
 }
 
-/// Marks a card of `cat` played; true if it is the first of its kind this job (D7.7.3).
+/// Marks a card of `cat` played; true if it is the first of its kind this contract (D7.7.3).
 fn first(w: &mut Work, cat: Cat) -> bool {
     let seen = match cat {
         Cat::Reactor => &mut w.seen_reactor,
@@ -401,7 +402,7 @@ fn play(
             return Err(err("ram", "Quantum Ram plays a Damage 1"));
         }
         if !owns(g, seat, Mod::QuantumRam) || w.once.contains(&Mod::QuantumRam) {
-            return Err(err("ram", "Quantum Ram works once per job"));
+            return Err(err("ram", "Quantum Ram works once per contract"));
         }
     }
     pay(g, run, seat, face, how, cost)?;
@@ -447,7 +448,7 @@ fn trash_choice(g: &mut Driftwake, seat: Seat, how: &How, faces: Faces) -> RuleR
     }
 }
 
-/// D7.9: a crew card's ability. `merc`: a hired hand's, as if the Captain played it (D12.3).
+/// D7.9: a crew card's ability. `merc`: a hired hand's, as if the Mission Leader played it (D12.3).
 #[allow(clippy::too_many_arguments)]
 fn crew(
     g: &mut Driftwake,
@@ -516,7 +517,7 @@ fn crew(
                     .filter(|&x| {
                         Some(x) != card
                             && g.face(x).is_some_and(|f| {
-                                (cards::CREW_BASE..cards::AMBITION_BASE).contains(&f)
+                                (cards::CREW_BASE..cards::OBJECTIVE_BASE).contains(&f)
                             })
                     })
                     .collect()
@@ -806,7 +807,7 @@ fn spend(run: &mut Run, seat: Seat) -> RuleResult<()> {
 fn once(run: &mut Run, seat: Seat, m: Mod) -> RuleResult<()> {
     let w = wk(run, seat)?;
     if w.once.contains(&m) {
-        return Err(err("once", "once per job"));
+        return Err(err("once", "once per contract"));
     }
     w.once.push(m);
     Ok(())
@@ -816,7 +817,7 @@ fn faces_of(list: &[Shown]) -> Vec<Option<Kind>> {
     list.iter().map(|s| Kind::from_face(s.face)).collect()
 }
 
-/// D7.10: a module's ability.
+/// D7.10: a ship part's ability.
 fn use_ability(
     g: &mut Driftwake,
     run: &mut Run,
@@ -825,11 +826,11 @@ fn use_ability(
     faces: Faces,
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
-    let m = ab.module();
+    let m = ab.ship_part();
     if !owns(g, seat, m) {
-        return Err(err("no_module", "you don't have that module"));
+        return Err(err("no_ship_part", "you don't have that ship part"));
     }
-    g.event(Event::Used { seat, module: m });
+    g.event(Event::Used { seat, ship_part: m });
     let d1 = Some(Kind::Damage1);
     match ab {
         Ability::ShadeBattery { cards } => {
@@ -915,8 +916,8 @@ fn use_ability(
             wk(run, seat)?.actions += 2;
         }
         Ability::GraftHull { card } => {
-            if wk(run, seat)?.peril() == 0 {
-                return Err(err("peril", "you have no peril to block"));
+            if wk(run, seat)?.hazard() == 0 {
+                return Err(err("hazard", "you have no hazard to block"));
             }
             once(run, seat, m)?;
             check(g, Zone::Hand(seat), *card, faces)?;
@@ -955,7 +956,7 @@ fn use_ability(
     Ok(())
 }
 
-/// D12.2–D12.3: the Captain hires a hired hand, paid from their share of this job.
+/// D12.2–D12.3: the Mission Leader hires a hired hand, paid from their share of this contract.
 #[allow(clippy::too_many_arguments)]
 fn hire(
     g: &mut Driftwake,
@@ -966,8 +967,8 @@ fn hire(
     faces: Faces,
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
-    if g.mode() == Mode::Crew || seat != g.captain {
-        return Err(err("hire", "only the Captain hires, with two players or solo"));
+    if g.mode() == Mode::Crew || seat != g.mission_leader {
+        return Err(err("hire", "only the Mission Leader hires, with two players or solo"));
     }
     if !g.zones.contains(Zone::MercRow, card) {
         return Err(err("hire", "that hand isn't for hire"));
@@ -976,16 +977,16 @@ fn hire(
     let share = run.share(seat).copied().ok_or_else(|| err("share", "no share"))?;
     let crew_card = cards::crew_of_face(face);
     if crew_card.is_some() {
-        if run.owe_renown + 1 > share.renown {
-            return Err(err("pay", "a hired crew costs 1 Renown of your share"));
+        if run.owe_prestige + 1 > share.prestige {
+            return Err(err("pay", "a hired crew costs 1 Prestige of your share"));
         }
-        run.owe_renown += 1;
+        run.owe_prestige += 1;
     } else {
         let cost = 1 + g.merc_round;
-        if run.owe_scrip + cost > share.scrip {
-            return Err(err("pay", "your share of Scrip can't pay that hand"));
+        if run.owe_credits + cost > share.credits {
+            return Err(err("pay", "your share of Credits can't pay that hand"));
         }
-        run.owe_scrip += cost;
+        run.owe_credits += cost;
     }
     g.zones.move_card(card, Zone::MercRow, Zone::MercUsed)?;
     g.merc_round += 1;
@@ -1002,7 +1003,7 @@ fn hire(
     Ok(())
 }
 
-/// Reductions that hold for the whole job (D7.7.2), from the participants' modules.
+/// Reductions that hold for the whole contract (D7.7.2), from the participants' ship parts.
 pub fn passive(g: &Driftwake, run: &Run) -> [u8; 5] {
     let mut r = [0u8; 5];
     for w in &run.work {
@@ -1029,7 +1030,7 @@ pub fn passive(g: &Driftwake, run: &Run) -> [u8; 5] {
 
 /// What is still needed of each requirement.
 pub fn left(g: &Driftwake, run: &Run) -> [u16; 5] {
-    let need = cards::job_def(run.job).need;
+    let need = cards::contract_def(run.contract).need;
     let pass = passive(g, run);
     let mut out = [0u16; 5];
     for r in REQS {
@@ -1041,41 +1042,41 @@ pub fn left(g: &Driftwake, run: &Run) -> [u16; 5] {
     out
 }
 
-/// D8.1–D8.3: the job ends; rewards and peril; then bonus cards and clean-up.
-fn end_job(g: &mut Driftwake) {
+/// D8.1–D8.3: the contract ends; rewards and hazard; then bonus cards and clean-up.
+fn end_contract(g: &mut Driftwake) {
     let Phase::Execute { run } = g.phase.clone() else { return };
     let success = left(g, &run).iter().all(|&n| n == 0);
-    let def = cards::job_def(run.job);
-    g.event(Event::Done { job: run.job, success });
+    let def = cards::contract_def(run.contract);
+    g.event(Event::Done { contract: run.contract, success });
     let mut bonus = vec![];
     if success {
         for sh in &run.shares {
-            let (mut renown, mut scrip) = (sh.renown, u16::from(sh.scrip));
-            if sh.seat == g.captain {
-                renown = renown.saturating_sub(run.owe_renown);
-                scrip = scrip.saturating_sub(u16::from(run.owe_scrip));
+            let (mut prestige, mut credits) = (sh.prestige, u16::from(sh.credits));
+            if sh.seat == g.mission_leader {
+                prestige = prestige.saturating_sub(run.owe_prestige);
+                credits = credits.saturating_sub(u16::from(run.owe_credits));
             }
             let p = &mut g.players[sh.seat as usize];
-            p.renown = p.renown.saturating_add(renown);
-            p.scrip += scrip;
-            g.event(Event::Paid { seat: sh.seat, renown, scrip: scrip as u8 });
+            p.prestige = p.prestige.saturating_add(prestige);
+            p.credits += credits;
+            g.event(Event::Paid { seat: sh.seat, prestige, credits: credits as u8 });
             if sh.bonus > 0 {
-                bonus.push(Bonus { seat: sh.seat, left: sh.bonus, module: None, crew: None });
+                bonus.push(Bonus { seat: sh.seat, left: sh.bonus, ship_part: None, crew: None });
             }
         }
     }
     let everyone = run.work.len() == g.seats as usize;
     for w in &run.work {
-        let lost = w.peril().min(g.players[w.seat as usize].renown);
-        if w.peril() > 0 {
+        let lost = w.hazard().min(g.players[w.seat as usize].prestige);
+        if w.hazard() > 0 {
             let p = &mut g.players[w.seat as usize];
-            p.renown -= lost;
-            g.event(Event::Peril { seat: w.seat, lost });
+            p.prestige -= lost;
+            g.event(Event::Hazard { seat: w.seat, lost });
         }
-        g.feats[w.seat as usize].job = Some(JobFeat {
+        g.feats[w.seat as usize].contract = Some(ContractFeat {
             kind: Some(def.kind),
             success,
-            ally: w.seat != g.captain,
+            ally: w.seat != g.mission_leader,
             alone: run.work.len() == 1 && run.hired == 0,
             everyone,
             hired: run.hired > 0,

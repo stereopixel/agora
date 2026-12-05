@@ -3,9 +3,9 @@ import type { PublicView } from '#lib/engine/driftwake.js';
 import { shipFacts } from './ship.js';
 
 const seat = {
-	renown: 2,
-	scrip: 5,
-	modules: [0],
+	prestige: 2,
+	credits: 5,
+	shipParts: [0],
 	kinds: [3, 2, 2, 2, 0, 0, 1],
 	crew: [1],
 	claimed: [],
@@ -13,13 +13,13 @@ const seat = {
 	draw: 6,
 	discard: [0, 3],
 	play: [],
-	ambitions: 2,
+	objectives: 2,
 	handLimit: 5,
 	netWorth: 11
 };
 const pub = (over: object = {}) =>
 	({
-		captain: 0,
+		missionLeader: 0,
 		mode: 'crew',
 		players: [seat, seat],
 		run: null,
@@ -33,7 +33,7 @@ describe('a ship, from public knowledge only', () => {
 		expect(row(pub(), 1, 'Hand')).toBe('4 of 5');
 		expect(row(pub(), 1, 'Draw pile')).toBe('6');
 		expect(row(pub(), 1, 'Net worth')).toBe('11');
-		expect(row(pub(), 1, 'Ambitions held')).toBe('2, face down');
+		expect(row(pub(), 1, 'Objectives held')).toBe('2, face down');
 	});
 
 	test('lists the deck by kind, crew counted apart', () => {
@@ -43,15 +43,15 @@ describe('a ship, from public knowledge only', () => {
 		expect(d.at(-1)).toMatchObject({ name: 'Crew', n: 1 });
 	});
 
-	test('shows what you take part in during a job, and the Captain’s debts (D12.2)', () => {
+	test('shows what you take part in during a contract, and the Mission Leader’s debts (D12.2)', () => {
 		const run = {
-			oweScrip: 3,
-			oweRenown: 0,
-			work: [{ seat: 0, actions: 2, blocks: 1, peril: 3 }]
+			oweCredits: 3,
+			owePrestige: 0,
+			work: [{ seat: 0, actions: 2, blocks: 1, hazard: 3 }]
 		};
-		expect(row(pub({ run }), 0, 'Owed to hired hands')).toBe('3 Scrip');
-		expect(row(pub({ run }), 0, 'This job')).toBe('2 Actions, 2 peril unblocked');
+		expect(row(pub({ run }), 0, 'Owed to hired hands')).toBe('3 Credits');
+		expect(row(pub({ run }), 0, 'This contract')).toBe('2 Actions, 2 hazard unblocked');
 		expect(row(pub({ run }), 1, 'Owed to hired hands')).toBeUndefined();
-		expect(row(pub({ run }), 1, 'This job')).toBeUndefined();
+		expect(row(pub({ run }), 1, 'This contract')).toBeUndefined();
 	});
 });

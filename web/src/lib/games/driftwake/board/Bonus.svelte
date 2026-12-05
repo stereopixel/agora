@@ -2,7 +2,7 @@
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/driftwake.js';
 	import CardFace from '../CardFace.svelte';
-	import ModuleCard from '../ModuleCard.svelte';
+	import ShipPartCard from '../ShipPartCard.svelte';
 
 	let { pub, me, bottom }: { pub: PublicView; me: number; bottom: number } = $props();
 </script>
@@ -14,7 +14,7 @@
 		aria-hidden="true"
 	>
 		{#if pub.bonus[1] !== null}
-			<ModuleCard id={pub.bonus[1]} />
+			<ShipPartCard id={pub.bonus[1]} />
 		{:else if pub.bonus[2]}
 			<div class="w-28"><CardFace face={pub.bonus[2].face} /></div>
 		{/if}

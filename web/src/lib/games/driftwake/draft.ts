@@ -3,9 +3,9 @@
  * can't be taken back) and the button's word. Pure. Reads public knowledge and your own cards.
  */
 import { type Action } from '#lib/engine/driftwake.js';
-import { split } from './ambitions.js';
-import { RULES, crewOf, faceName, job, moduleDef, rewards } from './data.js';
-import { ABILITY_MODULE, abilityLabel, currentJob, howLabel } from './plan.js';
+import { split } from './objectives.js';
+import { RULES, crewOf, faceName, contract, shipPartDef, rewards } from './data.js';
+import { ABILITY_SHIP_PART, abilityLabel, currentContract, howLabel } from './plan.js';
 import {
 	say,
 	needs,
@@ -18,7 +18,7 @@ import {
 	cardText,
 	who,
 	shareLines,
-	jobName,
+	contractName,
 	crewIn,
 	type Description,
 	type DraftContext
@@ -31,49 +31,49 @@ export function describeMove(c: DraftContext, a: Action): Description {
 	switch (a.type) {
 		case 'solo': {
 			const id = pub.board[a.slot]!;
-			const j = job(id);
+			const j = contract(id);
 			return say(`Take ${j.name} alone`, 'Take it', needs(id), odds(j.dice), `Pays ${rewards(j)}.`);
 		}
 		case 'negotiate': {
 			const id = pub.board[a.slot]!;
-			const j = job(id);
+			const j = contract(id);
 			return say(
 				`Negotiate ${j.name}`,
 				'Negotiate',
 				needs(id),
-				`To share out: ${j.dice} peril ${j.dice === 1 ? 'die' : 'dice'}, and ${rewards(j)}.`,
+				`To share out: ${j.dice} hazard ${j.dice === 1 ? 'die' : 'dice'}, and ${rewards(j)}.`,
 				`Negotiation ${pub.negotiated + 1} of ${RULES.negotiations} this turn.`
 			);
 		}
-		case 'swapJob':
+		case 'swapContract':
 			return say(
-				`Swap out ${job(pub.board[a.slot]!).name}`,
+				`Swap out ${contract(pub.board[a.slot]!).name}`,
 				'Swap',
-				pub.phase === 'holdDock' ? 'Free.' : `Pay 1 Scrip, leaving ${left(c, 1)}.`,
-				'It goes under the job deck and a new job turns up.'
+				pub.phase === 'stayAtBase' ? 'Free.' : `Pay 1 Credits, leaving ${left(c, 1)}.`,
+				'It goes under the contract deck and a new contract turns up.'
 			);
-		case 'holdDock':
+		case 'stayAtBase':
 			return say(
-				'Hold dock',
-				'Hold dock',
-				'Draw 2 ambitions and keep 1.',
-				`Take 1 Scrip, for ${left(c, -1)}.`,
-				'No job this turn: you may replace one for free, then buy.'
+				'Stay at base',
+				'Stay at base',
+				'Draw 2 objectives and keep 1.',
+				`Take 1 Credits, for ${left(c, -1)}.`,
+				'No contract this turn: you may replace one for free, then buy.'
 			);
 		case 'goSolo': {
-			const id = currentJob(pub);
+			const id = currentContract(pub);
 			return say(
-				`Take ${jobName(pub)} alone`,
+				`Take ${contractName(pub)} alone`,
 				'Go alone',
 				'Ends the negotiation: you keep all the pay.',
-				id !== null && odds(job(id).dice)
+				id !== null && odds(contract(id).dice)
 			);
 		}
 		case 'giveUp':
 			return say(
-				`Give up on ${jobName(pub)}`,
+				`Give up on ${contractName(pub)}`,
 				'Give up',
-				'The job stays on the Board.',
+				'The contract stays on the Dispatch.',
 				`That makes ${pub.negotiated + 1} of ${RULES.negotiations} negotiations used this turn.`
 			);
 		case 'accept':
@@ -95,11 +95,11 @@ export function describeMove(c: DraftContext, a: Action): Description {
 		case 'launch': {
 			const p = pub.proposals.find((x) => x.id === a.id);
 			return say(
-				`Launch ${jobName(pub)}`,
+				`Launch ${contractName(pub)}`,
 				'Launch',
 				...(p ? shareLines(c, p.shares) : []),
 				`${who(c, a.order[0])} ${a.order[0] === c.me ? 'go' : 'goes'} first on the floor.`,
-				'The terms bind and the peril dice are rolled.'
+				'The terms bind and the hazard dice are rolled.'
 			);
 		}
 		case 'play': {
@@ -112,26 +112,26 @@ export function describeMove(c: DraftContext, a: Action): Description {
 			);
 		}
 		case 'use': {
-			const m = pub.players[c.me].modules.find(
-				(id) => moduleDef(id).ability === ABILITY_MODULE[a.ability.type]
+			const m = pub.players[c.me].shipParts.find(
+				(id) => shipPartDef(id).ability === ABILITY_SHIP_PART[a.ability.type]
 			);
 			const label = abilityLabel(a.ability);
 			return say(
-				`Use ${m === undefined ? 'the module' : moduleDef(m).name}`,
+				`Use ${m === undefined ? 'the ship part' : shipPartDef(m).name}`,
 				'Use',
 				label !== 'use' && `${label[0].toUpperCase()}${label.slice(1)}.`,
-				m !== undefined && moduleDef(m).text
+				m !== undefined && shipPartDef(m).text
 			);
 		}
 		case 'hire': {
 			const face = crewIn(c, a.card);
 			const crew = face !== null && !!crewOf(face);
-			const cost = crew ? '1 Renown' : `${1 + pub.mercRound + (pub.run?.hired ?? 0)} Scrip`;
+			const cost = crew ? '1 Prestige' : `${1 + pub.mercRound + (pub.run?.hired ?? 0)} Credits`;
 			const how = face === null ? 'Play' : howLabel(face, a.how, c.face);
 			return say(
 				`Hire ${face === null ? 'a hand' : faceName(face)}`,
 				'Hire',
-				`Costs ${cost} out of your share; nothing if the job fails.`,
+				`Costs ${cost} out of your share; nothing if the contract fails.`,
 				how !== 'Play' && `${how}.`,
 				crew && cardText(face)
 			);
@@ -162,33 +162,33 @@ export function describeMove(c: DraftContext, a: Action): Description {
 				: say('Trash nothing', 'Continue');
 		case 'bonusDeck':
 			return say(
-				`Draw from the ${a.crew ? 'crew' : 'module'} deck`,
+				`Draw from the ${a.crew ? 'crew' : 'shipPart'} deck`,
 				'Draw',
-				a.crew ? 'A crew card for your deck.' : 'A random module to install.'
+				a.crew ? 'A crew card for your deck.' : 'A random ship part to install.'
 			);
 		case 'bonusKeep': {
 			const [, m, card] = pub.bonus ?? [0, null, null];
-			const what = m !== null ? moduleDef(m).name : card ? faceName(card.face) : 'it';
+			const what = m !== null ? shipPartDef(m).name : card ? faceName(card.face) : 'it';
 			if (!a.keep) return say(`Put ${what} back`, 'Put back', 'It goes under its deck.');
 			return say(
 				`Keep ${what}`,
 				'Keep',
-				m !== null ? moduleDef(m).text : cardText(card?.face ?? null),
+				m !== null ? shipPartDef(m).text : cardText(card?.face ?? null),
 				m !== null && added(m),
 				m !== null && fullSockets(c) && socketsLine
 			);
 		}
 		case 'remove': {
-			const id = pub.players[c.me].modules[a.module];
+			const id = pub.players[c.me].shipParts[a.shipPart];
 			return say(
-				`Remove ${moduleDef(id).name}`,
+				`Remove ${shipPartDef(id).name}`,
 				'Remove',
 				'It leaves the game. The cards it added stay in your deck.'
 			);
 		}
-		case 'buyModule': {
-			const id = pub.yard[a.slot]!;
-			const m = moduleDef(id);
+		case 'buyShipPart': {
+			const id = pub.armory[a.slot]!;
+			const m = shipPartDef(id);
 			return say(
 				`Buy ${m.name}`,
 				'Buy',
@@ -209,33 +209,33 @@ export function describeMove(c: DraftContext, a: Action): Description {
 				'The card goes to your discard pile.'
 			);
 		}
-		case 'swapModule':
+		case 'swapShipPart':
 		case 'swapCrew': {
 			const name =
-				a.type === 'swapModule'
-					? moduleDef(pub.yard[a.slot]!).name
+				a.type === 'swapShipPart'
+					? shipPartDef(pub.armory[a.slot]!).name
 					: faceName(crewIn(c, a.card) ?? -1);
 			return say(
 				`Swap out ${name}`,
 				'Swap',
-				`Pay 1 Scrip, leaving ${left(c, 1)}.`,
+				`Pay 1 Credits, leaving ${left(c, 1)}.`,
 				'It goes under its deck and a new one turns up.'
 			);
 		}
 		case 'clear':
 			return say(
-				`Clear ${moduleDef(pub.yard[a.slot]!).name}`,
+				`Clear ${shipPartDef(pub.armory[a.slot]!).name}`,
 				'Clear',
-				'Free. It goes under the module deck and a new one turns up.'
+				'Free. It goes under the ship part deck and a new one turns up.'
 			);
 		case 'claim': {
-			const names = a.cards.map((x) => RULES.ambitions[x.face - 200]?.name ?? 'an ambition');
+			const names = a.cards.map((x) => RULES.objectives[x.face - 200]?.name ?? 'an objective');
 			return names.length
-				? say(`Claim ${names.join(' and ')}`, 'Claim', `+${names.length} Renown.`)
-				: say('Claim none', 'Claim none', 'An ambition not claimed now must be met again.');
+				? say(`Claim ${names.join(' and ')}`, 'Claim', `+${names.length} Prestige.`)
+				: say('Claim none', 'Claim none', 'An objective not claimed now must be met again.');
 		}
-		case 'keepAmbitions': {
-			const { kept, dropped } = split(c.ambitions, c.offered ?? [], a.drop);
+		case 'keepObjectives': {
+			const { kept, dropped } = split(c.objectives, c.offered ?? [], a.drop);
 			return say(
 				`Keep ${kept.map((d) => d.name).join(' and ') || 'the others'}`,
 				'Keep',

@@ -46,8 +46,8 @@ export function barButtons(c: BarContext): BarButton[] {
 	if (c.chooser) return [{ do: 'close', label: 'Cancel', quiet: true }];
 	const press = (b: PromptButton): BarButton => ({ ...b, do: 'press' });
 	const others: BarButton[] = c.buttons.filter((b) => b.quiet).map(press);
-	const dock = ofType(c.legal, 'holdDock')[0];
-	if (dock) others.push({ do: 'press', action: dock, label: 'Hold dock', quiet: true });
+	const base = ofType(c.legal, 'stayAtBase')[0];
+	if (base) others.push({ do: 'press', action: base, label: 'Stay at base', quiet: true });
 	if (ofType(c.legal, 'propose').length)
 		others.push({ do: 'compose', label: 'Propose terms', quiet: true });
 	if (c.variants && c.buttons.length)

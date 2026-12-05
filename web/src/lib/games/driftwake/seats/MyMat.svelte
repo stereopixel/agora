@@ -1,6 +1,6 @@
 <!--
-	Your mat: your hand, your actions and, in a column beside the board, your modules and
-	ambitions, each in its own named area. A decision (`choose/Decision.svelte`) floats over the
+	Your mat: your hand, your actions and, in a column beside the board, your shipParts and
+	objectives, each in its own named area. A decision (`choose/Decision.svelte`) floats over the
 	board below it; beside the board the table puts it above the prompt.
 -->
 <script lang="ts">

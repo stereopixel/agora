@@ -73,6 +73,8 @@
 	--game-briarwood-2: #1f3320;
 	--game-driftwake: #2f5d8a;
 	--game-driftwake-2: #111b2e;
+	--game-marchwall: #5b6b2f;
+	--game-marchwall-2: #2f3a18;
 
 	/* Dustreach's board: a landlocked red continent (flats, hills, outback, waste around it) and the Sleepers' violet. */
 	--dr-waste: #8a5a3c;
@@ -123,8 +125,8 @@
 	--bw-dusk: #3a3f57;
 	--bw-on-cloth: #fff8e8;
 
-	/* Driftwake: a dark star chart of jobs, paper cards; each requirement (and the kinds that meet
-	   it) one colour, each maker one, the peril dice amber. */
+	/* Driftwake: a dark star chart of contracts, paper cards; each requirement (and the kinds that meet
+	   it) one colour, each maker one, the hazard dice amber. */
 	--dw-space: #101827;
 	--dw-space-2: #18233a;
 	--dw-panel: #1f2b45;
@@ -143,9 +145,31 @@
 	--dw-veil: #5a62c4;
 	--dw-marrow: #9c2f3f;
 	--dw-hollins: #2f8580;
-	--dw-peril: #f2c14e;
-	--dw-peril-ink: #2a1e05;
-	--dw-renown: #e8c35a;
+	--dw-hazard: #f2c14e;
+	--dw-hazard-ink: #2a1e05;
+	--dw-prestige: #e8c35a;
+
+	/* Marchwall's board: landscape tiles on open ground, drawn in these colours only. */
+	--mw-meadow: light-dark(#b9cc8f, #4d5f3a);
+	--mw-meadow-2: light-dark(#a6bc7c, #435432);
+	--mw-town: light-dark(#cfae74, #8a6a3c);
+	--mw-town-2: light-dark(#b28d52, #6f5430);
+	--mw-road: light-dark(#e6d8b6, #a99a73);
+	--mw-road-edge: light-dark(#8c7a55, #5a4d30);
+	--mw-priory: light-dark(#f4efe3, #d3cab7);
+	--mw-priory-ink: light-dark(#5a4a2a, #2a2216);
+	--mw-banner: light-dark(#b8323a, #dc5c60);
+	--mw-edge: light-dark(#6d6a55, #17170f);
+	--mw-legal: light-dark(#ffd65c, #ffd65c);
+	--mw-ghost: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25));
+	--mw-ground: light-dark(#dfe6c8, #2b3322);
+	/* the uncharted countryside round the board, and the mist over it */
+	--mw-wild: light-dark(#7f9464, #28311f);
+	--mw-wild-wood: light-dark(#667d4c, #1d2616);
+	--mw-wild-leaf: light-dark(#8fa571, #33402a);
+	--mw-mist: light-dark(rgb(226 232 214 / 0.55), rgb(10 14 8 / 0.55));
+	--mw-wall: light-dark(#e3d9c2, #b3a78c);
+	--mw-roof: light-dark(#a94a35, #8f4231);
 
 	/* Quayside's board: a stone-and-paper harbour town on the sea, like a printed board. */
 	--qs-street: #a9a397;

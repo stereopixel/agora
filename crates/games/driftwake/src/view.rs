@@ -1,4 +1,4 @@
-//! What each seat sees: everything public (D3.7, D14.1), and its own hand and ambitions.
+//! What each seat sees: everything public (D3.7, D14.1), and its own hand and objectives.
 
 use crate::cards::{self, Kind};
 use crate::{Driftwake, Event, Mode, Phase, Prompt, Proposal, Run, Share, Shown, Zone, run};
@@ -8,9 +8,9 @@ use serde::Serialize;
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SeatView {
-    pub renown: u8,
-    pub scrip: u16,
-    pub modules: Vec<u8>,
+    pub prestige: u8,
+    pub credits: u16,
+    pub ship_parts: Vec<u8>,
     pub kinds: [u8; 7],
     pub crew: Vec<u8>,
     pub claimed: Vec<u8>,
@@ -19,7 +19,7 @@ pub struct SeatView {
     /// D14.1: the discard pile, top last.
     pub discard: Vec<u16>,
     pub play: Vec<Shown>,
-    pub ambitions: usize,
+    pub objectives: usize,
     pub hand_limit: u8,
     pub net_worth: i64,
 }
@@ -34,7 +34,7 @@ pub struct WorkView {
     pub ready: bool,
     pub passed: bool,
     pub blocks: u8,
-    pub peril: u8,
+    pub hazard: u8,
     pub damage: u16,
     pub reactors: u8,
     pub thrusters: u8,
@@ -45,7 +45,7 @@ pub struct WorkView {
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct RunView {
-    pub job: u8,
+    pub contract: u8,
     pub slot: u8,
     pub shares: Vec<Share>,
     pub stage: crate::Stage,
@@ -58,8 +58,8 @@ pub struct RunView {
     pub left: [u16; 5],
     pub vos: u8,
     pub hired: u8,
-    pub owe_renown: u8,
-    pub owe_scrip: u8,
+    pub owe_prestige: u8,
+    pub owe_credits: u8,
     pub prompts: Vec<Prompt>,
     /// Tamsin Rook's three, face up.
     pub peek: Vec<Shown>,
@@ -80,7 +80,7 @@ pub struct ProposalView {
 pub struct PublicView {
     pub seats: u8,
     pub mode: Mode,
-    pub captain: Seat,
+    pub mission_leader: Seat,
     pub turn: u16,
     pub phase: &'static str,
     pub negotiated: u8,
@@ -88,9 +88,9 @@ pub struct PublicView {
     pub negotiating: Option<u8>,
     pub proposals: Vec<ProposalView>,
     pub board: Vec<Option<u8>>,
-    pub jobs_left: usize,
-    pub yard: Vec<Option<u8>>,
-    pub modules_left: usize,
+    pub contracts_left: usize,
+    pub armory: Vec<Option<u8>>,
+    pub ship_parts_left: usize,
     pub crew_row: Vec<Shown>,
     pub crew_left: usize,
     pub merc_row: Vec<Shown>,
@@ -123,7 +123,7 @@ fn shown(g: &Driftwake, cards: &[CardRef]) -> Vec<Shown> {
 
 fn run_view(g: &Driftwake, r: &Run) -> RunView {
     RunView {
-        job: r.job,
+        contract: r.contract,
         slot: r.slot,
         shares: r.shares.clone(),
         stage: r.stage,
@@ -139,7 +139,7 @@ fn run_view(g: &Driftwake, r: &Run) -> RunView {
                 ready: w.ready,
                 passed: w.passed,
                 blocks: w.blocks,
-                peril: w.peril(),
+                hazard: w.hazard(),
                 damage: r.damage_by(w.seat),
                 reactors: w.reactors,
                 thrusters: w.thrusters,
@@ -154,8 +154,8 @@ fn run_view(g: &Driftwake, r: &Run) -> RunView {
         left: run::left(g, r),
         vos: r.vos,
         hired: r.hired,
-        owe_renown: r.owe_renown,
-        owe_scrip: r.owe_scrip,
+        owe_prestige: r.owe_prestige,
+        owe_credits: r.owe_credits,
         prompts: r.prompts.clone(),
         peek: r.work.iter().flat_map(|w| shown(g, g.zones.cards(Zone::Peek(w.seat)))).collect(),
     }
@@ -167,12 +167,12 @@ pub fn phase_name(p: &Phase) -> &'static str {
         Phase::Keep { .. } => "keep",
         Phase::Planning { .. } => "planning",
         Phase::Negotiate { .. } => "negotiate",
-        Phase::HoldDock { .. } => "holdDock",
+        Phase::StayAtBase { .. } => "stayAtBase",
         Phase::Execute { .. } => "execute",
         Phase::Rewards { .. } => "rewards",
         Phase::Refit { .. } => "refit",
         Phase::Buying { .. } => "buying",
-        Phase::Ambitions { .. } => "ambitions",
+        Phase::Objectives { .. } => "objectives",
         Phase::Over => "over",
     }
 }
@@ -209,11 +209,11 @@ pub fn public(g: &Driftwake) -> PublicView {
         Phase::Buying { swapped: s } => swapped = *s,
         Phase::Rewards { success: s, bonus: b, .. } => {
             success = Some(*s);
-            bonus = b
-                .first()
-                .map(|b| (b.seat, b.module, b.crew.and_then(|c| shown(g, &[c]).first().copied())));
+            bonus = b.first().map(|b| {
+                (b.seat, b.ship_part, b.crew.and_then(|c| shown(g, &[c]).first().copied()))
+            });
         }
-        Phase::Ambitions { left } => claiming = left.iter().collect(),
+        Phase::Objectives { left } => claiming = left.iter().collect(),
         _ => {}
     }
     let run = match phase {
@@ -223,7 +223,7 @@ pub fn public(g: &Driftwake) -> PublicView {
     PublicView {
         seats: g.seats,
         mode: g.mode(),
-        captain: g.captain,
+        mission_leader: g.mission_leader,
         turn: g.turn,
         phase: phase_name(&g.phase),
         negotiated,
@@ -231,9 +231,9 @@ pub fn public(g: &Driftwake) -> PublicView {
         negotiating,
         proposals,
         board: g.board.clone(),
-        jobs_left: g.jobs.len(),
-        yard: g.yard.clone(),
-        modules_left: g.modules.len(),
+        contracts_left: g.contracts.len(),
+        armory: g.armory.clone(),
+        ship_parts_left: g.ship_parts.len(),
         crew_row: shown(g, g.zones.cards(Zone::CrewRow)),
         crew_left: g.zones.len(Zone::CrewDeck),
         merc_row: shown(g, g.zones.cards(Zone::MercRow)),
@@ -244,9 +244,9 @@ pub fn public(g: &Driftwake) -> PublicView {
             .map(|s| {
                 let p = &g.players[s as usize];
                 SeatView {
-                    renown: p.renown,
-                    scrip: p.scrip,
-                    modules: p.modules.clone(),
+                    prestige: p.prestige,
+                    credits: p.credits,
+                    ship_parts: p.ship_parts.clone(),
                     kinds: p.kinds,
                     crew: p.crew.clone(),
                     claimed: p.claimed.clone(),
@@ -259,7 +259,7 @@ pub fn public(g: &Driftwake) -> PublicView {
                         .filter_map(|&c| g.face(c))
                         .collect(),
                     play: shown(g, g.zones.cards(Zone::Play(s))),
-                    ambitions: g.zones.len(Zone::Ambitions(s)),
+                    objectives: g.zones.len(Zone::Objectives(s)),
                     hand_limit: g.hand_limit(s),
                     net_worth: g.net_worth(s),
                 }
@@ -283,7 +283,7 @@ pub fn public(g: &Driftwake) -> PublicView {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AmbitionView {
+pub struct ObjectiveView {
     pub card: CardRef,
     pub id: u8,
     pub met: bool,
@@ -294,7 +294,7 @@ pub struct AmbitionView {
 pub struct PrivateView {
     pub seat: Seat,
     pub hand: Vec<Shown>,
-    pub ambitions: Vec<AmbitionView>,
+    pub objectives: Vec<ObjectiveView>,
     /// Lio Brand: the draw pile this seat is searching.
     pub search: Vec<Shown>,
     /// What the hand holds by kind (crew counted apart).
@@ -318,10 +318,10 @@ pub fn private(g: &Driftwake, sk: &SeatKnowledge) -> PrivateView {
     PrivateView {
         seat: s,
         hand,
-        ambitions: mine(sk, g.zones.cards(Zone::Ambitions(s)))
+        objectives: mine(sk, g.zones.cards(Zone::Objectives(s)))
             .into_iter()
             .filter_map(|a| {
-                cards::ambition_of_face(a.face).map(|d| AmbitionView {
+                cards::objective_of_face(a.face).map(|d| ObjectiveView {
                     card: a.card,
                     id: d.id,
                     met: (s as usize) < g.feats.len() && g.met(s, d.goal),

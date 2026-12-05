@@ -34,6 +34,7 @@
 		"format": "prettier --write .",
 		"e2e": "vite build && bun scripts/e2e.ts",
 		"e2e:quayside": "vite build && bun scripts/e2e.ts quayside",
+		"e2e:marchwall": "vite build && bun scripts/e2e.ts marchwall",
 		"e2e:dustreach": "vite build && bun scripts/e2e.ts dustreach",
 		"e2e:briarwood": "vite build && bun scripts/e2e.ts briarwood",
 		"e2e:driftwake": "vite build && bun scripts/e2e.ts driftwake",

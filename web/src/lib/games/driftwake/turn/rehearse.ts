@@ -8,7 +8,7 @@ import { ofType } from '../plan.js';
 import type { Planner } from './planner.svelte.js';
 
 export const REHEARSALS = [
-	'confirm-job',
+	'confirm-contract',
 	'confirm-buy',
 	'chooser',
 	'terms',
@@ -23,17 +23,17 @@ export function rehearse(
 ): void {
 	const { plan, look, legal, me } = table;
 	switch (r) {
-		case 'confirm-job': {
+		case 'confirm-contract': {
 			const a = ofType(legal, 'solo')[0];
 			return void (a && plan.press(a));
 		}
 		case 'confirm-buy': {
-			const a = ofType(legal, 'buyModule')[0];
-			return void (a && plan.tapYard(a.slot));
+			const a = ofType(legal, 'buyShipPart')[0];
+			return void (a && plan.tapArmory(a.slot));
 		}
 		case 'chooser': {
 			const a = ofType(legal, 'solo')[0];
-			return void (a && plan.tapJob(a.slot));
+			return void (a && plan.tapContract(a.slot));
 		}
 		case 'terms':
 			return plan.act({ do: 'compose' });

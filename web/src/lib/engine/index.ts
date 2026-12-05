@@ -495,6 +495,30 @@ const GAMES = {
 			return large ? 'larger island, paired turns, first to ten' : 'first to ten points';
 		},
 		load: () => import('./games/emberholm.js').then((m) => m.emberholm)
+	},
+	marchwall: {
+		id: 'marchwall' as const,
+		name: 'Marchwall',
+		blurb:
+			'Lay landscape tiles to grow roads, towns and priories across a shared board, then send followers to claim them. Two to five players.',
+		time: '30–50 min',
+		seats: [2, 5],
+		defaultSeats: 3,
+		defaultConfig: { farmers: true },
+		options: [
+			{
+				key: 'farmers',
+				label: 'Farmers',
+				help: 'Herders work the fields and score at the end: 3 points for each completed town beside a field. Off leaves them out.',
+				choices: [
+					{ value: true, label: 'On' },
+					{ value: false, label: 'Off' }
+				]
+			}
+		],
+		describe: (c, seats) =>
+			`${seats ? `${seats} players, ` : ''}71 tiles${c.farmers === false ? '' : ', farmers'}`,
+		load: () => import('./games/marchwall.js').then((m) => m.marchwall)
 	}
 } satisfies Record<string, GameInfo>;
 

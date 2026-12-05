@@ -1,4 +1,4 @@
-<!-- A deck beside the Board: a small stack of backs with how many are left in it. -->
+<!-- A deck beside the Dispatch: a small stack of backs with how many are left in it. -->
 <script lang="ts">
 	import { tooltip } from '#lib/design/tooltip.js';
 

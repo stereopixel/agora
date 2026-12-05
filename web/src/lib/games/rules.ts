@@ -12,7 +12,8 @@ export const GAME_RULES: Record<GameId, () => Promise<Rules>> = {
 	emberholm: async () => (await import('./emberholm/HowToPlay.svelte')).default as Rules,
 	dustreach: async () => (await import('./dustreach/HowToPlay.svelte')).default as Rules,
 	briarwood: async () => (await import('./briarwood/HowToPlay.svelte')).default as Rules,
-	driftwake: async () => (await import('./driftwake/HowToPlay.svelte')).default as Rules
+	driftwake: async () => (await import('./driftwake/HowToPlay.svelte')).default as Rules,
+	marchwall: async () => (await import('./marchwall/HowToPlay.svelte')).default as Rules
 };
 
 /**

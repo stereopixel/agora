@@ -54,7 +54,7 @@
 		</div>
 		{#if tab === 'supply'}
 			<p class="text-sm text-ink-soft">
-				Modules and some crew add cards from here. When a kind runs out, nothing is added.
+				Ship Parts and some crew add cards from here. When a kind runs out, nothing is added.
 			</p>
 			<ul class="grid grid-cols-3 gap-2" aria-label="The supply">
 				{#each supplyRows(pub.supply) as r (r.face)}

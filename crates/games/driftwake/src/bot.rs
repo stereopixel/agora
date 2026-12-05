@@ -1,6 +1,6 @@
 //! Legal actions (tried on a copy of the table, reading faces as the seat knows them) and the
 //! bot that practice tables and handed-over seats use. The bot is greedy and never loops: every
-//! play spends a card or a once-per-job ability, and it proposes at most once per job.
+//! play spends a card or a once-per-contract ability, and it proposes at most once per contract.
 
 use crate::cards::{self, Crew, Kind, Mod, REQS, Req};
 use crate::{Ability, Action, Driftwake, How, Mode, Phase, Prompt, Share, Shown, Stage, Zone, run};
@@ -34,18 +34,20 @@ fn hand(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Shown> {
     mine(sk, g.hand(sk.seat))
 }
 
-/// Shares a job's rewards and dice out evenly, the Captain first (D5.1).
-pub fn split(job: u8, seats: &[Seat]) -> Vec<Share> {
-    let j = cards::job_def(job);
-    let mut out: Vec<Share> =
-        seats.iter().map(|&seat| Share { seat, renown: 0, scrip: 0, bonus: 0, dice: 0 }).collect();
+/// Shares a contract's rewards and dice out evenly, the Mission Leader first (D5.1).
+pub fn split(contract: u8, seats: &[Seat]) -> Vec<Share> {
+    let j = cards::contract_def(contract);
+    let mut out: Vec<Share> = seats
+        .iter()
+        .map(|&seat| Share { seat, prestige: 0, credits: 0, bonus: 0, dice: 0 })
+        .collect();
     let n = out.len();
-    // Rewards go round from the first ally, dice from the Captain: an ally is paid for the risk.
-    for i in 0..j.renown as usize {
-        out[(i + 1) % n].renown += 1;
+    // Rewards go round from the first ally, dice from the Mission Leader: an ally is paid for the risk.
+    for i in 0..j.prestige as usize {
+        out[(i + 1) % n].prestige += 1;
     }
-    for i in 0..j.scrip as usize {
-        out[(i + 1) % n].scrip += 1;
+    for i in 0..j.credits as usize {
+        out[(i + 1) % n].credits += 1;
     }
     for i in 0..j.bonus as usize {
         out[(i + 1) % n].bonus += 1;
@@ -56,24 +58,26 @@ pub fn split(job: u8, seats: &[Seat]) -> Vec<Share> {
     out
 }
 
-/// The bot Captain's terms: each ally is paid a Scrip (a Renown if the job pays none) for its
-/// help and carries no dice; the Captain keeps the rest, and the risk.
-pub fn offer(job: u8, team: &[Seat]) -> Vec<Share> {
-    let j = cards::job_def(job);
-    let mut out: Vec<Share> =
-        team.iter().map(|&seat| Share { seat, renown: 0, scrip: 0, bonus: 0, dice: 0 }).collect();
-    let (mut renown, mut scrip) = (j.renown, j.scrip);
+/// The bot Mission Leader's terms: each ally is paid a Credits (a Prestige if the contract pays none) for its
+/// help and carries no dice; the Mission Leader keeps the rest, and the risk.
+pub fn offer(contract: u8, team: &[Seat]) -> Vec<Share> {
+    let j = cards::contract_def(contract);
+    let mut out: Vec<Share> = team
+        .iter()
+        .map(|&seat| Share { seat, prestige: 0, credits: 0, bonus: 0, dice: 0 })
+        .collect();
+    let (mut prestige, mut credits) = (j.prestige, j.credits);
     for sh in out.iter_mut().skip(1) {
-        if scrip > 0 {
-            sh.scrip = 1;
-            scrip -= 1;
-        } else if renown > 0 {
-            sh.renown = 1;
-            renown -= 1;
+        if credits > 0 {
+            sh.credits = 1;
+            credits -= 1;
+        } else if prestige > 0 {
+            sh.prestige = 1;
+            prestige -= 1;
         }
     }
-    out[0].renown = renown;
-    out[0].scrip = scrip;
+    out[0].prestige = prestige;
+    out[0].credits = credits;
     out[0].bonus = j.bonus;
     out[0].dice = j.dice;
     out
@@ -165,8 +169,8 @@ fn abilities(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Ability> {
     let d1 = of(Kind::Damage1);
     let d2 = of(Kind::Damage2);
     let mut v = vec![];
-    for &m in &p.modules {
-        match cards::module_def(m).ability {
+    for &m in &p.ship_parts {
+        match cards::ship_part_def(m).ability {
             Mod::ShadeBattery => {
                 if let (Some(a), Some(b)) = (d1.first(), d2.first()) {
                     v.push(Ability::ShadeBattery { cards: vec![*a, *b] });
@@ -207,7 +211,7 @@ fn abilities(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Ability> {
                     if misses.is_empty() { h.iter().take(1).copied().collect() } else { misses };
                 if !pick.is_empty() {
                     let cards = pick.into_iter().take(3).collect();
-                    v.push(if cards::module_def(m).ability == Mod::Chaser {
+                    v.push(if cards::ship_part_def(m).ability == Mod::Chaser {
                         Ability::Chaser { cards }
                     } else {
                         Ability::RelayStack { cards }
@@ -237,16 +241,16 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
     let mut v = vec![];
     match &g.phase {
         Phase::Keep { .. } => {
-            for &c in g.zones.cards(Zone::Ambitions(seat)) {
-                v.push(Action::KeepAmbitions { drop: c });
+            for &c in g.zones.cards(Zone::Objectives(seat)) {
+                v.push(Action::KeepObjectives { drop: c });
             }
         }
         Phase::Planning { .. } => {
-            v.push(Action::HoldDock);
+            v.push(Action::StayAtBase);
             for s in slots() {
                 v.push(Action::Solo { slot: s });
                 v.push(Action::Negotiate { slot: s });
-                v.push(Action::SwapJob { slot: s });
+                v.push(Action::SwapContract { slot: s });
             }
         }
         Phase::Negotiate { slot, proposals, .. } => {
@@ -255,36 +259,36 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
             for p in proposals {
                 v.push(Action::Accept { id: p.id });
                 v.push(Action::Decline { id: p.id });
-                let mut order: Vec<Seat> = vec![g.captain];
-                order.extend(p.shares.iter().map(|s| s.seat).filter(|&s| s != g.captain));
+                let mut order: Vec<Seat> = vec![g.mission_leader];
+                order.extend(p.shares.iter().map(|s| s.seat).filter(|&s| s != g.mission_leader));
                 v.push(Action::Launch { id: p.id, order });
             }
-            if let Some(job) = g.board[*slot as usize] {
-                if seat == g.captain {
+            if let Some(contract) = g.board[*slot as usize] {
+                if seat == g.mission_leader {
                     for team in teams(g).into_iter().filter(|t| t.len() > 1) {
-                        v.push(Action::Propose { shares: offer(job, &team) });
+                        v.push(Action::Propose { shares: offer(contract, &team) });
                     }
                 }
-                for o in (0..g.seats).filter(|&o| o != g.captain) {
-                    let mut seats = vec![g.captain, o];
-                    if seat != g.captain && seat != o {
+                for o in (0..g.seats).filter(|&o| o != g.mission_leader) {
+                    let mut seats = vec![g.mission_leader, o];
+                    if seat != g.mission_leader && seat != o {
                         seats.push(seat);
                     }
-                    v.push(Action::Propose { shares: split(job, &seats) });
+                    v.push(Action::Propose { shares: split(contract, &seats) });
                 }
-                let all: Vec<Seat> = std::iter::once(g.captain)
-                    .chain((0..g.seats).filter(|&o| o != g.captain))
+                let all: Vec<Seat> = std::iter::once(g.mission_leader)
+                    .chain((0..g.seats).filter(|&o| o != g.mission_leader))
                     .collect();
-                v.push(Action::Propose { shares: split(job, &all) });
+                v.push(Action::Propose { shares: split(contract, &all) });
             }
         }
-        Phase::HoldDock { .. } => {
-            for &c in g.zones.cards(Zone::Ambitions(seat)) {
-                v.push(Action::KeepAmbitions { drop: c });
+        Phase::StayAtBase { .. } => {
+            for &c in g.zones.cards(Zone::Objectives(seat)) {
+                v.push(Action::KeepObjectives { drop: c });
             }
             v.push(Action::Done);
             for s in slots() {
-                v.push(Action::SwapJob { slot: s });
+                v.push(Action::SwapContract { slot: s });
             }
         }
         Phase::Execute { run } => {
@@ -336,10 +340,10 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
                     let h = hand(g, sk);
                     // Honest claims only (D14.4).
                     let claims: Vec<Mod> = p
-                        .modules
+                        .ship_parts
                         .iter()
                         .filter_map(|&m| {
-                            let a = cards::module_def(m).ability;
+                            let a = cards::ship_part_def(m).ability;
                             let (kinds, _) = a.none_in_hand()?;
                             let none = h.iter().all(|c| {
                                 !Kind::from_face(c.face).is_some_and(|k| kinds.contains(&k))
@@ -369,7 +373,7 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
                         }
                     }
                     v.push(Action::Pass { to: None });
-                    if seat == g.captain {
+                    if seat == g.mission_leader {
                         for s in run.seats().filter(|&s| s != seat) {
                             v.push(Action::Pass { to: Some(s) });
                         }
@@ -385,14 +389,14 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
         }
         Phase::Refit { .. } => {
             for i in 0..crate::rules::SOCKETS as u8 {
-                v.push(Action::Remove { module: i });
+                v.push(Action::Remove { ship_part: i });
             }
         }
         Phase::Buying { .. } => {
             v.push(Action::Done);
-            for s in 0..g.yard.len() as u8 {
-                v.push(Action::BuyModule { slot: s });
-                v.push(Action::SwapModule { slot: s });
+            for s in 0..g.armory.len() as u8 {
+                v.push(Action::BuyShipPart { slot: s });
+                v.push(Action::SwapShipPart { slot: s });
                 v.push(Action::Clear { slot: s });
             }
             for &c in g.zones.cards(Zone::CrewRow) {
@@ -400,10 +404,10 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
                 v.push(Action::SwapCrew { card: c });
             }
         }
-        Phase::Ambitions { .. } => {
-            let met: Vec<Shown> = mine(sk, g.zones.cards(Zone::Ambitions(seat)))
+        Phase::Objectives { .. } => {
+            let met: Vec<Shown> = mine(sk, g.zones.cards(Zone::Objectives(seat)))
                 .into_iter()
-                .filter(|a| cards::ambition_of_face(a.face).is_some_and(|d| g.met(seat, d.goal)))
+                .filter(|a| cards::objective_of_face(a.face).is_some_and(|d| g.met(seat, d.goal)))
                 .collect();
             v.push(Action::Claim { cards: met.clone() });
             v.push(Action::Claim { cards: vec![] });
@@ -418,8 +422,8 @@ fn candidates(g: &Driftwake, sk: &SeatKnowledge) -> Vec<Action> {
 
 // ---- The bot -------------------------------------------------------------------------------
 
-/// How good the running job looks to `seat` after a play: what is left of the job once the cards
-/// it could still play are counted (Actions permitting) matters most, then its own peril, then
+/// How good the running contract looks to `seat` after a play: what is left of the contract once the cards
+/// it could still play are counted (Actions permitting) matters most, then its own hazard, then
 /// spare Actions and cards.
 fn value(g: &Driftwake, sk: &SeatKnowledge) -> i64 {
     let seat = sk.seat;
@@ -449,15 +453,16 @@ fn value(g: &Driftwake, sk: &SeatKnowledge) -> i64 {
     let crew = h.iter().filter(|c| cards::crew_of_face(c.face).is_some()).count() as i64;
     take(Req::Crew, crew, 1, &mut plays);
     let left: i64 = left.iter().sum();
-    let peril = w.map_or(0, |w| i64::from(w.peril())) - n(Kind::Shield).min(plays.max(0));
-    let owed = i64::from(run.owe_scrip) + 3 * i64::from(run.owe_renown);
+    let hazard = w.map_or(0, |w| i64::from(w.hazard())) - n(Kind::Shield).min(plays.max(0));
+    let owed = i64::from(run.owe_credits) + 3 * i64::from(run.owe_prestige);
     // The deck's worth: trashing a Miss is good, trashing anything else costs.
     let p = &g.players[seat as usize];
     let deck: i64 = p.kinds.iter().map(|&n| i64::from(n)).sum::<i64>()
         - 2 * i64::from(p.kinds[Kind::Miss.idx()])
         + 2 * p.crew.len() as i64;
     // What is really done counts a little more than what could still be.
-    -20 * left - 3 * done - 6 * peril.max(0) + actions.min(3) + g.hand(seat).len() as i64 - 4 * owed
+    -20 * left - 3 * done - 6 * hazard.max(0) + actions.min(3) + g.hand(seat).len() as i64
+        - 4 * owed
         + 12 * deck
 }
 
@@ -492,7 +497,7 @@ fn likely(g: &Driftwake, sk: &SeatKnowledge, seat: Seat) -> Held {
 }
 
 /// Plays what `h` allows against `need` (Actions permitting: one to start, a Reactor pays for
-/// itself and one more) and returns how many Shields it plays: each blocks a peril (D7.3), so
+/// itself and one more) and returns how many Shields it plays: each blocks a hazard (D7.3), so
 /// spare ones go down too.
 fn field(h: &Held, need: &mut [i64; 5]) -> i64 {
     let r = h[Kind::Reactor.idx()];
@@ -513,10 +518,10 @@ fn field(h: &Held, need: &mut [i64; 5]) -> i64 {
     shields + (h[Kind::Shield.idx()] - shields).min(actions).max(0)
 }
 
-/// How a team would do on `job`: what it would still lack, and the peril the dice holders could
+/// How a team would do on `contract`: what it would still lack, and the hazard the dice holders could
 /// not block (a die averages one).
-fn reckon(g: &Driftwake, sk: &SeatKnowledge, job: u8, shares: &[Share]) -> (i64, i64) {
-    let j = cards::job_def(job);
+fn reckon(g: &Driftwake, sk: &SeatKnowledge, contract: u8, shares: &[Share]) -> (i64, i64) {
+    let j = cards::contract_def(contract);
     let mut need = j.need.map(i64::from);
     for sh in shares {
         let p = &g.players[sh.seat as usize];
@@ -534,16 +539,16 @@ fn reckon(g: &Driftwake, sk: &SeatKnowledge, job: u8, shares: &[Share]) -> (i64,
             need[Req::Damage.idx()] -= 2;
         }
     }
-    let mut peril = 0;
+    let mut hazard = 0;
     for sh in shares {
         let spare = field(&likely(g, sk, sh.seat), &mut need);
-        peril += (i64::from(sh.dice) - spare).max(0);
+        hazard += (i64::from(sh.dice) - spare).max(0);
     }
-    // Hired hands (D12.2): the Captain pays from its share, 1 Scrip more for each one used.
+    // Hired hands (D12.2): the Mission Leader pays from its share, 1 Credits more for each one used.
     if g.mode() != Mode::Crew
-        && let Some(mine) = shares.iter().find(|s| s.seat == g.captain)
+        && let Some(mine) = shares.iter().find(|s| s.seat == g.mission_leader)
     {
-        let mut budget = i64::from(mine.scrip);
+        let mut budget = i64::from(mine.credits);
         let mut cost = 1 + i64::from(g.merc_round);
         for c in mine_row(g) {
             let Some(k) = Kind::from_face(c) else { continue };
@@ -556,25 +561,25 @@ fn reckon(g: &Driftwake, sk: &SeatKnowledge, job: u8, shares: &[Share]) -> (i64,
             }
         }
     }
-    (need.iter().map(|&n| n.max(0)).sum(), peril)
+    (need.iter().map(|&n| n.max(0)).sum(), hazard)
 }
 
 fn mine_row(g: &Driftwake) -> Vec<u16> {
     g.zones.cards(Zone::MercRow).iter().filter_map(|&c| g.face(c)).collect()
 }
 
-/// A share's worth to its holder if the job succeeds, less the peril it carries either way
-/// (Scrip buys the modules and crew that win later jobs).
-fn worth(sh: &Share, peril: i64) -> i64 {
-    3 * i64::from(sh.renown) + i64::from(sh.scrip) + 2 * i64::from(sh.bonus) - 3 * peril
+/// A share's worth to its holder if the contract succeeds, less the hazard it carries either way
+/// (Credits buys the ship parts and crew that win later contracts).
+fn worth(sh: &Share, hazard: i64) -> i64 {
+    3 * i64::from(sh.prestige) + i64::from(sh.credits) + 2 * i64::from(sh.bonus) - 3 * hazard
 }
 
-/// The teams the Captain might ask: alone, or with any set of the others.
+/// The teams the Mission Leader might ask: alone, or with any set of the others.
 fn teams(g: &Driftwake) -> Vec<Vec<Seat>> {
-    let others: Vec<Seat> = (0..g.seats).filter(|&s| s != g.captain).collect();
+    let others: Vec<Seat> = (0..g.seats).filter(|&s| s != g.mission_leader).collect();
     (0..1u32 << others.len())
         .map(|mask| {
-            std::iter::once(g.captain)
+            std::iter::once(g.mission_leader)
                 .chain(
                     others.iter().enumerate().filter(|(i, _)| mask >> i & 1 == 1).map(|(_, &s)| s),
                 )
@@ -583,26 +588,27 @@ fn teams(g: &Driftwake) -> Vec<Vec<Seat>> {
         .collect()
 }
 
-/// The Captain's best job and team: the most it gains from one the team can do in full.
+/// The Mission Leader's best contract and team: the most it gains from one the team can do in full.
 fn plan(g: &Driftwake, sk: &SeatKnowledge, solo_only: bool) -> Option<(u8, Vec<Seat>, i64)> {
     let mut best: Option<(i64, u8, Vec<Seat>)> = None;
-    for (slot, job) in g.board.iter().enumerate().filter_map(|(i, j)| j.map(|j| (i as u8, j))) {
+    for (slot, contract) in g.board.iter().enumerate().filter_map(|(i, j)| j.map(|j| (i as u8, j)))
+    {
         for team in teams(g) {
             if solo_only && team.len() > 1 {
                 continue;
             }
-            let shares = offer(job, &team);
+            let shares = offer(contract, &team);
             if shares.iter().skip(1).any(|s| worth(s, 0) <= 0) {
                 continue;
             }
-            let (lack, peril) = reckon(g, sk, job, &shares);
+            let (lack, hazard) = reckon(g, sk, contract, &shares);
             if lack > 0 {
                 continue;
             }
-            // Each ally's dice are its own risk; the Captain counts the peril of the dice it holds.
+            // Each ally's dice are its own risk; the Mission Leader counts the hazard of the dice it holds.
             let mine = shares[0];
-            let own_peril = peril.min(i64::from(mine.dice));
-            let v = worth(&mine, own_peril);
+            let own_hazard = hazard.min(i64::from(mine.dice));
+            let v = worth(&mine, own_hazard);
             // The smaller team on a tie: fewer people to ask.
             if best.as_ref().is_none_or(|(b, _, t)| v > *b || (v == *b && team.len() < t.len())) {
                 best = Some((v, slot, team));
@@ -612,8 +618,8 @@ fn plan(g: &Driftwake, sk: &SeatKnowledge, solo_only: bool) -> Option<(u8, Vec<S
     best.filter(|(v, _, _)| *v > 0).map(|(v, s, t)| (s, t, v))
 }
 
-/// The Captain's job and team this turn: the best sure one, or, when every job on the Board is out
-/// of reach (a Board of big jobs only clears when someone tries them), the nearest one with
+/// The Mission Leader's contract and team this turn: the best sure one, or, when every contract on the Dispatch is out
+/// of reach (a Board of big contracts only clears when someone tries them), the nearest one with
 /// everyone.
 fn choice(g: &Driftwake, sk: &SeatKnowledge, solo_only: bool) -> Option<(u8, Vec<Seat>)> {
     if let Some((slot, team, _)) = plan(g, sk, solo_only) {
@@ -633,7 +639,7 @@ fn choice(g: &Driftwake, sk: &SeatKnowledge, solo_only: bool) -> Option<(u8, Vec
         .map(|(_, slot)| (slot, all))
 }
 
-/// The Board slot this seat is least able to do anything with.
+/// The Dispatch slot this seat is least able to do anything with.
 fn worst(g: &Driftwake, sk: &SeatKnowledge) -> Option<u8> {
     g.board
         .iter()
@@ -642,7 +648,7 @@ fn worst(g: &Driftwake, sk: &SeatKnowledge) -> Option<u8> {
         .max_by_key(|&(s, j)| {
             let all = teams(g).pop().unwrap_or_default();
             let (lack, _) = reckon(g, sk, j, &split(j, &all));
-            (lack, cards::job_def(j).dice, std::cmp::Reverse(s))
+            (lack, cards::contract_def(j).dice, std::cmp::Reverse(s))
         })
         .map(|(s, _)| s)
 }
@@ -659,13 +665,13 @@ pub fn choose(g: &Driftwake, sk: &SeatKnowledge) -> Option<Action> {
         Phase::Planning { negotiated, swapped } => match choice(g, sk, *negotiated > 0) {
             Some((slot, team)) if team.len() == 1 => Some(Action::Solo { slot }),
             Some((slot, _)) => Some(Action::Negotiate { slot }),
-            None if !*swapped && g.players[seat as usize].scrip >= 4 => {
-                worst(g, sk).map(|slot| Action::SwapJob { slot })
+            None if !*swapped && g.players[seat as usize].credits >= 4 => {
+                worst(g, sk).map(|slot| Action::SwapContract { slot })
             }
-            None => Some(Action::HoldDock),
+            None => Some(Action::StayAtBase),
         },
         Phase::Negotiate { proposals, authored, .. } => {
-            if seat == g.captain {
+            if seat == g.mission_leader {
                 let mine = proposals.iter().find(|p| p.from == seat);
                 match mine {
                     Some(p) if p.shares.iter().all(|s| p.accepted.contains(s.seat)) => {
@@ -673,23 +679,23 @@ pub fn choose(g: &Driftwake, sk: &SeatKnowledge) -> Option<Action> {
                     }
                     Some(_) => None,
                     None if authored[seat as usize] == 0 => {
-                        let job = match &g.phase {
+                        let contract = match &g.phase {
                             Phase::Negotiate { slot, .. } => g.board[*slot as usize],
                             _ => None,
                         };
                         let team = choice(g, sk, false).map(|(_, t)| t);
-                        match (job, team) {
+                        match (contract, team) {
                             (Some(j), Some(t)) if t.len() > 1 => {
                                 let want = offer(j, &t);
                                 pick(
                                     &|a| matches!(a, Action::Propose { shares } if *shares == want),
                                 )
                             }
-                            // Alone, only if this very job can be done alone.
+                            // Alone, only if this very contract can be done alone.
                             (Some(j), _) => {
-                                let mine = offer(j, &[g.captain]);
-                                let (lack, peril) = reckon(g, sk, j, &mine);
-                                (lack == 0 && worth(&mine[0], peril) > 0).then_some(Action::GoSolo)
+                                let mine = offer(j, &[g.mission_leader]);
+                                let (lack, hazard) = reckon(g, sk, j, &mine);
+                                (lack == 0 && worth(&mine[0], hazard) > 0).then_some(Action::GoSolo)
                             }
                             _ => None,
                         }
@@ -703,12 +709,12 @@ pub fn choose(g: &Driftwake, sk: &SeatKnowledge) -> Option<Action> {
                     .find(|p| p.shares.iter().any(|s| s.seat == seat) && !p.accepted.contains(seat))
                     .map(|p| {
                         let sh = p.shares.iter().find(|s| s.seat == seat).copied();
-                        let job = match &g.phase {
+                        let contract = match &g.phase {
                             Phase::Negotiate { slot, .. } => g.board[*slot as usize],
                             _ => None,
                         };
-                        let (lack, _) = job.map_or((1, 0), |j| reckon(g, sk, j, &p.shares));
-                        // Free help costs nothing; dice are worth carrying only on a job that
+                        let (lack, _) = contract.map_or((1, 0), |j| reckon(g, sk, j, &p.shares));
+                        // Free help costs nothing; dice are worth carrying only on a contract that
                         // can succeed.
                         let good = sh.is_some_and(|s| {
                             (s.dice == 0 && worth(&s, 0) > 0)
@@ -722,12 +728,12 @@ pub fn choose(g: &Driftwake, sk: &SeatKnowledge) -> Option<Action> {
                     })
             }
         }
-        Phase::HoldDock { keep, replaced } => {
+        Phase::StayAtBase { keep, replaced } => {
             if *keep {
-                pick(&|a| matches!(a, Action::KeepAmbitions { .. }))
+                pick(&|a| matches!(a, Action::KeepObjectives { .. }))
             } else if !*replaced {
-                // D4.4.4: the free replacement goes on the job furthest out of reach.
-                worst(g, sk).map(|slot| Action::SwapJob { slot }).or(Some(Action::Done))
+                // D4.4.4: the free replacement goes on the contract furthest out of reach.
+                worst(g, sk).map(|slot| Action::SwapContract { slot }).or(Some(Action::Done))
             } else {
                 Some(Action::Done)
             }
@@ -751,29 +757,29 @@ pub fn choose(g: &Driftwake, sk: &SeatKnowledge) -> Option<Action> {
             (None, Stage::Play) => best(g, sk, &legal),
         },
         Phase::Rewards { bonus, .. } => match bonus.first() {
-            Some(b) if b.module.is_none() && b.crew.is_none() => {
-                let crew = g.modules.is_empty();
+            Some(b) if b.ship_part.is_none() && b.crew.is_none() => {
+                let crew = g.ship_parts.is_empty();
                 pick(&|a| matches!(a, Action::BonusDeck { crew: c } if *c == crew))
                     .or_else(|| pick(&|a| matches!(a, Action::BonusDeck { .. })))
             }
             _ => pick(&|a| matches!(a, Action::BonusKeep { keep: true })),
         },
         Phase::Refit { seat: s, .. } => {
-            let mods = &g.players[*s as usize].modules;
+            let mods = &g.players[*s as usize].ship_parts;
             let cheapest = (0..crate::rules::SOCKETS.min(mods.len()))
-                .min_by_key(|&i| cards::module_def(mods[i]).cost)
+                .min_by_key(|&i| cards::ship_part_def(mods[i]).cost)
                 .unwrap_or(0) as u8;
-            Some(Action::Remove { module: cheapest })
+            Some(Action::Remove { ship_part: cheapest })
         }
         Phase::Buying { .. } => buy(g, seat, &legal),
-        Phase::Ambitions { .. } => legal.first().cloned(),
+        Phase::Objectives { .. } => legal.first().cloned(),
         Phase::Setup | Phase::Over => None,
     };
     // Nothing to do (an onlooker during a negotiation): no move.
     chosen.filter(|a| legal.contains(a))
 }
 
-/// The play that leaves the job in the best shape, if better than passing.
+/// The play that leaves the contract in the best shape, if better than passing.
 fn best(g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Option<Action> {
     let now = value(g, sk);
     let mut top: Option<(i64, &Action)> = None;
@@ -799,20 +805,20 @@ fn best(g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Option<Action> {
 
 fn buy(g: &Driftwake, seat: Seat, legal: &[Action]) -> Option<Action> {
     let p = &g.players[seat as usize];
-    let cheapest = p.modules.iter().map(|&m| cards::module_def(m).cost).min().unwrap_or(0);
-    let full = p.modules.len() >= crate::rules::SOCKETS;
-    let module = legal
+    let cheapest = p.ship_parts.iter().map(|&m| cards::ship_part_def(m).cost).min().unwrap_or(0);
+    let full = p.ship_parts.len() >= crate::rules::SOCKETS;
+    let ship_part = legal
         .iter()
         .filter_map(|a| match a {
-            Action::BuyModule { slot } => {
-                let m = g.yard[*slot as usize]?;
-                let cost = cards::module_def(m).cost;
+            Action::BuyShipPart { slot } => {
+                let m = g.armory[*slot as usize]?;
+                let cost = cards::ship_part_def(m).cost;
                 (!full || cost > cheapest + 1).then_some((cost, a))
             }
             _ => None,
         })
         .max_by_key(|&(c, _)| c);
-    if let Some((_, a)) = module {
+    if let Some((_, a)) = ship_part {
         return Some(a.clone());
     }
     let crew = legal

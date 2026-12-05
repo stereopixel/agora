@@ -41,7 +41,7 @@
 		>
 			{#snippet contents()}
 				<ShipButton
-					modules={pub?.players[s].modules ?? []}
+					shipParts={pub?.players[s].shipParts ?? []}
 					label="Look over {name(s)}’s ship"
 					onclick={() => onship(s)}
 				/>

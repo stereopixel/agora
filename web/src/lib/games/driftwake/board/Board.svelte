@@ -1,28 +1,28 @@
 <!--
-	Driftwake's board: the eight jobs on the Board, the job being negotiated or flown (who is in,
-	their peril dice, what they played, who holds the floor, what is still needed), and the Yard
-	(six modules, three crew, the hired hands with two players or alone). It fills the board's box
+	Driftwake's board: the eight contracts on the Dispatch, the contract being negotiated or flown (who is in,
+	their hazard dice, what they played, who holds the floor, what is still needed), and the Armory
+	(six shipParts, three crew, the hired hands with two players or alone). It fills the board's box
 	and scrolls inside it on small screens; nothing in it changes the box's size.
 -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/driftwake.js';
 	import type { Reading } from '../ReadSheet.svelte';
-	import JobNow from './JobNow.svelte';
-	import Jobs from './Jobs.svelte';
-	import Yard from './Yard.svelte';
+	import ContractNow from './ContractNow.svelte';
+	import Contracts from './Contracts.svelte';
+	import Armory from './Armory.svelte';
 
 	interface Props {
 		pub: PublicView;
 		me: number;
 		name: (seat: number) => string;
 		/** Board slots that can be tapped now, and the one picked. */
-		jobs?: Set<number>;
-		job?: number | null;
-		onjob?: (slot: number) => void;
-		/** Yard slots that can be tapped (buy or swap), and the one picked. */
-		yard?: Set<number>;
-		yardPick?: number | null;
-		onyard?: (slot: number) => void;
+		contracts?: Set<number>;
+		contract?: number | null;
+		oncontract?: (slot: number) => void;
+		/** Armory slots that can be tapped (buy or swap), and the one picked. */
+		armory?: Set<number>;
+		armoryPick?: number | null;
+		onarmory?: (slot: number) => void;
 		crew?: Set<number>;
 		crewPick?: number | null;
 		oncrew?: (card: number) => void;
@@ -38,12 +38,12 @@
 		pub,
 		me,
 		name,
-		jobs = new Set(),
-		job: picked = null,
-		onjob,
-		yard = new Set(),
-		yardPick = null,
-		onyard,
+		contracts = new Set(),
+		contract: picked = null,
+		oncontract,
+		armory = new Set(),
+		armoryPick = null,
+		onarmory,
 		crew = new Set(),
 		crewPick = null,
 		oncrew,
@@ -59,15 +59,15 @@
 <div
 	class="board flex flex-col gap-2 p-2 sm:p-3"
 	class:busy={!!pub.run || pub.negotiating !== null}
-	class:shopping={pub.phase === 'buying' && pub.captain === me}
+	class:shopping={pub.phase === 'buying' && pub.missionLeader === me}
 >
-	<Jobs {pub} {jobs} {picked} {onjob} {onread} />
-	<JobNow {pub} {me} {name} {rolling} {onread} />
-	<Yard
+	<Contracts {pub} {contracts} {picked} {oncontract} {onread} />
+	<ContractNow {pub} {me} {name} {rolling} {onread} />
+	<Armory
 		{pub}
-		{yard}
-		{yardPick}
-		{onyard}
+		{armory}
+		{armoryPick}
+		{onarmory}
 		{crew}
 		{crewPick}
 		{oncrew}
@@ -87,13 +87,13 @@
 		justify-content: safe center;
 		color: var(--on-table);
 	}
-	/* While a job is negotiated or flown it leads (phones see it without scrolling). */
+	/* While a contract is negotiated or flown it leads (phones see it without scrolling). */
 	.board.busy :global(.now) {
 		order: -1;
 	}
-	/* and your own buying brings the Yard up there */
+	/* and your own buying brings the Armory up there */
 	@container board (max-width: 27.99rem) {
-		.shopping :global(.yard) {
+		.shopping :global(.armory) {
 			order: -1;
 		}
 	}

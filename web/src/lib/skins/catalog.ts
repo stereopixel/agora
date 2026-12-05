@@ -70,6 +70,9 @@ export const SLOTS: Record<GameId, SlotDef[]> = {
 	driftwake: [
 		{ id: 'cardBack', scope: 'seat', label: 'Card backs', hint: 'The backs of your deck' },
 		{ id: 'board', scope: 'room', label: 'Skies', hint: 'The drift everyone flies' }
+	],
+	marchwall: [
+		{ id: 'board', scope: 'room', label: 'Landscapes', hint: 'The ground the tiles lie on' }
 	]
 };
 
@@ -117,6 +120,9 @@ export const SLOT_VARS: Record<GameId, Record<string, readonly string[]>> = {
 	driftwake: {
 		cardBack: ['--back-a', '--back-b'],
 		board: ['--dw-space', '--dw-space-2', '--dw-panel']
+	},
+	marchwall: {
+		board: ['--mw-meadow', '--mw-meadow-2', '--mw-ground']
 	}
 };
 
@@ -306,6 +312,13 @@ export const SKINS: Skin[] = [
 		'--dw-space': '#1b1030',
 		'--dw-space-2': '#2c1a4a',
 		'--dw-panel': '#33224f'
+	}),
+	// Marchwall: the landscape the tiles lie on (the room's).
+	skin('marchwall', 'board', 'meadow', 'Meadow', true),
+	skin('marchwall', 'board', 'harvest', 'Harvest', true, {
+		'--mw-meadow': ['#d8b96e', '#7b6330'],
+		'--mw-meadow-2': ['#c7a55d', '#6d5628'],
+		'--mw-ground': ['#efe2b8', '#3a3320']
 	})
 ];
 

@@ -1,6 +1,6 @@
 /**
  * Plays what `beats.ts` reads from new events: the beat over the board (one at a time, faster when
- * they pile up, never holding up the game) and the Renown and Scrip pills on the mats. All
+ * they pile up, never holding up the game) and the Prestige and Credits pills on the mats. All
  * decoration: the log stays the record.
  */
 import type { Event, PublicView } from '#lib/engine/driftwake.js';
@@ -9,7 +9,7 @@ import { BeatQueue, realClock, type Clock } from '../beats.js';
 import { happened, pills, type Beat, type Part } from './beats.js';
 
 export const TIMING = {
-	/** A roll (the dice tumble for `tumble` first), a job's result, anything else. */
+	/** A roll (the dice tumble for `tumble` first), a contract's result, anything else. */
 	roll: 3200,
 	tumble: 700,
 	result: 5000,

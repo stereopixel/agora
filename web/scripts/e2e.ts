@@ -11,8 +11,9 @@
 //   quayside: 3 browsers, the host leaves while everyone is trading.
 //   emberholm: 3 browsers, the host leaves a few turns into the game.
 //   dustreach: 3 browsers, the host leaves once the Ports are down and some time has passed.
+//   marchwall: 3 browsers, the host leaves once twenty tiles are down.
 //   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
-//   driftwake: 4 browsers; the host leaves while a job is being flown, a few turns in.
+//   driftwake: 4 browsers; the host leaves while a contract is being flown, a few turns in.
 //   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in.
 //   emberholm6: 6 browsers on the large island (paired turns), the host leaves after a second turn.
 //   ashfleet: 4 browsers play Emberholm's Ashfleet expansion; the host leaves once the fleet has
@@ -28,7 +29,7 @@
 //   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
 //     have been brought home.
 //
-// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|briarwood|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|briarwood|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
 // Env: CHROME (browser binary), HEADFUL=1 to watch.
 import type { BrowserContext, Page } from 'puppeteer-core';
 import {
@@ -70,6 +71,13 @@ const PLAN = {
 			s.snapshot?.public?.phase === 'playing' && (s.snapshot?.logLen ?? 0) > 40,
 		what: 'once the Ports are down'
 	},
+	marchwall: {
+		seats: 3,
+		code: 'E2EMW',
+		query: '&game=marchwall&seats=3',
+		midGame: (s: State) => (s.snapshot?.public?.board?.length ?? 0) >= 20,
+		what: 'twenty tiles in'
+	},
 	briarwood: {
 		seats: 4,
 		code: 'E2EBW',
@@ -83,7 +91,7 @@ const PLAN = {
 		query: '&game=driftwake&seats=4',
 		midGame: (s: State) =>
 			(s.snapshot?.public?.turn ?? 0) >= 4 && s.snapshot?.public?.phase === 'execute',
-		what: 'while a job is flown, four turns in'
+		what: 'while a contract is flown, four turns in'
 	},
 	driftwake2: {
 		seats: 2,
@@ -193,6 +201,8 @@ interface Snap {
 		turn?: number;
 		/** Briarwood: events ever logged. */
 		logged?: number;
+		/** Marchwall: the tiles laid. */
+		board?: unknown[];
 		lead?: number | null;
 		expansions?: string[];
 		ashfleet?: { attacks: number } | null;

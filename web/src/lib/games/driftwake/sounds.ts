@@ -1,7 +1,7 @@
 /**
  * What Driftwake sounds like, from the public event list only, so every seat hears the same
- * table: dice for the peril roll, cards played and drawn, coins for pay, a chime for a claimed
- * ambition. Yours is full volume and centred; others' are quieter and panned.
+ * table: dice for the hazard roll, cards played and drawn, coins for pay, a chime for a claimed
+ * objective. Yours is full volume and centred; others' are quieter and panned.
  */
 import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
 import type { Event } from '#lib/engine/driftwake.js';
@@ -28,7 +28,7 @@ export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 			case 'drew':
 				out.push({ id: 'card.deal', ...who(e.seat) });
 				break;
-			case 'swappedJob':
+			case 'swappedContract':
 				out.push({ id: 'card.flip', ...who(e.seat) });
 				break;
 			case 'launched':
@@ -38,13 +38,13 @@ export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 				out.push({ id: e.success ? 'driftwake.done' : 'driftwake.failed' });
 				break;
 			case 'paid':
-				if (e.renown || e.scrip) out.push({ id: 'coin', ...who(e.seat) });
+				if (e.prestige || e.credits) out.push({ id: 'coin', ...who(e.seat) });
 				break;
 			case 'installed':
 				out.push({ id: 'driftwake.install', ...who(e.seat) });
 				break;
 			case 'bought':
-				// A module bought is also installed (that sounds); a crew card joins the deck.
+				// A ship part bought is also installed (that sounds); a crew card joins the deck.
 				if (e.crew !== null) out.push({ id: 'card.move', ...who(e.seat) });
 				break;
 			case 'claimed':

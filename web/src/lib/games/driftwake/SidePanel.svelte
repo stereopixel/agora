@@ -1,4 +1,4 @@
-<!-- The table's panels: the log by Captain's turn, your modules and ambitions, the players. -->
+<!-- The table's panels: the log by Mission Leader's turn, your ship parts and objectives, the players. -->
 <script lang="ts">
 	import TurnLog from '#lib/design/table/TurnLog.svelte';
 	import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
@@ -27,7 +27,8 @@
 		events={pub.events}
 		{name}
 		line={(e) => eventText(e, me, name)}
-		heading={(s) => (s === me ? 'Your turn as Captain' : `${name(s)}’s turn as Captain`)}
+		heading={(s) =>
+			s === me ? 'Your turn as Mission Leader' : `${name(s)}’s turn as Mission Leader`}
 	/>
 {:else}
 	<p class="text-sm text-ink-soft">What happens at the table shows up here.</p>

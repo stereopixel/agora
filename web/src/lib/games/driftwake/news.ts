@@ -1,5 +1,5 @@
 /**
- * What a Driftwake player may keep until dismissed (`prefs.keepNews`): the Renown and Scrip that
+ * What a Driftwake player may keep until dismissed (`prefs.keepNews`): the Prestige and Credits that
  * changed hands in the new events, as the beats read them (`beats.ts`). Pure.
  */
 import type { Event } from '#lib/engine/driftwake.js';
@@ -12,9 +12,9 @@ export interface NewsCtx {
 	text: (e: Event) => string | null;
 }
 
-const LOOK: Record<'renown' | 'scrip', { label: string; color: string }> = {
-	renown: { label: 'Renown', color: 'var(--dw-renown)' },
-	scrip: { label: 'Scrip', color: 'var(--ink-soft)' }
+const LOOK: Record<'prestige' | 'credits', { label: string; color: string }> = {
+	prestige: { label: 'Prestige', color: 'var(--dw-prestige)' },
+	credits: { label: 'Credits', color: 'var(--ink-soft)' }
 };
 
 /** The new events as one entry, or nothing if no one was paid or lost anything. */

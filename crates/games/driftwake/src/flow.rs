@@ -1,7 +1,7 @@
 //! Setup (D2), the turn (D3–D5, D8–D11) and the table's bookkeeping: drawing, refills, the
-//! Board and the Yard. Execution (D6–D7) is `run.rs`.
+//! Board and the Armory. Execution (D6–D7) is `run.rs`.
 
-use crate::cards::{self, AMBITION_BASE, CREW_BASE, Kind, Mod};
+use crate::cards::{self, CREW_BASE, Kind, Mod, OBJECTIVE_BASE};
 use crate::rules::{self, BIG};
 use crate::{
     Action, Bonus, Driftwake, Event, Faces, Feats, Mode, Outcome, Pending, Phase, Player, Pool,
@@ -27,7 +27,7 @@ pub fn setup(cfg: &crate::Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Driftw
     for (i, f) in deck.iter().enumerate() {
         let card = CardRef(i as u16);
         faces.insert(card.0, f.0);
-        let to = if f.0 >= AMBITION_BASE {
+        let to = if f.0 >= OBJECTIVE_BASE {
             Zone::AmbDeck
         } else if f.0 >= CREW_BASE {
             Zone::CrewDeck
@@ -43,20 +43,20 @@ pub fn setup(cfg: &crate::Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Driftw
         faces,
         players: (0..seats)
             .map(|_| Player {
-                renown: 0,
-                scrip: rules::START_SCRIP,
-                modules: vec![],
+                prestige: 0,
+                credits: rules::START_CREDITS,
+                ship_parts: vec![],
                 kinds: [0; 7],
                 crew: vec![],
                 claimed: vec![],
             })
             .collect(),
-        jobs: Pool::default(),
-        job_discard: vec![],
+        contracts: Pool::default(),
+        contract_discard: vec![],
         board: vec![None; rules::BOARD],
-        modules: Pool { pool: (0..cards::MODULES.len() as u8).collect(), bottom: vec![] },
-        yard: vec![None; rules::YARD_MODULES],
-        captain: 0,
+        ship_parts: Pool { pool: (0..cards::SHIP_PARTS.len() as u8).collect(), bottom: vec![] },
+        armory: vec![None; rules::ARMORY_SHIP_PARTS],
+        mission_leader: 0,
         turn: 0,
         phase: Phase::Setup,
         pending: Some(Pending::Setup),
@@ -70,9 +70,10 @@ pub fn setup(cfg: &crate::Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Driftw
         seq: 0,
         outcome: None,
     };
-    // D13.4: solo may leave the 4-dice jobs out.
-    let big = |j: &cards::JobDef| mode(seats) == Mode::Solo && cfg.no_big_jobs && j.dice == 4;
-    g.jobs.pool = cards::JOBS.iter().filter(|j| !big(j)).map(|j| j.id).collect();
+    // D13.4: solo may leave the 4-dice contracts out.
+    let big =
+        |j: &cards::ContractDef| mode(seats) == Mode::Solo && cfg.no_big_contracts && j.dice == 4;
+    g.contracts.pool = cards::CONTRACTS.iter().filter(|j| !big(j)).map(|j| j.id).collect();
     // D2.1: starting decks.
     for s in 0..seats {
         for &(k, n) in &cards::START_DECK {
@@ -97,17 +98,17 @@ pub fn setup(cfg: &crate::Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Driftw
         g.shuffle(Zone::MercDeck, ctx);
         shown.extend(g.zones.deal(Zone::MercDeck, Zone::MercRow, rules::MERC_ROW)?);
     }
-    shown.extend(g.zones.deal(Zone::CrewDeck, Zone::CrewRow, rules::YARD_CREW)?);
+    shown.extend(g.zones.deal(Zone::CrewDeck, Zone::CrewRow, rules::ARMORY_CREW)?);
     ctx.reveal_public(shown);
     for s in 0..seats {
         let hand = g.zones.deal(Zone::Draw(s), Zone::Hand(s), rules::HAND)?;
         ctx.reveal_to(s, hand);
-        let amb = g.zones.deal(Zone::AmbDeck, Zone::Ambitions(s), 3)?;
+        let amb = g.zones.deal(Zone::AmbDeck, Zone::Objectives(s), 3)?;
         ctx.reveal_to(s, amb);
     }
-    // Board draws (with room for D2.3's redraws), the Yard, then the first-Captain dice.
+    // Board draws (with room for D2.3's redraws), the Armory, then the first-Mission Leader dice.
     ctx.random(BIG, 3 * rules::BOARD as u32);
-    ctx.random(BIG, rules::YARD_MODULES as u32);
+    ctx.random(BIG, rules::ARMORY_SHIP_PARTS as u32);
     if seats > 1 {
         ctx.random(6, u32::from(rules::DICE) * u32::from(seats));
     }
@@ -143,20 +144,20 @@ pub fn resolve(
             for c in g.zones.cards(Zone::MercRow).to_vec() {
                 learn_pk(g, c, pk);
             }
-            let (jobs, yard) = (first(), rnd.get(1).copied().unwrap_or(&[]));
-            for (i, &v) in yard.iter().enumerate() {
-                g.yard[i] = g.modules.draw(v);
+            let (contracts, armory) = (first(), rnd.get(1).copied().unwrap_or(&[]));
+            for (i, &v) in armory.iter().enumerate() {
+                g.armory[i] = g.ship_parts.draw(v);
             }
             let tied: Vec<Seat> = if g.seats > 1 {
-                first_captain(g, (0..g.seats).collect(), rnd.get(2).copied().unwrap_or(&[]))
+                first_mission_leader(g, (0..g.seats).collect(), rnd.get(2).copied().unwrap_or(&[]))
             } else {
                 vec![0]
             };
-            setup_jobs(g, jobs, tied, ctx);
+            setup_contracts(g, contracts, tied, ctx);
         }
-        Pending::SetupJobs { tied } => setup_jobs(g, first(), tied, ctx),
+        Pending::SetupContracts { tied } => setup_contracts(g, first(), tied, ctx),
         Pending::FirstRoll { tied } => {
-            let tied = first_captain(g, tied, first());
+            let tied = first_mission_leader(g, tied, first());
             after_setup(g, tied, ctx);
         }
         Pending::Dealt => {}
@@ -165,23 +166,23 @@ pub fn resolve(
                 learn_pk(g, c, pk);
             }
         }
-        Pending::Jobs { slots } => {
+        Pending::Contracts { slots } => {
             for (&slot, &v) in slots.iter().zip(first()) {
-                g.board[slot as usize] = draw_job(g, v);
+                g.board[slot as usize] = draw_contract(g, v);
             }
         }
-        Pending::Modules { slots } => {
+        Pending::ShipParts { slots } => {
             for (&slot, &v) in slots.iter().zip(first()) {
-                g.yard[slot as usize] = g.modules.draw(v);
+                g.armory[slot as usize] = g.ship_parts.draw(v);
             }
         }
-        Pending::BonusModule => {
-            let m = first().first().and_then(|&v| g.modules.draw(v));
+        Pending::BonusShipPart => {
+            let m = first().first().and_then(|&v| g.ship_parts.draw(v));
             if let Phase::Rewards { bonus, .. } = &mut g.phase
                 && let Some(b) = bonus.first_mut()
             {
                 match m {
-                    Some(m) => b.module = Some(m),
+                    Some(m) => b.ship_part = Some(m),
                     None => b.left = b.left.saturating_sub(1),
                 }
             }
@@ -219,7 +220,7 @@ pub fn resolve(
             clean_up(g, ctx)?;
         }
         Pending::EndTurn => {
-            let s = g.captain;
+            let s = g.mission_leader;
             for c in g.hand(s).to_vec() {
                 learn_pk(g, c, pk);
             }
@@ -247,7 +248,7 @@ fn learn_pk(g: &mut Driftwake, card: CardRef, pk: &PublicKnowledge) {
 }
 
 /// D2.5: the lowest total of four dice goes first; returns the seats still tied.
-fn first_captain(g: &mut Driftwake, seats: Vec<Seat>, values: &[u32]) -> Vec<Seat> {
+fn first_mission_leader(g: &mut Driftwake, seats: Vec<Seat>, values: &[u32]) -> Vec<Seat> {
     let dice: Vec<Vec<u8>> = seats
         .iter()
         .enumerate()
@@ -265,25 +266,25 @@ fn first_captain(g: &mut Driftwake, seats: Vec<Seat>, values: &[u32]) -> Vec<Sea
     let tied: Vec<Seat> =
         seats.iter().zip(&totals).filter(|&(_, &t)| t == low).map(|(&s, _)| s).collect();
     if tied.len() == 1 {
-        g.event(Event::FirstCaptain { seat: tied[0], dice });
+        g.event(Event::FirstMissionLeader { seat: tied[0], dice });
     }
     tied
 }
 
-/// D2.3: fills the Board, putting back any job with more than two dice.
-fn setup_jobs(g: &mut Driftwake, values: &[u32], tied: Vec<Seat>, ctx: &mut Ctx) {
+/// D2.3: fills the Dispatch, putting back any contract with more than two dice.
+fn setup_contracts(g: &mut Driftwake, values: &[u32], tied: Vec<Seat>, ctx: &mut Ctx) {
     let mut vals = values.iter();
     for slot in 0..rules::BOARD {
         while g.board[slot].is_none() {
             let Some(&v) = vals.next() else {
                 ctx.random(BIG, 3 * rules::BOARD as u32);
-                g.pending = Some(Pending::SetupJobs { tied });
+                g.pending = Some(Pending::SetupContracts { tied });
                 return;
             };
-            let Some(j) = g.jobs.draw(v) else { break };
-            if cards::job_def(j).dice > rules::SETUP_DICE {
-                g.jobs.pool.push(j);
-                g.jobs.pool.sort_unstable();
+            let Some(j) = g.contracts.draw(v) else { break };
+            if cards::contract_def(j).dice > rules::SETUP_DICE {
+                g.contracts.pool.push(j);
+                g.contracts.pool.sort_unstable();
             } else {
                 g.board[slot] = Some(j);
             }
@@ -298,22 +299,22 @@ fn after_setup(g: &mut Driftwake, tied: Vec<Seat>, ctx: &mut Ctx) {
         g.pending = Some(Pending::FirstRoll { tied });
         return;
     }
-    g.captain = tied.first().copied().unwrap_or(0);
+    g.mission_leader = tied.first().copied().unwrap_or(0);
     g.phase = Phase::Keep { left: SeatSet::all(g.seats) };
 }
 
-fn draw_job(g: &mut Driftwake, v: u32) -> Option<u8> {
-    reform_jobs(g);
-    let j = g.jobs.draw(v);
-    reform_jobs(g);
+fn draw_contract(g: &mut Driftwake, v: u32) -> Option<u8> {
+    reform_contracts(g);
+    let j = g.contracts.draw(v);
+    reform_contracts(g);
     j
 }
 
-/// D8.6: the moment the job deck runs out, the discard pile is shuffled to form it again.
-fn reform_jobs(g: &mut Driftwake) {
-    if g.jobs.is_empty() {
-        g.jobs.pool = std::mem::take(&mut g.job_discard);
-        g.jobs.pool.sort_unstable();
+/// D8.6: the moment the contract deck runs out, the discard pile is shuffled to form it again.
+fn reform_contracts(g: &mut Driftwake) {
+    if g.contracts.is_empty() {
+        g.contracts.pool = std::mem::take(&mut g.contract_discard);
+        g.contracts.pool.sort_unstable();
     }
 }
 
@@ -449,81 +450,91 @@ pub fn act(
     match g.phase.clone() {
         Phase::Setup | Phase::Over => Err(wrong()),
         Phase::Keep { mut left } => {
-            let Action::KeepAmbitions { drop } = a else { return Err(wrong()) };
-            if !left.contains(seat) || !g.zones.contains(Zone::Ambitions(seat), *drop) {
-                return Err(err("not_yours", "that isn't one of your ambitions"));
+            let Action::KeepObjectives { drop } = a else { return Err(wrong()) };
+            if !left.contains(seat) || !g.zones.contains(Zone::Objectives(seat), *drop) {
+                return Err(err("not_yours", "that isn't one of your objectives"));
             }
-            g.zones.move_card(*drop, Zone::Ambitions(seat), Zone::AmbDeck)?;
+            g.zones.move_card(*drop, Zone::Objectives(seat), Zone::AmbDeck)?;
             left.remove(seat);
             g.phase = Phase::Keep { left };
             Ok(())
         }
         Phase::Planning { negotiated, swapped } => planning(g, seat, a, negotiated, swapped, ctx),
         Phase::Negotiate { .. } => negotiate(g, seat, a, ctx),
-        Phase::HoldDock { keep, replaced } => hold_dock(g, seat, a, keep, replaced, ctx),
+        Phase::StayAtBase { keep, replaced } => stay_at_base(g, seat, a, keep, replaced, ctx),
         Phase::Execute { .. } => run::act(g, seat, a, faces, ctx),
         Phase::Rewards { .. } => bonus_act(g, seat, a, ctx),
         Phase::Refit { seat: s, back } => {
-            let Action::Remove { module } = a else { return Err(wrong()) };
-            if s != seat || usize::from(*module) >= rules::SOCKETS {
-                return Err(err("socket", "pick one of your four installed modules"));
+            let Action::Remove { ship_part } = a else { return Err(wrong()) };
+            if s != seat || usize::from(*ship_part) >= rules::SOCKETS {
+                return Err(err("socket", "pick one of your four installed ship parts"));
             }
-            let m = g.players[seat as usize].modules.remove(*module as usize);
-            g.event(Event::Removed { seat, module: m });
+            let m = g.players[seat as usize].ship_parts.remove(*ship_part as usize);
+            g.event(Event::Removed { seat, ship_part: m });
             g.feats[seat as usize].refit = true;
             g.phase = *back;
             Ok(())
         }
         Phase::Buying { swapped } => buying(g, seat, a, swapped, faces, ctx),
-        Phase::Ambitions { mut left } => {
+        Phase::Objectives { mut left } => {
             let Action::Claim { cards } = a else { return Err(wrong()) };
             let ids: Vec<CardRef> = cards.iter().map(|s| s.card).collect();
             if !distinct(&ids) {
-                return Err(err("twice", "each ambition once"));
+                return Err(err("twice", "each objective once"));
             }
             for &s in cards {
-                let face = check(g, Zone::Ambitions(seat), s, faces)?;
-                let amb = cards::ambition_of_face(face)
-                    .ok_or_else(|| err("not_ambition", "not an ambition"))?;
+                let face = check(g, Zone::Objectives(seat), s, faces)?;
+                let amb = cards::objective_of_face(face)
+                    .ok_or_else(|| err("not_objective", "not an objective"))?;
                 if !g.met(seat, amb.goal) {
-                    return Err(err("not_met", "that ambition isn't met this turn"));
+                    return Err(err("not_met", "that objective isn't met this turn"));
                 }
             }
             for &s in cards {
                 g.learn(s.card, s.face);
-                g.zones.move_card(s.card, Zone::Ambitions(seat), Zone::Claimed(seat))?;
-                let id = (s.face - AMBITION_BASE) as u8;
+                g.zones.move_card(s.card, Zone::Objectives(seat), Zone::Claimed(seat))?;
+                let id = (s.face - OBJECTIVE_BASE) as u8;
                 let p = &mut g.players[seat as usize];
                 p.claimed.push(id);
-                p.renown = p.renown.saturating_add(1);
-                g.event(Event::Claimed { seat, ambition: id });
+                p.prestige = p.prestige.saturating_add(1);
+                g.event(Event::Claimed { seat, objective: id });
             }
             left.remove(seat);
-            g.phase = Phase::Ambitions { left };
+            g.phase = Phase::Objectives { left };
             Ok(())
         }
     }
 }
 
-fn job_at(g: &Driftwake, slot: u8) -> RuleResult<u8> {
-    g.board.get(slot as usize).copied().flatten().ok_or_else(|| err("no_job", "no job there"))
+fn contract_at(g: &Driftwake, slot: u8) -> RuleResult<u8> {
+    g.board
+        .get(slot as usize)
+        .copied()
+        .flatten()
+        .ok_or_else(|| err("no_contract", "no contract there"))
 }
 
-/// D4.1, D4.4.4: a face-up job goes under the deck and is replaced.
-fn swap_job(g: &mut Driftwake, seat: Seat, slot: u8, paid: bool, ctx: &mut Ctx) -> RuleResult<()> {
-    let job = job_at(g, slot)?;
+/// D4.1, D4.4.4: a face-up contract goes under the deck and is replaced.
+fn swap_contract(
+    g: &mut Driftwake,
+    seat: Seat,
+    slot: u8,
+    paid: bool,
+    ctx: &mut Ctx,
+) -> RuleResult<()> {
+    let contract = contract_at(g, slot)?;
     if paid {
         let p = &mut g.players[seat as usize];
-        if p.scrip < 1 {
-            return Err(err("scrip", "swapping a job costs 1 Scrip"));
+        if p.credits < 1 {
+            return Err(err("credits", "swapping a contract costs 1 Credits"));
         }
-        p.scrip -= 1;
+        p.credits -= 1;
     }
-    g.jobs.bottom.push(job);
+    g.contracts.bottom.push(contract);
     g.board[slot as usize] = None;
-    g.event(Event::SwappedJob { seat, job, paid });
+    g.event(Event::SwappedContract { seat, contract, paid });
     ctx.random(BIG, 1);
-    want(g, Pending::Jobs { slots: vec![slot] });
+    want(g, Pending::Contracts { slots: vec![slot] });
     Ok(())
 }
 
@@ -536,41 +547,44 @@ fn planning(
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
     match *a {
-        Action::SwapJob { slot } => {
+        Action::SwapContract { slot } => {
             if swapped {
-                return Err(err("swapped", "you have swapped a job this turn"));
+                return Err(err("swapped", "you have swapped a contract this turn"));
             }
-            swap_job(g, seat, slot, true, ctx)?;
+            swap_contract(g, seat, slot, true, ctx)?;
             g.phase = Phase::Planning { negotiated, swapped: true };
             Ok(())
         }
-        Action::HoldDock => {
-            g.event(Event::HeldDock { seat });
+        Action::StayAtBase => {
+            g.event(Event::StayedAtBase { seat });
             let n = g.zones.len(Zone::AmbDeck).min(2);
-            let got = g.zones.deal(Zone::AmbDeck, Zone::Ambitions(seat), n)?;
+            let got = g.zones.deal(Zone::AmbDeck, Zone::Objectives(seat), n)?;
             if !got.is_empty() {
                 ctx.reveal_to(seat, got);
                 want(g, Pending::Dealt);
             }
-            g.players[seat as usize].scrip += 1;
-            g.phase = Phase::HoldDock { keep: n == 2, replaced: false };
+            g.players[seat as usize].credits += 1;
+            g.phase = Phase::StayAtBase { keep: n == 2, replaced: false };
             Ok(())
         }
         Action::Solo { slot } => {
-            let job = job_at(g, slot)?;
-            run::launch(g, slot, job, vec![solo_share(seat, job)], vec![seat]);
+            let contract = contract_at(g, slot)?;
+            run::launch(g, slot, contract, vec![solo_share(seat, contract)], vec![seat]);
             Ok(())
         }
         Action::Negotiate { slot } => {
-            job_at(g, slot)?;
+            contract_at(g, slot)?;
             if g.seats < 2 {
                 return Err(err("alone", "there is no one to negotiate with"));
             }
             if negotiated >= rules::NEGOTIATIONS {
-                return Err(err("negotiated", "two negotiations this turn: go alone or hold dock"));
+                return Err(err(
+                    "negotiated",
+                    "two negotiations this turn: go alone or stay at base",
+                ));
             }
-            let job = job_at(g, slot)?;
-            g.event(Event::Negotiating { seat, job });
+            let contract = contract_at(g, slot)?;
+            g.event(Event::Negotiating { seat, contract });
             g.phase = Phase::Negotiate {
                 slot,
                 negotiated: negotiated + 1,
@@ -585,9 +599,9 @@ fn planning(
     }
 }
 
-fn solo_share(seat: Seat, job: u8) -> Share {
-    let j = cards::job_def(job);
-    Share { seat, renown: j.renown, scrip: j.scrip, bonus: j.bonus, dice: j.dice }
+fn solo_share(seat: Seat, contract: u8) -> Share {
+    let j = cards::contract_def(contract);
+    Share { seat, prestige: j.prestige, credits: j.credits, bonus: j.bonus, dice: j.dice }
 }
 
 fn negotiate(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleResult<()> {
@@ -597,29 +611,32 @@ fn negotiate(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
     else {
         return Err(wrong());
     };
-    let job = job_at(g, slot)?;
-    let captain = g.captain;
+    let contract = contract_at(g, slot)?;
+    let mission_leader = g.mission_leader;
     match a {
         Action::Propose { shares } => {
-            let j = cards::job_def(job);
+            let j = cards::contract_def(contract);
             let seats: Vec<Seat> = shares.iter().map(|s| s.seat).collect();
             let sum = |f: fn(&Share) -> u8| shares.iter().map(|s| u16::from(f(s))).sum::<u16>();
             if !distinct(&seats) || seats.iter().any(|&s| s >= g.seats) {
                 return Err(err("terms", "name each player once"));
             }
-            if !seats.contains(&captain) || seats.len() < 2 || !seats.contains(&seat) {
-                return Err(err("terms", "terms name the Captain, you and at least one ally"));
+            if !seats.contains(&mission_leader) || seats.len() < 2 || !seats.contains(&seat) {
+                return Err(err(
+                    "terms",
+                    "terms name the Mission Leader, you and at least one ally",
+                ));
             }
             // D5.1: every reward and every die goes to someone.
-            if sum(|s| s.renown) != u16::from(j.renown)
-                || sum(|s| s.scrip) != u16::from(j.scrip)
+            if sum(|s| s.prestige) != u16::from(j.prestige)
+                || sum(|s| s.credits) != u16::from(j.credits)
                 || sum(|s| s.bonus) != u16::from(j.bonus)
                 || sum(|s| s.dice) != u16::from(j.dice)
             {
-                return Err(err("terms", "share out exactly what the job gives"));
+                return Err(err("terms", "share out exactly what the contract gives"));
             }
             if authored[seat as usize] >= rules::PROPOSALS {
-                return Err(err("proposals", "you have proposed enough for this job"));
+                return Err(err("proposals", "you have proposed enough for this contract"));
             }
             authored[seat as usize] += 1;
             proposals.retain(|p| p.from != seat);
@@ -650,8 +667,8 @@ fn negotiate(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
             }
         }
         Action::Launch { id, order } => {
-            if seat != captain {
-                return Err(err("captain", "only the Captain launches"));
+            if seat != mission_leader {
+                return Err(err("mission_leader", "only the Mission Leader launches"));
             }
             let p = proposals
                 .iter()
@@ -668,22 +685,22 @@ fn negotiate(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
                 return Err(err("order", "order every participant once"));
             }
             let shares = p.shares.clone();
-            g.event(Event::Launched { job, shares: shares.clone() });
-            run::launch(g, slot, job, shares, order.clone());
+            g.event(Event::Launched { contract, shares: shares.clone() });
+            run::launch(g, slot, contract, shares, order.clone());
             return Ok(());
         }
         Action::GoSolo => {
-            if seat != captain {
-                return Err(err("captain", "only the Captain decides"));
+            if seat != mission_leader {
+                return Err(err("mission_leader", "only the Mission Leader decides"));
             }
-            run::launch(g, slot, job, vec![solo_share(seat, job)], vec![seat]);
+            run::launch(g, slot, contract, vec![solo_share(seat, contract)], vec![seat]);
             return Ok(());
         }
         Action::GiveUp => {
-            if seat != captain {
-                return Err(err("captain", "only the Captain decides"));
+            if seat != mission_leader {
+                return Err(err("mission_leader", "only the Mission Leader decides"));
             }
-            g.event(Event::GaveUp { seat, job });
+            g.event(Event::GaveUp { seat, contract });
             g.phase = Phase::Planning { negotiated, swapped };
             return Ok(());
         }
@@ -693,7 +710,7 @@ fn negotiate(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
     Ok(())
 }
 
-fn hold_dock(
+fn stay_at_base(
     g: &mut Driftwake,
     seat: Seat,
     a: &Action,
@@ -702,19 +719,19 @@ fn hold_dock(
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
     match *a {
-        Action::KeepAmbitions { drop } if keep => {
+        Action::KeepObjectives { drop } if keep => {
             // D4.4.1: one of the two drawn; the newest two are the last in the zone.
-            let held = g.zones.cards(Zone::Ambitions(seat));
+            let held = g.zones.cards(Zone::Objectives(seat));
             let drawn = &held[held.len().saturating_sub(2)..];
             if !drawn.contains(&drop) {
                 return Err(err("not_drawn", "put back one of the two you drew"));
             }
-            g.zones.move_card(drop, Zone::Ambitions(seat), Zone::AmbDeck)?;
-            g.phase = Phase::HoldDock { keep: false, replaced };
+            g.zones.move_card(drop, Zone::Objectives(seat), Zone::AmbDeck)?;
+            g.phase = Phase::StayAtBase { keep: false, replaced };
             Ok(())
         }
-        Action::SwapJob { slot } if !keep && !replaced => {
-            swap_job(g, seat, slot, false, ctx)?;
+        Action::SwapContract { slot } if !keep && !replaced => {
+            swap_contract(g, seat, slot, false, ctx)?;
             g.phase = Phase::Buying { swapped: false };
             Ok(())
         }
@@ -726,15 +743,15 @@ fn hold_dock(
     }
 }
 
-/// D9.2, D9.3: installs a module, with its cards; a fifth asks which to remove.
+/// D9.2, D9.3: installs a ship part, with its cards; a fifth asks which to remove.
 pub(crate) fn install(g: &mut Driftwake, seat: Seat, m: u8) {
-    for &k in cards::module_def(m).adds {
+    for &k in cards::ship_part_def(m).adds {
         g.gain(seat, k);
     }
-    g.players[seat as usize].modules.push(m);
+    g.players[seat as usize].ship_parts.push(m);
     g.feats[seat as usize].installed = true;
-    g.event(Event::Installed { seat, module: m });
-    if g.players[seat as usize].modules.len() > rules::SOCKETS {
+    g.event(Event::Installed { seat, ship_part: m });
+    if g.players[seat as usize].ship_parts.len() > rules::SOCKETS {
         let back = Box::new(std::mem::replace(&mut g.phase, Phase::Over));
         g.phase = Phase::Refit { seat, back };
     }
@@ -748,7 +765,7 @@ fn crew_card(g: &Driftwake, card: CardRef, zone: Zone) -> RuleResult<u8> {
     cards::crew_of_face(f).map(|c| c.id).ok_or_else(|| err("not_crew", "not a crew card"))
 }
 
-/// Turns up a crew card into the Yard (D9.1).
+/// Turns up a crew card into the Armory (D9.1).
 fn restock_crew(g: &mut Driftwake, ctx: &mut Ctx) {
     if let Ok(c) = g.zones.deal(Zone::CrewDeck, Zone::CrewRow, 1)
         && !c.is_empty()
@@ -761,11 +778,11 @@ fn restock_crew(g: &mut Driftwake, ctx: &mut Ctx) {
     }
 }
 
-fn restock_module(g: &mut Driftwake, slot: u8, ctx: &mut Ctx) {
-    g.yard[slot as usize] = None;
-    if !g.modules.is_empty() {
+fn restock_ship_part(g: &mut Driftwake, slot: u8, ctx: &mut Ctx) {
+    g.armory[slot as usize] = None;
+    if !g.ship_parts.is_empty() {
         ctx.random(BIG, 1);
-        want(g, Pending::Modules { slots: vec![slot] });
+        want(g, Pending::ShipParts { slots: vec![slot] });
     }
 }
 
@@ -778,58 +795,58 @@ fn buying(
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
     let _ = faces;
-    let module_at = |g: &Driftwake, slot: u8| {
-        g.yard
+    let ship_part_at = |g: &Driftwake, slot: u8| {
+        g.armory
             .get(slot as usize)
             .copied()
             .flatten()
-            .ok_or_else(|| err("no_module", "no module there"))
+            .ok_or_else(|| err("no_ship_part", "no ship part there"))
     };
     match *a {
-        Action::BuyModule { slot } => {
-            let m = module_at(g, slot)?;
-            let cost = u16::from(cards::module_def(m).cost);
+        Action::BuyShipPart { slot } => {
+            let m = ship_part_at(g, slot)?;
+            let cost = u16::from(cards::ship_part_def(m).cost);
             let p = &mut g.players[seat as usize];
-            if p.scrip < cost {
-                return Err(err("scrip", "not enough Scrip"));
+            if p.credits < cost {
+                return Err(err("credits", "not enough Credits"));
             }
-            p.scrip -= cost;
-            g.event(Event::Bought { seat, module: Some(m), crew: None });
-            restock_module(g, slot, ctx);
+            p.credits -= cost;
+            g.event(Event::Bought { seat, ship_part: Some(m), crew: None });
+            restock_ship_part(g, slot, ctx);
             install(g, seat, m);
         }
         Action::BuyCrew { card } => {
             let c = crew_card(g, card, Zone::CrewRow)?;
             let cost = u16::from(cards::crew_def(c).cost);
             let p = &mut g.players[seat as usize];
-            if p.scrip < cost {
-                return Err(err("scrip", "not enough Scrip"));
+            if p.credits < cost {
+                return Err(err("credits", "not enough Credits"));
             }
-            p.scrip -= cost;
+            p.credits -= cost;
             p.crew.push(c);
             g.zones.move_card(card, Zone::CrewRow, Zone::Discard(seat))?;
-            g.event(Event::Bought { seat, module: None, crew: Some(c) });
+            g.event(Event::Bought { seat, ship_part: None, crew: Some(c) });
             restock_crew(g, ctx);
         }
-        Action::SwapModule { slot } | Action::Clear { slot } => {
-            let m = module_at(g, slot)?;
+        Action::SwapShipPart { slot } | Action::Clear { slot } => {
+            let m = ship_part_at(g, slot)?;
             let clear = matches!(a, Action::Clear { .. });
             if clear {
-                if g.mode() != Mode::Solo || !cards::module_def(m).ability.mentions_allies() {
-                    return Err(err("clear", "only an ally module, playing solo"));
+                if g.mode() != Mode::Solo || !cards::ship_part_def(m).ability.mentions_allies() {
+                    return Err(err("clear", "only an ally ship part, playing solo"));
                 }
             } else {
                 if swapped {
-                    return Err(err("swapped", "you have swapped in the Yard this turn"));
+                    return Err(err("swapped", "you have swapped in the Armory this turn"));
                 }
                 let p = &mut g.players[seat as usize];
-                if p.scrip < 1 {
-                    return Err(err("scrip", "swapping costs 1 Scrip"));
+                if p.credits < 1 {
+                    return Err(err("credits", "swapping costs 1 Credits"));
                 }
-                p.scrip -= 1;
+                p.credits -= 1;
             }
-            g.modules.bottom.push(m);
-            restock_module(g, slot, ctx);
+            g.ship_parts.bottom.push(m);
+            restock_ship_part(g, slot, ctx);
             if !clear {
                 g.phase = Phase::Buying { swapped: true };
             }
@@ -837,19 +854,19 @@ fn buying(
         Action::SwapCrew { card } => {
             crew_card(g, card, Zone::CrewRow)?;
             if swapped {
-                return Err(err("swapped", "you have swapped in the Yard this turn"));
+                return Err(err("swapped", "you have swapped in the Armory this turn"));
             }
             let p = &mut g.players[seat as usize];
-            if p.scrip < 1 {
-                return Err(err("scrip", "swapping costs 1 Scrip"));
+            if p.credits < 1 {
+                return Err(err("credits", "swapping costs 1 Credits"));
             }
-            p.scrip -= 1;
+            p.credits -= 1;
             restock_crew(g, ctx);
             g.zones.move_card(card, Zone::CrewRow, Zone::CrewDeck)?;
             g.phase = Phase::Buying { swapped: true };
         }
         Action::Done => {
-            // D3.2.1: the Captain's hand is shown as it is discarded.
+            // D3.2.1: the Mission Leader's hand is shown as it is discarded.
             let hidden: Vec<CardRef> =
                 g.hand(seat).iter().copied().filter(|&c| g.face(c).is_none()).collect();
             if hidden.is_empty() {
@@ -870,7 +887,7 @@ fn bonus_act(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
     if b.seat != seat {
         return Err(err("not_your_turn", "it isn't your bonus"));
     }
-    let waiting = b.module.is_some() || b.crew.is_some();
+    let waiting = b.ship_part.is_some() || b.crew.is_some();
     match *a {
         Action::BonusDeck { crew } if !waiting => {
             if crew {
@@ -886,11 +903,11 @@ fn bonus_act(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
                     want(g, Pending::BonusCrew { card });
                 }
             } else {
-                if g.modules.is_empty() {
-                    return Err(err("empty", "the module deck is empty"));
+                if g.ship_parts.is_empty() {
+                    return Err(err("empty", "the ship part deck is empty"));
                 }
                 ctx.random(BIG, 1);
-                want(g, Pending::BonusModule);
+                want(g, Pending::BonusShipPart);
             }
         }
         Action::BonusKeep { keep } if waiting => {
@@ -899,20 +916,20 @@ fn bonus_act(g: &mut Driftwake, seat: Seat, a: &Action, ctx: &mut Ctx) -> RuleRe
                 g.zones.move_card(card, Zone::Bonus, to)?;
                 if keep && let Some(f) = g.face(card).and_then(cards::crew_of_face) {
                     g.players[seat as usize].crew.push(f.id);
-                    g.event(Event::Bought { seat, module: None, crew: Some(f.id) });
+                    g.event(Event::Bought { seat, ship_part: None, crew: Some(f.id) });
                 }
             }
-            let module = b.module;
+            let ship_part = b.ship_part;
             set_bonus(g, |b| {
                 b.crew = None;
-                b.module = None;
+                b.ship_part = None;
                 b.left = b.left.saturating_sub(1);
             });
-            if let Some(m) = module {
+            if let Some(m) = ship_part {
                 if keep {
                     install(g, seat, m);
                 } else {
-                    g.modules.bottom.push(m);
+                    g.ship_parts.bottom.push(m);
                 }
             }
         }
@@ -930,7 +947,7 @@ fn set_bonus(g: &mut Driftwake, f: impl FnOnce(&mut Bonus)) {
         && let Some(b) = bonus.first_mut()
     {
         f(b);
-        if b.left == 0 && b.crew.is_none() && b.module.is_none() {
+        if b.left == 0 && b.crew.is_none() && b.ship_part.is_none() {
             bonus.remove(0);
         }
     }
@@ -958,26 +975,26 @@ fn clean_up(g: &mut Driftwake, ctx: &mut Ctx) -> RuleResult<()> {
             g.zones.move_all(z, Zone::Discard(s));
         }
     }
-    g.job_discard.push(run.job);
+    g.contract_discard.push(run.contract);
     g.board[run.slot as usize] = None;
-    for s in run.seats().filter(|&s| s != g.captain).collect::<Vec<_>>() {
+    for s in run.seats().filter(|&s| s != g.mission_leader).collect::<Vec<_>>() {
         let n = g.hand_limit(s);
         g.draw(s, n, ctx);
     }
     g.phase = Phase::Buying { swapped: false };
     ctx.random(BIG, 1);
-    want(g, Pending::Jobs { slots: vec![run.slot] });
+    want(g, Pending::Contracts { slots: vec![run.slot] });
     Ok(())
 }
 
-/// D3.2.1–D3.2.2: the Captain draws a fresh hand; then ambitions.
+/// D3.2.1–D3.2.2: the Mission Leader draws a fresh hand; then objectives.
 fn end_turn(g: &mut Driftwake, ctx: &mut Ctx) -> RuleResult<()> {
-    let s = g.captain;
+    let s = g.mission_leader;
     g.zones.move_all(Zone::Hand(s), Zone::Discard(s));
     let n = g.hand_limit(s);
     g.draw(s, n, ctx);
     let left: SeatSet = (0..g.seats).filter(|&x| g.may_claim(x)).collect();
-    g.phase = Phase::Ambitions { left };
+    g.phase = Phase::Objectives { left };
     Ok(())
 }
 
@@ -1037,17 +1054,17 @@ fn finish_turn(g: &mut Driftwake, ctx: &mut Ctx) {
     merc_turn(g, ctx);
     let over = match g.mode() {
         Mode::Solo => g.turn >= rules::SOLO_ROUNDS,
-        _ => g.players.iter().any(|p| p.renown >= rules::WIN_RENOWN),
+        _ => g.players.iter().any(|p| p.prestige >= rules::WIN_PRESTIGE),
     };
     if over {
         g.phase = Phase::Over;
         return;
     }
-    start_turn(g, (g.captain + 1) % g.seats);
+    start_turn(g, (g.mission_leader + 1) % g.seats);
 }
 
 fn start_turn(g: &mut Driftwake, seat: Seat) {
-    g.captain = seat;
+    g.mission_leader = seat;
     g.turn += 1;
     g.feats = vec![Feats::default(); g.seats as usize];
     g.event(Event::Turn { seat, turn: g.turn });
@@ -1061,8 +1078,8 @@ pub fn advance(g: &mut Driftwake, ctx: &mut Ctx) {
             return;
         }
         match &g.phase {
-            Phase::Keep { left } if left.is_empty() => start_turn(g, g.captain),
-            Phase::Ambitions { left } if left.is_empty() => finish_turn(g, ctx),
+            Phase::Keep { left } if left.is_empty() => start_turn(g, g.mission_leader),
+            Phase::Objectives { left } if left.is_empty() => finish_turn(g, ctx),
             Phase::Rewards { bonus, .. } if bonus.is_empty() => {
                 if start_clean_up(g, ctx).is_err() {
                     return;
@@ -1073,9 +1090,9 @@ pub fn advance(g: &mut Driftwake, ctx: &mut Ctx) {
             }
             // D8.6: with both decks empty there is no bonus card to draw.
             Phase::Rewards { bonus, .. }
-                if bonus.first().is_some_and(|b| b.module.is_none() && b.crew.is_none())
+                if bonus.first().is_some_and(|b| b.ship_part.is_none() && b.crew.is_none())
                     && g.zones.is_empty(Zone::CrewDeck)
-                    && g.modules.is_empty() =>
+                    && g.ship_parts.is_empty() =>
             {
                 set_bonus(g, |b| b.left = 0);
             }
@@ -1120,16 +1137,16 @@ fn rank(g: &mut Driftwake) {
         g.outcome = Some(Outcome { standings, winners, score: Some(score) });
         return;
     }
-    // D11.1–D11.2: 10 Renown, then net worth; a broken claim ranks last (D14.4).
-    // Players at 10 rank by net worth, the rest by Renown then net worth.
+    // D11.1–D11.2: 10 Prestige, then net worth; a broken claim ranks last (D14.4).
+    // Players at 10 rank by net worth, the rest by Prestige then net worth.
     let key = |s: Seat| {
-        let (r, nw) = (i64::from(g.players[s as usize].renown), g.net_worth(s));
-        let won = r >= i64::from(rules::WIN_RENOWN);
+        let (r, nw) = (i64::from(g.players[s as usize].prestige), g.net_worth(s));
+        let won = r >= i64::from(rules::WIN_PRESTIGE);
         let (a, b) = if won { (nw, r) } else { (r, nw) };
         (u8::from(Some(s) != cheat), u8::from(won), a, b)
     };
     let standings = Standings::ranked_by(
-        (0..g.seats).map(|s| (s, key(s), i64::from(g.players[s as usize].renown))),
+        (0..g.seats).map(|s| (s, key(s), i64::from(g.players[s as usize].prestige))),
     );
     let winners: Vec<Seat> = standings.winners().filter(|&s| Some(s) != cheat).collect();
     g.outcome = Some(Outcome { standings, winners, score: None });

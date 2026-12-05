@@ -21,12 +21,16 @@ pub fn crew_face(c: Crew) -> u16 {
     CREW_BASE + c as u16
 }
 
-pub fn module_id(m: Mod) -> u8 {
+pub fn ship_part_id(m: Mod) -> u8 {
     m as u8
 }
 
-pub fn job_id(name: &str) -> u8 {
-    cards::JOBS.iter().find(|j| j.name == name).unwrap_or_else(|| panic!("no job {name}")).id
+pub fn contract_id(name: &str) -> u8 {
+    cards::CONTRACTS
+        .iter()
+        .find(|j| j.name == name)
+        .unwrap_or_else(|| panic!("no contract {name}"))
+        .id
 }
 
 /// Die values that roll these faces (D1.6: 0, 0, 1, 1, 2, 2).
@@ -42,8 +46,8 @@ pub struct T {
 }
 
 impl T {
-    /// A table past setup: seat 0 is Captain, in Planning; everyone kept their first two
-    /// ambitions.
+    /// A table past setup: seat 0 is Mission Leader, in Planning; everyone kept their first two
+    /// objectives.
     pub fn new(seats: u8) -> Self {
         Self::with(Config::default(), seats)
     }
@@ -58,17 +62,17 @@ impl T {
             dice: VecDeque::new(),
             next: 1,
         };
-        // Board and Yard draws, then the first-Captain dice: seat 0 rolls all 0s, others 2s.
+        // Board and Armory draws, then the first-Mission Leader dice: seat 0 rolls all 0s, others 2s.
         t.dice.extend((0..30).map(|i| i * 7 + 3));
         if seats > 1 {
             t.dice.extend((0..u32::from(seats) * 4).map(|i| if i < 4 { 0 } else { 5 }));
         }
         t.settle(ctx.take());
         for s in 0..seats {
-            let drop = t.g.zones.cards(Zone::Ambitions(s))[2];
-            t.ok(s, Action::KeepAmbitions { drop });
+            let drop = t.g.zones.cards(Zone::Objectives(s))[2];
+            t.ok(s, Action::KeepObjectives { drop });
         }
-        assert_eq!(t.g.captain, 0);
+        assert_eq!(t.g.mission_leader, 0);
         assert!(matches!(t.g.phase, Phase::Planning { .. }));
         t
     }
@@ -220,24 +224,24 @@ impl T {
     }
 
     pub fn install(&mut self, seat: Seat, m: Mod) {
-        self.g.players[seat as usize].modules.push(module_id(m));
+        self.g.players[seat as usize].ship_parts.push(ship_part_id(m));
     }
 
     /// Sets a Board slot.
-    pub fn job(&mut self, slot: u8, name: &str) {
-        self.g.board[slot as usize] = Some(job_id(name));
+    pub fn contract(&mut self, slot: u8, name: &str) {
+        self.g.board[slot as usize] = Some(contract_id(name));
     }
 
-    /// The Captain takes the job in slot 0 alone, with these dice faces.
+    /// The Mission Leader takes the contract in slot 0 alone, with these dice faces.
     pub fn solo(&mut self, name: &str, dice: &[u8]) {
-        self.job(0, name);
+        self.contract(0, name);
         self.dice.extend(dice.iter().map(|&d| die(d)));
-        let c = self.g.captain;
+        let c = self.g.mission_leader;
         self.ok(c, Action::Solo { slot: 0 });
     }
 
     pub fn run(&self) -> &Run {
-        self.g.run().expect("a job is running")
+        self.g.run().expect("a contract is running")
     }
 
     pub fn work(&self, seat: Seat) -> &Work {
@@ -263,12 +267,12 @@ impl T {
         self.ok(seat, Action::Pass { to: None });
     }
 
-    pub fn renown(&self, seat: Seat) -> u8 {
-        self.g.players[seat as usize].renown
+    pub fn prestige(&self, seat: Seat) -> u8 {
+        self.g.players[seat as usize].prestige
     }
 
-    pub fn scrip(&self, seat: Seat) -> u16 {
-        self.g.players[seat as usize].scrip
+    pub fn credits(&self, seat: Seat) -> u16 {
+        self.g.players[seat as usize].credits
     }
 
     pub fn phase(&self) -> &'static str {

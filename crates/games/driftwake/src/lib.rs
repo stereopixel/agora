@@ -1,16 +1,16 @@
-//! Driftwake (`RULES.md`): freelance starship crews build action decks, bargain over jobs and race
-//! to 10 Renown. 3–5 players play the standard game, 2 add the hired-hand deck (D12) and 1 plays
+//! Driftwake (`RULES.md`): freelance starship crews build action decks, bargain over contracts and race
+//! to 10 Prestige. 3–5 players play the standard game, 2 add the hired-hand deck (D12) and 1 plays
 //! the 10-round solo game (D13); the mode follows the table size ([`Mode`]).
 //!
-//! Hidden: hands, draw piles and held ambitions. Everything else is public, including discard
-//! piles (D14.1). Jobs and modules never enter a hand, so they are plain data drawn with
-//! [`Ctx::random`]; action cards, crew and ambitions are card slots.
+//! Hidden: hands, draw piles and held objectives. Everything else is public, including discard
+//! piles (D14.1). Contracts and ship parts never enter a hand, so they are plain data drawn with
+//! [`Ctx::random`]; action cards, crew and objectives are card slots.
 
-pub mod ambitions;
 pub mod bot;
 pub mod cards;
 pub mod claims;
 mod flow;
+pub mod objectives;
 pub mod rules;
 mod run;
 pub mod view;
@@ -24,14 +24,14 @@ use claims::Claim;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-pub use ambitions::Feats;
+pub use objectives::Feats;
 pub use view::{PrivateView, PublicView};
 
-/// Host options. `no_big_jobs` is D13.4 (solo only).
+/// Host options. `no_big_contracts` is D13.4 (solo only).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Config {
-    pub no_big_jobs: bool,
+    pub no_big_contracts: bool,
 }
 
 /// The game the table size plays (D2.6).
@@ -69,7 +69,7 @@ pub enum Zone {
     /// Trashed crew (D3.6).
     Gone,
     AmbDeck,
-    Ambitions(Seat),
+    Objectives(Seat),
     Claimed(Seat),
     MercDeck,
     MercRow,
@@ -102,7 +102,7 @@ pub struct How {
     pub ram: bool,
 }
 
-/// Module abilities used during a job (D7.10).
+/// Ship Part abilities used during a contract (D7.10).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Ability {
@@ -120,7 +120,7 @@ pub enum Ability {
 }
 
 impl Ability {
-    pub fn module(&self) -> Mod {
+    pub fn ship_part(&self) -> Mod {
         match self {
             Ability::ShadeBattery { .. } => Mod::ShadeBattery,
             Ability::PatchWall { .. } => Mod::PatchWall,
@@ -160,13 +160,13 @@ pub(crate) fn how_shown(how: &How) -> Vec<Shown> {
     v
 }
 
-/// One player's part of a job's terms (D5.1).
+/// One player's part of a contract's terms (D5.1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Share {
     pub seat: Seat,
-    pub renown: u8,
-    pub scrip: u8,
+    pub prestige: u8,
+    pub credits: u8,
     pub bonus: u8,
     pub dice: u8,
 }
@@ -184,20 +184,20 @@ pub struct Proposal {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Action {
-    /// D2.4, D4.4.1: put this ambition under the deck.
-    KeepAmbitions {
+    /// D2.4, D4.4.1: put this objective under the deck.
+    KeepObjectives {
         drop: CardRef,
     },
-    /// D4.1 (paid, Planning) or D4.4.4 (free, Hold Dock).
-    SwapJob {
+    /// D4.1 (paid, Planning) or D4.4.4 (free, Stay at Base).
+    SwapContract {
         slot: u8,
     },
-    HoldDock,
-    /// D4.3: take a job alone.
+    StayAtBase,
+    /// D4.3: take a contract alone.
     Solo {
         slot: u8,
     },
-    /// D4.3: open negotiation on a job.
+    /// D4.3: open negotiation on a contract.
     Negotiate {
         slot: u8,
     },
@@ -210,17 +210,17 @@ pub enum Action {
     Decline {
         id: u16,
     },
-    /// D5.4: the Captain launches an accepted proposal, ordering the participants (D14.3).
+    /// D5.4: the Mission Leader launches an accepted proposal, ordering the participants (D14.3).
     Launch {
         id: u16,
         order: Vec<Seat>,
     },
-    /// D5.6: the negotiated job, taken alone.
+    /// D5.6: the negotiated contract, taken alone.
     GoSolo,
     /// D5.6: give the negotiation up.
     GiveUp,
     /// D6.3, D7.10.1, D7.10.7: before the roll: roll one die fewer (Shroud Field), and the
-    /// modules whose "no X in hand" start draw this player claims.
+    /// ship parts whose "no X in hand" start draw this player claims.
     Ready {
         fewer: bool,
         claims: Vec<Mod>,
@@ -258,30 +258,30 @@ pub enum Action {
     BonusKeep {
         keep: bool,
     },
-    /// D9.3: the installed module to remove for a fifth.
+    /// D9.3: the installed ship part to remove for a fifth.
     Remove {
-        module: u8,
+        ship_part: u8,
     },
-    BuyModule {
+    BuyShipPart {
         slot: u8,
     },
     BuyCrew {
         card: CardRef,
     },
     /// D9.5.
-    SwapModule {
+    SwapShipPart {
         slot: u8,
     },
     SwapCrew {
         card: CardRef,
     },
-    /// D13.3: a solo captain puts an ally module under the deck.
+    /// D13.3: a solo mission leader puts an ally ship part under the deck.
     Clear {
         slot: u8,
     },
-    /// Ends Hold Dock's replacement or Buying.
+    /// Ends Stay at Base's replacement or Buying.
     Done,
-    /// D10: ambitions to claim (possibly none).
+    /// D10: objectives to claim (possibly none).
     Claim {
         cards: Vec<Shown>,
     },
@@ -294,7 +294,7 @@ pub struct Die {
     pub negated: bool,
 }
 
-/// One participant's part of a running job.
+/// One participant's part of a running contract.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Work {
@@ -307,9 +307,9 @@ pub struct Work {
     pub fewer: bool,
     pub claims: Vec<Mod>,
     pub passed: bool,
-    /// Peril blocked (D7.3, D7.9.1).
+    /// Hazard blocked (D7.3, D7.9.1).
     pub blocks: u8,
-    /// Cards played, by what they count as (D7.6.1), for ambitions and "first" effects.
+    /// Cards played, by what they count as (D7.6.1), for objectives and "first" effects.
     pub reactors: u8,
     pub thrusters: u8,
     pub shields: u8,
@@ -332,7 +332,7 @@ pub struct Work {
 }
 
 impl Work {
-    pub fn peril(&self) -> u8 {
+    pub fn hazard(&self) -> u8 {
         let p: u8 = self.dice.iter().filter(|d| !d.negated).map(|d| d.face).sum();
         p.saturating_sub(self.blocks)
     }
@@ -345,7 +345,7 @@ pub enum Stage {
     Play,
 }
 
-/// A step only the named seat can take before the job goes on.
+/// A step only the named seat can take before the contract goes on.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Prompt {
@@ -370,26 +370,26 @@ impl Prompt {
     }
 }
 
-/// A launched job (D6).
+/// A launched contract (D6).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Run {
-    pub job: u8,
+    pub contract: u8,
     pub slot: u8,
     pub shares: Vec<Share>,
     pub stage: Stage,
     pub floor: Seat,
-    /// Participants in the Captain's order (D14.3), one [`Work`] each.
+    /// Participants in the Mission Leader's order (D14.3), one [`Work`] each.
     pub work: Vec<Work>,
     /// Played toward each requirement, Damage aside ([`REQS`](cards::REQS) order).
     pub count: [u8; 5],
     pub reduce: [u8; 5],
     /// Admiral Vos plays (D7.9.2).
     pub vos: u8,
-    /// Hired hands: damage and their cost owed from the Captain's share (D12.2).
+    /// Hired hands: damage and their cost owed from the Mission Leader's share (D12.2).
     pub merc_damage: u8,
-    pub owe_renown: u8,
-    pub owe_scrip: u8,
+    pub owe_prestige: u8,
+    pub owe_credits: u8,
     pub hired: u8,
     pub prompts: Vec<Prompt>,
 }
@@ -436,8 +436,8 @@ pub struct Bonus {
     pub seat: Seat,
     /// Bonus cards still to draw for this seat.
     pub left: u8,
-    /// The drawn module or crew card waiting on keep or discard.
-    pub module: Option<u8>,
+    /// The drawn ship part or crew card waiting on keep or discard.
+    pub ship_part: Option<u8>,
     pub crew: Option<CardRef>,
 }
 
@@ -461,8 +461,8 @@ pub enum Phase {
         next: u16,
         authored: Vec<u8>,
     },
-    /// D4.4: keeping an ambition (`keep`), then the free job replacement.
-    HoldDock {
+    /// D4.4: keeping an objective (`keep`), then the free contract replacement.
+    StayAtBase {
         keep: bool,
         replaced: bool,
     },
@@ -475,7 +475,7 @@ pub enum Phase {
         success: bool,
         bonus: Vec<Bonus>,
     },
-    /// D9.3: a fifth module came in; `then` resumes where it came from.
+    /// D9.3: a fifth ship part came in; `then` resumes where it came from.
     Refit {
         seat: Seat,
         back: Box<Phase>,
@@ -484,7 +484,7 @@ pub enum Phase {
         swapped: bool,
     },
     /// D10: seats that may claim.
-    Ambitions {
+    Objectives {
         left: SeatSet,
     },
     Over,
@@ -501,12 +501,12 @@ pub enum Pending {
     Learn {
         cards: Vec<CardRef>,
     },
-    /// Ties for first Captain rolling again (D2.5).
+    /// Ties for first Mission Leader rolling again (D2.5).
     FirstRoll {
         tied: Vec<Seat>,
     },
-    /// D2.3: refilling the Board at setup; `tied` still roll for first Captain.
-    SetupJobs {
+    /// D2.3: refilling the Dispatch at setup; `tied` still roll for first Mission Leader.
+    SetupContracts {
         tied: Vec<Seat>,
     },
     /// Jax Tallow: the top of a draw pile, shown as it is trashed.
@@ -514,16 +514,16 @@ pub enum Pending {
         seat: Seat,
         card: CardRef,
     },
-    /// Row slots to fill from the job deck.
-    Jobs {
+    /// Row slots to fill from the contract deck.
+    Contracts {
         slots: Vec<u8>,
     },
-    /// Yard slots to fill from the module deck.
-    Modules {
+    /// Armory slots to fill from the ship part deck.
+    ShipParts {
         slots: Vec<u8>,
     },
-    /// A bonus module drawn (D8.2).
-    BonusModule,
+    /// A bonus ship part drawn (D8.2).
+    BonusShipPart,
     /// A bonus crew card shown (D8.2).
     BonusCrew {
         card: CardRef,
@@ -539,13 +539,13 @@ pub enum Pending {
     },
     /// D8.4: participants' hands shown before they are discarded.
     CleanUp,
-    /// D3.2.1: the Captain's hand shown before it is discarded.
+    /// D3.2.1: the Mission Leader's hand shown before it is discarded.
     EndTurn,
     /// D14.4: every hand card still claimed about, shown at the end.
     Audit,
 }
 
-/// A job deck or module deck (D2.2, D2.3): plain data. Draws are random from `pool`; cards put
+/// A contract deck or ship part deck (D2.2, D2.3): plain data. Draws are random from `pool`; cards put
 /// under it wait in `bottom`, in order, below every unknown card.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -575,59 +575,59 @@ impl Pool {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Player {
-    pub renown: u8,
-    pub scrip: u16,
-    /// Installed modules (D9.3), at most 4.
-    pub modules: Vec<u8>,
+    pub prestige: u8,
+    pub credits: u16,
+    /// Installed ship parts (D9.3), at most 4.
+    pub ship_parts: Vec<u8>,
     /// Cards in this player's deck by kind (public: every gain and trash is shown).
     pub kinds: [u8; 7],
     /// Crew cards this player owns.
     pub crew: Vec<u8>,
-    /// Ambitions claimed.
+    /// Objectives claimed.
     pub claimed: Vec<u8>,
 }
 
 impl Player {
     pub fn has(&self, m: Mod) -> bool {
-        self.modules.iter().any(|&i| cards::module_def(i).ability == m)
+        self.ship_parts.iter().any(|&i| cards::ship_part_def(i).ability == m)
     }
 
     pub fn count(&self, m: Mod) -> u8 {
-        self.modules.iter().filter(|&&i| cards::module_def(i).ability == m).count() as u8
+        self.ship_parts.iter().filter(|&&i| cards::ship_part_def(i).ability == m).count() as u8
     }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", tag = "type")]
 pub enum Event {
-    FirstCaptain { seat: Seat, dice: Vec<Vec<u8>> },
+    FirstMissionLeader { seat: Seat, dice: Vec<Vec<u8>> },
     Turn { seat: Seat, turn: u16 },
-    SwappedJob { seat: Seat, job: u8, paid: bool },
-    HeldDock { seat: Seat },
-    Negotiating { seat: Seat, job: u8 },
+    SwappedContract { seat: Seat, contract: u8, paid: bool },
+    StayedAtBase { seat: Seat },
+    Negotiating { seat: Seat, contract: u8 },
     Proposed { seat: Seat, id: u16 },
     Accepted { seat: Seat, id: u16 },
     Declined { seat: Seat, id: u16 },
-    GaveUp { seat: Seat, job: u8 },
-    Launched { job: u8, shares: Vec<Share> },
+    GaveUp { seat: Seat, contract: u8 },
+    Launched { contract: u8, shares: Vec<Share> },
     Rolled { seat: Seat, dice: Vec<u8> },
     Played { seat: Seat, face: u16, kind: Option<Kind> },
-    Used { seat: Seat, module: Mod },
+    Used { seat: Seat, ship_part: Mod },
     Hired { seat: Seat, face: u16 },
     Drew { seat: Seat, count: u8 },
     Trashed { seat: Seat, face: u16 },
     Floor { seat: Seat },
-    Done { job: u8, success: bool },
-    Paid { seat: Seat, renown: u8, scrip: u8 },
-    Peril { seat: Seat, lost: u8 },
-    Installed { seat: Seat, module: u8 },
-    Removed { seat: Seat, module: u8 },
-    Bought { seat: Seat, module: Option<u8>, crew: Option<u8> },
-    Claimed { seat: Seat, ambition: u8 },
+    Done { contract: u8, success: bool },
+    Paid { seat: Seat, prestige: u8, credits: u8 },
+    Hazard { seat: Seat, lost: u8 },
+    Installed { seat: Seat, ship_part: u8 },
+    Removed { seat: Seat, ship_part: u8 },
+    Bought { seat: Seat, ship_part: Option<u8>, crew: Option<u8> },
+    Claimed { seat: Seat, objective: u8 },
     Forfeit { seat: Seat },
 }
 
-/// How the game ended: 10 Renown (D11), the solo score (D13.5), or a broken claim (D14.4).
+/// How the game ended: 10 Prestige (D11), the solo score (D13.5), or a broken claim (D14.4).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Outcome {
@@ -645,14 +645,14 @@ pub struct Driftwake {
     /// Faces of slots everyone has seen (public).
     pub faces: BTreeMap<u16, u16>,
     pub players: Vec<Player>,
-    pub jobs: Pool,
-    pub job_discard: Vec<u8>,
-    /// D2.3: the Board, 8 slots.
+    pub contracts: Pool,
+    pub contract_discard: Vec<u8>,
+    /// D2.3: the Dispatch, 8 slots.
     pub board: Vec<Option<u8>>,
-    pub modules: Pool,
-    /// D2.2: 6 face-up modules.
-    pub yard: Vec<Option<u8>>,
-    pub captain: Seat,
+    pub ship_parts: Pool,
+    /// D2.2: 6 face-up ship parts.
+    pub armory: Vec<Option<u8>>,
+    pub mission_leader: Seat,
     /// Turns taken, from 1.
     pub turn: u16,
     pub phase: Phase,
@@ -745,7 +745,7 @@ impl Driftwake {
         }
         match &self.phase {
             Phase::Setup | Phase::Over => SeatSet::EMPTY,
-            Phase::Keep { left } | Phase::Ambitions { left } => *left,
+            Phase::Keep { left } | Phase::Objectives { left } => *left,
             Phase::Negotiate { .. } => SeatSet::all(self.seats),
             Phase::Execute { run } => {
                 if let Some(p) = run.prompts.first() {
@@ -760,17 +760,17 @@ impl Driftwake {
                 bonus.first().map_or(SeatSet::EMPTY, |b| SeatSet::one(b.seat))
             }
             Phase::Refit { seat, .. } => SeatSet::one(*seat),
-            _ => SeatSet::one(self.captain),
+            _ => SeatSet::one(self.mission_leader),
         }
     }
 
-    /// Seats holding the table up (D5.4: the Captain, and those named in a proposal the
-    /// Captain made who haven't answered).
+    /// Seats holding the table up (D5.4: the Mission Leader, and those named in a proposal the
+    /// Mission Leader made who haven't answered).
     pub fn holding(&self) -> SeatSet {
         match &self.phase {
             Phase::Negotiate { proposals, .. } => {
-                let mut s = SeatSet::one(self.captain);
-                for p in proposals.iter().filter(|p| p.from == self.captain) {
+                let mut s = SeatSet::one(self.mission_leader);
+                for p in proposals.iter().filter(|p| p.from == self.mission_leader) {
                     for sh in &p.shares {
                         if !p.accepted.contains(sh.seat) {
                             s.insert(sh.seat);
@@ -825,17 +825,17 @@ impl Driftwake {
         flow::close(self, ctx);
     }
 
-    /// D11.2: installed modules and owned crew at cost, plus Scrip.
+    /// D11.2: installed ship parts and owned crew at cost, plus Credits.
     pub fn net_worth(&self, seat: Seat) -> i64 {
         let p = &self.players[seat as usize];
-        let m: i64 = p.modules.iter().map(|&i| i64::from(cards::module_def(i).cost)).sum();
+        let m: i64 = p.ship_parts.iter().map(|&i| i64::from(cards::ship_part_def(i).cost)).sum();
         let c: i64 = p.crew.iter().map(|&i| i64::from(cards::crew_def(i).cost)).sum();
-        m + c + i64::from(p.scrip)
+        m + c + i64::from(p.credits)
     }
 
     /// D13.5.
     pub fn solo_score(&self) -> i64 {
-        10 * i64::from(self.players[0].renown) + self.net_worth(0)
+        10 * i64::from(self.players[0].prestige) + self.net_worth(0)
     }
 }
 
@@ -930,6 +930,6 @@ impl Game for Driftwake {
     }
 
     fn achievements(&self, seat: Seat) -> Vec<&'static str> {
-        ambitions::achievements(self, seat)
+        objectives::achievements(self, seat)
     }
 }

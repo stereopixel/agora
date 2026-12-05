@@ -5,15 +5,15 @@ import type { Action, PublicView } from '#lib/engine/driftwake.js';
 export function standing(pub: PublicView, a: Action): string {
 	const about =
 		'slot' in a
-			? a.type === 'solo' || a.type === 'negotiate' || a.type === 'swapJob'
+			? a.type === 'solo' || a.type === 'negotiate' || a.type === 'swapContract'
 				? pub.board[a.slot]
-				: pub.yard[a.slot]
+				: pub.armory[a.slot]
 			: a.type === 'remove'
-				? pub.players.map((p) => p.modules)
+				? pub.players.map((p) => p.shipParts)
 				: a.type === 'bonusKeep'
 					? pub.bonus
 					: null;
-	return JSON.stringify([about, pub.phase, pub.negotiating, pub.run?.job ?? null]);
+	return JSON.stringify([about, pub.phase, pub.negotiating, pub.run?.contract ?? null]);
 }
 
 /** Whether a drafted move may stay in hand after the table moved on. */

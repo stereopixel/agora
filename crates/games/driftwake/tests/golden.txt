@@ -2,4 +2,4 @@ actions 463
 turns 20
 winners [3]
 scores [(3, 10), (0, 4), (1, 2), (2, 2)]
-state 1ec4428dbc935b9fd882c1547b078d5b76887333fec260d8dab8094b6c3501a3
+state 9626bd2552eae0e2270c694efffb100858c7220ebf2248a8634696ee2b91b1b2

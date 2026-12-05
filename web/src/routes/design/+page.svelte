@@ -17,6 +17,8 @@
 	import LookBoard from '#lib/games/emberholm/LookBoard.svelte';
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
 	import BriarwoodLookBoard from '#lib/games/briarwood/LookBoard.svelte';
+	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
+	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
 	import {
 		heartsRoom,
 		lobbySeats,
@@ -26,6 +28,8 @@
 		heartsNews,
 		emberholmRoom,
 		dustreachRoom,
+		marchwallRoom,
+		type MarchwallState,
 		briarwoodRoom,
 		driftwakeRoom,
 		driftwakeBeat,
@@ -121,6 +125,11 @@
 		{ id: 'qs-finished', group: 'Quayside', name: 'Results' },
 		{ id: 'qs-payout', group: 'Quayside', name: 'A year’s income paid' },
 		{ id: 'qs-news', group: 'Quayside', name: 'Updates kept until dismissed' },
+		{ id: 'mw-place', group: 'Marchwall', name: 'Your turn: place a tile' },
+		{ id: 'mw-closing', group: 'Marchwall', name: 'A placement that closes a feature' },
+		{ id: 'mw-deploy', group: 'Marchwall', name: 'Send a follower, some spots taken' },
+		{ id: 'mw-waiting', group: 'Marchwall', name: 'Another turn, a large board' },
+		{ id: 'mw-finished', group: 'Marchwall', name: 'Results' },
 		{ id: 'dr-ports', group: 'Dustreach', name: 'Placing your Port' },
 		{ id: 'dr-main', group: 'Dustreach', name: 'Your turn: rails, farms, units' },
 		{ id: 'dr-fight', group: 'Dustreach', name: 'A fight: cubes, sanity, withdraw' },
@@ -159,36 +168,37 @@
 		{ id: 'bw-beat-battle', group: 'Briarwood', name: 'Beat: a battle and its losses' },
 		{ id: 'bw-beat-uprising', group: 'Briarwood', name: 'Beat: an uprising' },
 		{ id: 'dw-news', group: 'Driftwake', name: 'Updates kept until dismissed' },
-		{ id: 'dw-planning', group: 'Driftwake', name: 'Captain: picking a job' },
-		{ id: 'dw-holdDock', group: 'Driftwake', name: 'Holding dock: keep an ambition' },
-		{ id: 'dw-negotiate', group: 'Driftwake', name: 'Captain: terms on the table' },
+		{ id: 'dw-planning', group: 'Driftwake', name: 'Mission Leader: picking a contract' },
+		{ id: 'dw-stayAtBase', group: 'Driftwake', name: 'Staying at base: keep an objective' },
+		{ id: 'dw-negotiate', group: 'Driftwake', name: 'Mission Leader: terms on the table' },
 		{ id: 'dw-invited', group: 'Driftwake', name: 'Named in terms: agree?' },
-		{ id: 'dw-execute', group: 'Driftwake', name: 'Captain on the floor (four players)' },
+		{ id: 'dw-execute', group: 'Driftwake', name: 'Mission Leader on the floor (four players)' },
 		{ id: 'dw-ally', group: 'Driftwake', name: 'An ally on the floor' },
 		{ id: 'dw-peek', group: 'Driftwake', name: 'Tamsin Rook: play one of three' },
 		{ id: 'dw-rewards', group: 'Driftwake', name: 'A bonus card' },
-		{ id: 'dw-refit', group: 'Driftwake', name: 'A fifth module: remove one' },
+		{ id: 'dw-refit', group: 'Driftwake', name: 'A fifth ship part: remove one' },
 		{ id: 'dw-buying', group: 'Driftwake', name: 'Buying' },
-		{ id: 'dw-ambitions', group: 'Driftwake', name: 'Claiming ambitions' },
+		{ id: 'dw-objectives', group: 'Driftwake', name: 'Claiming objectives' },
 		{ id: 'dw-over', group: 'Driftwake', name: 'Results' },
 		{ id: 'dw-duel', group: 'Driftwake', name: 'Two players: hired hands' },
 		{ id: 'dw-duelOver', group: 'Driftwake', name: 'Results (two players)' },
-		{ id: 'dw-solo', group: 'Driftwake', name: 'Solo: on a job' },
+		{ id: 'dw-solo', group: 'Driftwake', name: 'Solo: on a contract' },
 		{ id: 'dw-soloOver', group: 'Driftwake', name: 'Solo: the score' },
 		{ id: 'dw-five', group: 'Driftwake', name: 'Five players' },
 		{ id: 'dw-long', group: 'Driftwake', name: 'Long names (five players)' },
-		{ id: 'dw-beat-roll', group: 'Driftwake', name: 'Beat: rolling peril' },
-		{ id: 'dw-beat-result', group: 'Driftwake', name: 'Beat: a job done' },
-		{ id: 'dw-beat-buy', group: 'Driftwake', name: 'Beat: a module bought' },
-		{ id: 'dw-confirm-job', group: 'Driftwake', name: 'Confirm: taking a job alone' },
-		{ id: 'dw-confirm-buy', group: 'Driftwake', name: 'Confirm: buying a module' },
-		{ id: 'dw-chooser', group: 'Driftwake', name: 'A job with several ways' },
+		{ id: 'dw-beat-roll', group: 'Driftwake', name: 'Beat: rolling hazard' },
+		{ id: 'dw-beat-result', group: 'Driftwake', name: 'Beat: a contract done' },
+		{ id: 'dw-beat-buy', group: 'Driftwake', name: 'Beat: a ship part bought' },
+		{ id: 'dw-confirm-contract', group: 'Driftwake', name: 'Confirm: taking a contract alone' },
+		{ id: 'dw-confirm-buy', group: 'Driftwake', name: 'Confirm: buying a ship part' },
+		{ id: 'dw-chooser', group: 'Driftwake', name: 'A contract with several ways' },
 		{ id: 'dw-terms', group: 'Driftwake', name: 'Composing terms' },
 		{ id: 'dw-ship', group: 'Driftwake', name: 'Your ship (sheet)' },
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
 		{ id: 'art-emberholm', group: 'Art', name: 'Emberholm look board (renders)' },
 		{ id: 'art-quayside', group: 'Art', name: 'Quayside look board (renders)' },
 		{ id: 'art-briarwood', group: 'Art', name: 'Briarwood look board (renders)' },
+		{ id: 'art-marchwall', group: 'Art', name: 'Marchwall tiles joined on random boards' },
 		{ id: 'eh-opening', group: 'Emberholm', name: 'Opening: placing a settlement' },
 		{ id: 'eh-main', group: 'Emberholm', name: 'Your turn: trade and build' },
 		{ id: 'eh-offer', group: 'Emberholm', name: 'An offer to you' },
@@ -637,6 +647,16 @@
 					home="/design"
 				/>
 			{/await}
+		{:else if screen.id.startsWith('mw-')}
+			{#await marchwallRoom(screen.id.slice(3) as MarchwallState) then rs}
+				<MarchwallTable
+					{rs}
+					act={async () => toast('In the prototype, moves go nowhere')}
+					leave={() => goto('/design')}
+					voteStall={async () => toast('Vote cast (prototype)', 'good')}
+					home="/design"
+				/>
+			{/await}
 		{:else if screen.id.startsWith('dr-')}
 			{#await dustreachRoom(screen.id.slice(3) as DustreachState) then rs}
 				<DustreachTable
@@ -651,6 +671,8 @@
 			<LookBoard />
 		{:else if screen.id === 'art-quayside'}
 			<QuaysideLookBoard />
+		{:else if screen.id === 'art-marchwall'}
+			<MarchwallLookBoard />
 		{:else if screen.id === 'art-briarwood'}
 			<BriarwoodLookBoard />
 		{:else if screen.id === 'eh-produce' || screen.id === 'eh-news'}

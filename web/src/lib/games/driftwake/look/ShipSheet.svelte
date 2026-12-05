@@ -1,13 +1,13 @@
 <!--
-	One ship, opened: its modules and crew in full, its claimed ambitions, the numbers and what is
-	in its deck. Only public knowledge, plus your own ambitions on your own ship.
+	One ship, opened: its shipParts and crew in full, its claimed objectives, the numbers and what is
+	in its deck. Only public knowledge, plus your own objectives on your own ship.
 -->
 <script lang="ts">
 	import Sheet from '#lib/design/Sheet.svelte';
 	import { tooltip } from '#lib/design/tooltip.js';
 	import type { PrivateView, PublicView } from '#lib/engine/driftwake.js';
 	import CardFace from '../CardFace.svelte';
-	import ModuleCard from '../ModuleCard.svelte';
+	import ShipPartCard from '../ShipPartCard.svelte';
 	import { CREW_BASE, RULES } from '../data.js';
 	import { shipFacts } from '../ship.js';
 
@@ -45,10 +45,10 @@
 				Look through the discards ({p.discard.length})
 			</button>
 
-			<section aria-label="Modules">
-				<h3 class="mb-1.5 font-semibold">Modules ({p.modules.length} of {RULES.sockets})</h3>
+			<section aria-label="Ship Parts">
+				<h3 class="mb-1.5 font-semibold">Ship Parts ({p.shipParts.length} of {RULES.sockets})</h3>
 				<ul class="grid gap-1.5">
-					{#each p.modules as id (id)}<li><ModuleCard {id} full /></li>{:else}
+					{#each p.shipParts as id (id)}<li><ShipPartCard {id} full /></li>{:else}
 						<li class="text-ink-soft">None installed.</li>
 					{/each}
 				</ul>
@@ -63,22 +63,22 @@
 				</ul>
 			</section>
 
-			<section aria-label="Ambitions">
-				<h3 class="mb-1.5 font-semibold">Ambitions</h3>
+			<section aria-label="Objectives">
+				<h3 class="mb-1.5 font-semibold">Objectives</h3>
 				<ul class="grid gap-1">
 					{#each p.claimed as id (id)}
 						<li class="rounded-md bg-surface-2 px-2 py-1">
-							<b>{RULES.ambitions[id].name}</b> · claimed
-							<span class="block text-xs text-ink-soft">{RULES.ambitions[id].text}</span>
+							<b>{RULES.objectives[id].name}</b> · claimed
+							<span class="block text-xs text-ink-soft">{RULES.objectives[id].text}</span>
 						</li>
 					{:else}
 						<li class="text-ink-soft">None claimed yet.</li>
 					{/each}
 					{#if seat === me}
-						{#each priv?.ambitions ?? [] as a (a.card)}
+						{#each priv?.objectives ?? [] as a (a.card)}
 							<li class="rounded-md bg-surface-2 px-2 py-1">
-								<b>{RULES.ambitions[a.id].name}</b> · only you see this{a.met ? ' · met' : ''}
-								<span class="block text-xs text-ink-soft">{RULES.ambitions[a.id].text}</span>
+								<b>{RULES.objectives[a.id].name}</b> · only you see this{a.met ? ' · met' : ''}
+								<span class="block text-xs text-ink-soft">{RULES.objectives[a.id].text}</span>
 							</li>
 						{/each}
 					{/if}

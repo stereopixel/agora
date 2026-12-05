@@ -1,6 +1,6 @@
 /** What an event says in the log and the kept updates. Pure. */
 import type { PublicView } from '#lib/engine/driftwake.js';
-import { RULES, faceName, job, moduleDef } from './data.js';
+import { RULES, faceName, contract, shipPartDef } from './data.js';
 
 /** One log line for an event, or null for the ones that say nothing. */
 export function eventText(
@@ -8,17 +8,17 @@ export function eventText(
 	me: number,
 	name: (seat: number) => string
 ): string | null {
-	/** "You held dock" / "Ada held dock"; `v` is the verb for others, `you` for you. */
+	/** "You stayed at base" / "Ada stayed at base"; `v` is the verb for others, `you` for you. */
 	const who = (s: number, v: string, you = v) => (s === me ? `You ${you}` : `${name(s)} ${v}`);
 	switch (e.type) {
 		case 'turn':
-			return e.seat === me ? 'You are Captain' : `${name(e.seat)} is Captain`;
-		case 'swappedJob':
-			return `${who(e.seat, 'swapped')} ${job(e.job).name}${e.paid ? ' (1 Scrip)' : ''}`;
-		case 'heldDock':
-			return who(e.seat, 'held dock');
+			return e.seat === me ? 'You are Mission Leader' : `${name(e.seat)} is Mission Leader`;
+		case 'swappedContract':
+			return `${who(e.seat, 'swapped')} ${contract(e.contract).name}${e.paid ? ' (1 Credits)' : ''}`;
+		case 'stayedAtBase':
+			return who(e.seat, 'stayed at base');
 		case 'negotiating':
-			return `${who(e.seat, 'negotiates', 'negotiate')} ${job(e.job).name}`;
+			return `${who(e.seat, 'negotiates', 'negotiate')} ${contract(e.contract).name}`;
 		case 'proposed':
 			return who(e.seat, 'proposed terms');
 		case 'accepted':
@@ -26,9 +26,9 @@ export function eventText(
 		case 'declined':
 			return who(e.seat, 'declined');
 		case 'gaveUp':
-			return `${who(e.seat, 'gave up on')} ${job(e.job).name}`;
+			return `${who(e.seat, 'gave up on')} ${contract(e.contract).name}`;
 		case 'launched':
-			return `${job(e.job).name} launched: ${e.shares.map((s) => (s.seat === me ? 'you' : name(s.seat))).join(', ')}`;
+			return `${contract(e.contract).name} launched: ${e.shares.map((s) => (s.seat === me ? 'you' : name(s.seat))).join(', ')}`;
 		case 'rolled':
 			return `${who(e.seat, 'rolled')} ${e.dice.join(', ')}`;
 		case 'played':
@@ -38,32 +38,35 @@ export function eventText(
 		case 'trashed':
 			return `${who(e.seat, 'trashed')} ${faceName(e.face)}`;
 		case 'done':
-			return `${job(e.job).name} ${e.success ? 'done' : 'failed'}`;
+			return `${contract(e.contract).name} ${e.success ? 'done' : 'failed'}`;
 		case 'paid': {
-			const got = [e.renown && `${e.renown} Renown`, e.scrip && `${e.scrip} Scrip`].filter(Boolean);
+			const got = [
+				e.prestige && `${e.prestige} Prestige`,
+				e.credits && `${e.credits} Credits`
+			].filter(Boolean);
 			return got.length ? `${who(e.seat, 'got', 'got')} ${got.join(', ')}` : null;
 		}
-		case 'peril':
-			return e.lost ? `${who(e.seat, 'lost')} ${e.lost} Renown to peril` : null;
+		case 'hazard':
+			return e.lost ? `${who(e.seat, 'lost')} ${e.lost} Prestige to hazard` : null;
 		case 'installed':
-			return `${who(e.seat, 'installed')} ${moduleDef(e.module).name}`;
+			return `${who(e.seat, 'installed')} ${shipPartDef(e.shipPart).name}`;
 		case 'removed':
-			return `${who(e.seat, 'removed')} ${moduleDef(e.module).name}`;
+			return `${who(e.seat, 'removed')} ${shipPartDef(e.shipPart).name}`;
 		case 'bought':
-			// a crew card may also be a free bonus, so only a module says its price
+			// a crew card may also be a free bonus, so only a ship part says its price
 			if (e.crew !== null) return `${who(e.seat, 'hired')} ${RULES.crew[e.crew].name}`;
-			if (e.module === null) return null;
-			return `${who(e.seat, 'bought')} ${moduleDef(e.module).name} for ${moduleDef(e.module).cost} Scrip`;
+			if (e.shipPart === null) return null;
+			return `${who(e.seat, 'bought')} ${shipPartDef(e.shipPart).name} for ${shipPartDef(e.shipPart).cost} Credits`;
 		case 'used':
-			return `${who(e.seat, 'used')} ${RULES.modules.find((m) => m.ability === e.module)?.name ?? 'a module'}`;
+			return `${who(e.seat, 'used')} ${RULES.shipParts.find((m) => m.ability === e.shipPart)?.name ?? 'a ship part'}`;
 		case 'drew':
 			return `${who(e.seat, 'drew')} ${e.count} card${e.count === 1 ? '' : 's'}`;
 		case 'floor':
 			return who(e.seat, 'has the floor', 'have the floor');
-		case 'firstCaptain':
-			return `${who(e.seat, 'rolled')} the least peril and ${e.seat === me ? 'start' : 'starts'}`;
+		case 'firstMissionLeader':
+			return `${who(e.seat, 'rolled')} the least hazard and ${e.seat === me ? 'start' : 'starts'}`;
 		case 'claimed':
-			return `${who(e.seat, 'claimed')} ${RULES.ambitions[e.ambition].name}`;
+			return `${who(e.seat, 'claimed')} ${RULES.objectives[e.objective].name}`;
 		case 'forfeit':
 			return who(e.seat, 'forfeits', 'forfeit');
 		default:

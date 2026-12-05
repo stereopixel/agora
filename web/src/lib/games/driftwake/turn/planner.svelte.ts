@@ -5,23 +5,23 @@
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
 import type { Action, PrivateView, PublicView, Share, Shown } from '#lib/engine/driftwake.js';
 import { answers, askedChooser } from '../asked.logic.js';
-import { job } from '../data.js';
+import { contract } from '../data.js';
 import { describeMove } from '../draft.js';
 import { TILE_HELP } from '../explain.js';
-import { jobChoices } from '../moves.js';
+import { contractChoices } from '../moves.js';
 import { ofType, playsOf } from '../plan.js';
 import { promptButtons, seatVariants } from '../prompt.logic.js';
-import { pickedCard, pickedCrew, pickedMerc, pickedSlot, pickedYard } from './pending.js';
+import { pickedCard, pickedCrew, pickedMerc, pickedSlot, pickedArmory } from './pending.js';
 import {
 	cardChoices,
 	crewMove,
 	crewTargets,
 	faceOf,
-	jobTargets,
+	contractTargets,
 	mercChoices,
 	mercTargets,
-	yardMove,
-	yardTargets
+	armoryMove,
+	armoryTargets
 } from './taps.js';
 import { barButtons, type BarDoes } from './bar.js';
 import { createHand } from './hand.svelte.js';
@@ -48,22 +48,25 @@ export function createPlanner(env: Env) {
 	const myMove = $derived(legal.length > 0 && !env.busy());
 	const mine = $derived(pub?.players[me]);
 	const run = $derived(pub?.run ?? null);
-	const captain = $derived(pub?.captain === me);
+	const missionLeader = $derived(pub?.missionLeader === me);
 	const onFloor = $derived(!!run && run.stage === 'play' && run.floor === me && myMove);
 	const prompt = $derived(run?.prompts[0] ?? null);
 	const myPrompt = $derived(!!prompt && prompt.seat === me && myMove);
 	const face = (card: number) => faceOf(pub, env.priv(), card);
 
-	function tapJob(slot: number) {
+	function tapContract(slot: number) {
 		const id = pub?.board[slot];
 		if (!pub || id === null || id === undefined) return;
 		if (again(pickedSlot(hand.draft), slot)) return;
 		hand.drop();
-		choose({ title: job(id).name, choices: jobChoices(legal, pub.phase, hand.mode, slot) });
+		choose({
+			title: contract(id).name,
+			choices: contractChoices(legal, pub.phase, hand.mode, slot)
+		});
 	}
-	function tapYard(slot: number) {
-		const a = yardMove(legal, hand.mode, slot);
-		if (a && !again(pickedYard(hand.draft), slot)) stage(a);
+	function tapArmory(slot: number) {
+		const a = armoryMove(legal, hand.mode, slot);
+		if (a && !again(pickedArmory(hand.draft), slot)) stage(a);
 	}
 	function tapCrew(card: number) {
 		const a = crewMove(legal, hand.mode, card);
@@ -104,8 +107,8 @@ export function createPlanner(env: Env) {
 						me,
 						name: env.name,
 						face,
-						ambitions: env.priv()?.ambitions ?? [],
-						offered: ofType(legal, 'keepAmbitions').map((a) => a.drop)
+						objectives: env.priv()?.objectives ?? [],
+						offered: ofType(legal, 'keepObjectives').map((a) => a.drop)
 					},
 					hand.draft.action
 				)
@@ -148,14 +151,14 @@ export function createPlanner(env: Env) {
 	const tiles = $derived.by((): ActionItem[] => {
 		if (!pub || !mine) return [];
 		const standing = actionTiles(
-			{ pub, mine, legal, captain, myMove, onFloor, busy: env.busy(), mode: hand.mode, face },
+			{ pub, mine, legal, missionLeader, myMove, onFloor, busy: env.busy(), mode: hand.mode, face },
 			{
 				tapMode: (m) => {
 					hand.drop();
 					hand.composing = false;
 					hand.mode = hand.mode === m ? null : m;
 				},
-				yardMode: (m) => {
+				armoryMode: (m) => {
 					hand.draft = null;
 					hand.mode = hand.mode === m ? null : m;
 				},
@@ -169,8 +172,8 @@ export function createPlanner(env: Env) {
 		return standing.map((i) => ({ ...i, short: i.why ?? undefined, help: TILE_HELP[i.id] }));
 	});
 
-	const jobs = $derived(new Set(myMove && pub ? jobTargets(pub, legal, hand.mode) : []));
-	const yard = $derived(new Set(myMove && pub ? yardTargets(pub, legal, hand.mode) : []));
+	const contracts = $derived(new Set(myMove && pub ? contractTargets(pub, legal, hand.mode) : []));
+	const armory = $derived(new Set(myMove && pub ? armoryTargets(pub, legal, hand.mode) : []));
 	const crew = $derived(new Set(myMove && pub ? crewTargets(pub, legal, hand.mode) : []));
 	const merc = $derived(new Set(mercTargets(legal)));
 
@@ -183,7 +186,7 @@ export function createPlanner(env: Env) {
 		},
 		/** Whether tapping the same thing again would send the move in hand. */
 		get retap() {
-			return [pickedSlot, pickedYard, pickedCrew, pickedMerc, pickedCard].some(
+			return [pickedSlot, pickedArmory, pickedCrew, pickedMerc, pickedCard].some(
 				(f) => f(hand.draft) !== null
 			);
 		},
@@ -204,8 +207,8 @@ export function createPlanner(env: Env) {
 		get myMove() {
 			return myMove;
 		},
-		get captain() {
-			return captain;
+		get missionLeader() {
+			return missionLeader;
 		},
 		get onFloor() {
 			return onFloor;
@@ -219,20 +222,20 @@ export function createPlanner(env: Env) {
 			return tiles;
 		},
 		get targets() {
-			return { jobs, yard, crew, merc };
+			return { contracts, armory, crew, merc };
 		},
 		get picked() {
 			return {
-				job: pickedSlot(hand.draft),
-				yard: pickedYard(hand.draft),
+				contract: pickedSlot(hand.draft),
+				armory: pickedArmory(hand.draft),
 				crew: pickedCrew(hand.draft),
 				merc: pickedMerc(hand.draft),
 				card: pickedCard(hand.draft)
 			};
 		},
 		playable: (c: Shown) => myMove && playsOf(legal, c.card).length > 0,
-		tapJob,
-		tapYard,
+		tapContract,
+		tapArmory,
 		tapCrew,
 		tapMerc,
 		tapCard,

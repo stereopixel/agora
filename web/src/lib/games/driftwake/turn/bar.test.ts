@@ -29,8 +29,8 @@ describe('every answer to what is asked sits in the one bar', () => {
 		expect(words(invited)).toEqual(['Decline', 'Propose terms', 'Agree']);
 	});
 
-	test('holding dock is offered there while you plan', () => {
-		expect(words({ legal: [{ type: 'holdDock' }] })).toEqual(['Hold dock']);
+	test('staying at base is offered there while you plan', () => {
+		expect(words({ legal: [{ type: 'stayAtBase' }] })).toEqual(['Stay at base']);
 	});
 
 	test('a move in hand leaves only taking it back and sending it', () => {

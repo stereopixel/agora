@@ -1,0 +1,691 @@
+{
+	"follower": {
+		"sizes": [
+			64,
+			128
+		],
+		"extent": 0.34,
+		"tint": true,
+		"foot": 0.09
+	},
+	"herder": {
+		"sizes": [
+			64,
+			128
+		],
+		"extent": 0.34,
+		"tint": true
+	},
+	"tile-priory-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-road-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-road-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-road-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-priory-road-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-bend-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-bend-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-bend-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-bend-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-straight-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-straight-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-straight-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-road-straight-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-east-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-east-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-east-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-east-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-west-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-west-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-west-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-cap-bend-west-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-corner-road-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-four-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-four-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-four-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-four-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-road-across-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-road-across-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-road-across-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-road-across-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-three-road-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-banner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-banner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-banner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-through-banner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-village-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-village-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-village-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-town-village-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-corner-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-corner-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-corner-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-corner-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-opposite-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-opposite-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-opposite-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-two-towns-opposite-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-four-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-four-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-four-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-four-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-three-0": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-three-1": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-three-2": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	},
+	"tile-village-three-3": {
+		"sizes": [
+			192
+		],
+		"extent": 1.0,
+		"tint": false
+	}
+}

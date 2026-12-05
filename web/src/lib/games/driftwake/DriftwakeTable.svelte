@@ -1,6 +1,6 @@
 <!--
-	A Driftwake table for one seat: the Board, the job being negotiated or flown and the Yard; your
-	mat (prompt, hand, actions, and your modules and ambitions beside it on wide screens); the
+	A Driftwake table for one seat: the Dispatch, the contract being negotiated or flown and the Armory; your
+	mat (prompt, hand, actions, and your shipParts and objectives beside it on wide screens); the
 	others' mats in the rail (wide) or as a strip. Everything you can do comes from the legal moves:
 	a public move is staged and confirmed (`prefs.confirmMoves`), a move with several ways opens a
 	chooser in place of your hand, and terms are composed there too.
@@ -116,7 +116,7 @@
 			if (plan.draft) return turn('Confirm your move');
 			if (plan.composing) return turn('Your terms');
 			if (plan.asked) return turn(plan.asked.title);
-			return turn(myTurnText(pub, plan.captain));
+			return turn(myTurnText(pub, plan.missionLeader));
 		}
 		return wait(waitingNames.length ? `${list(waitingNames)} to act` : '…');
 	});
@@ -145,7 +145,7 @@
 	);
 	/** Your own planning with nothing asked of you or waiting to be confirmed. */
 	const openTurn = $derived(
-		plan.captain && pub?.phase === 'planning' && !plan.draft && !plan.asked
+		plan.missionLeader && pub?.phase === 'planning' && !plan.draft && !plan.asked
 	);
 </script>
 
@@ -267,7 +267,7 @@
 			message={ending.message}
 			tone={ending.tone}
 			standings={ending.standings}
-			rule={pub?.mode === 'solo' ? 'Ten rounds alone' : `First to ${RULES.winRenown} Renown`}
+			rule={pub?.mode === 'solo' ? 'Ten rounds alone' : `First to ${RULES.winPrestige} Prestige`}
 			{home}
 			{again}
 		/>

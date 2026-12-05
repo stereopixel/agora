@@ -1,4 +1,4 @@
-/** Driftwake's engine module: its own WASM (`crates/games/driftwake/wasm`). */
+/** Driftwake's engine ship part: its own WASM (`crates/games/driftwake/wasm`). */
 import init, { buildInfo, seatKey, initSync, Table } from '../pkg/driftwake/driftwake_wasm.js';
 import { driftwakeAutoMoves } from '../driftwake.js';
 import type { Autoplay, GameModule } from '../index.js';

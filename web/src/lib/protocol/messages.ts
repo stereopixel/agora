@@ -7,7 +7,7 @@ import { cleanProfile, type PublicProfile } from '#lib/profile/clean.js';
 import { isBase64, toHex } from './bytes.js';
 
 /** Matches agora_protocol::PROTOCOL_VERSION (a test checks it against every game module). */
-export const PROTOCOL_VERSION = 7;
+export const PROTOCOL_VERSION = 8;
 
 /** Prefix of every PeerJS id we register: peers on another protocol version never meet. */
 export const PEER_PREFIX = `agora-v${PROTOCOL_VERSION}-`;

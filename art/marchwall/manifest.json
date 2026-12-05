@@ -1,0 +1,890 @@
+{
+	"about": "Marchwall's art: every tile layout in four turns (seen straight down, one tile = 1) and the followers. Built by build.py from geometry.py.",
+	"assets": [
+		{
+			"id": "tile-town-road-across-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-road-across-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-road-across-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-road-across-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-three-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-three-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-three-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-three-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-west-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-west-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-west-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-west-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-village-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-village-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-village-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-village-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-opposite-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-opposite-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-opposite-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-opposite-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-straight-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-straight-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-straight-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-straight-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-bend-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-bend-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-bend-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-road-bend-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-corner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-corner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-corner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-two-towns-corner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-road-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-road-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-road-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-priory-road-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-corner-road-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-east-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-east-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-east-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-cap-bend-east-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-three-road-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-four-banner-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-four-banner-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-four-banner-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-four-banner-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-four-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-four-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-four-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-village-four-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-0",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-1",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-2",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "tile-town-through-3",
+			"camera": "tile",
+			"extent": 1.0,
+			"tint": false,
+			"sizes": [
+				192
+			]
+		},
+		{
+			"id": "follower",
+			"camera": "piece",
+			"extent": 0.34,
+			"foot": 0.09,
+			"tint": true,
+			"sizes": [
+				64,
+				128
+			]
+		},
+		{
+			"id": "herder",
+			"camera": "piece",
+			"extent": 0.34,
+			"tint": true,
+			"sizes": [
+				64,
+				128
+			]
+		}
+	]
+}

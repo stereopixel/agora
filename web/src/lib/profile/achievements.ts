@@ -66,7 +66,7 @@ export const ACHIEVEMENTS: Achievement[] = [
 	{
 		id: 'driftwake.win',
 		game: 'driftwake',
-		name: 'Name on Every Dock',
+		name: 'Name on Every Base',
 		how: 'Win a game of Driftwake.',
 		icon: 'trophy'
 	},
@@ -81,21 +81,21 @@ export const ACHIEVEMENTS: Achievement[] = [
 		id: 'driftwake.ambitious',
 		game: 'driftwake',
 		name: 'Ambitious',
-		how: 'End a game of Driftwake with three or more ambitions claimed.',
+		how: 'End a game of Driftwake with three or more objectives claimed.',
 		icon: 'star'
 	},
 	{
 		id: 'driftwake.grand-fleet',
 		game: 'driftwake',
 		name: 'Grand Fleet',
-		how: 'Claim the Grand Fleet ambition in Driftwake.',
+		how: 'Claim the Grand Fleet objective in Driftwake.',
 		icon: 'spark'
 	},
 	{
 		id: 'driftwake.full-refit',
 		game: 'driftwake',
 		name: 'Full Refit',
-		how: 'End a game of Driftwake with all four module sockets filled.',
+		how: 'End a game of Driftwake with all four ship part sockets filled.',
 		icon: 'coins'
 	},
 	{

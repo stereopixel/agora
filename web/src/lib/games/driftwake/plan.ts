@@ -1,6 +1,6 @@
 /**
  * The table's reading of the legal moves (pure): which cards can be played and how, each way in
- * words, the module abilities that can be used, and a job's terms. The table never works out
+ * words, the ship part abilities that can be used, and a contract's terms. The table never works out
  * legality itself; it only names what the engine allows.
  */
 import type {
@@ -12,7 +12,7 @@ import type {
 	Share,
 	Shown
 } from '#lib/engine/driftwake.js';
-import { KIND_NAME, REQ_NAME, crewOf, faceName, job, moduleDef } from './data.js';
+import { KIND_NAME, REQ_NAME, crewOf, faceName, contract, shipPartDef } from './data.js';
 
 export function ofType<T extends Action['type']>(legal: Action[], t: T): ActionOf<T>[] {
 	return legal.filter((a): a is ActionOf<T> => a.type === t);
@@ -42,7 +42,7 @@ export function howLabel(
 		else parts.push('the other way');
 	} else if (ability === 'ruckDunmore') parts.push('as Damage 2');
 	else if (ability === 'hobDarrow') parts.push('+1 Card');
-	else if (ability === 'tessHallam') parts.push('negate 2 peril');
+	else if (ability === 'tessHallam') parts.push('negate 2 hazard');
 	if (how.die !== null) parts.push(`negate die ${how.die + 1}`);
 	if (how.dice.length) parts.push(`re-roll ${how.dice.map((d) => d + 1).join(', ')}`);
 	if (how.trash) parts.push(`trash ${faceName(how.trash.face)}`);
@@ -56,8 +56,8 @@ export function howLabel(
 	return s ? s[0].toUpperCase() + s.slice(1) : 'Play';
 }
 
-/** The module a `use` ability belongs to, by the engine's ability name. */
-export const ABILITY_MODULE: Record<Ability['type'], string> = {
+/** The ship part a `use` ability belongs to, by the engine's ability name. */
+export const ABILITY_SHIP_PART: Record<Ability['type'], string> = {
 	shadeBattery: 'shadeBattery',
 	patchWall: 'patchWall',
 	twinPress: 'twinPress',
@@ -74,7 +74,7 @@ export const ABILITY_MODULE: Record<Ability['type'], string> = {
 const cardsOf = (a: Ability): Shown[] =>
 	'cards' in a ? a.cards : 'card' in a && typeof a.card === 'object' ? [a.card] : [];
 
-/** One use of a module, in words: "discard Miss, Miss" or "as Shield". */
+/** One use of a ship part, in words: "discard Miss, Miss" or "as Shield". */
 export function abilityLabel(a: Ability): string {
 	const cards = cardsOf(a).map((c) => faceName(c.face));
 	switch (a.type) {
@@ -87,74 +87,76 @@ export function abilityLabel(a: Ability): string {
 	}
 }
 
-/** The installed modules that can be used now, each with its uses. */
+/** The installed ship parts that can be used now, each with its uses. */
 export function abilities(
 	legal: Action[],
-	modules: number[]
-): { module: number; uses: ActionOf<'use'>[] }[] {
+	shipParts: number[]
+): { shipPart: number; uses: ActionOf<'use'>[] }[] {
 	const uses = ofType(legal, 'use');
-	return modules
+	return shipParts
 		.map((m) => ({
-			module: m,
-			uses: uses.filter((u) => ABILITY_MODULE[u.ability.type] === moduleDef(m).ability)
+			shipPart: m,
+			uses: uses.filter((u) => ABILITY_SHIP_PART[u.ability.type] === shipPartDef(m).ability)
 		}))
 		.filter((x) => x.uses.length > 0);
 }
 
 // ---- Terms (D5.1) ------------------------------------------------------------------------------
 
-export type Part = 'renown' | 'scrip' | 'bonus' | 'dice';
-export const PARTS: Part[] = ['renown', 'scrip', 'bonus', 'dice'];
+export type Part = 'prestige' | 'credits' | 'bonus' | 'dice';
+export const PARTS: Part[] = ['prestige', 'credits', 'bonus', 'dice'];
 
-/** What the job pays and rolls, to share out. */
-export function totals(jobId: number): Record<Part, number> {
-	const j = job(jobId);
-	return { renown: j.renown, scrip: j.scrip, bonus: j.bonus, dice: j.dice };
+/** What the contract pays and rolls, to share out. */
+export function totals(contractId: number): Record<Part, number> {
+	const j = contract(contractId);
+	return { prestige: j.prestige, credits: j.credits, bonus: j.bonus, dice: j.dice };
 }
 
 /** What is not shared out yet (negative: shared out twice). */
-export function unassigned(jobId: number, shares: Share[]): Record<Part, number> {
-	const t = totals(jobId);
+export function unassigned(contractId: number, shares: Share[]): Record<Part, number> {
+	const t = totals(contractId);
 	for (const s of shares) for (const p of PARTS) t[p] -= s[p];
 	return t;
 }
 
-/** Terms the engine takes: every part shared out exactly, at least one ally, the Captain named. */
-export function termsReady(jobId: number, shares: Share[], captain: number): boolean {
-	const u = unassigned(jobId, shares);
+/** Terms the engine takes: every part shared out exactly, at least one ally, the Mission Leader named. */
+export function termsReady(contractId: number, shares: Share[], missionLeader: number): boolean {
+	const u = unassigned(contractId, shares);
 	return (
-		PARTS.every((p) => u[p] === 0) && shares.length >= 2 && shares.some((s) => s.seat === captain)
+		PARTS.every((p) => u[p] === 0) &&
+		shares.length >= 2 &&
+		shares.some((s) => s.seat === missionLeader)
 	);
 }
 
-/** A starting point: the Captain keeps everything, each named ally gets a Scrip if there is one. */
-export function startTerms(jobId: number, captain: number, allies: number[]): Share[] {
-	const t = totals(jobId);
-	const out: Share[] = [{ seat: captain, ...t }];
+/** A starting point: the Mission Leader keeps everything, each named ally gets a Credits if there is one. */
+export function startTerms(contractId: number, missionLeader: number, allies: number[]): Share[] {
+	const t = totals(contractId);
+	const out: Share[] = [{ seat: missionLeader, ...t }];
 	for (const seat of allies) {
-		const s: Share = { seat, renown: 0, scrip: 0, bonus: 0, dice: 0 };
-		if (out[0].scrip > 0) {
-			s.scrip = 1;
-			out[0].scrip -= 1;
+		const s: Share = { seat, prestige: 0, credits: 0, bonus: 0, dice: 0 };
+		if (out[0].credits > 0) {
+			s.credits = 1;
+			out[0].credits -= 1;
 		}
 		out.push(s);
 	}
 	return out;
 }
 
-/** A share in words: "2 Renown, 3 Scrip, 1 die". */
+/** A share in words: "2 Prestige, 3 Credits, 1 die". */
 export function shareText(s: Share): string {
 	const parts = [];
-	if (s.renown) parts.push(`${s.renown} Renown`);
-	if (s.scrip) parts.push(`${s.scrip} Scrip`);
+	if (s.prestige) parts.push(`${s.prestige} Prestige`);
+	if (s.credits) parts.push(`${s.credits} Credits`);
 	if (s.bonus) parts.push(`${s.bonus} bonus`);
 	if (s.dice) parts.push(`${s.dice} ${s.dice === 1 ? 'die' : 'dice'}`);
 	return parts.join(', ') || 'nothing';
 }
 
-/** The job being negotiated or flown. */
-export function currentJob(pub: PublicView): number | null {
-	if (pub.run) return pub.run.job;
+/** The contract being negotiated or flown. */
+export function currentContract(pub: PublicView): number | null {
+	if (pub.run) return pub.run.contract;
 	if (pub.negotiating !== null) return pub.board[pub.negotiating];
 	return null;
 }

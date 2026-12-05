@@ -370,6 +370,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "game_marchwall"
+version = "0.1.0"
+dependencies = [
+ "agora_core",
+ "agora_crypto",
+ "agora_protocol",
+ "agora_sim",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "game_quayside"
 version = "0.1.0"
 dependencies = [
@@ -411,6 +423,16 @@ name = "libc"
 version = "0.2.191"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "65cd87c9a6d60536580b316ad985726104730a5151c99845f2490428ef91240a"
+
+[[package]]
+name = "marchwall_wasm"
+version = "0.1.0"
+dependencies = [
+ "agora_wasm",
+ "game_marchwall",
+ "serde_json",
+ "wasm-bindgen",
+]
 
 [[package]]
 name = "memchr"

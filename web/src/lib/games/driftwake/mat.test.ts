@@ -8,7 +8,7 @@ const all = views as unknown as Record<string, { public: PublicView }>;
 const stat = (m: ReturnType<typeof matFor>, id: string) => m.stats.find((s) => s.id === id);
 
 describe('Driftwake mats', () => {
-	test('every seat of every state shows its Renown, hand, Scrip and deck', () => {
+	test('every seat of every state shows its Prestige, hand, Credits and deck', () => {
 		for (const [k, v] of Object.entries(all)) {
 			const pub = v.public;
 			for (let s = 0; s < pub.players.length; s++) {
@@ -16,11 +16,11 @@ describe('Driftwake mats', () => {
 				const p = pub.players[s];
 				expect(m.seat, k).toBe(s);
 				expect(m.piles[0].count, k).toBe(p.hand);
-				expect(m.piles[1].count, k).toBe(p.ambitions);
-				expect(stat(m, 'scrip')?.value, k).toBe(p.scrip);
+				expect(m.piles[1].count, k).toBe(p.objectives);
+				expect(stat(m, 'credits')?.value, k).toBe(p.credits);
 				const deck = p.kinds.reduce((a, b) => a + b, 0) + p.crew.length;
 				expect(stat(m, 'deck')?.value, k).toBe(deck);
-				expect(stat(m, 'modules')?.max, k).toBe(RULES.sockets);
+				expect(stat(m, 'shipParts')?.max, k).toBe(RULES.sockets);
 				if (pub.mode === 'solo') {
 					expect(m.goal, k).toBeUndefined();
 					expect(
@@ -28,10 +28,12 @@ describe('Driftwake mats', () => {
 						k
 					).toBe(m.score as number);
 				} else {
-					expect(m.score, k).toBe(p.renown);
-					expect(m.goal, k).toBe(RULES.winRenown);
+					expect(m.score, k).toBe(p.prestige);
+					expect(m.goal, k).toBe(RULES.winPrestige);
 				}
-				expect(m.badges.includes('Captain'), k).toBe(pub.captain === s && pub.phase !== 'over');
+				expect(m.badges.includes('Mission Leader'), k).toBe(
+					pub.missionLeader === s && pub.phase !== 'over'
+				);
 			}
 		}
 	});

@@ -52,7 +52,8 @@ const GAME_UI: Record<GameId, () => Promise<GameUi>> = {
 	emberholm: async () => ({ Table: (await import('./emberholm/EmberholmTable.svelte')).default }),
 	dustreach: async () => ({ Table: (await import('./dustreach/DustreachTable.svelte')).default }),
 	briarwood: async () => ({ Table: (await import('./briarwood/BriarwoodTable.svelte')).default }),
-	driftwake: async () => ({ Table: (await import('./driftwake/DriftwakeTable.svelte')).default })
+	driftwake: async () => ({ Table: (await import('./driftwake/DriftwakeTable.svelte')).default }),
+	marchwall: async () => ({ Table: (await import('./marchwall/MarchwallTable.svelte')).default })
 };
 
 const cache = new Map<string, Promise<GameUi>>();

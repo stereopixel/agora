@@ -1,0 +1,48 @@
+<!--
+	The tiles joined on random legal boards, with followers on every spot of one of them: for
+	looking at seams, the follower figures and where they stand (`/design`, art).
+-->
+<script lang="ts">
+	import Follower from './Follower.svelte';
+	import { boardSpot, piecesOf } from './geometry.js';
+	import { randomBoard } from './lookboard.js';
+	import TileArt from './TileArt.svelte';
+
+	const boards = [1, 2, 3].map((seed) => randomBoard(seed, 6, 6));
+	const posed = randomBoard(4, 4, 4);
+</script>
+
+<div class="mx-auto flex max-w-5xl flex-col gap-6 overflow-y-auto p-4">
+	<figure>
+		<svg viewBox="0 0 400 400" class="w-full" role="img" aria-label="Followers on every spot">
+			{#each posed as p (`${p.x},${p.y}`)}
+				<g transform="translate({p.x * 100} {p.y * 100})">
+					<TileArt layout={p.tile} rot={p.rot} />
+				</g>
+			{/each}
+			{#each posed as p, i (`${p.x},${p.y}`)}
+				{#each piecesOf(p.tile, true) as piece, n (n)}
+					{@const at = boardSpot(p, piece)}
+					<Follower
+						seat={(i + n) % 5}
+						x={at[0]}
+						y={at[1] + 5}
+						lying={typeof piece === 'object' && 'meadow' in piece}
+					/>
+				{/each}
+			{/each}
+		</svg>
+		<figcaption class="mt-1 text-sm text-ink-soft">
+			Every follower spot of sixteen tiles.
+		</figcaption>
+	</figure>
+	{#each boards as board, i (i)}
+		<svg viewBox="0 0 600 600" class="w-full" role="img" aria-label="Random board {i + 1}">
+			{#each board as p (`${p.x},${p.y}`)}
+				<g transform="translate({p.x * 100} {p.y * 100})">
+					<TileArt layout={p.tile} rot={p.rot} />
+				</g>
+			{/each}
+		</svg>
+	{/each}
+</div>

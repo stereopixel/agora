@@ -109,7 +109,7 @@
 		</svg>
 	{:else if game === 'driftwake'}
 		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
-			<!-- a ship's wake across the stars, three job cards and an amber peril die -->
+			<!-- a ship's wake across the stars, three contract cards and an amber hazard die -->
 			{#each [[12, 14], [40, 8], [70, 18], [104, 10], [96, 34], [20, 46], [58, 40], [110, 60], [8, 70]] as [x, y], i (i)}
 				<circle cx={x} cy={y} r={i % 3 === 0 ? 1.2 : 0.8} fill="white" opacity="0.7" />
 			{/each}
@@ -142,9 +142,9 @@
 					transform="rotate({-8 + i * 8} {(x as number) + 9} {(y as number) + 12})"
 				/>
 			{/each}
-			<rect x="86" y="50" width="16" height="16" rx="3" fill="var(--dw-peril)" />
-			<circle cx="90.5" cy="54.5" r="1.6" fill="var(--dw-peril-ink)" />
-			<circle cx="97.5" cy="61.5" r="1.6" fill="var(--dw-peril-ink)" />
+			<rect x="86" y="50" width="16" height="16" rx="3" fill="var(--dw-hazard)" />
+			<circle cx="90.5" cy="54.5" r="1.6" fill="var(--dw-hazard-ink)" />
+			<circle cx="97.5" cy="61.5" r="1.6" fill="var(--dw-hazard-ink)" />
 		</svg>
 	{:else if game === 'dustreach'}
 		<svg viewBox="-4 -2.6 8 5.2" class="absolute inset-0 size-full">
@@ -176,6 +176,23 @@
 				fill="none"
 				opacity="0.8"
 			/>
+		</svg>
+	{:else if game === 'marchwall'}
+		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
+			<!-- three tiles on open ground: a road, a walled town with its banner, a priory -->
+			<g stroke="var(--mw-edge)" stroke-width="0.8">
+				<rect x="10" y="18" width="34" height="34" fill="var(--mw-meadow)" />
+				<rect x="10" y="33" width="34" height="5" fill="var(--mw-road)" />
+				<rect x="43" y="18" width="34" height="34" fill="var(--mw-meadow)" />
+				<rect x="43" y="18" width="34" height="9" fill="var(--mw-town)" />
+				<rect x="60" y="20" width="1.2" height="10" fill="var(--mw-priory-ink)" stroke="none" />
+				<path d="M61.2 20.5l6 2.2-6 2.2z" fill="var(--mw-banner)" stroke="none" />
+				<rect x="76" y="18" width="34" height="34" fill="var(--mw-meadow)" />
+				<rect x="85" y="27" width="16" height="16" fill="var(--mw-priory)" />
+				<rect x="92.5" y="29" width="1.6" height="12" fill="var(--mw-priory-ink)" stroke="none" />
+				<rect x="88" y="34" width="9" height="1.6" fill="var(--mw-priory-ink)" stroke="none" />
+			</g>
+			<circle cx="27" cy="35.5" r="3.4" fill="var(--seat-0)" stroke="white" stroke-width="1" />
 		</svg>
 	{:else}
 		<svg viewBox="-6 -4.6 12 7.5" class="absolute inset-0 size-full">

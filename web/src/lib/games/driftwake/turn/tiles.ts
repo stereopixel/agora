@@ -4,13 +4,13 @@ import type { Action, PublicView } from '#lib/engine/driftwake.js';
 import { RULES } from '../data.js';
 import { ofType } from '../plan.js';
 import type { ChooserState, TapMode } from '../table.types.js';
-import { buyChoices, hireChoices, moduleChoices } from './taps.js';
+import { buyChoices, hireChoices, shipPartChoices } from './taps.js';
 
 export interface TileContext {
 	pub: PublicView;
 	mine: PublicView['players'][number];
 	legal: Action[];
-	captain: boolean;
+	missionLeader: boolean;
 	myMove: boolean;
 	onFloor: boolean;
 	busy: boolean;
@@ -23,22 +23,24 @@ export interface TileContext {
 export interface TileHandlers {
 	/** Turns a mode on or off, dropping what was in hand and any open chooser. */
 	tapMode: (mode: TapMode) => void;
-	/** The same for a Yard mode; an open chooser stays. */
-	yardMode: (mode: TapMode) => void;
+	/** The same for a Armory mode; an open chooser stays. */
+	armoryMode: (mode: TapMode) => void;
 	noMode: () => void;
 	choose: (chooser: ChooserState) => void;
 }
 
 export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
-	const { pub, mine, legal, captain, myMove, onFloor, mode } = c;
+	const { pub, mine, legal, missionLeader, myMove, onFloor, mode } = c;
 	const phase = pub.phase;
 	const why = (has: boolean, need: string, when: boolean): string | null => {
 		if (c.busy) return 'Wait for the table';
 		if (!when) return need;
 		return has ? null : need;
 	};
-	const planning = captain && phase === 'planning' && myMove;
-	const notPlanning = captain ? 'Only while you plan your turn' : 'Only the Captain picks a job';
+	const planning = missionLeader && phase === 'planning' && myMove;
+	const notPlanning = missionLeader
+		? 'Only while you plan your turn'
+		: 'Only the Mission Leader picks a contract';
 	const out: ActionItem[] = [];
 	const target = (
 		id: 'solo' | 'negotiate' | 'swap',
@@ -59,15 +61,15 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 		});
 	target(
 		'solo',
-		'Take a job alone',
+		'Take a contract alone',
 		'play',
 		'free',
 		ofType(legal, 'solo').length > 0,
-		planning ? 'No job you can take' : notPlanning
+		planning ? 'No contract you can take' : notPlanning
 	);
 	target(
 		'negotiate',
-		'Negotiate a job',
+		'Negotiate a contract',
 		'users',
 		'free',
 		ofType(legal, 'negotiate').length > 0,
@@ -79,24 +81,24 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	);
 	target(
 		'swap',
-		'Swap a job',
+		'Swap a contract',
 		'swap',
-		'1 Scrip',
-		ofType(legal, 'swapJob').length > 0,
-		planning ? (pub.swapped ? 'Once a turn' : 'Needs 1 Scrip') : notPlanning
+		'1 Credits',
+		ofType(legal, 'swapContract').length > 0,
+		planning ? (pub.swapped ? 'Once a turn' : 'Needs 1 Credits') : notPlanning
 	);
 	out.push({
-		id: 'module',
-		label: 'Use a module',
+		id: 'shipPart',
+		label: 'Use a ship part',
 		icon: 'spark',
 		cost: 'free',
 		opens: true,
 		why: why(
 			ofType(legal, 'use').length > 0,
-			onFloor ? 'No module can be used now' : 'Only on the floor in a job',
+			onFloor ? 'No ship part can be used now' : 'Only on the floor in a contract',
 			onFloor
 		),
-		onclick: () => h.choose(moduleChoices(legal, mine.modules))
+		onclick: () => h.choose(shipPartChoices(legal, mine.shipParts))
 	});
 	if (pub.mode !== 'crew')
 		out.push({
@@ -108,15 +110,15 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 			why: why(
 				ofType(legal, 'hire').length > 0,
 				onFloor
-					? captain
+					? missionLeader
 						? 'Your share can’t pay for one'
-						: 'Only the Captain hires'
-					: 'Only on the floor in a job',
+						: 'Only the Mission Leader hires'
+					: 'Only on the floor in a contract',
 				onFloor
 			),
 			onclick: () => h.choose(hireChoices(pub, legal, c.face))
 		});
-	const buying = phase === 'buying' && captain && myMove;
+	const buying = phase === 'buying' && missionLeader && myMove;
 	out.push({
 		id: 'buy',
 		label: 'Buy',
@@ -124,8 +126,8 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 		cost: 'its cost',
 		opens: true,
 		why: why(
-			ofType(legal, 'buyModule').length + ofType(legal, 'buyCrew').length > 0,
-			buying ? 'Not enough Scrip' : 'Only in your Buying step',
+			ofType(legal, 'buyShipPart').length + ofType(legal, 'buyCrew').length > 0,
+			buying ? 'Not enough Credits' : 'Only in your Buying step',
 			buying
 		),
 		onclick: () => {
@@ -134,31 +136,31 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 		}
 	});
 	out.push({
-		id: 'swapYard',
-		label: 'Swap the Yard',
+		id: 'swapArmory',
+		label: 'Swap the Armory',
 		icon: 'swap',
-		cost: '1 Scrip',
+		cost: '1 Credits',
 		why: why(
-			ofType(legal, 'swapModule').length + ofType(legal, 'swapCrew').length > 0,
-			buying ? (pub.swapped ? 'Once a turn' : 'Needs 1 Scrip') : 'Only in your Buying step',
+			ofType(legal, 'swapShipPart').length + ofType(legal, 'swapCrew').length > 0,
+			buying ? (pub.swapped ? 'Once a turn' : 'Needs 1 Credits') : 'Only in your Buying step',
 			buying
 		),
-		on: mode === 'swapYard',
-		onclick: () => h.yardMode('swapYard')
+		on: mode === 'swapArmory',
+		onclick: () => h.armoryMode('swapArmory')
 	});
 	if (pub.mode === 'solo')
 		out.push({
 			id: 'clear',
-			label: 'Clear a module',
+			label: 'Clear a ship part',
 			icon: 'trash',
 			cost: 'free',
 			why: why(
 				ofType(legal, 'clear').length > 0,
-				buying ? 'Only modules that mention allies' : 'Only in your Buying step',
+				buying ? 'Only ship parts that mention allies' : 'Only in your Buying step',
 				buying
 			),
 			on: mode === 'clear',
-			onclick: () => h.yardMode('clear')
+			onclick: () => h.armoryMode('clear')
 		});
 	return out;
 }

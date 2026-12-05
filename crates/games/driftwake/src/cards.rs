@@ -1,4 +1,4 @@
-//! Every card's numbers (D1): action kinds, crew (D7.9), modules (D7.10), jobs and ambitions
+//! Every card's numbers (D1): action kinds, crew (D7.9), ship parts (D7.10), contracts and objectives
 //! (D10.6). The web reads them from `rules.json` (`UPDATE_RULES=1 cargo test -p game_driftwake`).
 
 use agora_core::CardId;
@@ -96,7 +96,7 @@ pub const MERC_DECK: [(Kind, u8); 5] = [
 ];
 pub const MERC_CREW: usize = 3;
 
-/// The five requirements on a job, in this order everywhere.
+/// The five requirements on a contract, in this order everywhere.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Req {
@@ -130,7 +130,7 @@ pub const MAKERS: [Maker; 5] =
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub enum JobKind {
+pub enum ContractKind {
     Rescue,
     Haul,
     Bounty,
@@ -139,83 +139,83 @@ pub enum JobKind {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct JobDef {
+pub struct ContractDef {
     pub id: u8,
     pub name: &'static str,
-    pub kind: JobKind,
+    pub kind: ContractKind,
     /// Reactor, Thruster, Shield, Damage, Crew ([`REQS`] order).
     pub need: [u8; 5],
     pub dice: u8,
-    pub renown: u8,
-    pub scrip: u8,
+    pub prestige: u8,
+    pub credits: u8,
     pub bonus: u8,
 }
 
 #[allow(clippy::too_many_arguments)]
-const fn job(
+const fn contract(
     id: u8,
     name: &'static str,
-    kind: JobKind,
+    kind: ContractKind,
     need: [u8; 5],
     dice: u8,
-    renown: u8,
-    scrip: u8,
+    prestige: u8,
+    credits: u8,
     bonus: u8,
-) -> JobDef {
-    JobDef { id, name, kind, need, dice, renown, scrip, bonus }
+) -> ContractDef {
+    ContractDef { id, name, kind, need, dice, prestige, credits, bonus }
 }
 
-use JobKind::{Bounty, Haul, Rescue, Survey};
+use ContractKind::{Bounty, Haul, Rescue, Survey};
 
-/// D1.4: the 40 jobs.
-pub const JOBS: [JobDef; 40] = [
-    job(0, "Bond Courier", Haul, [0, 3, 0, 1, 0], 2, 1, 2, 1),
-    job(1, "Cash a Warrant", Bounty, [2, 0, 0, 3, 0], 1, 1, 3, 0),
-    job(2, "Cold Sleepers", Rescue, [4, 0, 4, 0, 0], 3, 3, 7, 0),
-    job(3, "Convoy Watch", Haul, [0, 3, 0, 0, 1], 1, 1, 2, 1),
-    job(4, "Core Breach", Rescue, [1, 0, 1, 0, 0], 0, 0, 3, 0),
-    job(5, "Crack Wing", Bounty, [4, 0, 3, 8, 0], 3, 4, 6, 1),
-    job(6, "Crown Freight", Haul, [0, 5, 0, 5, 2], 4, 5, 10, 0),
-    job(7, "Curfew", Rescue, [0, 0, 2, 0, 2], 2, 1, 4, 1),
-    job(8, "Dead World", Survey, [5, 2, 0, 0, 3], 2, 3, 8, 0),
-    job(9, "Dry Tanks", Haul, [0, 2, 0, 2, 0], 1, 1, 3, 0),
-    job(10, "Exodus", Haul, [0, 3, 0, 0, 2], 2, 2, 7, 0),
-    job(11, "Flagship Hunt", Bounty, [5, 0, 5, 8, 0], 4, 5, 11, 1),
-    job(12, "Flare Escape", Rescue, [0, 1, 2, 0, 0], 1, 1, 3, 0),
-    job(13, "Gaol Moon", Rescue, [0, 4, 5, 2, 0], 4, 5, 10, 0),
-    job(14, "Ghost Hulk", Survey, [3, 0, 0, 3, 0], 2, 1, 4, 1),
-    job(15, "Gunship Wall", Bounty, [0, 3, 0, 6, 0], 3, 3, 9, 0),
-    job(16, "Hostage Proof", Haul, [4, 4, 0, 0, 0], 2, 3, 4, 0),
-    job(17, "Hunter Pack", Bounty, [0, 0, 0, 6, 2], 3, 3, 6, 0),
-    job(18, "Inner-World Duelist", Bounty, [0, 0, 0, 5, 0], 1, 1, 5, 1),
-    job(19, "Lifeboats", Rescue, [0, 0, 3, 3, 0], 2, 2, 7, 0),
-    job(20, "Liner Rescue", Rescue, [0, 0, 2, 0, 1], 1, 1, 3, 0),
-    job(21, "Lost Probe", Survey, [3, 2, 0, 0, 0], 1, 1, 2, 1),
-    job(22, "Lost Signal", Survey, [3, 0, 0, 0, 1], 1, 1, 3, 0),
-    job(23, "Medic Rush", Haul, [3, 4, 0, 4, 0], 2, 3, 8, 0),
-    job(24, "Odd Reading", Survey, [1, 0, 0, 1, 0], 0, 0, 3, 0),
-    job(25, "Old Vaults", Survey, [4, 4, 0, 0, 0], 2, 2, 7, 0),
-    job(26, "Patrol Cutter", Bounty, [0, 0, 2, 5, 0], 3, 3, 6, 0),
-    job(27, "Picket Slip", Haul, [0, 1, 1, 0, 0], 0, 0, 3, 0),
-    job(28, "Powder Haul", Haul, [0, 4, 3, 0, 0], 2, 3, 7, 0),
-    job(29, "Rebel Chief", Rescue, [0, 2, 4, 0, 2], 3, 4, 6, 0),
-    job(30, "Rival Crew", Bounty, [0, 0, 1, 2, 0], 1, 1, 3, 0),
-    job(31, "Rock Belt", Survey, [4, 0, 0, 0, 3], 2, 2, 8, 0),
-    job(32, "Siege of Carrow", Bounty, [0, 0, 0, 8, 0], 2, 3, 5, 1),
-    job(33, "Slaver Raid", Bounty, [0, 1, 0, 1, 0], 0, 0, 4, 0),
-    job(34, "Smuggler's Cache", Survey, [2, 0, 1, 0, 0], 1, 1, 2, 0),
-    job(35, "Star Flare", Survey, [5, 0, 3, 0, 0], 3, 3, 7, 0),
-    job(36, "Stim Drop", Haul, [1, 2, 0, 0, 0], 1, 1, 2, 0),
-    job(37, "Stranded Envoy", Rescue, [0, 0, 2, 2, 0], 2, 1, 2, 1),
-    job(38, "Sunward Dash", Rescue, [0, 3, 3, 0, 0], 2, 2, 8, 0),
-    job(39, "The Maw", Survey, [4, 4, 0, 0, 5], 4, 5, 12, 0),
+/// D1.4: the 40 contracts.
+pub const CONTRACTS: [ContractDef; 40] = [
+    contract(0, "Bond Courier", Haul, [0, 3, 0, 1, 0], 2, 1, 2, 1),
+    contract(1, "Cash a Warrant", Bounty, [2, 0, 0, 3, 0], 1, 1, 3, 0),
+    contract(2, "Cold Sleepers", Rescue, [4, 0, 4, 0, 0], 3, 3, 7, 0),
+    contract(3, "Convoy Watch", Haul, [0, 3, 0, 0, 1], 1, 1, 2, 1),
+    contract(4, "Core Breach", Rescue, [1, 0, 1, 0, 0], 0, 0, 3, 0),
+    contract(5, "Crack Wing", Bounty, [4, 0, 3, 8, 0], 3, 4, 6, 1),
+    contract(6, "Crown Freight", Haul, [0, 5, 0, 5, 2], 4, 5, 10, 0),
+    contract(7, "Curfew", Rescue, [0, 0, 2, 0, 2], 2, 1, 4, 1),
+    contract(8, "Dead World", Survey, [5, 2, 0, 0, 3], 2, 3, 8, 0),
+    contract(9, "Dry Tanks", Haul, [0, 2, 0, 2, 0], 1, 1, 3, 0),
+    contract(10, "Exodus", Haul, [0, 3, 0, 0, 2], 2, 2, 7, 0),
+    contract(11, "Flagship Hunt", Bounty, [5, 0, 5, 8, 0], 4, 5, 11, 1),
+    contract(12, "Flare Escape", Rescue, [0, 1, 2, 0, 0], 1, 1, 3, 0),
+    contract(13, "Gaol Moon", Rescue, [0, 4, 5, 2, 0], 4, 5, 10, 0),
+    contract(14, "Ghost Hulk", Survey, [3, 0, 0, 3, 0], 2, 1, 4, 1),
+    contract(15, "Gunship Wall", Bounty, [0, 3, 0, 6, 0], 3, 3, 9, 0),
+    contract(16, "Hostage Proof", Haul, [4, 4, 0, 0, 0], 2, 3, 4, 0),
+    contract(17, "Hunter Pack", Bounty, [0, 0, 0, 6, 2], 3, 3, 6, 0),
+    contract(18, "Inner-World Duelist", Bounty, [0, 0, 0, 5, 0], 1, 1, 5, 1),
+    contract(19, "Lifeboats", Rescue, [0, 0, 3, 3, 0], 2, 2, 7, 0),
+    contract(20, "Liner Rescue", Rescue, [0, 0, 2, 0, 1], 1, 1, 3, 0),
+    contract(21, "Lost Probe", Survey, [3, 2, 0, 0, 0], 1, 1, 2, 1),
+    contract(22, "Lost Signal", Survey, [3, 0, 0, 0, 1], 1, 1, 3, 0),
+    contract(23, "Medic Rush", Haul, [3, 4, 0, 4, 0], 2, 3, 8, 0),
+    contract(24, "Odd Reading", Survey, [1, 0, 0, 1, 0], 0, 0, 3, 0),
+    contract(25, "Old Vaults", Survey, [4, 4, 0, 0, 0], 2, 2, 7, 0),
+    contract(26, "Patrol Cutter", Bounty, [0, 0, 2, 5, 0], 3, 3, 6, 0),
+    contract(27, "Picket Slip", Haul, [0, 1, 1, 0, 0], 0, 0, 3, 0),
+    contract(28, "Powder Haul", Haul, [0, 4, 3, 0, 0], 2, 3, 7, 0),
+    contract(29, "Rebel Chief", Rescue, [0, 2, 4, 0, 2], 3, 4, 6, 0),
+    contract(30, "Rival Crew", Bounty, [0, 0, 1, 2, 0], 1, 1, 3, 0),
+    contract(31, "Rock Belt", Survey, [4, 0, 0, 0, 3], 2, 2, 8, 0),
+    contract(32, "Siege of Carrow", Bounty, [0, 0, 0, 8, 0], 2, 3, 5, 1),
+    contract(33, "Slaver Raid", Bounty, [0, 1, 0, 1, 0], 0, 0, 4, 0),
+    contract(34, "Smuggler's Cache", Survey, [2, 0, 1, 0, 0], 1, 1, 2, 0),
+    contract(35, "Star Flare", Survey, [5, 0, 3, 0, 0], 3, 3, 7, 0),
+    contract(36, "Stim Drop", Haul, [1, 2, 0, 0, 0], 1, 1, 2, 0),
+    contract(37, "Stranded Envoy", Rescue, [0, 0, 2, 2, 0], 2, 1, 2, 1),
+    contract(38, "Sunward Dash", Rescue, [0, 3, 3, 0, 0], 2, 2, 8, 0),
+    contract(39, "The Maw", Survey, [4, 4, 0, 0, 5], 4, 5, 12, 0),
 ];
 
-pub fn job_def(id: u8) -> &'static JobDef {
-    &JOBS[id as usize % JOBS.len()]
+pub fn contract_def(id: u8) -> &'static ContractDef {
+    &CONTRACTS[id as usize % CONTRACTS.len()]
 }
 
-/// A module's ability (D7.10), one per module.
+/// A ship part's ability (D7.10), one per ship part.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Mod {
@@ -260,7 +260,7 @@ pub enum Mod {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct ModuleDef {
+pub struct ShipPartDef {
     pub id: u8,
     pub name: &'static str,
     pub maker: Maker,
@@ -277,7 +277,7 @@ use Kind::{
 };
 use Maker::{Halcyon, Hollins, Kestrel, Marrow, Veil};
 
-const fn module(
+const fn ship_part(
     id: u8,
     ability: Mod,
     name: &'static str,
@@ -285,13 +285,13 @@ const fn module(
     cost: u8,
     adds: &'static [Kind],
     text: &'static str,
-) -> ModuleDef {
-    ModuleDef { id, name, maker, cost, adds, ability, text }
+) -> ShipPartDef {
+    ShipPartDef { id, name, maker, cost, adds, ability, text }
 }
 
-/// D7.10: the 37 modules.
-pub const MODULES: [ModuleDef; 37] = [
-    module(
+/// D7.10: the 37 ship parts.
+pub const SHIP_PARTS: [ShipPartDef; 37] = [
+    ship_part(
         0,
         Mod::SpongeCoil,
         "Sponge Coil",
@@ -300,7 +300,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R],
         "Start: +1 Card if you have no Reactor in hand.",
     ),
-    module(
+    ship_part(
         1,
         Mod::KickCore,
         "Kick Core",
@@ -309,7 +309,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R],
         "Your first Reactor gives 1 more Action.",
     ),
-    module(
+    ship_part(
         2,
         Mod::WardShell,
         "Ward Shell",
@@ -318,9 +318,17 @@ pub const MODULES: [ModuleDef; 37] = [
         &[S],
         "Start: +1 Card if you have no Shield in hand.",
     ),
-    module(3, Mod::ShroudField, "Shroud Field", Hollins, 5, &[], "Roll 1 fewer peril die."),
-    module(4, Mod::SpareBridge, "Spare Bridge", Kestrel, 6, &[], "Start every job with +1 Action."),
-    module(
+    ship_part(3, Mod::ShroudField, "Shroud Field", Hollins, 5, &[], "Roll 1 fewer hazard die."),
+    ship_part(
+        4,
+        Mod::SpareBridge,
+        "Spare Bridge",
+        Kestrel,
+        6,
+        &[],
+        "Start every contract with +1 Action.",
+    ),
+    ship_part(
         5,
         Mod::ShadeBattery,
         "Shade Battery",
@@ -329,7 +337,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D2],
         "As 1 Action: discard a Damage 1 and a Damage 2 to deal 5 Damage.",
     ),
-    module(
+    ship_part(
         6,
         Mod::PatchWall,
         "Patch Wall",
@@ -338,7 +346,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[S],
         "As 1 Action: discard any 2 cards to play as a Shield.",
     ),
-    module(
+    ship_part(
         7,
         Mod::DoubleWard,
         "Double Ward",
@@ -347,7 +355,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[S],
         "Your first Shield counts as 2 Shields.",
     ),
-    module(
+    ship_part(
         8,
         Mod::EchoPlate,
         "Echo Plate",
@@ -356,7 +364,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[S],
         "Play your first Shield without an Action.",
     ),
-    module(
+    ship_part(
         9,
         Mod::BoltVanes,
         "Bolt Vanes",
@@ -365,9 +373,9 @@ pub const MODULES: [ModuleDef; 37] = [
         &[T],
         "Start: +1 Card if you have no Thruster in hand.",
     ),
-    module(10, Mod::WideRack, "Wide Rack", Veil, 6, &[], "Your hand limit is 6."),
-    module(11, Mod::TowFins, "Tow Fins", Veil, 2, &[T], "Start: your allies draw 1 card each."),
-    module(
+    ship_part(10, Mod::WideRack, "Wide Rack", Veil, 6, &[], "Your hand limit is 6."),
+    ship_part(11, Mod::TowFins, "Tow Fins", Veil, 2, &[T], "Start: your allies draw 1 card each."),
+    ship_part(
         12,
         Mod::OverchargeCell,
         "Overcharge Cell",
@@ -376,7 +384,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R],
         "As 1 Action: play a Damage 1 as a Damage 3, then add a Miss to your discard pile.",
     ),
-    module(
+    ship_part(
         13,
         Mod::PhaseCell,
         "Phase Cell",
@@ -385,7 +393,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R],
         "If you play 2 or more Reactors, the Damage requirement is 1 less.",
     ),
-    module(
+    ship_part(
         14,
         Mod::LoaderCell,
         "Loader Cell",
@@ -394,7 +402,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R, R],
         "Play your first Damage card without an Action.",
     ),
-    module(
+    ship_part(
         15,
         Mod::JumpCell,
         "Jump Cell",
@@ -403,7 +411,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[T],
         "Draw 2 cards when you play your first Damage card.",
     ),
-    module(
+    ship_part(
         16,
         Mod::SlugDriver,
         "Slug Driver",
@@ -412,7 +420,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D1, D1, M],
         "Trash a Damage 1 from your hand: the Damage requirement is 3 less.",
     ),
-    module(
+    ship_part(
         17,
         Mod::LongRail,
         "Long Rail",
@@ -421,7 +429,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D2, M],
         "The Damage requirement is 2 less if you play no Shield.",
     ),
-    module(
+    ship_part(
         18,
         Mod::TwinTurrets,
         "Twin Turrets",
@@ -430,7 +438,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D1, D1],
         "As 1 Action: discard 2 Damage 1 to deal 4 Damage.",
     ),
-    module(
+    ship_part(
         19,
         Mod::QuadBeam,
         "Quad Beam",
@@ -439,16 +447,16 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D3],
         "Start: +2 Cards if you have no Damage card in hand.",
     ),
-    module(
+    ship_part(
         20,
         Mod::RelayStack,
         "Relay Stack",
         Veil,
         4,
         &[T, T],
-        "Once per job: discard up to 3 cards; each ally draws that many.",
+        "Once per contract: discard up to 3 cards; each ally draws that many.",
     ),
-    module(
+    ship_part(
         21,
         Mod::TalonMount,
         "Talon Mount",
@@ -457,17 +465,25 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D2, M],
         "Every participant may play one Damage 1 without an Action.",
     ),
-    module(
+    ship_part(
         22,
         Mod::StormLens,
         "Storm Lens",
         Veil,
         4,
         &[S, S],
-        "Start: +1 Card per peril die targeting you.",
+        "Start: +1 Card per hazard die targeting you.",
     ),
-    module(23, Mod::PulseFeed, "Pulse Feed", Kestrel, 2, &[R], "Your allies start with +1 Action."),
-    module(
+    ship_part(
+        23,
+        Mod::PulseFeed,
+        "Pulse Feed",
+        Kestrel,
+        2,
+        &[R],
+        "Your allies start with +1 Action.",
+    ),
+    ship_part(
         24,
         Mod::TwinPress,
         "Twin Press",
@@ -476,7 +492,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[T],
         "As 1 Action: discard 2 of the same card to play as a Shield, Thruster, Reactor or Damage 1.",
     ),
-    module(
+    ship_part(
         25,
         Mod::BlueValve,
         "Blue Valve",
@@ -485,7 +501,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R],
         "The Reactor requirement is 1 less.",
     ),
-    module(
+    ship_part(
         26,
         Mod::HiveRack,
         "Hive Rack",
@@ -494,25 +510,25 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D2, M],
         "Discard a Damage 1 from your hand: +2 Actions.",
     ),
-    module(
+    ship_part(
         27,
         Mod::GraftHull,
         "Graft Hull",
         Hollins,
         3,
         &[S],
-        "Once per job: trash a card from your hand to block 1 of your peril.",
+        "Once per contract: trash a card from your hand to block 1 of your hazard.",
     ),
-    module(
+    ship_part(
         28,
         Mod::MirrorBay,
         "Mirror Bay",
         Halcyon,
         6,
         &[],
-        "Once per job: play a crew card from your play area again (it costs an Action).",
+        "Once per contract: play a crew card from your play area again (it costs an Action).",
     ),
-    module(
+    ship_part(
         29,
         Mod::IronProw,
         "Iron Prow",
@@ -521,7 +537,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[S, S],
         "Each Shield you play also makes the Damage requirement 1 less.",
     ),
-    module(
+    ship_part(
         30,
         Mod::SpinnerGun,
         "Spinner Gun",
@@ -530,7 +546,7 @@ pub const MODULES: [ModuleDef; 37] = [
         &[D3, M],
         "The Damage requirement is 1 less.",
     ),
-    module(
+    ship_part(
         31,
         Mod::DrainCoil,
         "Drain Coil",
@@ -539,40 +555,56 @@ pub const MODULES: [ModuleDef; 37] = [
         &[R, R],
         "Start: +1 Action for each ally.",
     ),
-    module(
+    ship_part(
         32,
         Mod::Chaser,
         "Chaser",
         Halcyon,
         6,
         &[T, T],
-        "Once per job: discard up to 3 cards, then draw that many.",
+        "Once per contract: discard up to 3 cards, then draw that many.",
     ),
-    module(
+    ship_part(
         33,
         Mod::QuantumRam,
         "Quantum Ram",
         Halcyon,
         7,
         &[D3, M],
-        "Once per job: play a Damage 1 as a Damage 3.",
+        "Once per contract: play a Damage 1 as a Damage 3.",
     ),
-    module(34, Mod::Bulwark, "Bulwark", Hollins, 3, &[S], "The Shield requirement is 1 less."),
-    module(35, Mod::PairVanes, "Pair Vanes", Veil, 3, &[T], "The Thruster requirement is 1 less."),
-    module(36, Mod::LeadVanes, "Lead Vanes", Veil, 3, &[T], "As Captain, start: +1 Card."),
+    ship_part(34, Mod::Bulwark, "Bulwark", Hollins, 3, &[S], "The Shield requirement is 1 less."),
+    ship_part(
+        35,
+        Mod::PairVanes,
+        "Pair Vanes",
+        Veil,
+        3,
+        &[T],
+        "The Thruster requirement is 1 less.",
+    ),
+    ship_part(
+        36,
+        Mod::LeadVanes,
+        "Lead Vanes",
+        Veil,
+        3,
+        &[T],
+        "As Mission Leader, start: +1 Card.",
+    ),
 ];
 
-pub fn module_def(id: u8) -> &'static ModuleDef {
-    &MODULES[id as usize % MODULES.len()]
+pub fn ship_part_def(id: u8) -> &'static ShipPartDef {
+    &SHIP_PARTS[id as usize % SHIP_PARTS.len()]
 }
 
 impl Mod {
-    /// D13.3: modules that speak of allies, which a solo captain may clear from the Yard.
+    /// D13.3: ship parts that speak of allies, which a solo mission leader may clear from the Armory.
     pub fn mentions_allies(self) -> bool {
         matches!(self, Mod::TowFins | Mod::PulseFeed | Mod::RelayStack | Mod::DrainCoil)
     }
 
-    /// D7.10.1: start-of-job draws that need "no X in hand", and the faces they forbid.
+    /// D7.10.1: start-of-contract draws that need "no X in hand", and the faces they forbid.
     pub fn none_in_hand(self) -> Option<(&'static [Kind], u8)> {
         match self {
             Mod::SpongeCoil => Some((&[Kind::Reactor], 1)),
@@ -643,7 +675,7 @@ pub const CREW: [CrewDef; 20] = [
         "Strike lead",
         Hollins,
         3,
-        "Play as a Shield. Re-roll any of your peril dice.",
+        "Play as a Shield. Re-roll any of your hazard dice.",
     ),
     crew(
         1,
@@ -661,7 +693,7 @@ pub const CREW: [CrewDef; 20] = [
         "Tactics unit",
         Hollins,
         3,
-        "Negate one of your peril dice. Play as Damage equal to the peril negated.",
+        "Negate one of your hazard dice. Play as Damage equal to the hazard negated.",
     ),
     crew(
         3,
@@ -679,7 +711,7 @@ pub const CREW: [CrewDef; 20] = [
         "Quartermaster",
         Hollins,
         2,
-        "Negate 1 peril. The Shield requirement is 1 less. +1 Card or +1 Action.",
+        "Negate 1 hazard. The Shield requirement is 1 less. +1 Card or +1 Action.",
     ),
     crew(
         5,
@@ -787,7 +819,7 @@ pub const CREW: [CrewDef; 20] = [
         "Sergeant",
         Hollins,
         3,
-        "Negate 2 peril, or the Shield requirement is 2 less.",
+        "Negate 2 hazard, or the Shield requirement is 2 less.",
     ),
     crew(
         17,
@@ -820,8 +852,8 @@ pub const CREW: [CrewDef; 20] = [
 
 /// First crew card face; crew `i` is `CREW_BASE + i`.
 pub const CREW_BASE: u16 = 100;
-/// First ambition face.
-pub const AMBITION_BASE: u16 = 200;
+/// First objective face.
+pub const OBJECTIVE_BASE: u16 = 200;
 
 pub fn crew_def(id: u8) -> &'static CrewDef {
     &CREW[id as usize % CREW.len()]
@@ -831,7 +863,7 @@ pub fn crew_of_face(face: u16) -> Option<&'static CrewDef> {
     face.checked_sub(CREW_BASE).and_then(|i| CREW.get(i as usize))
 }
 
-/// An ambition's condition (D10.6).
+/// An objective's condition (D10.6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Goal {
@@ -862,22 +894,22 @@ pub enum Goal {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct AmbitionDef {
+pub struct ObjectiveDef {
     pub id: u8,
     pub name: &'static str,
     pub goal: Goal,
     pub text: &'static str,
 }
 
-const fn amb(id: u8, goal: Goal, name: &'static str, text: &'static str) -> AmbitionDef {
-    AmbitionDef { id, name, goal, text }
+const fn amb(id: u8, goal: Goal, name: &'static str, text: &'static str) -> ObjectiveDef {
+    ObjectiveDef { id, name, goal, text }
 }
 
-/// D10.6: the 23 ambitions.
-pub const AMBITIONS: [AmbitionDef; 23] = [
-    amb(0, Goal::Daring, "Daring", "Complete a job with 2 or more peril dice targeting you."),
-    amb(1, Goal::Broadside, "Broadside", "Play at least 5 Damage on one job."),
-    amb(2, Goal::Overdrive, "Overdrive", "Play at least 4 Reactors on one job."),
+/// D10.6: the 23 objectives.
+pub const OBJECTIVES: [ObjectiveDef; 23] = [
+    amb(0, Goal::Daring, "Daring", "Complete a contract with 2 or more hazard dice targeting you."),
+    amb(1, Goal::Broadside, "Broadside", "Play at least 5 Damage on one contract."),
+    amb(2, Goal::Overdrive, "Overdrive", "Play at least 4 Reactors on one contract."),
     amb(3, Goal::BareHull, "Bare Hull", "Complete a Rescue without playing a Shield."),
     amb(4, Goal::LeanRun, "Lean Run", "Complete a Haul without playing a Thruster."),
     amb(5, Goal::HandsOff, "Hands Off", "Complete a Bounty without playing a Damage card."),
@@ -885,45 +917,50 @@ pub const AMBITIONS: [AmbitionDef; 23] = [
         6,
         Goal::Patchwork,
         "Patchwork",
-        "Have a Marrow, a Hollins, a Kestrel and a Veil module installed.",
+        "Have a Marrow, a Hollins, a Kestrel and a Veil ship part installed.",
     ),
     amb(7, Goal::LoneGun, "Lone Gun", "Complete a Bounty alone."),
-    amb(8, Goal::MarrowLoyalist, "Marrow Loyalist", "Have 3 Marrow modules installed."),
+    amb(8, Goal::MarrowLoyalist, "Marrow Loyalist", "Have 3 Marrow ship parts installed."),
     amb(
         9,
         Goal::DeepPockets,
         "Deep Pockets",
-        "Have 8 or more Scrip at the end of your turn as Captain.",
+        "Have 8 or more Credits at the end of your turn as Mission Leader.",
     ),
-    amb(10, Goal::FullMuster, "Full Muster", "Play at least 3 Crew on one job."),
-    amb(11, Goal::KestrelLoyalist, "Kestrel Loyalist", "Have 3 Kestrel modules installed."),
+    amb(10, Goal::FullMuster, "Full Muster", "Play at least 3 Crew on one contract."),
+    amb(11, Goal::KestrelLoyalist, "Kestrel Loyalist", "Have 3 Kestrel ship parts installed."),
     amb(12, Goal::SoloHaul, "Solo Haul", "Complete a Haul alone."),
-    amb(13, Goal::Afterburn, "Afterburn", "Play at least 3 Thrusters on one job."),
-    amb(14, Goal::Turncoat, "Turncoat", "Fail a job as an ally."),
+    amb(13, Goal::Afterburn, "Afterburn", "Play at least 3 Thrusters on one contract."),
+    amb(14, Goal::Turncoat, "Turncoat", "Fail a contract as an ally."),
     amb(15, Goal::Pathfinder, "Pathfinder", "Complete a Survey alone."),
-    amb(16, Goal::HoldTheLine, "Hold the Line", "Play at least 3 Shields on one job."),
-    amb(17, Goal::HalcyonLoyalist, "Halcyon Loyalist", "Have 2 Halcyon modules installed."),
-    amb(18, Goal::VeilLoyalist, "Veil Loyalist", "Have 3 Veil modules installed."),
-    amb(19, Goal::HollinsLoyalist, "Hollins Loyalist", "Have 3 Hollins modules installed."),
-    amb(20, Goal::Refit, "Refit", "Replace a module when you already have 4 installed."),
-    amb(21, Goal::GrandFleet, "Grand Fleet", "Complete a job with every other player as an ally."),
+    amb(16, Goal::HoldTheLine, "Hold the Line", "Play at least 3 Shields on one contract."),
+    amb(17, Goal::HalcyonLoyalist, "Halcyon Loyalist", "Have 2 Halcyon ship parts installed."),
+    amb(18, Goal::VeilLoyalist, "Veil Loyalist", "Have 3 Veil ship parts installed."),
+    amb(19, Goal::HollinsLoyalist, "Hollins Loyalist", "Have 3 Hollins ship parts installed."),
+    amb(20, Goal::Refit, "Refit", "Replace a ship part when you already have 4 installed."),
+    amb(
+        21,
+        Goal::GrandFleet,
+        "Grand Fleet",
+        "Complete a contract with every other player as an ally.",
+    ),
     amb(22, Goal::LoneRescuer, "Lone Rescuer", "Complete a Rescue alone."),
 ];
 
-pub fn ambition_of_face(face: u16) -> Option<&'static AmbitionDef> {
-    face.checked_sub(AMBITION_BASE).and_then(|i| AMBITIONS.get(i as usize))
+pub fn objective_of_face(face: u16) -> Option<&'static ObjectiveDef> {
+    face.checked_sub(OBJECTIVE_BASE).and_then(|i| OBJECTIVES.get(i as usize))
 }
 
-/// Card slots (D1): the supply in [`SUPPLY`] order, then the crew, then the ambitions.
+/// Card slots (D1): the supply in [`SUPPLY`] order, then the crew, then the objectives.
 pub fn deck() -> Vec<CardId> {
     let mut d: Vec<CardId> =
         SUPPLY.iter().flat_map(|&(k, n)| (0..n).map(move |_| k.id())).collect();
     d.extend((0..CREW.len() as u16).map(|i| CardId(CREW_BASE + i)));
-    d.extend((0..AMBITIONS.len() as u16).map(|i| CardId(AMBITION_BASE + i)));
+    d.extend((0..OBJECTIVES.len() as u16).map(|i| CardId(OBJECTIVE_BASE + i)));
     d
 }
 
-/// The peril on each die face (D1.6).
+/// The hazard on each die face (D1.6).
 pub const DIE_FACES: [u8; 6] = [0, 0, 1, 1, 2, 2];
 
 #[cfg(test)]
@@ -934,11 +971,11 @@ mod tests {
     fn counts_match_d1() {
         assert_eq!(SUPPLY.iter().map(|&(_, n)| n as usize).sum::<usize>(), 130);
         assert_eq!(deck().len(), 130 + 20 + 23);
-        for (i, j) in JOBS.iter().enumerate() {
+        for (i, j) in CONTRACTS.iter().enumerate() {
             assert_eq!(j.id as usize, i);
             assert!(j.dice <= 4);
         }
-        for (i, m) in MODULES.iter().enumerate() {
+        for (i, m) in SHIP_PARTS.iter().enumerate() {
             assert_eq!(m.id as usize, i);
             assert_eq!(m.ability as usize, i, "{} out of order", m.name);
         }
@@ -946,30 +983,30 @@ mod tests {
             assert_eq!(c.id as usize, i);
             assert_eq!(c.ability as usize, i);
         }
-        for (i, a) in AMBITIONS.iter().enumerate() {
+        for (i, a) in OBJECTIVES.iter().enumerate() {
             assert_eq!(a.id as usize, i);
             assert_eq!(a.goal as usize, i);
         }
     }
 
-    /// D1.4.1: a job's main requirement follows its kind.
+    /// D1.4.1: a contract's main requirement follows its kind.
     #[test]
     fn main_requirement_follows_kind() {
-        for j in &JOBS {
+        for j in &CONTRACTS {
             let main = match j.kind {
-                JobKind::Survey => Req::Reactor,
-                JobKind::Haul => Req::Thruster,
-                JobKind::Rescue => Req::Shield,
-                JobKind::Bounty => Req::Damage,
+                ContractKind::Survey => Req::Reactor,
+                ContractKind::Haul => Req::Thruster,
+                ContractKind::Rescue => Req::Shield,
+                ContractKind::Bounty => Req::Damage,
             };
             assert!(j.need[main.idx()] > 0, "{}", j.name);
         }
     }
 
-    /// D2.3 needs enough low-peril jobs to fill the Board.
+    /// D2.3 needs enough low-hazard contracts to fill the Dispatch.
     #[test]
-    fn enough_low_jobs() {
-        assert!(JOBS.iter().filter(|j| j.dice <= 2).count() >= 8);
-        assert_eq!(JOBS.iter().filter(|j| j.dice == 4).count(), 4);
+    fn enough_low_contracts() {
+        assert!(CONTRACTS.iter().filter(|j| j.dice <= 2).count() >= 8);
+        assert_eq!(CONTRACTS.iter().filter(|j| j.dice == 4).count(), 4);
     }
 }

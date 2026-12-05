@@ -1,56 +1,64 @@
 <!--
-	Proposing terms for the job under negotiation (D5.1): pick who comes along, then tap a cell to
-	give that ally one more of the job's Renown, Scrip, bonus cards or peril dice (a tap past what
-	is left wraps to none). The Captain keeps whatever is not given away, so the terms always add
+	Proposing terms for the contract under negotiation (D5.1): pick who comes along, then tap a cell to
+	give that ally one more of the contract's Prestige, Credits, bonus cards or hazard dice (a tap past what
+	is left wraps to none). The Mission Leader keeps whatever is not given away, so the terms always add
 	up. Propose and Cancel are in the prompt bar.
 -->
 <script lang="ts">
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import type { Share } from '#lib/engine/driftwake.js';
 	import Glyph from '../Glyph.svelte';
-	import { job } from '../data.js';
+	import { contract } from '../data.js';
 	import { PARTS, type Part, totals } from '../plan.js';
 
 	interface Props {
-		jobId: number;
-		captain: number;
+		contractId: number;
+		missionLeader: number;
 		me: number;
 		seats: number;
 		name: (seat: number) => string;
 		/** The terms as they stand; null while they name no ally. */
 		onchange: (shares: Share[] | null) => void;
 	}
-	let { jobId, captain, me, seats, name, onchange }: Props = $props();
+	let { contractId, missionLeader, me, seats, name, onchange }: Props = $props();
 
 	const PART_NAME: Record<Part, string> = {
-		renown: 'Renown',
-		scrip: 'Scrip',
+		prestige: 'Prestige',
+		credits: 'Credits',
 		bonus: 'Bonus',
-		dice: 'Peril dice'
+		dice: 'Hazard dice'
 	};
-	const GLYPH = { renown: 'renown', scrip: 'scrip', bonus: 'bonus', dice: 'peril' } as const;
-	const others = $derived(Array.from({ length: seats }, (_, s) => s).filter((s) => s !== captain));
-	const total = $derived(totals(jobId));
-	/** Each ally's part; the Captain's is what is left. A proposer who isn't Captain comes along. */
+	const GLYPH = {
+		prestige: 'prestige',
+		credits: 'credits',
+		bonus: 'bonus',
+		dice: 'hazard'
+	} as const;
+	const others = $derived(
+		Array.from({ length: seats }, (_, s) => s).filter((s) => s !== missionLeader)
+	);
+	const total = $derived(totals(contractId));
+	/** Each ally's part; the Mission Leader's is what is left. A proposer who isn't Mission Leader comes along. */
 	let allies = $state<Record<number, Record<Part, number>>>({});
 	$effect(() => {
-		if (me !== captain && !allies[me]) allies[me] = { renown: 0, scrip: 0, bonus: 0, dice: 0 };
+		if (me !== missionLeader && !allies[me])
+			allies[me] = { prestige: 0, credits: 0, bonus: 0, dice: 0 };
 	});
 	const given = (p: Part) => Object.values(allies).reduce((a, s) => a + s[p], 0);
 	const rest = $derived(
 		Object.fromEntries(PARTS.map((p) => [p, total[p] - given(p)])) as Record<Part, number>
 	);
 	function toggle(seat: number) {
-		if (seat === me && me !== captain) return;
+		if (seat === me && me !== missionLeader) return;
 		if (allies[seat]) delete allies[seat];
-		else allies[seat] = { renown: 0, scrip: 0, bonus: 0, dice: 0 };
+		else allies[seat] = { prestige: 0, credits: 0, bonus: 0, dice: 0 };
 	}
 	function bump(seat: number, p: Part) {
 		const s = allies[seat];
 		s[p] = rest[p] > 0 ? s[p] + 1 : 0;
 	}
 	const shares = $derived<Share[]>([
-		{ seat: captain, ...rest },
+		{ seat: missionLeader, ...rest },
 		...Object.entries(allies).map(([seat, s]) => ({ seat: Number(seat), ...s }))
 	]);
 	$effect(() => onchange(Object.keys(allies).length ? shares : null));
@@ -59,7 +67,7 @@
 
 <div class="terms flex w-full flex-col gap-2 rounded-xl p-2">
 	<div class="flex items-baseline justify-between gap-2">
-		<h3 class="text-sm font-semibold">Terms for {job(jobId).name}</h3>
+		<h3 class="text-sm font-semibold">Terms for {contract(contractId).name}</h3>
 		<span class="text-xs text-ink-soft">Tap to give one more</span>
 	</div>
 	<table class="w-full text-sm">
@@ -81,7 +89,9 @@
 			<tr>
 				<th scope="row" class="py-0.5 text-left font-medium">
 					<span class="flex items-center gap-1.5">
-						<SeatMark seat={captain} size={10} />{captain === me ? 'You' : name(captain)}
+						<SeatMark seat={missionLeader} size={10} />{missionLeader === me
+							? 'You'
+							: name(missionLeader)}
 						<span class="text-xs font-normal text-ink-soft">keeps the rest</span>
 					</span>
 				</th>
@@ -96,7 +106,7 @@
 							type="button"
 							class="who flex h-11 items-center gap-1.5 rounded-md px-1"
 							aria-pressed={!!allies[s]}
-							disabled={s === me && me !== captain}
+							disabled={s === me && me !== missionLeader}
 							onclick={() => toggle(s)}
 						>
 							<span class="box" class:on={!!allies[s]} aria-hidden="true">

@@ -1,4 +1,4 @@
-<!-- The Board as your table plays it: what can be tapped and what is in hand, above your mat. -->
+<!-- The Dispatch as your table plays it: what can be tapped and what is in hand, above your mat. -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/driftwake.js';
 	import type { Look } from '../look/look.svelte.js';
@@ -23,12 +23,12 @@
 		{pub}
 		{me}
 		{name}
-		jobs={plan.targets.jobs}
-		job={plan.picked.job}
-		onjob={plan.tapJob}
-		yard={plan.targets.yard}
-		yardPick={plan.picked.yard}
-		onyard={plan.tapYard}
+		contracts={plan.targets.contracts}
+		contract={plan.picked.contract}
+		oncontract={plan.tapContract}
+		armory={plan.targets.armory}
+		armoryPick={plan.picked.armory}
+		onarmory={plan.tapArmory}
 		crew={plan.targets.crew}
 		crewPick={plan.picked.crew}
 		oncrew={plan.tapCrew}

@@ -48,14 +48,14 @@ describe('Driftwake plans', () => {
 		expect(howLabel(3, { ...plain, ram: true })).toBe('As Damage 3 (Quantum Ram)');
 	});
 
-	test('terms share out the job exactly (D5.1)', () => {
-		const job = RULES.jobs.findIndex((j) => j.name === 'Rival Crew');
-		const t = startTerms(job, 0, [2]);
-		expect(termsReady(job, t, 0)).toBe(true);
-		expect(unassigned(job, t)).toEqual({ renown: 0, scrip: 0, bonus: 0, dice: 0 });
-		expect(t[1].scrip).toBe(1);
-		expect(shareText(t[1])).toBe('1 Scrip');
-		expect(termsReady(job, [{ seat: 0, ...totals(job) }], 0)).toBe(false);
-		expect(termsReady(job, [t[0], { ...t[1], scrip: 2 }], 0)).toBe(false);
+	test('terms share out the contract exactly (D5.1)', () => {
+		const contract = RULES.contracts.findIndex((j) => j.name === 'Rival Crew');
+		const t = startTerms(contract, 0, [2]);
+		expect(termsReady(contract, t, 0)).toBe(true);
+		expect(unassigned(contract, t)).toEqual({ prestige: 0, credits: 0, bonus: 0, dice: 0 });
+		expect(t[1].credits).toBe(1);
+		expect(shareText(t[1])).toBe('1 Credits');
+		expect(termsReady(contract, [{ seat: 0, ...totals(contract) }], 0)).toBe(false);
+		expect(termsReady(contract, [t[0], { ...t[1], credits: 2 }], 0)).toBe(false);
 	});
 });

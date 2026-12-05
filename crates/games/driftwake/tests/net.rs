@@ -12,7 +12,7 @@ impl Bot<Driftwake> for Engine {
         self.pick(g, sk, legal).unwrap_or_else(|| legal[0].clone())
     }
 
-    /// As a handed-over seat plays: no move when the bot has none (an onlooker, a Captain
+    /// As a handed-over seat plays: no move when the bot has none (an onlooker, a Mission Leader
     /// waiting on answers).
     fn pick(&mut self, g: &Driftwake, sk: &SeatKnowledge, legal: &[Action]) -> Option<Action> {
         g.bot(sk).filter(|a| legal.contains(a))

@@ -1,6 +1,6 @@
 //! What players say about cards nobody else saw (D14.4): "no Reactor in my hand" for a start
 //! draw (D7.10.1), "neither card is a Damage card" for Cobb Varga. Every such card is shown when
-//! the job's hands are discarded (D8.4.1), so each claim is settled within the job; a false one
+//! the contract's hands are discarded (D8.4.1), so each claim is settled within the contract; a false one
 //! forfeits the game.
 
 use crate::cards::Kind;

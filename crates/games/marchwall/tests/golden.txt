@@ -1,0 +1,5 @@
+actions 104
+scores [49, 53, 54]
+board 72
+winner 2
+state a60e5affa34c6736c1617c4bfd504b501a710467106de634156c44fe50ba71cd
