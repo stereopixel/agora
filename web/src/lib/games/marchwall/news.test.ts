@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import type { Event } from '#lib/engine/marchwall.js';
-import { anchor, beats, countsDown } from './beats.js';
+import type { Event, Piece } from '#lib/engine/marchwall.js';
+import { anchor, beats, countsDown, finalPoints } from './beats.js';
 import { logLine, newsItem } from './news.js';
 import { beatCue, endCue } from './sounds.js';
 
@@ -56,11 +56,46 @@ describe('beats and sounds', () => {
 	});
 
 	test('yours is full volume, a scoring nobody takes is silent', () => {
-		expect(beatCue({ kind: 'send', seat: 0, tile: 0 }, 0, 3)).toEqual({ id: 'piece.place' });
+		expect(beatCue({ kind: 'send', seat: 0, tile: 0, piece: 'priory', stays: true }, 0, 3)).toEqual(
+			{ id: 'piece.place' }
+		);
 		expect(
 			beatCue({ kind: 'score', seats: [], points: 4, members: [], returned: [], last: false }, 0, 3)
 		).toBeNull();
 		expect(endCue([{ seat: 0, score: 9, rank: 1 }], 0).id).toBe('ui.win');
 		expect(endCue([{ seat: 0, score: 9, rank: 2 }], 0).id).toBe('ui.lose');
+	});
+});
+
+describe('what the followers earned at the end', () => {
+	const fin = (seats: number[], points: number): Event => ({
+		kind: 'scored',
+		feature: 'road',
+		members: [
+			{ tile: 3, piece: { road: 0 } },
+			{ tile: 4, piece: { road: 0 } }
+		],
+		points,
+		seats,
+		returned: [],
+		last: true
+	});
+	const on = (seat: number, tile: number, piece: Piece) => ({ seat, tile, piece });
+
+	test('a winner gets the points, the loser of a shared feature and a lone herder get 0', () => {
+		const got = finalPoints(
+			[fin([0], 5)],
+			[on(0, 3, { road: 0 }), on(1, 4, { road: 0 }), on(2, 9, { meadow: 0 })]
+		);
+		expect(got.get('3:road0')).toMatchObject({ points: 5, won: true });
+		expect([...got.values()].map((e) => e.points)).toEqual([5, 0, 0]);
+		expect(got.get('9:meadow0')?.won).toBe(false);
+	});
+
+	test('a tie pays both, scorings during play are not counted', () => {
+		const both = finalPoints([fin([0, 1], 4)], [on(0, 3, { road: 0 }), on(1, 4, { road: 0 })]);
+		expect([...both.values()].map((e) => e.points)).toEqual([4, 4]);
+		const during = { ...fin([0], 7), last: false } as Event;
+		expect(finalPoints([during], [on(0, 3, { road: 0 })]).get('3:road0')?.points).toBe(0);
 	});
 });

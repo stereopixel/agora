@@ -11,6 +11,7 @@
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
 	import { Trading, newDecliners, newTakers } from '#lib/games/trading.svelte.js';
+	import { takeLapsed } from '#lib/engine/trade.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
 	import Prompt, { type PromptStep } from '#lib/design/Prompt.svelte';
@@ -386,7 +387,8 @@
 					if (offers.some((x) => x.id === o.id) || settledByMe.has(o.id)) continue;
 					if (o.from === me) {
 						const deal = deals.find((d) => d.offer.id === o.id);
-						if (deal) toast(`${name(deal.offer.to ?? 0)} accepted your offer`, 'good');
+						if (takeLapsed(o.id)) toast('Your offer expired: nobody answered in time', 'info');
+						else if (deal) toast(`${name(deal.offer.to ?? 0)} accepted your offer`, 'good');
 						else if (!valid(o) || o.to === null)
 							toast(
 								`Your offer to ${o.to === null ? 'anyone' : name(o.to)} lapsed: it can't be met any more`,

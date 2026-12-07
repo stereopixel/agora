@@ -7,7 +7,7 @@ import { untrack } from 'svelte';
 import { sfx } from '#lib/audio/browser.svelte.js';
 import type { PublicView } from '#lib/engine/marchwall.js';
 import { BeatQueue } from '../beats.js';
-import { beats, countsDown, TIMING, type Beat } from './beats.js';
+import { beats, countsDown, hold, paced, type Beat } from './beats.js';
 import { beatCue } from './sounds.js';
 
 export function useBeats(o: { pub: () => PublicView | null; me: () => number }) {
@@ -23,14 +23,15 @@ export function useBeats(o: { pub: () => PublicView | null; me: () => number }) 
 			const cue = beatCue(beat, o.me(), o.pub()?.seats ?? 2);
 			if (cue) player.play(cue);
 			const mine = n;
-			const ms = TIMING[beat.kind] * speed;
+			const ms = hold(beat) * speed;
 			queue.after(ms, () => {
 				if (now?.n === mine) now = null;
 				if (beat.kind === 'score' && beat.last) counting = Math.max(0, counting - 1);
 			});
 			return ms;
 		},
-		gap: 80,
+		gap: 120,
+		paced,
 		skipped: (missed) => (counting = Math.max(0, counting - countsDown(missed)))
 	});
 	$effect(() => {

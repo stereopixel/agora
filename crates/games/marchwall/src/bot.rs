@@ -12,32 +12,30 @@ const POINT: i64 = 100;
 
 /// The bot's move for the seat, from its knowledge. `None` if it has no legal move.
 pub fn choose(g: &Marchwall, sk: &SeatKnowledge) -> Option<Action> {
-    let actions = g.legal_actions(sk);
     let pk = PublicKnowledge(sk.known.clone());
-    let mut best: Option<(i64, usize)> = None;
-    for (i, a) in actions.iter().enumerate() {
-        let v = value(g, &pk, sk.seat, a);
-        if best.is_none_or(|(b, _)| v > b) {
-            best = Some((v, i));
+    let mut best: Option<(i64, Action)> = None;
+    for placement in g.legal_actions(sk) {
+        let Action::Play { x, y, rot, .. } = placement;
+        // Each placement with no follower, then with each follower the tile could take.
+        let layout = g.face_of(sk)?;
+        let deploys =
+            std::iter::once(None).chain(g.deploy_pieces(layout, x, y, rot).into_iter().map(Some));
+        for deploy in deploys {
+            let a = Action::Play { x, y, rot, deploy };
+            let v = value(g, &pk, sk.seat, &a);
+            if best.as_ref().is_none_or(|(b, _)| v > *b) {
+                best = Some((v, a));
+            }
         }
     }
-    best.map(|(_, i)| actions[i].clone())
+    best.map(|(_, a)| a)
 }
 
-/// What the board is worth to the seat after `a`. A placement is worth what its best deployment
-/// is worth, since the seat deploys after it.
+/// What the board is worth to the seat after `a`.
 fn value(g: &Marchwall, pk: &PublicKnowledge, seat: Seat, a: &Action) -> i64 {
     let mut next = g.clone();
     if next.apply(seat, a, pk, &mut Ctx::new()).is_err() {
         return i64::MIN;
-    }
-    if matches!(a, Action::Place { .. }) && next.phase() == Phase::Deploying {
-        return next
-            .deploy_actions()
-            .iter()
-            .map(|d| value(&next, pk, seat, d))
-            .max()
-            .unwrap_or(i64::MIN);
     }
     standing(&next, seat)
 }

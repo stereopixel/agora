@@ -4,7 +4,7 @@ mod common;
 
 use agora_core::Game;
 use agora_sim::{Bot, RandomBot, Sim};
-use game_marchwall::{Action, Config, FOLLOWERS, Marchwall, Phase, TILE_COUNT};
+use game_marchwall::{Config, FOLLOWERS, Marchwall, Phase, TILE_COUNT};
 
 /// Public and private facts that must hold at every step of every game.
 fn check_invariants(sim: &Sim<Marchwall>) {
@@ -34,9 +34,8 @@ fn check_invariants(sim: &Sim<Marchwall>) {
         let mut tiles = std::collections::BTreeSet::new();
         assert!(on.iter().all(|fo| tiles.insert(fo.tile)), "two followers sent to one feature");
     }
-    // R6.6: once a turn is over, a closed feature never keeps its followers. During Deploying the
-    // seat may still put a follower on a feature the placement closed (R5.4), so that is exempt.
-    if g.phase() != Phase::Deploying {
+    // R6.6: once a turn is over, a closed feature never keeps its followers.
+    {
         for f in game_marchwall::board::features(g.board()) {
             if !f.open() {
                 let on = g.followers().iter().any(|fo| f.members.contains(&(fo.tile, fo.piece)));
@@ -153,7 +152,7 @@ fn games_score_in_the_usual_range() {
         let deployed = sim
             .log
             .iter()
-            .filter(|e| matches!(e.action, game_marchwall::Action::Deploy { .. }))
+            .filter(|e| matches!(e.action, game_marchwall::Action::Play { deploy: Some(_), .. }))
             .count();
         eprintln!(
             "seed {seed}: total {total}, tiles on board {}, deployed {deployed}",
@@ -197,21 +196,20 @@ fn design_views() {
                 Phase::Placing if view.turn == 0 && !legal.is_empty() => {
                     let mine =
                         view.previews.iter().any(|v| v.closes.iter().any(|c| c.seats == [0]));
+                    // a placement with two or more follower spots, one on a feature held already
+                    let held = view.previews.iter().any(|v| {
+                        v.spots.iter().filter(|s| s.open).count() >= 2
+                            && v.spots.iter().any(|s| !s.feature.holders.is_empty())
+                    });
                     if mine && view.board.len() >= 14 {
                         Some("closing")
+                    } else if held && big && !views.contains_key("deploy") {
+                        Some("deploy")
                     } else if big {
                         Some("place")
                     } else {
                         None
                     }
-                }
-                Phase::Deploying if view.turn == 0 && big => {
-                    let open = legal.iter().filter(|a| matches!(a, Action::Deploy { .. })).count();
-                    let held = view.features.iter().any(|f| {
-                        !f.holders.is_empty()
-                            && f.members.iter().any(|m| Some(m.tile) == view.placed)
-                    });
-                    (open >= 2 && held).then_some("deploy")
                 }
                 Phase::Placing if view.turn == 1 && view.board.len() >= 50 => Some("waiting"),
                 _ => None,
@@ -241,4 +239,35 @@ fn design_views() {
         on_disk == json,
         "marchwall-views.json is stale: DUMP_VIEWS=1 cargo test -p game_marchwall --test sim design_views"
     );
+}
+
+/// The final count (R10) must fit in the events a view keeps, or a table would miss features:
+/// every final scoring is still listed.
+#[test]
+fn the_final_count_fits_the_kept_events() {
+    for seed in 0..10 {
+        let mut bots: Vec<Box<dyn Bot<Marchwall>>> =
+            (0..3).map(|_| Box::new(BotPlayer) as _).collect();
+        let sim = play(3, seed, &mut bots);
+        let g = sim.game();
+        let last = g
+            .events()
+            .iter()
+            .filter(|e| matches!(e, game_marchwall::Event::Scored { last: true, .. }))
+            .count();
+        let held = game_marchwall::rules::all_features(g.board(), g.farmers())
+            .iter()
+            .filter(|f| !game_marchwall::rules::on(f, g.followers()).is_empty())
+            .count();
+        eprintln!("seed {seed}: {last} final scorings, {} kept", g.events().len());
+        let owed =
+            game_marchwall::rules::final_scoring(g.board(), g.followers(), g.seats(), g.farmers())
+                .len();
+        assert!(owed <= held, "a feature scores once");
+        assert_eq!(last, owed, "seed {seed}: every final scoring is in the kept events");
+        assert!(
+            matches!(g.events().last(), Some(game_marchwall::Event::Finished)),
+            "the end is the last event"
+        );
+    }
 }

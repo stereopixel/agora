@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
+	import OfferTimer from '#lib/design/OfferTimer.svelte';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import Takers from '#lib/design/Takers.svelte';
 	import { TRADES, marks, type Bundle, type Offer, type PublicView } from '#lib/engine/quayside.js';
@@ -91,11 +92,11 @@
 {/snippet}
 
 <article
-	class="rounded-2xl border border-line bg-surface text-sm text-ink {compact
+	class="relative rounded-2xl border border-line bg-surface text-sm text-ink {compact
 		? 'p-2.5'
 		: 'p-3'} {klass}"
 >
-	<p class="flex items-center gap-1.5 font-semibold">
+	<p class="flex items-center gap-1.5 pr-8 font-semibold">
 		<SeatMark seat={offer.from} size={11} />
 		{title}
 	</p>
@@ -160,6 +161,7 @@
 			{/if}
 		</div>
 	{/if}
+	<OfferTimer id={offer.id} />
 </article>
 
 <style>

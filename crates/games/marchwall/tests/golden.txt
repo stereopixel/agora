@@ -1,5 +1,5 @@
-actions 104
+actions 71
 scores [49, 53, 54]
 board 72
 winner 2
-state a60e5affa34c6736c1617c4bfd504b501a710467106de634156c44fe50ba71cd
+state 1b3594ef8bb52bd9ad3ab177f95c75e17b71a251089fc75af8b1a9812ae48140

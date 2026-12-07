@@ -41,6 +41,8 @@
 		home?: string;
 		/** A second action ("Play again with bots"). */
 		again?: { label: string; onclick: () => void } | null;
+		/** A way to look at the table as it ended ("Look at the map"); hides this until you return. */
+		look?: { label: string; onclick: () => void } | null;
 		/** How scores read ("846,000"); plain numbers by default. */
 		format?: (n: number) => string;
 		/** The breakdown's first column ("Hand", "Year"). */
@@ -57,6 +59,7 @@
 		breakdown = [],
 		home = '/',
 		again = null,
+		look = null,
 		format = String,
 		rowLabel = 'Hand',
 		breakdownLabel
@@ -176,6 +179,10 @@
 					</table>
 				</div>
 			{/if}
+		{/if}
+
+		{#if look}
+			<button class="btn-secondary mt-4 w-full" onclick={look.onclick}>{look.label}</button>
 		{/if}
 
 		<div class="mt-6 flex flex-col gap-2 sm:flex-row-reverse">

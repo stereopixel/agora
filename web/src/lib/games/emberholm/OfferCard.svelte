@@ -1,6 +1,7 @@
 <!-- An open trade offer: who to whom, the two sides, and what you can do about it. `compact`: in your mat on a phone, where the prompt already says who it is from. -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
+	import OfferTimer from '#lib/design/OfferTimer.svelte';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import Takers from '#lib/design/Takers.svelte';
 	import { openTo } from '#lib/engine/trade.js';
@@ -47,7 +48,10 @@
 {/snippet}
 
 <div class="offer" class:toyou={toYou} class:compact>
-	<p class="flex items-center gap-1.5 text-xs text-ink-soft" class:sr-only={compact && o.to === me}>
+	<p
+		class="flex items-center gap-1.5 pr-8 text-xs text-ink-soft"
+		class:sr-only={compact && o.to === me}
+	>
 		<SeatMark seat={o.from} size={10} />{who(o.from)}
 		<Icon name="arrow-right" size={12} />
 		{#if o.to === null}
@@ -58,7 +62,7 @@
 	</p>
 	<div
 		class={compact
-			? `flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${o.to === me ? '' : 'mt-1'}`
+			? `flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm ${o.to === me ? 'pr-8' : 'mt-1'}`
 			: 'mt-2 grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2 text-sm'}
 	>
 		<span class="text-ink-soft">{mine ? 'You give' : toYou ? 'You get' : 'Gives'}</span>
@@ -130,10 +134,12 @@
 			{/if}
 		</div>
 	{/if}
+	<OfferTimer id={o.id} />
 </div>
 
 <style>
 	.offer {
+		position: relative;
 		border-radius: 0.875rem;
 		border: 1px solid var(--line);
 		background: var(--surface);

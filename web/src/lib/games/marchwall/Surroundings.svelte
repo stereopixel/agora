@@ -1,10 +1,12 @@
 <!--
-	The countryside nobody has mapped yet: woods and rough grass under a mist, running to every
-	edge and moving with the board, cleared a little round the tiles already laid.
+	The countryside nobody has mapped yet: rust-leaved plants and boulders under a mist, running to
+	every edge and moving with the board, cleared a little round the tiles already laid.
 -->
 <script lang="ts">
 	import type { Placed } from '#lib/engine/marchwall.js';
 	import type { Rect } from './camera.js';
+	import { ART } from './art.js';
+	import { PLANTS, ROCKS } from './props.js';
 
 	interface Props {
 		/** The part of the board in view, in board units. */
@@ -14,45 +16,39 @@
 	let { view, board }: Props = $props();
 	const id = $props.id();
 
-	/** Fixed pseudo-random clumps over a patch that repeats. */
+	/** Fixed pseudo-random placing over a patch that repeats, nearest the top first so the ones
+	 * below cover them, as on the tiles. */
 	const PATCH = 640;
-	const CLUMPS = Array.from({ length: 80 }, (_, i) => {
+	const ITEMS = Array.from({ length: 64 }, (_, i) => {
 		const r = (n: number) => {
 			const v = Math.sin(i * 91.7 + n * 47.3) * 43758.5453;
 			return v - Math.floor(v);
 		};
+		const plant = r(4) > 0.3;
+		const set = plant ? PLANTS : ROCKS;
 		return {
-			x: 30 + r(1) * (PATCH - 60),
-			y: 30 + r(2) * (PATCH - 60),
-			s: 4 + r(3) * 8,
-			wood: r(4) > 0.4
+			x: 40 + r(1) * (PATCH - 80),
+			y: 90 + r(2) * (PATCH - 130),
+			w: (plant ? 26 : 22) + r(3) * 10,
+			id: set[Math.floor(r(5) * set.length)]
 		};
-	});
+	}).sort((p, q) => p.y - q.y);
 </script>
 
 <defs>
 	<pattern id="wild-{id}" width={PATCH} height={PATCH} patternUnits="userSpaceOnUse">
-		{#each CLUMPS as c, i (i)}
-			{#if c.wood}
-				<g fill="var(--mw-wild-wood)">
-					<circle cx={c.x} cy={c.y} r={c.s} />
-					<circle cx={c.x + c.s} cy={c.y + c.s * 0.4} r={c.s * 0.75} />
-					<circle cx={c.x - c.s * 0.7} cy={c.y + c.s * 0.7} r={c.s * 0.6} />
-				</g>
-				<circle
-					cx={c.x - c.s * 0.25}
-					cy={c.y - c.s * 0.3}
-					r={c.s * 0.5}
-					fill="var(--mw-wild-leaf)"
-				/>
-			{:else}
-				<ellipse
-					cx={c.x}
-					cy={c.y}
-					rx={c.s * 2.4}
-					ry={c.s}
-					fill="var(--mw-wild-leaf)"
-					opacity="0.35"
+		{#each ITEMS as c, i (i)}
+			{@const art = ART.get(c.id)}
+			{#if art}
+				<!-- seen from the south like the tiles: the ground square (c.w wide) sits at the bottom -->
+				{@const h = (c.w * (art.frame ?? 1)) / (art.ground ?? 1)}
+				<image
+					href="{ART.src(c.id)}@{Math.max(...art.sizes)}.webp"
+					x={c.x - c.w / 2}
+					y={c.y + c.w / 2 - h}
+					width={c.w}
+					height={h}
+					preserveAspectRatio="none"
 				/>
 			{/if}
 		{/each}

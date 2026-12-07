@@ -39,6 +39,15 @@ CAMERAS = {
     "tile": {"tilt": 0.0},
     # cards and chips face the viewer
     "card": {"tilt": 0.0},
+    # a tile seen from its south, so what stands on it shows its front: the ground square comes out
+    # cos(tilt) as tall as wide; the web stretches it back (see `ground` and `frame` in renders.json)
+    "slant": {"tilt": 40.0},
+}
+# Moods: the key light (rotation, colour, strength) and the sky (colour, strength). The default is
+# the neutral light from the top left; "dusk" comes from the south west and is warm, so fronts show.
+MOODS = {
+    "dusk": {"rot": (math.radians(45), 0.0, math.radians(-45)), "sun": (1.0, 0.92, 0.78), "energy": 3.4, "sky": (0.78, 0.82, 0.9), "sky_strength": 0.85},
+    "dusk-white": {"rot": (math.radians(45), 0.0, math.radians(-45)), "sun": (1.0, 1.0, 1.0), "energy": 3.0, "sky": (1.0, 1.0, 1.0), "sky_strength": 0.5},
 }
 # One key light from the top left (as the board's SVG sheen), soft, plus a dim sky.
 SUN_ROTATION = (math.radians(35), 0.0, math.radians(-135))
@@ -78,7 +87,39 @@ def scene_setup(scene):
     sun.rotation_euler = SUN_ROTATION
 
 
-def camera_for(scene, kind, extent, foot=0.0):
+def set_mood(scene, name):
+    sun = bpy.data.objects["agora.sun"]
+    bg = next(n for n in scene.world.node_tree.nodes if n.type == "BACKGROUND")
+    m = MOODS.get(name)
+    sun.rotation_euler = m["rot"] if m else SUN_ROTATION
+    sun.data.color = m["sun"] if m else (1.0, 1.0, 1.0)
+    sun.data.energy = m["energy"] if m else SUN_STRENGTH
+    bg.inputs[0].default_value = (*m["sky"], 1) if m else (1, 1, 1, 1)
+    bg.inputs[1].default_value = m["sky_strength"] if m else SKY
+
+
+def cut_plane(scene, on):
+    """A holdout wall along a tile's north edge: ground that runs past it (so the sides join) must
+    not show above the tile, where the tile to the north is drawn."""
+    o = bpy.data.objects.get("agora.cut")
+    if o is None:
+        me = bpy.data.meshes.new("agora.cut")
+        me.from_pydata([(-0.7, 0, -0.1), (0.7, 0, -0.1), (0.7, 0, 0.5), (-0.7, 0, 0.5)], [], [(0, 1, 2, 3)])
+        m = bpy.data.materials.new("agora.cut")
+        m.use_nodes = True
+        t = m.node_tree
+        for n in list(t.nodes):
+            t.nodes.remove(n)
+        out, hold = t.nodes.new("ShaderNodeOutputMaterial"), t.nodes.new("ShaderNodeHoldout")
+        t.links.new(hold.outputs[0], out.inputs["Surface"])
+        me.materials.append(m)
+        o = bpy.data.objects.new("agora.cut", me)
+        scene.collection.objects.link(o)
+    o.location = (0.0, 0.5006, 0.0)
+    o.hide_render = not on
+
+
+def camera_for(scene, kind, extent, foot=0.0, head=0.0):
     """An orthographic camera named `agora.cam.<kind>` framing a square of side `extent`.
 
     `foot` moves the model's origin that far (board units) below the image centre, so a standing
@@ -99,6 +140,10 @@ def camera_for(scene, kind, extent, foot=0.0):
     cam.location += foot * Vector((0.0, math.cos(tilt), math.sin(tilt)))
     cam.rotation_euler = (tilt, 0.0, 0.0)
     cam.data.clip_end = 100.0
+    cam.data.sensor_fit = "HORIZONTAL"
+    # the frame sits so the ground's south edge is its bottom edge, with `head` of room above the
+    # ground's north edge
+    cam.data.shift_y = head / 2.0 if kind == "slant" else 0.0
     return cam
 
 
@@ -126,10 +171,16 @@ def render(manifest, out, only=frozenset()):
         only_collection(bpy.context.view_layer, coll)
         extent = float(asset["extent"])
         foot = float(asset.get("foot", 0.0))
-        scene.camera = camera_for(scene, asset.get("camera", "piece"), extent, foot)
+        kind = asset.get("camera", "piece")
+        head = float(asset.get("head", 0.0))
+        set_mood(scene, asset.get("mood"))
+        cut_plane(scene, kind == "slant")
+        scene.camera = camera_for(scene, kind, extent, foot, head)
+        ground = math.cos(math.radians(CAMERAS[kind]["tilt"])) if kind == "slant" else 1.0
+        frame = ground + head if kind == "slant" else 1.0
         for size in asset["sizes"]:
             scene.render.resolution_x = size
-            scene.render.resolution_y = size
+            scene.render.resolution_y = round(size * frame)
             path = out / f"{aid}@{size}.webp"
             scene.render.filepath = str(path)
             bpy.ops.render.render(write_still=True)
@@ -140,6 +191,12 @@ def render(manifest, out, only=frozenset()):
             "extent": extent,
             "tint": bool(asset.get("tint", False)),
         }
+        if kind == "slant":
+            # the frame is `extent` wide and `frame` times that tall; the ground square is `ground` of
+            # that tall, at the bottom: stretch it by 1 / ground to lay it flat on the board
+            done[aid]["tilt"] = CAMERAS[kind]["tilt"]
+            done[aid]["ground"] = round(ground, 5)
+            done[aid]["frame"] = round(frame, 5)
         if foot:
             # where the model's origin (its foot) stands, below the image centre
             done[aid]["foot"] = foot

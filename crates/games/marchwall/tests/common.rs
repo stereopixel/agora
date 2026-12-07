@@ -90,16 +90,24 @@ impl Table {
         self.sim.submit(seat, a).expect("no desync")
     }
 
-    pub fn place(&mut self, seat: Seat, x: i32, y: i32, rot: u8) -> Result<(), RuleError> {
-        self.submit(seat, Action::Place { x, y, rot })
+    /// The whole turn: the drawn tile at `(x, y)` turned `rot`, and a follower on `deploy`.
+    pub fn play(
+        &mut self,
+        seat: Seat,
+        (x, y, rot): (i32, i32, u8),
+        deploy: Option<Piece>,
+    ) -> Result<(), RuleError> {
+        self.submit(seat, Action::Play { x, y, rot, deploy })
     }
 
-    pub fn deploy(&mut self, seat: Seat, x: i32, y: i32, piece: Piece) -> Result<(), RuleError> {
-        self.submit(seat, Action::Deploy { x, y, piece })
-    }
-
-    pub fn skip(&mut self, seat: Seat) -> Result<(), RuleError> {
-        self.submit(seat, Action::Skip)
+    /// The spots a follower could take if the drawn tile were placed at `(x, y)` turned `rot`.
+    pub fn open(&self, (x, y, rot): (i32, i32, u8)) -> Vec<Piece> {
+        let view = self.game().public_view(self.sim.public());
+        view.previews
+            .iter()
+            .find(|p| (p.x, p.y, p.rot) == (x, y, rot))
+            .map(|p| p.spots.iter().filter(|s| s.open).map(|s| s.piece).collect())
+            .unwrap_or_default()
     }
 
     /// The legal actions for `seat` right now.

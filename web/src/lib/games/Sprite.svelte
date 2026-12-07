@@ -15,6 +15,12 @@
 		/** How far below the image centre the model's origin (where it stands) is, in board units
 		 * at scale 1: a piece with a foot is placed by it. */
 		foot?: number;
+		/** A render seen from the south at `tilt` degrees off vertical (Marchwall's): the frame is
+		 * `extent` wide and `frame` times that tall, and the ground square is `ground` times
+		 * `extent` tall at its bottom edge, so the board stretches it by 1 / `ground` to lay it flat. */
+		tilt?: number;
+		ground?: number;
+		frame?: number;
 	}
 </script>
 

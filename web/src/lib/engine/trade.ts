@@ -30,3 +30,42 @@ export interface Taker {
 	seat: number;
 	give: number[];
 }
+
+/** How long an offer may stand unanswered before its sender's client withdraws it. */
+export const OFFER_TTL_MS = 45_000;
+
+/** When this page first saw each open offer (the countdown on its card reads it too). */
+export const offerSeen = new Map<number, number>();
+
+/**
+ * Which of `me`'s offers have stood for `ttl` or longer, and when the next one will. `seen` is
+ * the caller's record of when each offer (anyone's) was first seen: it is updated here (new offers
+ * added, gone ones dropped). Clocks live here, never in an engine, so replicas stay deterministic: an
+ * expiry is an ordinary signed `withdraw`.
+ */
+export function expiredOffers(
+	offers: TradeOffer[],
+	me: number,
+	seen: Map<number, number>,
+	now: number,
+	ttl = OFFER_TTL_MS
+): { expired: number[]; nextInMs: number | null } {
+	for (const id of [...seen.keys()]) if (!offers.some((o) => o.id === id)) seen.delete(id);
+	const expired: number[] = [];
+	let nextInMs: number | null = null;
+	for (const o of offers) {
+		const since = seen.get(o.id) ?? now;
+		seen.set(o.id, since);
+		if (o.from !== me) continue;
+		const left = since + ttl - now;
+		if (left <= 0) expired.push(o.id);
+		else nextInMs = nextInMs === null ? left : Math.min(nextInMs, left);
+	}
+	return { expired, nextInMs };
+}
+
+/** Ids of offers withdrawn because they stood too long, until a table has told its player. */
+const lapsed = new Set<number>();
+export const markLapsed = (id: number) => void lapsed.add(id);
+/** Whether offer `id` expired (and forgets it): the table says so instead of "turned down". */
+export const takeLapsed = (id: number) => lapsed.delete(id);

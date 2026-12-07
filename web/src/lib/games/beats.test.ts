@@ -136,4 +136,23 @@ describe('BeatQueue', () => {
 		expect(shown).toEqual([1]);
 		expect(q.waiting).toBe(0);
 	});
+
+	test('paced beats are never skipped or hurried', () => {
+		const f = fake();
+		const played: [number, number][] = [];
+		const skipped: number[] = [];
+		const q = new BeatQueue<number>({
+			play: (b, speed) => (played.push([b, speed]), 100),
+			clock: f.clock,
+			paced: (b) => b >= 100,
+			skipped: (m) => skipped.push(...m)
+		});
+		q.push([100, 101, 102, 103, 104, 105, 106, 107, 108, 109]);
+		f.advance(5000);
+		expect(played.map((p) => p[0])).toEqual([100, 101, 102, 103, 104, 105, 106, 107, 108, 109]);
+		expect(played.every((p) => p[1] === 1)).toBe(true);
+		expect(skipped).toEqual([]);
+		q.push([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+		expect(skipped.length).toBeGreaterThan(0);
+	});
 });

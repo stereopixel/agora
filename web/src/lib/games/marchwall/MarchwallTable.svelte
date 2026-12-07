@@ -8,7 +8,6 @@
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
 	import Prompt from '#lib/design/Prompt.svelte';
-	import StagedActions from '#lib/design/StagedActions.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
 	import GameShell from '#lib/screens/GameShell.svelte';
@@ -21,13 +20,16 @@
 	import { list, work } from '../watch.svelte.js';
 	import {
 		type Action,
+		type Follower,
 		type Feature,
 		type Event,
 		type Piece,
 		type PrivateView,
 		type PublicView
 	} from '#lib/engine/marchwall.js';
-	import { barWords } from './bar.js';
+	import { barWords, turnButtons } from './bar.js';
+	import { finalPoints, followerKey } from './beats.js';
+	import { pieceName } from './geometry.js';
 	import { useBeats } from './beats.svelte.js';
 	import Board from './Board.svelte';
 	import DrawnTile from './DrawnTile.svelte';
@@ -36,10 +38,10 @@
 	import Reference from './Reference.svelte';
 	import Scores from './Scores.svelte';
 	import Seats from './Seats.svelte';
+	import TurnButtons from './TurnButtons.svelte';
 	import { useDraft } from './draft.svelte.js';
 	import { useKeptNews } from './kept.svelte.js';
 	import { endCue } from './sounds.js';
-	import { sendLabel } from './table.logic.js';
 
 	type Props = TableProps<Action>;
 	let {
@@ -84,8 +86,22 @@
 	});
 
 	const waitingNames = $derived(watch.waiting.map(name));
+	/** What the map says: a tapped follower's earnings, or how to read the numbers. */
+	function mapHint(): string {
+		if (inspected && inspectedEarned) {
+			const role = pieceName(inspected.piece);
+			const who = inspected.seat === me ? 'Your' : `${name(inspected.seat)}'s`;
+			return inspectedEarned.won
+				? `${who} ${role} on a ${inspectedEarned.kind} earned ${inspectedEarned.points}.`
+				: `${who} ${role} on a ${inspectedEarned.kind} earned nothing.`;
+		}
+		return 'Points each follower earned. Tap one to see its feature.';
+	}
 	/** What the bar says: the runtime's rounds in its words, otherwise the game's. */
 	const status = $derived.by((): { text: string; hint: string; tone: 'turn' | 'wait' | 'work' } => {
+		if (looking) {
+			return { text: 'The final board', hint: mapHint(), tone: 'wait' };
+		}
 		if (beat.counting) {
 			return { text: 'Counting the last points', hint: 'Unfinished features score.', tone: 'wait' };
 		}
@@ -101,13 +117,33 @@
 	});
 	/** A claimed feature picked in the scores panel, shown on the board. */
 	let shown = $state.raw<Feature | null>(null);
+	/** Looking at the final board instead of the results. */
+	let looking = $state(false);
+	/** The follower tapped on the final map. */
+	let inspected = $state.raw<Follower | null>(null);
+	const earned = $derived(looking && pub ? finalPoints(pub.events, pub.followers) : null);
+	const inspectedEarned = $derived(
+		inspected && earned ? (earned.get(followerKey(inspected)) ?? null) : null
+	);
 	$effect(() => {
 		void pub?.board.length;
 		untrack(() => (shown = null));
 	});
 
-	function send() {
-		const action = draft.take();
+	/** The bar's confirm: the next step of the turn, or the one action that plays it. */
+	const buttons = $derived(
+		turnButtons({
+			move: draft.move,
+			sends: draft.sends,
+			drafted: !!draft.space,
+			gain: draft.verdict?.gain ?? 0,
+			picked: draft.choice?.open ? draft.choice : null,
+			me
+		})
+	);
+
+	function go(deploy: Piece | null = null) {
+		const action = draft.confirm(deploy);
 		if (action) void watch.play(action);
 	}
 
@@ -152,34 +188,24 @@
 {/snippet}
 
 {#snippet action()}
-	{#if beat.counting}
-		<PromptAction label="Show results" onclick={beat.skip} />
-	{:else if draft.move === 'place'}
-		<StagedActions
-			label={draft.verdict?.gain ? `Place · +${draft.verdict.gain}` : 'Place tile'}
-			disabled={!draft.space || rs.busy}
-			onconfirm={send}
-			onundo={draft.space ? draft.cancel : null}
-			undo="cancel"
+	{#if looking}
+		<PromptAction
+			label="Back to results"
+			onclick={() => {
+				looking = false;
+				inspected = null;
+			}}
 		/>
-	{:else if draft.move === 'deploy'}
-		<div class="flex items-center justify-end gap-2 whitespace-nowrap">
-			{#if draft.choice?.open}
-				<StagedActions
-					label={sendLabel(draft.choice, me)}
-					disabled={rs.busy}
-					onconfirm={send}
-					onundo={draft.cancel}
-					undo="cancel"
-				/>
-			{/if}
-			<PromptAction
-				label={draft.choice?.open ? 'Skip' : 'Send no one'}
-				quiet
-				disabled={rs.busy}
-				onclick={() => void watch.play({ kind: 'skip' })}
-			/>
-		</div>
+	{:else if beat.counting}
+		<PromptAction label="Show results" onclick={beat.skip} />
+	{:else if draft.move}
+		<TurnButtons
+			back={buttons.back}
+			confirm={buttons.confirm?.label ?? null}
+			disabled={rs.busy}
+			onback={draft.back}
+			onconfirm={() => go(buttons.confirm?.piece ?? null)}
+		/>
 	{/if}
 {/snippet}
 
@@ -208,7 +234,7 @@
 					busy: rs.busy,
 					open: draft.move === 'place' && !draft.space
 				})}
-				action={draft.move || beat.counting ? action : undefined}
+				action={draft.move || beat.counting || looking ? action : undefined}
 				notice={watch.notice ? notice : undefined}
 			/>
 		</div>
@@ -263,19 +289,23 @@
 					drawn={pub?.drawn ?? null}
 					gain={draft.verdict?.gain ?? 0}
 					placed={pub?.placed ?? null}
+					ghost={draft.ghost}
 					choices={draft.choices}
 					chosen={draft.choice?.piece ?? null}
-					lit={draft.choice?.feature.members ?? shown?.members ?? null}
+					lit={draft.choice?.feature.members ?? inspectedEarned?.members ?? shown?.members ?? null}
 					beat={beat.now}
 					{me}
 					onspace={draft.tapSpace}
 					onspot={(p: Piece) => draft.tapSpot(p)}
+					onconfirm={() => go(buttons.confirm?.piece ?? null)}
+					tally={earned}
+					onfollower={(f: Follower) => (inspected = inspected === f ? null : f)}
 				/>
 			{/snippet}
 		</Stage>
 	</div>
 
-	{#if ending && !beat.counting}
+	{#if ending && !beat.counting && !looking}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
@@ -284,6 +314,7 @@
 			rule="Most points wins"
 			{home}
 			{again}
+			look={{ label: 'Look at the map', onclick: () => (looking = true) }}
 		/>
 	{/if}
 </GameShell>

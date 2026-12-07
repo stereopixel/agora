@@ -43,6 +43,9 @@ legal placement of the drawn tile would complete (R6) before it is placed.
   1. **Draw and place** a tile (R4).
   2. **Deploy** at most one follower on the tile you just placed (R5).
   3. **Score** every feature that placement completed (R6).
+- **R3.3** The turn is one move: the tile, its turn and the follower (or none) are sent together,
+  once. Until then it is a draft on your own screen that you may change or undo; nobody else sees
+  it.
 - **R3.2** You must draw exactly one tile from the draw pile. You may not skip the draw.
 
 ## R4 Placing a tile

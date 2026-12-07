@@ -22,10 +22,10 @@
 	const colour = $derived(`var(--seat-${seat})`);
 </script>
 
-<g {opacity} pointer-events="none">
+<g {opacity} pointer-events="none" class="piece">
 	<ellipse cx={x} cy={y + 3} rx={11 * scale} ry={5 * scale} fill="var(--mw-edge)" opacity="0.4" />
 	{#if art}
-		<Sprite src={ART.src(id)} {art} {x} {y} tint={colour} scale={104 * scale} />
+		<Sprite src={ART.src(id)} {art} {x} {y} tint={colour} scale={118 * scale} />
 	{:else if lying}
 		<ellipse cx={x} cy={y} rx={11 * scale} ry={6 * scale} fill={colour} />
 	{:else}
@@ -44,3 +44,10 @@
 		</g>
 	{/if}
 </g>
+
+<style>
+	/* a light halo round the piece, so it reads on any tile (the render carries a dark outline) */
+	.piece {
+		filter: drop-shadow(0 0 1px var(--mw-legal)) drop-shadow(0 0 2px var(--mw-legal));
+	}
+</style>

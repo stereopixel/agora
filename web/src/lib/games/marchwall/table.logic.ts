@@ -13,7 +13,7 @@ import {
 	type Piece,
 	type PublicView
 } from '#lib/engine/marchwall.js';
-import { piecesOf, pieceName } from './geometry.js';
+import { pieceName } from './geometry.js';
 
 export const cellKey = (x: number, y: number) => `${x},${y}`;
 
@@ -21,7 +21,7 @@ export const cellKey = (x: number, y: number) => `${x},${y}`;
 export function placeOptions(legal: Action[]): Map<string, number[]> {
 	const out = new Map<string, number[]>();
 	for (const a of legal) {
-		if (a.kind !== 'place') continue;
+		if (a.kind !== 'play') continue;
 		const k = cellKey(a.x, a.y);
 		out.set(k, [...(out.get(k) ?? []), a.rot]);
 	}
@@ -40,11 +40,9 @@ export function fitRot(rots: number[], want: number): number {
 	return rots[0];
 }
 
-/** What you owe the table now: place the drawn tile, deploy or skip (R3.1), or nothing. */
-export function myMove(legal: Action[]): 'place' | 'deploy' | null {
-	if (legal.some((a) => a.kind === 'place')) return 'place';
-	if (legal.some((a) => a.kind === 'deploy' || a.kind === 'skip')) return 'deploy';
-	return null;
+/** Whether the drawn tile is yours to place: the turn is one move, tile and follower together. */
+export function myMove(legal: Action[]): 'place' | null {
+	return legal.some((a) => a.kind === 'play') ? 'place' : null;
 }
 
 /** What placing at `(x, y)` turned `rot` would close. */
@@ -68,16 +66,13 @@ export interface Choice {
 	open: boolean;
 }
 
-/** Every spot on the tile just placed: the ones you may take, and the ones already held. */
-export function deployChoices(pub: PublicView, legal: Action[]): Choice[] {
-	if (pub.placed === null) return [];
-	const idx = pub.placed;
-	const offered = legal.flatMap((a) => (a.kind === 'deploy' ? [a.piece] : []));
-	return piecesOf(pub.board[idx].tile, pub.farmers).flatMap((piece) => {
-		const feature = featureAt(pub.features, idx, piece);
-		if (!feature) return [];
-		return [{ piece, feature, open: offered.some((p) => samePiece(p, piece)) }];
-	});
+/** Every spot on the drafted tile: the ones you may take, and the ones already held. */
+export function spotChoices(
+	pub: Pick<PublicView, 'previews'>,
+	at: { x: number; y: number; rot: number }
+): Choice[] {
+	const preview = pub.previews.find((p) => p.x === at.x && p.y === at.y && p.rot === at.rot);
+	return (preview?.spots ?? []).map((s) => ({ piece: s.piece, feature: s.feature, open: s.open }));
 }
 
 export const KIND_NAME: Record<FeatureKind, string> = {

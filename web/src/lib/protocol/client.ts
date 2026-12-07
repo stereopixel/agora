@@ -11,6 +11,7 @@ import {
 	type Engine,
 	type Snapshot
 } from '#lib/engine/index.js';
+import { expiredOffers, markLapsed, offerSeen, type TradeOffer } from '#lib/engine/trade.js';
 import type { Link } from '#lib/net/link.js';
 import { fromBase64, randomBytes, toBase64 } from './bytes.js';
 import type { Dice } from './dice.js';
@@ -89,6 +90,8 @@ export class Client {
 	/** Incoming messages are handled one at a time (a welcome may wait for the engine). */
 	private inbox: Promise<void> = Promise.resolve();
 	private botTimer: ReturnType<typeof setTimeout> | undefined;
+	/** The timer for the next offer expiry. */
+	private offerTimer: ReturnType<typeof setTimeout> | undefined;
 	private closed = false;
 	/** The game has ended (finished, stopped or halted). */
 	private over = false;
@@ -212,6 +215,7 @@ export class Client {
 	close() {
 		this.closed = true;
 		clearTimeout(this.botTimer);
+		clearTimeout(this.offerTimer);
 		this.dropLink();
 		const engine = this.replica?.engine;
 		this.replica = null;
@@ -485,8 +489,27 @@ export class Client {
 		return (this.replica?.outbox.length ?? 0) > 0;
 	}
 
+	/**
+	 * Withdraws this seat's offers that nobody answered in time, so an idle player (or a bot
+	 * waiting on one) can't hold the table up. Offers are the shared `trade` shape; games
+	 * without them have none.
+	 */
+	private expireOffers(snap: Snapshot | null) {
+		clearTimeout(this.offerTimer);
+		const offers = (snap?.public as { offers?: TradeOffer[] } | null)?.offers;
+		if (!snap || !Array.isArray(offers)) return void offerSeen.clear();
+		const { expired, nextInMs } = expiredOffers(offers, snap.me, offerSeen, Date.now());
+		for (const id of expired) {
+			markLapsed(id);
+			void this.act({ type: 'withdraw', id }).catch(() => {});
+		}
+		if (nextInMs !== null && !this.closed)
+			this.offerTimer = setTimeout(() => this.expireOffers(this.snapshot()), nextInMs + 50);
+	}
+
 	private autoplay() {
 		const snap = this.snapshot();
+		this.expireOffers(snap);
 		// Wait for our last move to be logged before choosing another.
 		if (!snap || !snap.legal.length || this.busy) return;
 		const auto = (this.opts.auto ?? (this.room ? gameAuto(this.room.game) : undefined))?.(snap);

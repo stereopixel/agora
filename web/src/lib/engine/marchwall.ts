@@ -79,11 +79,22 @@ export interface Closing {
 	seats: number[];
 }
 
+/** A spot on the tile as it would lie, and the feature it joins on the board as it would then stand. */
+export interface Spot {
+	piece: Piece;
+	/** You may send a follower there: the feature is free and your supply is not empty. */
+	open: boolean;
+	/** Member `tile` indexes count the new tile last (`board.length`). */
+	feature: Feature;
+}
+
+/** One legal placement of the drawn tile: what it closes and where a follower could stand. */
 export interface Preview {
 	x: number;
 	y: number;
 	rot: number;
 	closes: Closing[];
+	spots: Spot[];
 }
 
 export type Event =
@@ -102,7 +113,7 @@ export type Event =
 	  }
 	| { kind: 'finished' };
 
-export type Phase = 'setup' | 'drawing' | 'placing' | 'deploying' | 'finished';
+export type Phase = 'setup' | 'drawing' | 'placing' | 'finished';
 
 export interface PublicView {
 	phase: Phase;
@@ -114,13 +125,13 @@ export interface PublicView {
 	/** Layout of the tile to place, once shown. */
 	drawn: number | null;
 	board: Placed[];
-	/** Index into `board` of the tile placed this turn. */
+	/** Index into `board` of the tile placed last. */
 	placed: number | null;
 	followers: Follower[];
 	supply: number[];
 	scores: number[];
 	features: Feature[];
-	/** What each placement of the drawn tile would close; ones closing nothing are not listed. */
+	/** Every legal placement of the drawn tile, with what it closes and its follower spots. */
 	previews: Preview[];
 	events: Event[];
 	/** Events ever logged: `events` keeps the latest. */
@@ -132,10 +143,8 @@ export interface PrivateView {
 	seat: number;
 }
 
-export type Action =
-	| { kind: 'place'; x: number; y: number; rot: number }
-	| { kind: 'deploy'; x: number; y: number; piece: Piece }
-	| { kind: 'skip' };
+/** The whole turn, sent once: the tile and the follower on it, or none. */
+export type Action = { kind: 'play'; x: number; y: number; rot: number; deploy: Piece | null };
 
 /** Piece key for comparisons and Svelte keys. */
 export function pieceKey(p: Piece): string {

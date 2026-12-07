@@ -19,7 +19,7 @@
 	aria-label={onturn ? 'Turn your tile' : layout === null ? 'No tile drawn' : 'The tile drawn'}
 >
 	{#if layout !== null}
-		<svg viewBox="0 0 100 100" aria-hidden="true"><TileArt {layout} {rot} /></svg>
+		<svg viewBox="0 -22 100 122" aria-hidden="true"><TileArt {layout} {rot} /></svg>
 		{#if onturn}
 			<span class="turn" aria-hidden="true">⟳</span>
 		{/if}

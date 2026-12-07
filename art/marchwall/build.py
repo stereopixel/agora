@@ -1,6 +1,7 @@
 """Marchwall's art, built from code: the 24 tile layouts in all four turns, and the two
-followers. Geometry comes from `geometry.py` (shared with the web); this file only gives it relief
-and colour. Run by `art/render.py` before rendering (`just art marchwall`), or exec'd over the
+followers. Geometry comes from `geometry.py` (shared with the web); this file builds them and loads
+the fantasy look from beside it: `look.py` (palette, materials), `nature.py` (ground, plants, rocks)
+and `places.py` (roads, houses, walls, shrine). Run by `art/render.py` before rendering (`just art marchwall`), or exec'd over the
 Blender MCP with AGORA_NO_MAIN set. Needs no .blend of its own and no textures.
 
 Join contract (see geometry.py): a road meets its edge in the middle, square to it; a town side is
@@ -172,67 +173,6 @@ def blob(coll, at, r, z, material, squash=0.85):
     return new_object(coll, bm, material)
 
 
-MEADOW = ("#93b05f", "#7d9c4e", "#a6c06e", "#8aa857")
-
-
-def meadow(coll, seed):
-    """The ground: mottled grass that fades to one flat colour at the edges."""
-    rng = random.Random(seed)
-    knots = [[rng.random() for _ in range(16)] for _ in range(16)]
-    fine = [[rng.random() for _ in range(40)] for _ in range(40)]
-
-    def noise(table, x, y, cell):
-        fx, fy = (x + OVER) / cell, (y + OVER) / cell
-        i, j = int(fx), int(fy)
-        u, v = fx - i, fy - j
-        u, v = u * u * (3 - 2 * u), v * v * (3 - 2 * v)
-        k = len(table)
-        a, b = table[j % k][i % k], table[j % k][(i + 1) % k]
-        c, d = table[(j + 1) % k][i % k], table[(j + 1) % k][(i + 1) % k]
-        return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v
-
-    n = 130
-    lo, hi = -OVER, 100 + OVER
-    bm = bmesh.new()
-    layer = bm.verts.layers.float_color.new("col")
-    cols = [srgb(c) for c in MEADOW]
-    verts = []
-    for j in range(n + 1):
-        row = []
-        for i in range(n + 1):
-            x, y = lo + (hi - lo) * i / n, lo + (hi - lo) * j / n
-            v = bm.verts.new(P(x, y, 0))
-            edge = min(x, y, 100 - x, 100 - y)
-            fade = max(0.0, min(1.0, (edge - 2) / 12))
-            m = noise(knots, x, y, 15.0) * 0.7 + noise(fine, x, y, 5.0) * 0.3
-            lo_, hi_ = (cols[1], cols[0]) if m < 0.5 else (cols[0], cols[2])
-            w = max(0.0, min(1.0, m * 2 if m < 0.5 else m * 2 - 1))
-            pick = [lo_[k] * (1 - w) + hi_[k] * w for k in range(3)]
-            grain = (rng.random() - 0.5) * 0.05 * fade
-            c = [cols[0][k] * (1 - fade) + pick[k] * fade for k in range(3)]
-            v[layer] = (*[max(0.0, c[k] * (1 + grain)) for k in range(3)], 1.0)
-            row.append(v)
-        verts.append(row)
-    for j in range(n):
-        for i in range(n):
-            bm.faces.new((verts[j][i], verts[j + 1][i], verts[j + 1][i + 1], verts[j][i + 1]))
-    new_object(coll, bm, mat("meadow", "#93b05f", vertex=True), "meadow")
-
-
-ROOFS = ("#b4533a", "#a0432f", "#c26a43", "#8f4a3c", "#6f6c7a")
-
-
-def house(coll, rng, at, turn, scale=1.0):
-    w, d = rng.uniform(7.5, 10) * scale, rng.uniform(6, 7.2) * scale
-    wall = mat("plaster", "#e9dfc6") if rng.random() < 0.65 else mat("stone", "#c3b496")
-    box(coll, at, (w, d, 4.2 * scale), 1.5, wall, turn)
-    colour = rng.choice(ROOFS)
-    gable(coll, at, w * 1.12, d * 1.18, 1.5 + 4.2 * scale, 3.8 * scale, mat(f"roof{colour}", colour, 0.8), turn)
-    if rng.random() < 0.5:
-        c, s = math.cos(turn), math.sin(turn)
-        box(coll, (at[0] + w * 0.28 * c, at[1] + w * 0.28 * s), (1.6, 1.6, 4.0), 1.5 + 4.2 * scale, mat("chimney", "#7d6a55"), turn)
-
-
 def scatter(rng, cells, tries, ok):
     cells = sorted(cells)
     out = []
@@ -250,153 +190,30 @@ def edge_dist(p):
     return min(p[0], p[1], 100 - p[0], 100 - p[1])
 
 
+# the look and the things, each in its own file beside this one, loaded into this namespace
+for _part in ("palette", "look", "nature", "places"):
+    _path = HERE / f"{_part}.py"
+    exec(compile(_path.read_text(), str(_path), "exec"), globals())
+
+
 def build_tile(coll, tile, G):
     s = G["layout"](tile)
     grid = s["grid"]
     rng = random.Random(zlib.crc32(tile["id"].encode()))
     spots = list(s["spots"].values()) + ([s["banner"]] if s["banner"] else [])
-    clear = G["clearance"]
     meadow(coll, zlib.crc32(tile["id"].encode()) + 1)
-
-    for line in s["roads"]:
-        run = extend(line)
-        ribbon(coll, run, G["ROAD"] + 2.6, 0.0, 0.25, mat("verge", "#8f7c54"))
-    for line in s["roads"]:
-        run = extend(line)
-        ribbon(coll, run, G["ROAD"], 0.0, 0.5, mat("dirt", "#dcc593"))
-        for i in range(3, len(line) - 3, 3):  # pebbles, kept off the edges
-            p = line[i]
-            if edge_dist(p) > G["MARGIN"]:
-                q = (p[0] + rng.uniform(-4, 4), p[1] + rng.uniform(-4, 4))
-                blob(coll, q, rng.uniform(0.5, 0.9), 0.55, mat("pebble", "#bba777"), 0.4)
-
-    floor = mat("floor", "#c4a475")
-    for j, (poly, mask) in enumerate(zip(s["towns"], tile["towns"])):
-        prism(coll, poly, 0.0, 1.5, floor)
-        for d in range(4):
-            if mask >> d & 1:
-                strip = [G["at_side"](d, 0, 0.3), G["at_side"](d, 100, 0.3), G["at_side"](d, 100, -OVER), G["at_side"](d, 0, -OVER)]
-                # a hair lower than the floor it overlaps: two tops at one height render a dark line
-                prism(coll, strip, 0.0, 1.48 - 0.005 * d, floor)
-        cells = [c for c, label in grid.items() if label == ("town", j)]
-        depth = clear(set(cells))
-        for p in scatter(rng, cells, 90, lambda p, out: edge_dist(p) > 5 and depth[int(p[0]), int(p[1])] > 3):
-            cone(coll, p, rng.uniform(0.9, 1.6), 0.8, 1.45, 0.2, mat("cobble", "#ae9064"), 6)
-
-        def room(p, out):
-            if edge_dist(p) < G["MARGIN"] - 2 or depth[int(p[0]), int(p[1])] < 6:
-                return False
-            if any(math.dist(p, q) < 11.5 for q in spots):
-                return False
-            return all(math.dist(p, q) >= 9.4 for q in out)
-
-        for p in scatter(rng, cells, 400, room):
-            house(coll, rng, p, rng.choice((0, math.pi / 2)) + rng.uniform(-0.3, 0.3), 0.86 if edge_dist(p) > G["MARGIN"] else 0.7)
-
-    stone, cap_ = mat("wall", "#bcae93"), mat("wallcap", "#ded3ba")
-    for k, wall in enumerate(s["walls"]):
-        # each wall a hair lower than the last: where two meet in a corner, equal tops render black
-        top = 5.2 - 0.04 * k
-        ribbon(coll, wall, 4.2, 0.0, top, stone)
-        length = [0.0]
-        for a, b in zip(wall, wall[1:]):
-            length.append(length[-1] + math.dist(a, b))
-        total, at = length[-1], 3.0
-        while at < total - 2.5:
-            i = next(k for k in range(1, len(wall)) if length[k] >= at)
-            a, b = wall[i - 1], wall[i]
-            t = (at - length[i - 1]) / max(length[i] - length[i - 1], 1e-6)
-            p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
-            turn = math.atan2(b[1] - a[1], b[0] - a[0])
-            if edge_dist(p) > 3:
-                box(coll, p, (2.6, 4.8, 1.5), top, cap_, turn)
-            at += 5.4
-        mid = wall[len(wall) // 2]
-        if edge_dist(mid) > 12:
-            cone(coll, mid, 4.4, 4.4, 0, 7.6, stone, 10)
-            cone(coll, mid, 5.4, 0.2, 7.6, 5.0, mat("towerroof", "#9a4433", 0.8), 10)
-
-    # gates where a road passes through a wall
-    for line in s["roads"]:
-        for wall in s["walls"]:
-            hit = next((p for p in line if G["to_path"](p, wall) < 2.2), None)
-            if hit is None:
-                continue
-            i = line.index(hit)
-            a, b = line[max(i - 1, 0)], line[min(i + 1, len(line) - 1)]
-            turn = math.atan2(b[1] - a[1], b[0] - a[0])
-            n = (-math.sin(turn), math.cos(turn))
-            box(coll, hit, (4.6, 7.0, 0.5), 6.8, mat("gate", "#5b4530"), turn)
-            for side in (-1, 1):
-                p = (hit[0] + n[0] * 5.6 * side, hit[1] + n[1] * 5.6 * side)
-                cone(coll, p, 3.2, 3.2, 0, 8.4, stone, 8)
-                cone(coll, p, 3.9, 0.2, 8.4, 3.6, mat("towerroof", "#9a4433", 0.8), 8)
-
+    roads(coll, rng, s, G, grid, spots)
+    towns(coll, rng, tile, s, G, grid, spots)
+    walls(coll, s, G)
+    gates(coll, s, G)
     if s["village"]:
-        cone(coll, (50, 50), G["VILLAGE_R"] + 1.2, G["VILLAGE_R"], 0.0, 0.8, mat("square", "#c2ab7d"), 20)
-        house(coll, rng, (50, 49), 0.35, 1.2)
-        box(coll, (55.5, 56), (4.2, 3.6, 2.6), 0.8, mat("stone", "#c3b496"), -0.4)
-        gable(coll, (55.5, 56), 4.8, 4.2, 3.4, 2.2, mat("roofshed", "#8f4a3c"), -0.4)
-
+        village(coll, rng, G)
     if s["priory"]:
-        cone(coll, (50, 49), 17.5, 16.5, 0.0, 0.7, mat("yard", "#cfc09a"), 28)
-        for k in range(26):
-            a = k / 26 * math.tau
-            if 1.15 < a < 2.0:
-                continue  # the gate, to the south
-            box(coll, (50 + 17.2 * math.cos(a), 49 + 17.2 * math.sin(a)), (2.0, 3.6, 2.2), 0.4, mat("fence", "#a89a7c"), a)
-        plaster, slate = mat("chapel", "#f0e9d8"), mat("slate", "#5d6a80", 0.75)
-        box(coll, (53, 40.5), (19, 10.5, 7.0), 0.7, plaster)
-        gable(coll, (53, 40.5), 20.5, 12.2, 7.7, 5.4, slate)
-        box(coll, (41, 40.5), (8.6, 8.6, 13.0), 0.7, plaster)
-        cone(coll, (41, 40.5), 7.4, 0.2, 13.7, 7.0, slate, 4)
-        box(coll, (53, 40.5), (1.0, 5.2, 0.8), 13.0, mat("gold", "#e0b84a", 0.4))
-        box(coll, (53.8, 40.5), (3.4, 1.0, 0.8), 13.0, mat("gold", "#e0b84a", 0.4))
-        for p in ((38.5, 57), (62, 58), (64.5, 49)):
-            blob(coll, p, 2.8, 2.6, mat("yew", "#4c6b38"), 1.1)
+        priory(coll, rng)
+    wilds(coll, rng, G, grid, spots)
+    return s["banner"]  # not built here: see build_all
 
-    if s["banner"]:
-        x, y = s["banner"]
-        shield = [(x - 6.4, y - 7), (x + 6.4, y - 7), (x + 6.4, y + 0.5), (x + 3.8, y + 4.8), (x, y + 7.4), (x - 3.8, y + 4.8), (x - 6.4, y + 0.5)]
-        prism(coll, [(x + (px - x) * 1.18, y + (py - y) * 1.18) for px, py in shield], 1.5, 2.6, mat("rim", "#efe2bb"))
-        prism(coll, shield, 1.5, 3.3, mat("banner", "#2f5c9e", 0.6))
-        chevron = [(x - 5.0, y + 1.6), (x, y - 3.4), (x + 5.0, y + 1.6), (x + 3.2, y + 3.2), (x, y + 0.1), (x - 3.2, y + 3.2)]
-        prism(coll, chevron, 3.3, 3.9, mat("rim", "#efe2bb"))
 
-    greens = ("#557a37", "#486b31", "#66893f")
-    open_cells = [c for c, label in grid.items() if label == "meadow"]
-    depth = clear(set(open_cells))
-
-    def space(gap, margin, spot_gap):
-        def ok(p, out):
-            if edge_dist(p) < margin or depth.get((int(p[0]), int(p[1])), 0) < gap:
-                return False
-            if any(math.dist(p, q) < spot_gap for q in spots):
-                return False
-            return all(math.dist(p, q) >= gap * 1.7 for q in out)
-        return ok
-
-    trees = scatter(rng, open_cells, 220, space(4.5, G["MARGIN"] + 2, 13.0))[:11]
-    for p in trees:
-        g = rng.choice(greens)
-        r = rng.uniform(3.0, 4.3)
-        cone(coll, p, 0.9, 0.7, 0.0, 3.0, mat("trunk", "#6b4b2c"), 6)
-        if rng.random() < 0.4:
-            cone(coll, p, r, 0.2, 2.0, r * 2.3, mat(f"leaf{g}", g), 7)
-        else:
-            blob(coll, p, r, 2.4 + r * 0.8, mat(f"leaf{g}", g))
-    for p in scatter(rng, open_cells, 60, space(3.0, G["MARGIN"], 12.0))[:5]:
-        if all(math.dist(p, q) > 7 for q in trees):
-            if rng.random() < 0.25:
-                cone(coll, p, 2.6, 0.4, 0.0, 3.4, mat("hay", "#d8b24c"), 9)
-            else:
-                blob(coll, p, rng.uniform(1.4, 2.0), 0.9, mat("bush", "#6f9247"), 0.7)
-    for p in scatter(rng, open_cells, 150, space(2.0, G["MARGIN"] - 2, 8.0))[:38]:
-        if rng.random() < 0.82:
-            cone(coll, p, 0.75, 0.05, 0.0, 1.5, mat("tuft", "#7d9d4c"), 5)
-        else:
-            colour = rng.choice(("#f3efd8", "#f0d460", "#d98f9c"))
-            blob(coll, p, 0.65, 0.7, mat(f"flower{colour}", colour), 0.6)
 
 
 def wood(key="mw.wood"):
@@ -474,6 +291,8 @@ def figure(coll):
         hand = (side * 0.088, -0.004, 0.072)
         parts.append(rod(coll, (side * 0.028, 0.0, 0.132), hand, 0.020, 0.015, w))
         parts.append(ball(coll, hand, 0.018, w))
+    for o in parts:
+        inked(o, 0.0055)  # outlined, so it reads on any tile
     return parts
 
 
@@ -498,6 +317,14 @@ def lying(coll):
         o.matrix_world = turn @ o.matrix_world
 
 
+def turn_point(p, rot):
+    """A frame point after the tile is turned clockwise `rot` quarter turns about its centre."""
+    a = -rot * math.pi / 2
+    c, s = round(math.cos(a)), round(math.sin(a))
+    x, y = (p[0] - 50) / 100, (50 - p[1]) / 100
+    return (50 + 100 * (x * c - y * s), 50 - 100 * (x * s + y * c))
+
+
 def collection(name):
     old = bpy.data.collections.get(name)
     if old:
@@ -507,6 +334,17 @@ def collection(name):
     c = bpy.data.collections.new(name)
     bpy.context.scene.collection.children.link(c)
     return c
+
+
+PROPS = 3  # plants and rocks for the land around the board, each its own render
+
+
+def props():
+    """The growth round the board (`Surroundings.svelte`): rosettes and boulders, one per collection."""
+    for i in range(PROPS):
+        rng = random.Random(100 + i)
+        plant(collection(f"prop-plant-{i}"), (50, 50), rng.uniform(8.0, 11.0), rng)
+        rock(collection(f"prop-rock-{i}"), (50, 50), rng.uniform(5.0, 7.0), rng, crystal=i == 0)
 
 
 def build_all(fresh=True, only=None):
@@ -523,7 +361,7 @@ def build_all(fresh=True, only=None):
         if only and tile["id"] not in only:
             continue
         zero = collection(f"tile-{tile['id']}-0")
-        build_tile(zero, tile, G)
+        banner_at = build_tile(zero, tile, G)
         bpy.context.view_layer.update()
         for rot in (1, 2, 3):  # the same models, turned clockwise, so the light stays put
             c = collection(f"tile-{tile['id']}-{rot}")
@@ -532,13 +370,23 @@ def build_all(fresh=True, only=None):
                 copy = o.copy()
                 copy.matrix_world = turn @ o.matrix_world
                 c.objects.link(copy)
+            if banner_at:  # a flat cloth must face the camera in every turn: rebuilt, not turned
+                banner(c, turn_point(banner_at, rot))
+        if banner_at:
+            banner(zero, banner_at)
     standing(collection("follower"))
     lying(collection("herder"))
+    props()
 
 
 def manifest():
-    assets = [{"id": f"tile-{t['id']}-{r}", "camera": "tile", "extent": 1.0, "tint": False, "sizes": [192]}
+    """Tiles are seen from the south, tilted 40 degrees (camera `slant`): the ground square is
+    `cos(tilt)` as tall as it is wide, and `head` (in tile widths) is room above it for what stands up."""
+    assets = [{"id": f"tile-{t['id']}-{r}", "camera": "slant", "extent": 1.0, "head": 0.16, "tint": False, "mood": "dusk", "sizes": [256]}
               for t in tiles_data() for r in range(4)]
-    assets.append({"id": "follower", "camera": "piece", "extent": 0.34, "foot": 0.09, "tint": True, "sizes": [64, 128]})
-    assets.append({"id": "herder", "camera": "piece", "extent": 0.34, "tint": True, "sizes": [64, 128]})
-    return {"about": "Marchwall's art: every tile layout in four turns (seen straight down, one tile = 1) and the followers. Built by build.py from geometry.py.", "assets": assets}
+    for i in range(PROPS):  # small, seen the same way as the tiles; `head` leaves room for a tall plant
+        for kind in ("plant", "rock"):
+            assets.append({"id": f"prop-{kind}-{i}", "camera": "slant", "extent": 0.3, "head": 0.7, "tint": False, "mood": "dusk", "sizes": [128]})
+    assets.append({"id": "follower", "camera": "piece", "extent": 0.34, "foot": 0.09, "tint": True, "mood": "dusk-white", "sizes": [64, 128]})
+    assets.append({"id": "herder", "camera": "piece", "extent": 0.34, "tint": True, "mood": "dusk-white", "sizes": [64, 128]})
+    return {"about": "Marchwall's art: every tile layout in four turns (seen from the south, tilted 40 degrees, one tile = 1 wide) and the followers. Built by build.py from geometry.py.", "assets": assets}

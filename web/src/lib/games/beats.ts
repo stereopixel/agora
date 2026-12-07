@@ -47,6 +47,8 @@ export interface BeatOptions<B> {
 	gate?: (beat: B) => { ms: number; expire: () => void } | null;
 	/** Beats dropped unplayed to catch up, oldest first (for a table that keeps a record). */
 	skipped?: (beats: B[]) => void;
+	/** Beats that are never skipped or hurried, however many wait (an end-of-game count). */
+	paced?: (beat: B) => boolean;
 }
 
 export class BeatQueue<B> {
@@ -82,8 +84,11 @@ export class BeatQueue<B> {
 		if (!beats.length) return;
 		this.#queue.push(...beats);
 		if (this.#queue.length > FAR_BEHIND) {
-			const missed = this.#queue.splice(0, this.#queue.length - BEHIND);
-			this.#opts.skipped?.(missed);
+			const old = this.#queue.splice(0, this.#queue.length - BEHIND);
+			const kept = old.filter((b) => this.#opts.paced?.(b));
+			const missed = old.filter((b) => !this.#opts.paced?.(b));
+			this.#queue.unshift(...kept);
+			if (missed.length) this.#opts.skipped?.(missed);
 		}
 		if (!this.#busy) this.next();
 	}
@@ -137,7 +142,7 @@ export class BeatQueue<B> {
 		const beat = this.#queue.shift();
 		if (beat === undefined) return void (this.#busy = false);
 		this.#busy = true;
-		const speed = this.#queue.length >= BEHIND ? 0.5 : 1;
+		const speed = this.#queue.length >= BEHIND && !this.#opts.paced?.(beat) ? 0.5 : 1;
 		const ms = this.#opts.play(beat, speed);
 		this.after(ms + (this.#opts.gap ?? 0) * speed, () => this.next());
 	}

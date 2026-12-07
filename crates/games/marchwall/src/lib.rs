@@ -121,20 +121,16 @@ pub enum Phase {
     Drawing,
     /// The seat to move must place the tile it drew.
     Placing,
-    /// The seat to move may deploy one follower on the tile it placed, or skip.
-    Deploying,
     Finished,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum Action {
-    /// Place the drawn tile at `(x, y)` with `rot` clockwise quarter-turns (R4).
-    Place { x: i32, y: i32, rot: u8 },
-    /// Deploy one follower on a free feature of the tile just placed (R5).
-    Deploy { x: i32, y: i32, piece: Piece },
-    /// Deploy nothing (R5.1).
-    Skip,
+    /// The whole turn in one move: place the drawn tile at `(x, y)` with `rot` clockwise
+    /// quarter-turns (R4), and deploy one follower on a free feature of that tile, or nothing
+    /// (R5.1). Sent once, so the table sees the tile and its follower together.
+    Play { x: i32, y: i32, rot: u8, deploy: Option<Piece> },
 }
 
 /// What happened, for the table's log, beats and sounds. All of it is public.
@@ -188,7 +184,7 @@ pub struct Marchwall {
     phase: Phase,
     turn: Seat,
     drawn: Option<CardRef>,
-    /// Index into `board.tiles` of the tile placed this turn.
+    /// Index into `board.tiles` of the tile placed last.
     placed: Option<usize>,
     board: Board,
     followers: Vec<Follower>,
@@ -257,28 +253,24 @@ impl Marchwall {
     }
 
     /// The drawn tile's layout from a seat's knowledge (legal moves and bots).
-    fn face_of(&self, sk: &SeatKnowledge) -> Option<u8> {
+    pub(crate) fn face_of(&self, sk: &SeatKnowledge) -> Option<u8> {
         sk.get(self.drawn?).map(layout_of)
     }
 
-    /// R5.1: the deployments open to the seat to move, plus skipping (R5.1 allows none).
-    pub fn deploy_actions(&self) -> Vec<Action> {
-        let Some(idx) = self.placed else { return Vec::new() };
-        let p = &self.board.tiles[idx];
-        let mut out = Vec::new();
-        for piece in self.deploy_options(idx) {
-            out.push(Action::Deploy { x: p.x, y: p.y, piece });
-        }
-        out.push(Action::Skip);
-        out
+    /// R5.1, R5.2: the pieces the seat to move could deploy if it placed the tile `layout` at
+    /// `(x, y)` turned `rot`: a free feature on that tile, and none when its supply is empty.
+    pub fn deploy_pieces(&self, layout: u8, x: i32, y: i32, rot: u8) -> Vec<Piece> {
+        let mut board = self.board.clone();
+        board.tiles.push(Placed { x, y, tile: layout, rot });
+        self.deploy_options(&board, board.tiles.len() - 1)
     }
 
-    /// Pieces the turn's seat may deploy on the tile at `idx`: a free feature on it (R5.2).
-    fn deploy_options(&self, idx: usize) -> Vec<Piece> {
+    /// Pieces the turn's seat may deploy on the tile at `idx` of `board` (R5.2).
+    fn deploy_options(&self, board: &Board, idx: usize) -> Vec<Piece> {
         if self.supply[self.turn as usize] == 0 {
             return Vec::new();
         }
-        rules::all_features(&self.board, self.farmers)
+        rules::all_features(board, self.farmers)
             .iter()
             .filter(|f| f.has_tile(idx) && rules::on(f, &self.followers).is_empty())
             .flat_map(|f| f.members.iter().filter(|(t, _)| *t == idx).map(|&(_, piece)| piece))
@@ -295,7 +287,6 @@ impl Marchwall {
 
     /// R3.1, R4.2: draws the next tile, or ends the game when the pile is empty (R9.1).
     fn draw(&mut self, ctx: &mut Ctx) -> RuleResult<()> {
-        self.placed = None;
         self.drawn = None;
         if self.zones.is_empty(Zone::Pile) {
             return self.finish();
@@ -398,7 +389,7 @@ impl Game for Marchwall {
 
     fn active_seats(&self) -> SeatSet {
         match self.phase {
-            Phase::Placing | Phase::Deploying => SeatSet::one(self.turn),
+            Phase::Placing => SeatSet::one(self.turn),
             _ => SeatSet::EMPTY,
         }
     }
@@ -413,26 +404,19 @@ impl Game for Marchwall {
             return Err(err("not_your_turn", "it isn't your turn"));
         }
         match (self.phase, action) {
-            (Phase::Placing, Action::Place { x, y, rot }) => {
+            (Phase::Placing, Action::Play { x, y, rot, deploy }) => {
                 let id = self.face(pk)?;
                 let grid = Grid::new(&self.board);
                 if *rot > 3 || !board::fits(&self.board, &grid, id, *x, *y, *rot) {
                     return Err(err("illegal_placement", "the tile doesn't match its neighbours")); // R4.1
                 }
-                Ok(Vec::new())
-            }
-            (Phase::Deploying, Action::Deploy { x, y, piece }) => {
-                let idx = self.placed.ok_or_else(Self::wrong)?;
-                let p = &self.board.tiles[idx];
-                if (p.x, p.y) != (*x, *y) {
-                    return Err(err("not_this_tile", "deploy on the tile just placed")); // R5.1
-                }
-                if !self.deploy_options(idx).contains(piece) {
-                    return Err(err("not_free", "that feature already has a follower")); // R5.2
+                if let Some(piece) = deploy
+                    && !self.deploy_pieces(id, *x, *y, *rot).contains(piece)
+                {
+                    return Err(err("not_free", "that feature can't take a follower")); // R5.1, R5.2
                 }
                 Ok(Vec::new())
             }
-            (Phase::Deploying, Action::Skip) => Ok(Vec::new()),
             _ => Err(RuleError::wrong_phase()),
         }
     }
@@ -445,31 +429,21 @@ impl Game for Marchwall {
         ctx: &mut Ctx,
     ) -> RuleResult<()> {
         self.reveals(seat, action, pk)?;
-        match action {
-            Action::Place { x, y, rot } => {
-                let id = self.face(pk)?;
-                let card = self.drawn.ok_or_else(Self::wrong)?;
-                self.zones.move_card(card, Zone::Drawn, Zone::Board)?;
-                self.board.tiles.push(Placed { x: *x, y: *y, tile: id, rot: *rot });
-                self.placed = Some(self.board.tiles.len() - 1);
-                self.phase = Phase::Deploying;
-                self.drawn = None;
-                self.log(Event::Placed { seat, x: *x, y: *y, tile: id, rot: *rot });
-                // Nothing to deploy: the turn ends here, without a choice.
-                if self.deploy_actions().len() == 1 {
-                    self.end_turn(ctx)?;
-                }
-                Ok(())
-            }
-            Action::Deploy { piece, .. } => {
-                let idx = self.placed.ok_or_else(Self::wrong)?;
-                self.followers.push(Follower { seat, tile: idx, piece: *piece });
-                self.supply[seat as usize] -= 1;
-                self.log(Event::Deployed { seat, tile: idx, piece: *piece });
-                self.end_turn(ctx)
-            }
-            Action::Skip => self.end_turn(ctx),
+        let Action::Play { x, y, rot, deploy } = action;
+        let id = self.face(pk)?;
+        let card = self.drawn.ok_or_else(Self::wrong)?;
+        self.zones.move_card(card, Zone::Drawn, Zone::Board)?;
+        self.board.tiles.push(Placed { x: *x, y: *y, tile: id, rot: *rot });
+        let idx = self.board.tiles.len() - 1;
+        self.placed = Some(idx);
+        self.drawn = None;
+        self.log(Event::Placed { seat, x: *x, y: *y, tile: id, rot: *rot });
+        if let Some(piece) = deploy {
+            self.followers.push(Follower { seat, tile: idx, piece: *piece });
+            self.supply[seat as usize] -= 1;
+            self.log(Event::Deployed { seat, tile: idx, piece: *piece });
         }
+        self.end_turn(ctx)
     }
 
     fn resolve(&mut self, _: &[Resolved], pk: &PublicKnowledge, ctx: &mut Ctx) -> RuleResult<()> {
@@ -510,12 +484,13 @@ impl Game for Marchwall {
             Phase::Placing => {
                 let Some(id) = self.face_of(sk) else { return Vec::new() };
                 let grid = Grid::new(&self.board);
+                // Each placement without a follower; the spots a follower could take there are
+                // `deploy_pieces`, which the view lists per placement.
                 placements(&self.board, &grid, id)
                     .into_iter()
-                    .map(|(x, y, rot)| Action::Place { x, y, rot })
+                    .map(|(x, y, rot)| Action::Play { x, y, rot, deploy: None })
                     .collect()
             }
-            Phase::Deploying => self.deploy_actions(),
             _ => Vec::new(),
         }
     }

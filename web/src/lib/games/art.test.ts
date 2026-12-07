@@ -8,8 +8,9 @@ import { join } from 'node:path';
 
 const STATIC = join(import.meta.dir, '../../../static/art');
 const BUDGET = 400 * 1024;
-/** A game with more to draw than that: Marchwall renders 24 tile layouts in each of four turns. */
-const BIGGER: Record<string, number> = { marchwall: 800 * 1024 };
+/** A game with more to draw than that: Marchwall renders 24 tile layouts in each of four turns,
+ * 256 px wide and seen from the south with every wall, roof and plant modelled. */
+const BIGGER: Record<string, number> = { marchwall: 1400 * 1024 };
 
 type Index = Record<string, { sizes: number[]; extent: number; tint: boolean; foot?: number }>;
 

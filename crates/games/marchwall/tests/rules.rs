@@ -5,9 +5,7 @@ mod common;
 use common::{Table, canon, id, sig, turn_for};
 use game_marchwall::board::{Board, Feature, FeatureKind, Grid, Placed, features, fields, fits};
 use game_marchwall::rules::{field_points, points, winners};
-use game_marchwall::{
-    Action, Config, Event, Follower, Kind, LAYOUTS, Phase, Piece, TILE_COUNT, Zone,
-};
+use game_marchwall::{Config, Event, Follower, Kind, LAYOUTS, Phase, Piece, TILE_COUNT, Zone};
 use std::collections::BTreeMap;
 
 fn start_board() -> Board {
@@ -18,16 +16,9 @@ fn feature(kind: FeatureKind, members: &[(usize, Piece)], gaps: u32) -> Feature 
     Feature { kind, members: members.to_vec(), gaps }
 }
 
-/// The deployments offered to `seat` that match `want`.
-fn offered(table: &Table, seat: u8, want: impl Fn(&Piece) -> bool) -> Vec<Piece> {
-    table
-        .legal(seat)
-        .into_iter()
-        .filter_map(|a| match a {
-            Action::Deploy { piece, .. } if want(&piece) => Some(piece),
-            _ => None,
-        })
-        .collect()
+/// The follower spots offered for the drawn tile at `at` that match `want`.
+fn offered(table: &Table, at: (i32, i32, u8), want: impl Fn(&Piece) -> bool) -> Vec<Piece> {
+    table.open(at).into_iter().filter(|p| want(p)).collect()
 }
 
 /// R2.4: the 72 tiles, grouped by sides under rotation, with the counts of the reference list.
@@ -152,26 +143,26 @@ fn r2_1_a_village_ends_each_road_and_corner_towns_may_be_two() {
 #[test]
 fn r5_2_each_arm_of_a_village_is_its_own_road() {
     let village = id("village-three");
-    let mut t = Table::stacked(2, &[village]);
-    t.place(0, 1, 0, 0).expect("the village's west arm meets the start road");
-    assert_eq!(offered(&t, 0, |p| matches!(p, Piece::Road(_))).len(), 3, "three travellers' spots");
+    let t = Table::stacked(2, &[village]);
+    assert_eq!(
+        offered(&t, (1, 0, 0), |p| matches!(p, Piece::Road(_))).len(),
+        3,
+        "three travellers' spots"
+    );
 
     let straight = id("road-straight");
     let mut t = Table::stacked_with(&Config { farmers: false }, 2, &[straight, village]);
-    t.place(0, 1, 0, 0).expect("road east");
-    t.deploy(0, 1, 0, Piece::Road(0)).expect("traveller");
-    t.place(1, 2, 0, 0).expect("the village extends the road");
-    let open = offered(&t, 1, |p| matches!(p, Piece::Road(_)));
+    t.play(0, (1, 0, 0), Some(Piece::Road(0))).expect("road east, with a traveller");
+    let open = offered(&t, (2, 0, 0), |p| matches!(p, Piece::Road(_)));
     assert_eq!(open, vec![Piece::Road(0), Piece::Road(1)], "only the west arm is taken");
 }
 
 /// R5.1: two separate towns on one tile are offered separately.
 #[test]
 fn r5_1_two_towns_on_a_tile_are_two_choices() {
-    let mut t = Table::stacked(2, &[id("two-towns-corner")]);
+    let t = Table::stacked(2, &[id("two-towns-corner")]);
     // Its meadow faces north as drawn, its towns south and west.
-    t.place(0, 0, 1, 0).expect("its north meadow meets the start's south meadow");
-    assert_eq!(offered(&t, 0, |p| matches!(p, Piece::Town(_))).len(), 2);
+    assert_eq!(offered(&t, (0, 1, 0), |p| matches!(p, Piece::Town(_))).len(), 2);
 }
 
 /// R13.3: a road that ends in a town splits the fields beside it, and a village splits the field
@@ -192,8 +183,7 @@ fn r13_3_roads_into_towns_and_villages_split_fields() {
 fn r4_2_an_unplaceable_tile_is_discarded() {
     // The cap closes the start's only town edge; the four-sided town then fits nowhere.
     let mut t = Table::stacked(2, &[id("town-cap"), id("town-four-banner"), id("road-straight")]);
-    t.place(0, 0, -1, 0).expect("the cap's town faces south");
-    t.skip(0).expect("no follower");
+    t.play(0, (0, -1, 0), None).expect("the cap's town faces south");
     assert_eq!(t.drawn(), id("road-straight"));
     assert_eq!(t.game().turn(), 1, "the same seat's turn");
     assert_eq!(t.game().zones().len(Zone::Discard), 1);
@@ -208,7 +198,7 @@ fn r4_2_an_unplaceable_tile_is_discarded() {
 fn r4_1_a_far_away_space_is_refused() {
     let mut t = Table::stacked(2, &[id("priory")]);
     for (x, y) in [(i32::MAX, 0), (0, i32::MIN), (500, 500)] {
-        let err = t.place(0, x, y, 0).expect_err("nowhere near the board");
+        let err = t.play(0, (x, y, 0), None).expect_err("nowhere near the board");
         assert_eq!(err.code, "illegal_placement");
     }
 }
@@ -218,8 +208,7 @@ fn r4_1_a_far_away_space_is_refused() {
 #[test]
 fn r5_4_a_follower_on_a_closing_town_scores_at_once() {
     let mut t = Table::stacked(2, &[id("town-cap")]);
-    t.place(0, 0, -1, 0).expect("the cap closes the start town");
-    t.deploy(0, 0, -1, Piece::Town(0)).expect("a knight on the closing town");
+    t.play(0, (0, -1, 0), Some(Piece::Town(0))).expect("a knight on the closing town");
     let g = t.game();
     assert_eq!(g.scores(), &[4, 0], "two tiles of town, two points each");
     assert_eq!(g.supply()[0], 7);
@@ -277,11 +266,11 @@ fn r4_3_rotation_changes_the_fit() {
 fn r4_1_refuses_a_mismatch_and_takes_a_legal_one() {
     let mut t = Table::stacked(2, &[id("priory")]);
     assert_eq!(t.game().phase(), Phase::Placing);
-    let err = t.place(0, 0, -1, 0).expect_err("north of the start is a town");
+    let err = t.play(0, (0, -1, 0), None).expect_err("north of the start is a town");
     assert_eq!(err.code, "illegal_placement");
     assert_eq!(t.drawn(), id("priory"), "still the same tile");
-    t.place(0, 0, 1, 0).expect("meadow south of a meadow side is legal");
-    assert_eq!(t.game().turn(), 0, "seat 0 may still deploy");
+    t.play(0, (0, 1, 0), None).expect("meadow south of a meadow side is legal");
+    assert_eq!(t.game().turn(), 1, "the turn passed in one move");
 }
 
 /// R5.1, R5.3, R6.2, R6.6: a road closed at both ends scores its tiles, and the follower returns.
@@ -291,28 +280,23 @@ fn r6_2_a_closed_road_scores_per_tile_and_returns_the_follower() {
     let b = id("priory-road");
     let mut t = Table::stacked(2, &[a, b]);
     // Seat 0 places a monastery road east of the start, facing west, and deploys a traveller.
-    t.place(0, 1, 0, turn_for(a, Kind::Road, 3)).expect("road west meets the start's east road");
-    assert!(t.legal(0).contains(&game_marchwall::Action::Deploy {
-        x: 1,
-        y: 0,
-        piece: Piece::Road(0)
-    }));
-    t.deploy(0, 1, 0, Piece::Road(0)).expect("traveller on the open road");
+    let east = (1, 0, turn_for(a, Kind::Road, 3));
+    assert!(t.open(east).contains(&Piece::Road(0)), "the open road is offered");
+    t.play(0, east, Some(Piece::Road(0))).expect("traveller on the open road");
     assert_eq!(t.game().supply()[0], 6);
     assert_eq!(t.game().followers().len(), 1);
     assert_eq!(t.game().turn(), 1, "R3.1: the turn passes");
 
     // Seat 1 closes the road on the start's west side, with a road east, and does not deploy.
-    t.place(1, -1, 0, turn_for(b, Kind::Road, 1)).expect("road east meets the start's west road");
-    assert_eq!(t.game().phase(), Phase::Deploying);
-    let options = t.legal(1);
+    let west = (-1, 0, turn_for(b, Kind::Road, 1));
+    let options = t.open(west);
     assert!(
-        options
-            .iter()
-            .all(|a| !matches!(a, game_marchwall::Action::Deploy { piece: Piece::Road(_), .. })),
+        options.iter().all(|p| !matches!(p, Piece::Road(_))),
         "R5.2: the closed road is occupied, so it can't take a follower: {options:?}"
     );
-    t.skip(1).expect("skip deploying");
+    let err = t.play(1, west, Some(Piece::Road(0))).expect_err("an occupied road");
+    assert_eq!(err.code, "not_free");
+    t.play(1, west, None).expect("no follower");
 
     let g = t.game();
     assert_eq!(g.scores(), &[3, 0], "R6.2: start, and two monastery tiles, one point each");
@@ -328,23 +312,29 @@ fn r5_2_an_occupied_road_takes_no_second_follower() {
     let c = id("road-straight");
     // Farmers off: the new tile's fields would otherwise take a herder, which is not this rule.
     let mut t = Table::stacked_with(&Config { farmers: false }, 2, &[a, c]);
-    t.place(0, 1, 0, turn_for(a, Kind::Road, 3)).expect("road");
-    t.deploy(0, 1, 0, Piece::Road(0)).expect("traveller");
-    t.place(1, -1, 0, turn_for(c, Kind::Road, 1)).expect("straight road extends west");
+    t.play(0, (1, 0, turn_for(a, Kind::Road, 3)), Some(Piece::Road(0))).expect("road, traveller");
+    t.play(1, (-1, 0, turn_for(c, Kind::Road, 1)), None).expect("straight road extends west");
     // The new tile's only road is the same, occupied road, so seat 1 has nothing to deploy.
     assert_eq!(t.game().turn(), 0, "no deployment offered, the turn passed");
     assert_eq!(t.game().followers().len(), 1, "R5.2: still one follower on the road");
     assert_eq!(t.game().scores(), &[0, 0], "the road is still open");
 }
 
-/// R5.1: a deployment is refused on a feature that isn't on the tile just placed.
+/// R5.1: a follower is refused on a feature the placed tile doesn't have.
 #[test]
 fn r5_1_deploy_only_on_the_tile_just_placed() {
     let a = id("priory-road");
-    let mut t = Table::stacked(2, &[a]);
-    t.place(0, 1, 0, turn_for(a, Kind::Road, 3)).expect("road");
-    let err = t.deploy(0, 0, 0, Piece::Priory).expect_err("the start tile has no priory");
-    assert_eq!(err.code, "not_this_tile");
+    let mut t = Table::stacked(2, &[a, a]);
+    let at = (1, 0, turn_for(a, Kind::Road, 3));
+    t.play(0, at, Some(Piece::Priory)).expect("this tile has a priory");
+    let b = (-1, 0, turn_for(a, Kind::Road, 1));
+    t.play(1, b, Some(Piece::Priory)).expect("and so has this");
+    let c = id("road-straight");
+    let mut t = Table::stacked(2, &[c]);
+    let err = t
+        .play(0, (1, 0, turn_for(c, Kind::Road, 3)), Some(Piece::Priory))
+        .expect_err("a straight road has no priory");
+    assert_eq!(err.code, "not_free");
 }
 
 /// R6.3: a complete town scores 2 per tile and 2 per banner; an open one 1 and 1.
@@ -421,8 +411,7 @@ fn r6_5_majority_and_ties() {
 #[test]
 fn r13_2_touching_meadows_are_one_field() {
     let mut table = Table::stacked(2, &[id("priory")]);
-    table.place(0, 0, 1, 0).expect("the field meets the start tile's south field");
-    table.skip(0).expect("no herder this turn");
+    table.play(0, (0, 1, 0), None).expect("the field meets the start tile's south field");
     let g = table.game();
     let all = fields(g.board());
     let joined = all
@@ -439,13 +428,8 @@ fn r13_2_touching_meadows_are_one_field() {
 /// R13.1: after placing a tile with a field, the seat may put a herder on that field.
 #[test]
 fn r13_1_a_herder_may_take_a_field_of_the_placed_tile() {
-    let mut table = Table::stacked(2, &[id("priory")]);
-    table.place(0, 0, 1, 0).expect("the field meets the start tile's south field");
-    let herders: Vec<_> = table
-        .legal(0)
-        .into_iter()
-        .filter(|a| matches!(a, Action::Deploy { piece: Piece::Meadow(_), .. }))
-        .collect();
+    let table = Table::stacked(2, &[id("priory")]);
+    let herders = offered(&table, (0, 1, 0), |p| matches!(p, Piece::Meadow(_)));
     assert_eq!(herders.len(), 1, "one field of the placed tile: {herders:?}");
 }
 
@@ -454,14 +438,8 @@ fn r13_1_a_herder_may_take_a_field_of_the_placed_tile() {
 #[test]
 fn r13_2_a_herder_holds_its_field_until_the_end() {
     let mut table = Table::stacked(2, &[id("priory"), id("priory")]);
-    table.place(0, 0, 1, 0).expect("the field meets the start tile's south field");
-    table.deploy(0, 0, 1, Piece::Meadow(0)).expect("a herder on the field");
-    table.place(1, 0, 2, 0).expect("the next field joins the herder's field");
-    let herders = table
-        .legal(1)
-        .into_iter()
-        .filter(|a| matches!(a, Action::Deploy { piece: Piece::Meadow(_), .. }))
-        .count();
+    table.play(0, (0, 1, 0), Some(Piece::Meadow(0))).expect("a herder on the field");
+    let herders = offered(&table, (0, 2, 0), |p| matches!(p, Piece::Meadow(_))).len();
     assert_eq!(herders, 0, "the joined field already holds a herder");
     let g = table.game();
     assert!(
@@ -490,12 +468,7 @@ fn r13_5_a_field_scores_for_each_completed_adjacent_town() {
 fn r13_6_farmers_off_offers_no_herders() {
     assert!(Config::default().farmers, "Farmers is on by default");
     let config = Config { farmers: false };
-    let mut table = Table::stacked_with(&config, 2, &[id("priory")]);
-    table.place(0, 0, 1, 0).expect("the field meets the start tile's south field");
-    let herders = table
-        .legal(0)
-        .into_iter()
-        .filter(|a| matches!(a, Action::Deploy { piece: Piece::Meadow(_), .. }))
-        .count();
+    let table = Table::stacked_with(&config, 2, &[id("priory")]);
+    let herders = offered(&table, (0, 1, 0), |p| matches!(p, Piece::Meadow(_))).len();
     assert_eq!(herders, 0, "no herders with Farmers off");
 }

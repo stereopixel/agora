@@ -418,7 +418,7 @@
 			{#if owner !== null}
 				{@const e = ends(s, 0.16)}
 				{@const bar = ART.get('road')}
-				<g style={seatSkin(owner)}>
+				<g style={seatSkin(owner)} class="road">
 					{#if bar}
 						<Sprite
 							src={ART.src('road')}
@@ -452,7 +452,7 @@
 				{@const p = MAP.corners[c]}
 				{@const id = b.city ? 'city' : 'settlement'}
 				{@const piece = ART.get(id)}
-				<g transform="translate({p.x} {p.y})" style={seatSkin(b.owner)}>
+				<g transform="translate({p.x} {p.y})" style={seatSkin(b.owner)} class="building">
 					{#if piece}
 						<!-- where it stands: a soft shadow, then the render in the seat's colour -->
 						<ellipse cx="0" cy="0.06" rx="0.27" ry="0.12" fill="rgb(0 0 0 / 0.32)" />
@@ -636,6 +636,16 @@
 </svg>
 
 <style>
+	/* a road is edged dark and a building light, so where a player's own road meets their
+	   settlement or city you can see where one stops and the other starts */
+	.road {
+		filter: drop-shadow(0 0 0.025px rgb(20 14 8 / 0.95)) drop-shadow(0 0 0.025px rgb(20 14 8 / 0.8));
+	}
+	.building {
+		filter: drop-shadow(0 0 0.02px rgb(247 240 222 / 0.7))
+			drop-shadow(0 0.03px 0.04px rgb(0 0 0 / 0.35));
+	}
+
 	.paying {
 		fill-opacity: 0.18;
 		stroke-opacity: 0.9;

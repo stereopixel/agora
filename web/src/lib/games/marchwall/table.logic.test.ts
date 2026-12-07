@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { Action, Feature, PublicView } from '#lib/engine/marchwall.js';
 import { LAYOUTS } from '#lib/engine/marchwall.js';
+import { turnButtons } from './bar.js';
 import {
 	blockedLine,
 	cellKey,
 	closingVerdict,
-	deployChoices,
+	spotChoices,
 	featureLine,
 	fitRot,
 	myMove,
@@ -14,7 +15,13 @@ import {
 	sendLabel
 } from './table.logic.js';
 
-const place = (x: number, y: number, rot: number): Action => ({ kind: 'place', x, y, rot });
+const place = (x: number, y: number, rot: number): Action => ({
+	kind: 'play',
+	x,
+	y,
+	rot,
+	deploy: null
+});
 const who = (s: number) => `Seat ${s}`;
 
 describe('placing', () => {
@@ -39,7 +46,6 @@ describe('placing', () => {
 	});
 
 	test('what you owe the table', () => {
-		expect(myMove([{ kind: 'skip' }])).toBe('deploy');
 		expect(myMove([])).toBe(null);
 		expect(myMove([place(0, 0, 0)])).toBe('place');
 	});
@@ -55,23 +61,32 @@ const road: Feature = {
 };
 
 describe('deploying', () => {
-	test('lists every segment of the new tile, open as the engine says', () => {
-		const layout = LAYOUTS.findIndex((t) => t.id === 'priory-road');
-		const features: Feature[] = [
-			{ ...road, kind: 'road', members: [{ tile: 0, piece: { road: 0 } }] },
-			{ ...road, kind: 'priory', members: [{ tile: 0, piece: 'priory' }], holders: [1] }
-		];
+	test('lists every spot of the drafted tile, open as the engine says', () => {
+		const priory: Feature = {
+			...road,
+			kind: 'priory',
+			members: [{ tile: 1, piece: 'priory' }],
+			holders: [1]
+		};
 		const pub = {
-			placed: 0,
-			farmers: false,
-			board: [{ x: 0, y: 0, tile: layout, rot: 0 }],
-			features
+			previews: [
+				{
+					x: 1,
+					y: 0,
+					rot: 2,
+					closes: [],
+					spots: [
+						{ piece: { road: 0 }, open: true, feature: road },
+						{ piece: 'priory', open: false, feature: priory }
+					]
+				}
+			]
 		} as unknown as PublicView;
-		const legal: Action[] = [{ kind: 'deploy', x: 0, y: 0, piece: { road: 0 } }, { kind: 'skip' }];
-		expect(deployChoices(pub, legal).map((c) => [c.feature.kind, c.open])).toEqual([
+		expect(spotChoices(pub, { x: 1, y: 0, rot: 2 }).map((c) => [c.feature.kind, c.open])).toEqual([
 			['road', true],
 			['priory', false]
 		]);
+		expect(spotChoices(pub, { x: 1, y: 0, rot: 0 })).toEqual([]);
 	});
 
 	test('says why a spot is taken', () => {
@@ -115,5 +130,37 @@ describe('what a placement closes', () => {
 		const v = closingVerdict([{ kind: 'road', tiles: 2, points: 2, seats: [] }], 0, who)!;
 		expect(v.headline).toBe('Closes a road');
 		expect(v.gain).toBe(0);
+	});
+});
+
+describe('the turn buttons', () => {
+	const picked = { piece: { road: 0 }, feature: road, open: true };
+	const base = { sends: true, drafted: true, gain: 0, picked: null, me: 0 };
+
+	test('nothing to undo before a tile is tried', () => {
+		expect(turnButtons({ ...base, move: 'place', drafted: false })).toEqual({
+			back: null,
+			confirm: null
+		});
+	});
+
+	test('a tried tile can be cancelled, or placed (what it pays, or on to the follower)', () => {
+		expect(turnButtons({ ...base, move: 'place', gain: 4 })).toEqual({
+			back: 'Cancel',
+			confirm: { label: 'Place tile · +4', piece: null }
+		});
+		expect(turnButtons({ ...base, move: 'place', sends: false }).confirm?.label).toBe(
+			'Next: follower'
+		);
+	});
+
+	test('choosing a follower: each back names what it undoes', () => {
+		expect(turnButtons({ ...base, move: 'deploy' })).toEqual({
+			back: 'Move tile',
+			confirm: { label: 'No follower', piece: null }
+		});
+		const t = turnButtons({ ...base, move: 'deploy', picked });
+		expect(t.back).toBe('Pick another');
+		expect(t.confirm?.piece).toEqual({ road: 0 });
 	});
 });

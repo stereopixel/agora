@@ -59,16 +59,38 @@ from its render; anything else falls back to the board's own SVG glyphs.
   shared wood.
 - **Low poly, small files.** Save compressed (File ▸ Save ▸ Compress). Textures: our own, or CC0
   (e.g. Poly Haven), listed in `LICENSES.md`. No commercial game art, names or likenesses.
-- **Budget.** Each game's renders stay under 400 KB in total (Marchwall, with 96 tile images:
-  800 KB); a web test fails over it.
+- **Budget.** Each game's renders stay under 400 KB in total (Marchwall, with 96 tile images at
+  256 px: 1400 KB); a web test fails over it.
 
 ## Marchwall
 
 `art/marchwall/geometry.py` is the one source of every tile's shapes: it checks that each layout's
 meadow patches match the engine's fields, and writes `web/src/lib/games/marchwall/shapes.json`
 (outlines and follower spots; `python3 art/marchwall/geometry.py`). `build.py` models all 24
-layouts from the same shapes, each in four turns (`tile-<layout>-<rot>`, so the light stays at the
-top left), and the two followers (a standing wayfarer and a lying herder, both tinted).
+layouts from the same shapes, each in four turns (`tile-<layout>-<rot>`), the two followers (a
+standing wayfarer and a lying herder, both tinted) and the plants and boulders for the land round the
+board (`prop-plant-N`, `prop-rock-N`). Its look is in three files loaded into `build.py`'s
+namespace: `palette.py` (every colour, and the check that none is a seat colour), `look.py` (procedural stone, shingles, glow, the ink outline), `nature.py` (sunny
+ground, green rosettes, crystal boulders, tufts, lanterns) and `places.py`
+(roads, timber houses, walls with towers and gates, the shrine, the city banner).
+
+The theme is fantasy: stone walls with battlements, buttresses and arrow slits; plaster-and-timber
+houses with shingled roofs and lit windows; roads of patchy dirt with ruts, flagstones and kerbs;
+a stone shrine under a glowing crystal; a tall violet banner with an ivory crest on every city tile that
+scores extra.
+
+**Colours.** Warm, light and soft, and never a player's: `palette.py` holds every colour and
+`python3 art/marchwall/palette.py` fails if one is near a `--seat-N` colour in `app.css` in hue,
+saturation and lightness (a bun test runs it). Every roof is one terracotta colour, so a city reads
+as one mass; the banner is violet because no seat is; the followers carry a dark outline.
+
+**The view.** Tiles and props are seen from the south, tilted 40 degrees off vertical (camera
+`slant`, orthographic, warm key light from the south west, a bright sky). The frame is one tile wide
+and `frame` times that tall; the ground square is `ground` = cos(tilt) of it, at the bottom, with
+`head` of room above for what stands up. The ground is cut exactly at the tile's north edge by a
+holdout wall (`agora.cut`), so it never paints over the tile to the north, which is drawn first. The
+web stretches the image by 1 / `ground` to lay the ground square flat on the board
+(`renders.json` carries `tilt`, `ground` and `frame`), and draws tiles north to south.
 
 Tiles join because every edge is drawn the same way: a town side is the whole edge with walls
 starting at the corners, a road meets the middle of its edge square on, meadow mottling fades to

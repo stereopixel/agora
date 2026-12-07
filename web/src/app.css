@@ -150,26 +150,26 @@
 	--dw-prestige: #e8c35a;
 
 	/* Marchwall's board: landscape tiles on open ground, drawn in these colours only. */
-	--mw-meadow: light-dark(#b9cc8f, #4d5f3a);
-	--mw-meadow-2: light-dark(#a6bc7c, #435432);
-	--mw-town: light-dark(#cfae74, #8a6a3c);
-	--mw-town-2: light-dark(#b28d52, #6f5430);
-	--mw-road: light-dark(#e6d8b6, #a99a73);
-	--mw-road-edge: light-dark(#8c7a55, #5a4d30);
-	--mw-priory: light-dark(#f4efe3, #d3cab7);
-	--mw-priory-ink: light-dark(#5a4a2a, #2a2216);
-	--mw-banner: light-dark(#b8323a, #dc5c60);
-	--mw-edge: light-dark(#6d6a55, #17170f);
-	--mw-legal: light-dark(#ffd65c, #ffd65c);
+	--mw-meadow: light-dark(#abc06e, #5c6e3c);
+	--mw-meadow-2: light-dark(#9fb564, #526336);
+	--mw-town: light-dark(#e0cfae, #a89a7c);
+	--mw-town-2: light-dark(#d6c4a1, #988a6c);
+	--mw-road: light-dark(#f1e1b4, #bfae86);
+	--mw-road-edge: light-dark(#c4bf92, #8a8462);
+	--mw-priory: light-dark(#d8ccb8, #a89e8a);
+	--mw-priory-ink: light-dark(#3a342e, #1f1c19);
+	/* the board's colours are muted earth tones, never a seat colour (`art/marchwall/palette.py`
+	   checks the art against `--seat-N`): the banner is violet (no seat is), the highlight ivory-white */
+	--mw-banner: #7b45c9;
+	--mw-edge: light-dark(#4a463d, #15140f);
+	--mw-legal: #fffaf0;
 	--mw-ghost: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25));
-	--mw-ground: light-dark(#dfe6c8, #2b3322);
+	--mw-ground: light-dark(#a6ba6a, #44502f);
 	/* the uncharted countryside round the board, and the mist over it */
-	--mw-wild: light-dark(#7f9464, #28311f);
-	--mw-wild-wood: light-dark(#667d4c, #1d2616);
-	--mw-wild-leaf: light-dark(#8fa571, #33402a);
-	--mw-mist: light-dark(rgb(226 232 214 / 0.55), rgb(10 14 8 / 0.55));
-	--mw-wall: light-dark(#e3d9c2, #b3a78c);
-	--mw-roof: light-dark(#a94a35, #8f4231);
+	--mw-wild: light-dark(#98ad60, #4d5a38);
+	--mw-mist: light-dark(rgb(232 238 190 / 0.3), rgb(20 28 12 / 0.4));
+	--mw-wall: light-dark(#cdbda3, #a09378);
+	--mw-roof: light-dark(#f2ad8c, #c98a6c);
 
 	/* Quayside's board: a stone-and-paper harbour town on the sea, like a printed board. */
 	--qs-street: #a9a397;

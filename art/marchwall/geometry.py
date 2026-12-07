@@ -27,6 +27,8 @@ ROAD = 12.0
 MARGIN = 9.0
 # a town on one side only: how far along and how far in its curve is pulled
 CAP_ALONG, CAP_IN = 32.0, 28.0
+# a wall pushed this far in on a side where a road leaves through its gate, so the road shows
+GATE_IN = 52.0
 VILLAGE_R = 9.0
 PRIORY_R = 15.0
 # follower spots stay this far apart, so each is its own 44px target on a zoomed tile
@@ -52,13 +54,13 @@ def at_side(d, along, depth):
     return [(along, depth), (100 - depth, along), (100 - along, 100 - depth), (depth, 100 - along)][d]
 
 
-def cap(d):
+def cap(d, deep=CAP_IN):
     """The curve closing off side d, from its first corner to its second."""
-    return cubic(CORNERS[d], at_side(d, CAP_ALONG, CAP_IN), at_side(d, 100 - CAP_ALONG, CAP_IN),
+    return cubic(CORNERS[d], at_side(d, CAP_ALONG, deep), at_side(d, 100 - CAP_ALONG, deep),
                  CORNERS[(d + 1) % 4])
 
 
-def town_outline(mask):
+def town_outline(mask, gates=()):
     """A town segment as (polygon, walls): the walls are the curved parts of its outline."""
     inside = [mask >> d & 1 == 1 for d in range(4)]
     n = sum(inside)
@@ -83,8 +85,9 @@ def town_outline(mask):
             run += 1
         a, b = CORNERS[d], CORNERS[(d + run) % 4]
         if run == 1:
-            # the same curve as a cap on this side, pushed into the town
-            wall = cap(d)
+            # the same curve as a cap on this side, pushed into the town (further where a road
+            # leaves, so the road has room to be seen)
+            wall = cap(d, GATE_IN if d in gates else CAP_IN)
         else:
             corner = CORNERS[(d + 1) % 4]
             pull = tuple(CENTRE[i] + (CENTRE[i] - corner[i]) * 0.16 for i in range(2))
@@ -130,7 +133,8 @@ def to_path(p, line):
 
 
 def shape(tile):
-    towns = [town_outline(m) for m in tile["towns"]]
+    gates = {d for m in tile["roads"] for d in range(4) if m >> d & 1}
+    towns = [town_outline(m, gates) for m in tile["towns"]]
     roads = [road_path(m) for m in tile["roads"]]
     village = len(tile["roads"]) >= 3
     return {"towns": [t[0] for t in towns], "walls": [w for t in towns for w in t[1]],
@@ -244,6 +248,10 @@ def spots(tile, s, grid, fields):
         # on the road, in the open, as near the middle of its open stretch as may be
         open_ = [p for p in line if grid.get((min(99, int(p[0])), min(99, int(p[1])))) == ("road", i)
                  and min(p[0], p[1], 100 - p[0], 100 - p[1]) >= 9]
+        stub = [p for p in line if grid.get((min(99, int(p[0])), min(99, int(p[1])))) == ("road", i)
+                and min(p[0], p[1], 100 - p[0], 100 - p[1]) >= 3]
+        if 0 < len(stub) <= 8:  # a road that ends at a town's gate: stand on the stub outside the wall
+            open_ = [p for p in stub if min(p[0], p[1], 100 - p[0], 100 - p[1]) <= 8] or stub
         if not open_:  # a straight arm: sample it finely
             a, b = line[0], line[-1]
             fine = [(a[0] + (b[0] - a[0]) * t / 100, a[1] + (b[1] - a[1]) * t / 100) for t in range(101)]

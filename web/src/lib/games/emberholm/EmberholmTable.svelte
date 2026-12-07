@@ -19,7 +19,7 @@
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
 	import { Trading, newDecliners, newTakers } from '#lib/games/trading.svelte.js';
-	import { openTo } from '#lib/engine/trade.js';
+	import { openTo, takeLapsed } from '#lib/engine/trade.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
 	import Prompt, { type PromptStep } from '#lib/design/Prompt.svelte';
@@ -657,6 +657,10 @@
 					toast(`${name(s)} declined your offer`, 'warn', 4000);
 				for (const o of lastOffers) {
 					if (o.from !== me || offers.some((x) => x.id === o.id)) continue;
+					if (takeLapsed(o.id)) {
+						toast('Your offer expired: nobody answered in time', 'info', 4000);
+						continue;
+					}
 					const traded = recent.findLast(
 						(e) => e.type === 'traded' && e.from === me && (o.to === null || e.to === o.to)
 					);

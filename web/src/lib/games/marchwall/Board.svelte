@@ -14,7 +14,7 @@
 	import type { StageRoom } from '#lib/design/table/Stage.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import { atPoint, nearest, SNAP_PX, type Target } from '../board-hit.js';
-	import type { Beat } from './beats.js';
+	import { followerKey, type Beat, type Earned } from './beats.js';
 	import { boost, middle, toBoard } from './camera.js';
 	import { useCamera } from './camera.svelte.js';
 	import { boardSpot } from './geometry.js';
@@ -41,6 +41,8 @@
 		/** What the draft would pay you. */
 		gain: number;
 		placed: number | null;
+		/** Your drafted tile while you choose its follower: spots and features lie on it. */
+		ghost: Placed | null;
 		/** The spots on the new tile, while you choose where to send a follower. */
 		choices: Choice[];
 		chosen: Piece | null;
@@ -50,17 +52,29 @@
 		me: number;
 		onspace: (x: number, y: number) => void;
 		onspot: (piece: Piece) => void;
+		/** A right-click: whatever it lands on is chosen, then the turn's next step is taken. */
+		onconfirm: () => void;
+		/** What each follower earned at the end, while looking at the final map; else null. */
+		tally: Map<string, Earned> | null;
+		/** A follower tapped on the final map. */
+		onfollower: (f: Placement) => void;
 	}
 	let p: Props = $props();
 
 	const box = $derived({ w: p.room.w, h: p.room.h, top: p.room.top, bottom: p.room.bottom });
-	const target = $derived(p.choices.length && p.placed !== null ? p.board[p.placed] : null);
+	const target = $derived(p.ghost);
+	/** The board with the drafted tile last, which is where a preview's features count it. */
+	const full = $derived(p.ghost ? [...p.board, p.ghost] : p.board);
 	const camera = useCamera({
 		box: () => box,
 		board: () => p.board,
 		spaces: () => p.spaces,
 		close: () => target
 	});
+	/** Tiles are seen from the south: a tile's height covers the one before it, so draw north first. */
+	const north = $derived(
+		p.board.map((t, i) => ({ t, i })).sort((a, b) => a.t.y - b.t.y || a.t.x - b.t.x)
+	);
 	const cam = $derived(camera.now);
 	const mid = $derived(middle(box));
 	const view = $derived.by(() => {
@@ -69,9 +83,20 @@
 		return { x: x - 600, y: y - 600, w: box.w / cam.z + 1200, h: box.h / cam.z + 1200 };
 	});
 
+	function secondary(sx: number, sy: number) {
+		tap(sx, sy);
+		p.onconfirm();
+	}
+
 	function tap(sx: number, sy: number) {
 		const [x, y] = toBoard(cam, box, sx, sy);
 		const targets: Target[] = [
+			...(p.tally
+				? p.followers.map((f) => {
+						const [fx, fy] = boardSpot(p.board[f.tile], f.piece);
+						return { distance: atPoint({ x: fx, y: fy }), hit: () => p.onfollower(f) };
+					})
+				: []),
 			...(target
 				? p.choices.map((c) => {
 						const [cx, cy] = boardSpot(target, c.piece);
@@ -95,7 +120,7 @@
 	class="countryside"
 	role="application"
 	aria-label="The board. Drag to look around; tap a glowing space or spot."
-	{@attach gestures(() => ({ pan: camera.pan, zoom: camera.zoom, tap }))}
+	{@attach gestures(() => ({ pan: camera.pan, zoom: camera.zoom, tap, secondary }))}
 >
 	{#if box.w > 0}
 		<svg width={box.w} height={box.h} class="block">
@@ -109,7 +134,7 @@
 				{#each p.board as t (`${t.x},${t.y}`)}
 					<rect x={t.x * 100 + 3} y={t.y * 100 + 5} width="100" height="100" class="shadow" />
 				{/each}
-				{#each p.board as t, i (`${t.x},${t.y}`)}
+				{#each north as { t, i } (`${t.x},${t.y}`)}
 					<g transform="translate({t.x * 100} {t.y * 100})">
 						<TileArt layout={t.tile} rot={t.rot} bleed={Math.min(2, 0.7 / cam.z)} />
 						{#if p.placed === i}
@@ -117,8 +142,14 @@
 						{/if}
 					</g>
 				{/each}
+				<!-- one thin line round every tile, so each can be told and counted -->
+				<g class="seams" aria-hidden="true">
+					{#each p.board as t (`${t.x},${t.y}`)}
+						<rect x={t.x * 100} y={t.y * 100} width="100" height="100" />
+					{/each}
+				</g>
 				{#if p.lit}
-					<Highlight board={p.board} members={p.lit} />
+					<Highlight board={full} members={p.lit} />
 				{/if}
 				<Spaces
 					spaces={p.spaces}
@@ -138,6 +169,24 @@
 						scale={boost(cam.z)}
 					/>
 				{/each}
+				{#if p.tally}
+					{#each p.followers as f (followerKey(f))}
+						{@const earned = p.tally.get(followerKey(f))}
+						{@const at = boardSpot(p.board[f.tile], f.piece)}
+						{#if earned}
+							<g class="chip" class:won={earned.won} pointer-events="none">
+								<text
+									x={at[0]}
+									y={at[1] - 16 * boost(cam.z)}
+									font-size={26 * boost(cam.z, 2.5)}
+									style={earned.won ? `fill: var(--seat-${f.seat})` : ''}
+								>
+									{earned.won ? `+${earned.points}` : '0'}
+								</text>
+							</g>
+						{/if}
+					{/each}
+				{/if}
 				{#if target}
 					<Spots
 						tile={target}
@@ -150,7 +199,7 @@
 				{/if}
 				{#if p.beat}
 					{#key p.beat.n}
-						<Floats board={p.board} beat={p.beat.beat} zoom={cam.z} />
+						<Floats board={p.board} followers={p.followers} beat={p.beat.beat} zoom={cam.z} />
 					{/key}
 				{/if}
 			</g>
@@ -203,6 +252,25 @@
 	.shadow {
 		fill: var(--mw-edge);
 		opacity: 0.45;
+	}
+	.chip text {
+		fill: var(--ink-soft);
+		font-weight: 800;
+		text-anchor: middle;
+		paint-order: stroke;
+		stroke: var(--surface);
+		stroke-width: 6px;
+		stroke-linejoin: round;
+	}
+	.seams {
+		opacity: 0.7;
+		pointer-events: none;
+	}
+	.seams rect {
+		fill: none;
+		stroke: var(--mw-edge);
+		stroke-width: 1.25px;
+		vector-effect: non-scaling-stroke;
 	}
 	.newest {
 		fill: none;

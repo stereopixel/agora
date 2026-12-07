@@ -14,3 +14,7 @@ crates/games/*/reference/
 
 # Stray screenshots
 /web/*.png
+
+# Python bytecode (the art scripts)
+__pycache__/
+*.pyc

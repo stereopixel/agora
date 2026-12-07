@@ -377,19 +377,41 @@ pub(crate) fn wants(g: &Emberholm, sk: &SeatKnowledge) -> Counts {
     target(g, sk).map(|(_, c)| c).unwrap_or(SETTLEMENT_COST)
 }
 
-/// Accept an offer that brings something the next build lacks for cards beyond it, unless the
-/// sender is close to winning.
+/// Cards still missing for `need` from `hand`.
+fn deficit(hand: &Counts, need: &Counts) -> u32 {
+    (0..RESOURCES).map(|r| need[r].saturating_sub(hand[r]) as u32).sum()
+}
+
+/// Whether trading `want` away for `gives` suits a seat holding `have` that is saving for `need`.
+/// Judged by what the build still lacks before and after: take a trade that closes the gap
+/// (at most one card more is paid than comes in), or one that costs the build nothing and brings
+/// in two or more cards than it takes (every spare card is worth a quarter of one at the bank).
+/// Never one that widens the gap: a needed card is worth more than a few spare ones.
+pub(crate) fn trade_worth(have: &Counts, need: &Counts, gives: &Counts, want: &Counts) -> bool {
+    if (0..RESOURCES).any(|r| want[r] > have[r]) {
+        return false;
+    }
+    let mut after = *have;
+    for r in 0..RESOURCES {
+        after[r] = have[r] - want[r] + gives[r];
+    }
+    let (before, now) = (deficit(have, need), deficit(&after, need));
+    let (got, paid) = (total(gives), total(want));
+    match now.cmp(&before) {
+        std::cmp::Ordering::Less => paid <= got + 1,
+        std::cmp::Ordering::Equal => got >= paid + 2,
+        std::cmp::Ordering::Greater => false,
+    }
+}
+
+/// Accept an offer worth it by [`trade_worth`], unless the sender is close to winning.
 fn worth_accepting(
     g: &Emberholm,
     sk: &SeatKnowledge,
     pk: &PublicKnowledge,
     o: &crate::Offer,
 ) -> bool {
-    let have = my_counts(g, sk);
-    let need = wants(g, sk);
-    let helps = (0..RESOURCES).any(|r| o.gives[r] > 0 && have[r] < need[r]);
-    let spare = (0..RESOURCES).all(|r| o.want[r] == 0 || have[r] >= need[r] + o.want[r]);
-    helps && spare && total(&o.want) <= total(&o.gives) + 1 && g.points(o.from, pk) < 8
+    trade_worth(&my_counts(g, sk), &wants(g, sk), &o.gives, &o.want) && g.points(o.from, pk) < 8
 }
 
 /// An answer to an offer this seat may take: accepted when worth it and otherwise declined (one
@@ -609,4 +631,74 @@ fn main_move(
         }
     }
     Some(Action::End)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn c(v: [u8; RESOURCES]) -> Counts {
+        let mut out = Counts::ZERO;
+        for (r, n) in v.into_iter().enumerate() {
+            out[r] = n;
+        }
+        out
+    }
+    // Resources 0..4; the bot saves for a city-ish need of two of resource 0.
+    fn need() -> Counts {
+        c([2, 0, 0, 0, 0])
+    }
+
+    #[test]
+    fn takes_four_for_one_of_a_spare_card() {
+        // Holds 2 of what it needs and 1 spare: gives the spare away for four others.
+        assert!(trade_worth(
+            &c([2, 1, 0, 0, 0]),
+            &need(),
+            &c([0, 0, 4, 0, 0]),
+            &c([0, 1, 0, 0, 0])
+        ));
+    }
+    #[test]
+    fn takes_a_fair_swap_that_closes_the_gap() {
+        assert!(trade_worth(
+            &c([1, 1, 0, 0, 0]),
+            &need(),
+            &c([1, 0, 0, 0, 0]),
+            &c([0, 1, 0, 0, 0])
+        ));
+    }
+    #[test]
+    fn refuses_an_even_swap_that_changes_nothing() {
+        assert!(!trade_worth(
+            &c([2, 1, 0, 0, 0]),
+            &need(),
+            &c([0, 0, 1, 0, 0]),
+            &c([0, 1, 0, 0, 0])
+        ));
+        assert!(!trade_worth(
+            &c([2, 1, 0, 0, 0]),
+            &need(),
+            &c([0, 0, 2, 0, 0]),
+            &c([0, 1, 0, 0, 0])
+        ));
+    }
+    #[test]
+    fn refuses_to_give_up_a_needed_card_even_for_four() {
+        assert!(!trade_worth(
+            &c([2, 0, 0, 0, 0]),
+            &need(),
+            &c([0, 0, 4, 0, 0]),
+            &c([1, 0, 0, 0, 0])
+        ));
+    }
+    #[test]
+    fn refuses_what_it_cannot_pay() {
+        assert!(!trade_worth(
+            &c([2, 0, 0, 0, 0]),
+            &need(),
+            &c([0, 0, 4, 0, 0]),
+            &c([0, 1, 0, 0, 0])
+        ));
+    }
 }
