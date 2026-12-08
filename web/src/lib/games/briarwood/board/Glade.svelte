@@ -5,16 +5,32 @@
 -->
 <script lang="ts">
 	import { SHAPES } from '#lib/design/SeatMark.svelte';
-	import type { Faction, PublicView, Suit } from '#lib/engine/briarwood.js';
+	import type { Faction, Plot, PublicView, Suit } from '#lib/engine/briarwood.js';
 	import { prefs } from '#lib/prefs.svelte.js';
 	import SuitGlyph from '../SuitGlyph.svelte';
 	import { ART, OWNER, R, WARRIOR_FACTIONS, slotsOf } from '../board.logic.js';
-	import type { Board as Map } from '../data.js';
+	import { BOARDS, buildKind, pieceSuit, type Board as Map } from '../data.js';
 	import { GLYPHS } from '../mat.js';
 	import Piece from './Piece.svelte';
 	import { gladeLayout } from './layout.js';
 
-	let { pub, board, index }: { pub: PublicView; board: Map; index: number } = $props();
+	let {
+		pub,
+		board,
+		index,
+		secret = null
+	}: {
+		pub: PublicView;
+		board: Map;
+		index: number;
+		/** What the plot here is, for the Corvids alone, who know their face-down plots. */
+		secret?: Plot | null;
+	} = $props();
+	/** The Burrow is the glade after the map's (UW0.3). */
+	const burrow = $derived(
+		index >= pub.glades.length - 1 && pub.glades.length > BOARDS[pub.board].glades.length
+	);
+	const PLOT_LETTER: Record<Plot, string> = { bomb: 'B', snare: 'S', extortion: 'E', raid: 'R' };
 
 	const at = $derived(board.glades[index]);
 	const g = $derived(pub.glades[index]);
@@ -33,8 +49,20 @@
 	const FIGURE: Record<string, string> = {
 		marquise: 'warrior-cat',
 		eyrie: 'warrior-eagle',
-		alliance: 'warrior-hedgehog'
+		alliance: 'warrior-hedgehog',
+		cult: 'warrior-lizard',
+		company: 'warrior-otter',
+		corvid: 'warrior-crow',
+		duchy: 'warrior-mole'
 	};
+	const TOKEN_OWNER = {
+		timber: 'marquise',
+		dam: 'marquise',
+		unrest: 'alliance',
+		trade: 'company',
+		tunnel: 'duchy',
+		plot: 'corvid'
+	} as const;
 	const WATER = 'M-13 -4q6.5 -6 13 0t13 0M-13 6q6.5 -6 13 0t13 0';
 </script>
 
@@ -61,9 +89,10 @@
 				stroke-dasharray="6 5"
 			/>
 		{:else}
-			{@const owner = OWNER[b]}
+			{@const kind = buildKind(b)}
+			{@const owner = OWNER[kind]}
 			{@const tint = owner ? `var(--seat-${seatOf(owner)})` : null}
-			<Piece id={b} x={s.x} y={s.y + 27} {tint} scale={1.2}>
+			<Piece id={kind} x={s.x} y={s.y + 27} {tint} scale={1.2}>
 				<rect
 					x="-20"
 					y="-34"
@@ -75,13 +104,16 @@
 					stroke-width="2.5"
 				/>
 				<path
-					d={ART[b]}
+					d={ART[kind]}
 					transform="translate(-17 -31) scale(1.42)"
 					fill="none"
 					stroke={owner ? `var(--on-seat-${seatOf(owner)})` : 'white'}
 					stroke-width="2.2"
 				/>
 			</Piece>
+			{#if pieceSuit(b)}
+				<SuitGlyph suit={pieceSuit(b)!} x={s.x + 16} y={s.y - 4} r={9} />
+			{/if}
 		{/if}
 	{/each}
 
@@ -108,7 +140,7 @@
 	{/each}
 
 	{#each l.tokens as t (t.token)}
-		{@const s = seatOf(t.token === 'unrest' ? 'alliance' : 'marquise')}
+		{@const s = seatOf(TOKEN_OWNER[t.token])}
 		<Piece
 			id={t.token}
 			x={t.box.x}
@@ -123,13 +155,26 @@
 				stroke="var(--piece-rim, white)"
 				stroke-width="3"
 			/>
-			<path
-				d={t.token === 'dam' ? WATER : GLYPHS[t.token].d}
-				transform={t.token === 'dam' ? 'translate(0 -13)' : 'translate(-12 -25)'}
-				fill="none"
-				stroke="white"
-				stroke-width="2.6"
-			/>
+			{#if t.token === 'plot' && (g.plot || secret)}
+				<!-- face up for all, or known to its owner alone (then drawn fainter) -->
+				<text
+					y="-6"
+					text-anchor="middle"
+					class="count small"
+					fill="white"
+					opacity={g.plot ? 1 : 0.7}
+				>
+					{PLOT_LETTER[(g.plot ?? secret)!]}
+				</text>
+			{:else}
+				<path
+					d={t.token === 'dam' ? WATER : GLYPHS[t.token].d}
+					transform={t.token === 'dam' ? 'translate(0 -13)' : 'translate(-12 -25)'}
+					fill="none"
+					stroke="white"
+					stroke-width="2.6"
+				/>
+			{/if}
 		</Piece>
 		{#if t.n > 1 || t.token === 'timber'}
 			<g transform="translate({t.box.x + 21} {t.box.y + 11})">
@@ -139,8 +184,40 @@
 		{/if}
 	{/each}
 
-	<SuitGlyph suit={g.suit as Suit} x={-R * 0.74} y={-R * 0.74} r={23} />
-	{#if g.ruler}
+	{#if !burrow}
+		<SuitGlyph suit={g.suit as Suit} x={-R * 0.74} y={-R * 0.74} r={23} />
+	{/if}
+	{#if board.pass === index}
+		<!-- the Pass: its ruler scores at the end of their turn -->
+		<Piece id="tower" x={-R * 0.74} y={R * 0.5 + 26} tint="var(--bw-ruin)" scale={0.9}>
+			<g transform="translate(0 -26)">
+				<circle r="22" fill="var(--bw-glade)" stroke="var(--bw-glade-ink)" stroke-width="3" />
+				<path
+					d="M-10 11V-6l5 3 5-8 5 8 5-3V11zM-3 11V5h6v6"
+					fill="none"
+					stroke="var(--bw-glade-ink)"
+					stroke-width="2.4"
+					stroke-linejoin="round"
+				/>
+			</g>
+		</Piece>
+	{/if}
+	{#if pub.ferry === index}
+		<!-- the Ferry: a move from here may cross the lake -->
+		<Piece id="ferry" x={-R * 0.74} y={R * 0.5 + 16} tint="var(--bw-path)" scale={0.9}>
+			<g transform="translate(0 -16)">
+				<circle r="22" fill="var(--bw-river)" stroke="white" stroke-width="3" />
+				<path
+					d="M-12 4h24l-4 8h-16zM0 4V-12l9 10z"
+					fill="none"
+					stroke="white"
+					stroke-width="2.4"
+					stroke-linejoin="round"
+				/>
+			</g>
+		</Piece>
+	{/if}
+	{#if g.ruler && pub.players.some((p) => p.faction === g.ruler)}
 		{@const s = seatOf(g.ruler)}
 		<!-- who rules it: their flag -->
 		<g transform="translate({R * 0.68} {-R * 0.6})">
@@ -155,10 +232,26 @@
 			<path d="M6-11h18l2-11-6 5-5-7-5 7-6-5z" fill="var(--on-seat-{s})" />
 		</g>
 	{/if}
-	<g transform="translate(0 {R - 1})">
-		<circle r="14" fill="var(--bw-glade)" stroke="var(--bw-{g.suit})" stroke-width="3" />
-		<text y="6" text-anchor="middle" class="num" fill="var(--bw-glade-ink)">{index + 1}</text>
-	</g>
+	{#if burrow}
+		<g transform="translate(0 {R - 1})">
+			<rect
+				x="-42"
+				y="-14"
+				width="84"
+				height="28"
+				rx="14"
+				fill="var(--bw-glade)"
+				stroke="var(--bw-{g.suit})"
+				stroke-width="3"
+			/>
+			<text y="6" text-anchor="middle" class="num" fill="var(--bw-glade-ink)">Burrow</text>
+		</g>
+	{:else}
+		<g transform="translate(0 {R - 1})">
+			<circle r="14" fill="var(--bw-glade)" stroke="var(--bw-{g.suit})" stroke-width="3" />
+			<text y="6" text-anchor="middle" class="num" fill="var(--bw-glade-ink)">{index + 1}</text>
+		</g>
+	{/if}
 </g>
 
 <style>

@@ -1,12 +1,12 @@
 //! Setup (R5), the turn (R1.4), the cards anyone may play (R3.3, R4.1, R10) and drawing (R2.1).
 
 use crate::cards::{self, Cost, Effect, GLADE_SUITS, Item, Kind, Suit};
-use crate::map::BoardId;
+use crate::faction::DuskOpen;
 use crate::rules::*;
-use crate::woods::{GladeState, Token};
+use crate::woods::GladeState;
 use crate::{
-    Action, Briarwood, Building, Config, Event, Eyrie, Faces, Faction, Marquise, Move, Pending,
-    Phase, Played, Player, Prompt, Setup, Stage, Turn, TurnPhase, Zone, err,
+    Action, Briarwood, Building, Config, Deed, Event, Eyrie, Faces, Faction, Marquise, Move,
+    Pending, Phase, Played, Player, Prompt, Setup, Stage, Turn, TurnPhase, Zone, err,
 };
 use agora_core::{
     CardId, CardRef, Ctx, PublicKnowledge, Resolved, RuleError, RuleResult, Seat, Zones,
@@ -16,40 +16,74 @@ use agora_core::{
 const BOUND: u32 = 1 << 30;
 
 /// Card slots: the shared deck, then the quests, then the four ruin items.
-pub fn deck(seats: u8) -> Vec<CardId> {
-    let mut d = cards::shared_deck(seats);
+/// The shared deck of this table (MM.7: spy cards, and no Favor cards alone against the automaton).
+pub fn shared(cfg: &Config, seats: u8) -> Vec<CardId> {
+    let mech = cfg.mech != crate::MechMode::Off;
+    cards::deck_for(seats, mech, cfg.mech == crate::MechMode::Coop && seats == 2)
+}
+
+pub fn deck(cfg: &Config, seats: u8) -> Vec<CardId> {
+    let mut d = shared(cfg, seats);
     d.extend(cards::QUESTS.iter().map(|q| CardId(q.id)));
-    d.extend((0..cards::RUIN_ITEMS.len() as u16).map(|i| CardId(cards::RUIN_BASE + i)));
+    d.extend((0..cards::ruin_count(cfg.riverfolk) as u16).map(|i| CardId(cards::RUIN_BASE + i)));
+    if cfg.underworld {
+        d.extend(crate::corvid::PLOTS.iter().flat_map(|&p| [CardId(p.face()); 2]));
+    }
     d
 }
 
 pub fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Briarwood> {
-    if !(2..=crate::PLAYABLE.len() as u8).contains(&seats) {
+    if !(2..=(crate::playable(cfg).len() as u8).min(agora_core::MAX_SEATS as u8)).contains(&seats) {
         return Err(err("seats", "one player per faction that can be picked"));
     }
-    let shared = cards::shared_deck(seats).len() as u16;
+    if cfg.mech != crate::MechMode::Off {
+        if !cfg.riverfolk {
+            return Err(err(
+                "not_in_game",
+                "the Mechanical Marquise needs the Riverfolk Expansion",
+            ));
+        }
+        // MM: one to four players in a cooperative game; the rest sit beside it as factions.
+        if cfg.mech == crate::MechMode::Coop && seats > 5 {
+            return Err(err("seats", "a cooperative game takes one to four players"));
+        }
+    }
+    let shared = shared(cfg, seats).len() as u16;
     let quests = cards::QUESTS.len() as u16;
-    let ruins = cards::RUIN_ITEMS.len() as u16;
-    let mut zones = Zones::new(Zone::Deck, shared + quests + ruins);
+    let ruins = cards::ruin_count(cfg.riverfolk) as u16;
+    let plots = if cfg.underworld { 8 } else { 0 };
+    let mut zones = Zones::new(Zone::Deck, shared + quests + ruins + plots);
     zones.deal(Zone::Deck, Zone::Quests, 0)?;
     let all: Vec<CardRef> = zones.cards(Zone::Deck).to_vec();
     for &c in &all[shared as usize..(shared + quests) as usize] {
         zones.move_card(c, Zone::Deck, Zone::Quests)?;
     }
-    for &c in &all[(shared + quests) as usize..] {
+    for &c in &all[(shared + quests) as usize..(shared + quests + ruins) as usize] {
         zones.move_card(c, Zone::Deck, Zone::RuinItems)?;
     }
+    for &c in &all[(shared + quests + ruins) as usize..] {
+        zones.move_card(c, Zone::Deck, Zone::PlotSupply)?;
+    }
     let board = crate::map::board(cfg.board);
-    let glades = board
+    let mut glades: Vec<GladeState> = board
         .glades
         .iter()
         .map(|g| GladeState {
             suit: g.suit.unwrap_or(Suit::Fox),
-            warriors: [0; 3],
+            warriors: [0; crate::NFACTIONS],
             buildings: if g.ruin { vec![Building::Ruin] } else { vec![] },
             tokens: vec![],
         })
         .collect();
+    // UW0.3: the Burrow, the glade after the map's.
+    if cfg.underworld {
+        glades.push(GladeState {
+            suit: Suit::Bird,
+            warriors: [0; crate::NFACTIONS],
+            buildings: vec![],
+            tokens: vec![],
+        });
+    }
     let mut items = [0u8; 8];
     for (item, n) in cards::ITEM_SUPPLY {
         items[item_idx(item)] = n;
@@ -67,6 +101,16 @@ pub fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Briarwood> {
         eyrie: None,
         alliance: None,
         vagabond: None,
+        mech: None,
+        vagabond2: None,
+        vcx: Faction::Vagabond,
+        cult: None,
+        company: None,
+        duchy: None,
+        corvid: None,
+        owed: vec![],
+        closed: board.closed.clone(),
+        ferry: board.lake.iter().copied().find(|&x| board.is_corner(x)),
         claims: vec![],
         revoked: None,
         items,
@@ -87,6 +131,9 @@ pub fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Briarwood> {
     ctx.shuffle(g.zones.cards(Zone::Deck).to_vec());
     ctx.shuffle(g.zones.cards(Zone::Quests).to_vec());
     ctx.shuffle(g.zones.cards(Zone::RuinItems).to_vec());
+    if !g.zones.is_empty(Zone::PlotSupply) {
+        ctx.shuffle(g.zones.cards(Zone::PlotSupply).to_vec());
+    }
     Ok(g)
 }
 
@@ -125,18 +172,29 @@ pub fn resolve(
             let mut order: Vec<Seat> = (0..g.seats).collect();
             permute(&mut order, &values[..seats]);
             g.order = order;
-            if g.cfg.board == BoardId::Frost {
+            if g.board().glades.iter().all(|x| x.suit.is_none()) {
                 let mut suits: Vec<Suit> = GLADE_SUITS.iter().flat_map(|&s| [s; 4]).collect();
                 permute(&mut suits, &values[seats..]);
                 for (gl, s) in g.glades.iter_mut().zip(suits) {
                     gl.suit = s;
                 }
             }
+            crate::mech::seat_it(g);
             // R5.1.1: picks run from the last player in turn order backwards.
-            let left: Vec<Seat> = g.order.iter().rev().copied().collect();
+            let left: Vec<Seat> =
+                g.order.iter().rev().copied().filter(|&s| !g.is_mech(s)).collect();
             g.phase = Phase::Setup { step: Setup::Pick { left } };
         }
-        Pending::Dealt => {}
+        Pending::Dealt => {
+            // RV11.2.3: a card the Company drew is face up now.
+            if let Some(seat) = g.seat_of(Faction::Company) {
+                for c in g.hand(seat).to_vec() {
+                    if let Some(face) = pk.get(c) {
+                        g.learn(c, face.0);
+                    }
+                }
+            }
+        }
         Pending::Dice => {
             let Some(Resolved::Random { values }) = results.first() else {
                 return Err(err("resolve", "expected the dice"));
@@ -153,8 +211,36 @@ pub fn resolve(
                 }
             }
         }
-        Pending::Explore { seat, glade, card } => {
-            g.explored(seat, glade, card, pk.get(card))?;
+        Pending::Explore { seat, glade, cards } => {
+            let faces: Vec<Option<CardId>> = cards.iter().map(|&c| pk.get(c)).collect();
+            g.explored(seat, glade, &cards, &faces)?;
+        }
+        Pending::Order { card } => {
+            let face = pk.get(card).ok_or_else(|| err("resolve", "the order wasn't shown"))?;
+            g.learn(card, face.0);
+            crate::mech::ordered(g, face.0);
+        }
+        Pending::Plots => {
+            for (slot, _) in g.corvid.as_ref().map(|c| c.dead.clone()).unwrap_or_default() {
+                if let Some(face) = pk.get(slot) {
+                    g.learn(slot, face.0);
+                }
+            }
+            crate::corvid::finish_dead(g);
+        }
+        Pending::Expose { seat, glade, card, slot } => {
+            crate::corvid::exposed(g, results, seat, glade, card, slot, ctx)?;
+        }
+        Pending::Fear { card } => {
+            if let Some(face) = pk.get(card) {
+                g.learn(card, face.0);
+                // R3.3.3: a dominance card lies beside the board.
+                if g.zones.contains(Zone::Discard, card)
+                    && cards::card(face).is_some_and(|d| d.kind == Kind::Dominance)
+                {
+                    let _ = g.zones.move_card(card, Zone::Discard, Zone::Available);
+                }
+            }
         }
         Pending::Spill { card } => {
             crate::alliance::spilled(g, card, pk.get(card).map(|f| f.0))?;
@@ -185,6 +271,17 @@ pub fn resolve(
 pub fn shown(action: &Action) -> Vec<CardRef> {
     match action {
         Action::Craft { card, .. } | Action::Activate { card, .. } => vec![*card],
+        Action::Fund { deed: Deed::Craft { card, .. }, .. } => vec![card.card],
+        Action::Reveal { cards } | Action::Bank { cards } | Action::Sway { cards, .. } => {
+            cards.iter().map(|p| p.card).collect()
+        }
+        Action::Clear { card, .. }
+        | Action::Raise { card, .. }
+        | Action::Dig { card, .. }
+        | Action::Muster { card, .. }
+        | Action::Expose { card, .. } => vec![card.card],
+        Action::Flip { plot, .. } => vec![*plot],
+        Action::Minister { act: Some(a), .. } => shown(a),
         Action::TakeDominance { pay, .. } => vec![pay.card],
         Action::Discard { cards } => cards.iter().map(|p| p.card).collect(),
         Action::Ambush { card } | Action::Mend { card } | Action::Hawk { card } => vec![card.card],
@@ -229,7 +326,7 @@ pub fn may_show(g: &Briarwood, seat: Seat, action: &Action) -> RuleResult<()> {
             alliance && stage(g) == Some(Stage::Dawn { step: 1 }) && own(supporters)
         }
         Action::Coalition { .. } => {
-            g.faction_of(seat) == Some(Faction::Vagabond)
+            g.faction_of(seat).is_some_and(Faction::is_vagabond)
                 && front.is_none()
                 && stage(g) == Some(Stage::Day)
                 && !g.coalition_partners(seat).is_empty()
@@ -237,9 +334,53 @@ pub fn may_show(g: &Briarwood, seat: Seat, action: &Action) -> RuleResult<()> {
         }
         Action::Purge { cards } => matches!(front, Some(Prompt::Purge { .. })) && own(cards),
         Action::Trim { cards } => matches!(front, Some(Prompt::Trim { .. })) && own(cards),
+        // UW11.4.2: a plot is flipped only in the Corvids' flip step, face down, with their warriors.
+        Action::Flip { glade, plot } => {
+            front.is_none()
+                && stage(g) == Some(Stage::Dawn { step: 2 })
+                && g.faction_of(seat) == Some(Faction::Corvid)
+                && g.glades.get(*glade as usize).is_some_and(|x| x.warriors_of(Faction::Corvid) > 0)
+                && g.zones.contains(Zone::Plot(*glade), *plot)
+                && g.face(*plot).is_none()
+        }
+        // UW11.2.4: on your own turn, not in its last step, at a face-down plot you have a piece by.
+        Action::Expose { glade, card, .. } => {
+            front.is_none()
+                && g.battle.is_none()
+                && g.current() == Some(seat)
+                && !matches!(stage(g), Some(Stage::Dusk { step: 2.. }))
+                && g.hand(seat).contains(&card.card)
+                && g.exposable(seat, *glade)
+        }
+        // UW12.2: once a Daylight, on your own turn, with a piece at an end of a closed path.
+        Action::Clear { path, .. } => {
+            front.is_none()
+                && stage(g) == Some(Stage::Day)
+                && g.current() == Some(seat)
+                && g.turn.as_ref().is_some_and(|t| !t.cleared)
+                && g.closed.contains(path)
+                && g.faction_of(seat).is_some_and(|f| path.iter().any(|&x| g.has_pieces(x, f)))
+        }
+        // UW10.5: the Duchy's Assembly (two actions), Parliament, then Sway, in that order.
+        Action::Raise { .. } | Action::Dig { .. } => duchy_step(g, seat, front.is_none(), 0),
+        Action::Minister { .. } => duchy_step(g, seat, front.is_none(), 1),
+        Action::Sway { .. } => duchy_step(g, seat, front.is_none(), 2),
+        // UW11.4.3: the Corvids' one recruit, in the last step of Birdsong.
+        Action::Muster { .. } => {
+            front.is_none()
+                && stage(g) == Some(Stage::Dawn { step: 3 })
+                && g.faction_of(seat) == Some(Faction::Corvid)
+        }
         _ => true,
     };
     if ok { Ok(()) } else { Err(err("not_now", "you can't show that card now")) }
+}
+
+/// The Duchy, in Daylight on their turn, at this step of it.
+fn duchy_step(g: &Briarwood, seat: Seat, free: bool, step: u8) -> bool {
+    free && stage(g) == Some(Stage::Day)
+        && g.faction_of(seat) == Some(Faction::Duchy)
+        && g.duchy.as_ref().is_some_and(|d| d.step == step && (step != 0 || d.assembly < 2))
 }
 
 /// Draws `n` cards for `seat`.
@@ -256,8 +397,39 @@ pub fn draw(g: &mut Briarwood, seat: Seat, n: u8, ctx: &mut Ctx) {
         return;
     }
     g.event(Event::Drew { seat, count: got.len() as u8 });
-    ctx.reveal_to(seat, got);
+    // RV11.2.3: the Company's hand is public.
+    if g.faction_of(seat) == Some(Faction::Company) {
+        ctx.reveal_public(got);
+    } else {
+        ctx.reveal_to(seat, got);
+    }
     g.pending = Some(Pending::Dealt);
+}
+
+/// A random card of `seat`'s hand goes to the discard pile, shown. Returns whether the table has
+/// to work now.
+pub(crate) fn discard_random(g: &mut Briarwood, seat: Seat, ctx: &mut Ctx) -> bool {
+    let hand = g.hand(seat).to_vec();
+    let Some(&first) = hand.first() else { return false };
+    for c in &hand {
+        g.faces.remove(&c.0);
+    }
+    for c in &mut g.claims {
+        c.shuffled(&hand);
+    }
+    g.claims.retain(|c| !c.settled());
+    ctx.shuffle(hand.clone());
+    let to = if g.cult.is_some() { Zone::LostSouls } else { Zone::Discard };
+    if g.zones.move_card(first, Zone::Hand(seat), to).is_err() {
+        return false;
+    }
+    ctx.reveal_public(vec![first]);
+    let rest: Vec<CardRef> = hand[1..].to_vec();
+    if !rest.is_empty() {
+        ctx.reveal_to(seat, rest);
+    }
+    g.pending = Some(Pending::Fear { card: first });
+    true
 }
 
 /// R2.1: an empty deck is the discard pile, shuffled, at once.
@@ -289,6 +461,7 @@ pub fn act(
     faces: Faces,
     ctx: &mut Ctx,
 ) -> RuleResult<()> {
+    g.act_for(seat);
     match g.phase.clone() {
         Phase::Over => Err(wrong()),
         Phase::Setup { step } => setup_act(g, seat, step, action, faces, ctx),
@@ -320,7 +493,8 @@ fn setup_act(
             if left.first() != Some(&seat) {
                 return Err(err("not_your_turn", "it isn't your turn to pick"));
             }
-            if !crate::pickable(g.seats).contains(faction) || g.seat_of(*faction).is_some() {
+            if !crate::pickable(&g.cfg, g.seats).contains(faction) || g.seat_of(*faction).is_some()
+            {
                 return Err(err("faction_taken", "that faction can't be picked"));
             }
             g.players[seat as usize].faction = Some(*faction);
@@ -330,7 +504,11 @@ fn setup_act(
                 // R5.1.3 / R5.3.2: everyone draws.
                 let n = if g.cfg.advanced { 5 } else { 3 };
                 for s in 0..g.seats {
-                    draw(g, s, n, ctx);
+                    if g.is_mech(s) {
+                        crate::mech::deal_orders(g); // MM 3rd: five orders, nobody sees them
+                    } else {
+                        draw(g, s, n, ctx);
+                    }
                 }
                 crate::alliance::setup(g, ctx); // R8.3
                 g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Marquise } };
@@ -347,12 +525,7 @@ fn setup_act(
             if g.seat_of(faction) != Some(seat) {
                 return Err(err("not_your_turn", "it isn't your turn"));
             }
-            match faction {
-                Faction::Marquise => crate::marquise::setup_act(g, seat, a),
-                Faction::Eyrie => crate::eyrie::setup_act(g, seat, a),
-                Faction::Vagabond => crate::vagabond::setup_act(g, a, ctx),
-                Faction::Alliance => Err(wrong()),
-            }
+            crate::faction::rules(faction).setup_act(g, seat, faction, a, ctx)
         }
         (Setup::Keep { mut left }, Action::KeepThree { back }) => {
             let Some(i) = left.iter().position(|&s| s == seat) else { return Err(wrong()) };
@@ -387,42 +560,74 @@ fn enter_faction(g: &mut Briarwood, from: Faction) {
     let next =
         crate::FACTIONS.iter().copied().filter(|&f| f >= from).find(|&f| g.seat_of(f).is_some());
     match next {
-        Some(Faction::Marquise) => {
-            g.marquise = Some(Marquise {
-                warriors: 25,
-                timber: 8,
-                built: [0; 3],
-                dam: None,
-                to_place: crate::WORKS.to_vec(),
-            });
-            g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Marquise } };
-        }
-        Some(Faction::Eyrie) => {
-            g.eyrie = Some(Eyrie {
-                warriors: 20,
-                eyries: 0,
-                lord: None,
-                spent: vec![],
-                stewards: vec![],
-                start: None,
-            });
-            g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Eyrie } };
-            crate::eyrie::auto_corner(g);
-        }
-        // R8.3: nothing to choose (its supporters were dealt with the hands).
-        Some(Faction::Alliance) => faction_done(g, Faction::Alliance),
-        Some(f @ Faction::Vagabond) => {
-            crate::vagabond::enter(g);
-            g.phase = Phase::Setup { step: Setup::Faction { faction: f } };
-        }
+        Some(f) => crate::faction::rules(f).enter_setup(g, f),
         None => {
             if g.cfg.advanced {
-                g.phase = Phase::Setup { step: Setup::Keep { left: g.order.clone() } };
+                g.phase = Phase::Setup {
+                    step: Setup::Keep {
+                        left: g.order.iter().copied().filter(|&s| !g.is_mech(s)).collect(),
+                    },
+                };
             } else {
                 start_play(g);
             }
         }
     }
+}
+
+pub(crate) fn enter_marquise(g: &mut Briarwood, _f: Faction) {
+    let mech = g.mech.is_some();
+    g.marquise = Some(Marquise {
+        warriors: 25,
+        timber: if mech { 0 } else { 8 },
+        built: [0; 3],
+        dam: None,
+        to_place: if mech { vec![] } else { crate::WORKS.to_vec() },
+    });
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Marquise } };
+    if mech {
+        crate::mech::setup(g);
+    }
+}
+
+pub(crate) fn enter_eyrie(g: &mut Briarwood, _f: Faction) {
+    g.eyrie = Some(Eyrie {
+        warriors: 20,
+        eyries: 0,
+        lord: None,
+        spent: vec![],
+        stewards: vec![],
+        start: None,
+    });
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Eyrie } };
+    crate::eyrie::auto_corner(g);
+}
+
+pub(crate) fn enter_cult(g: &mut Briarwood, _f: Faction) {
+    g.cult = Some(crate::Cult::new());
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Cult } };
+    crate::cult::auto_corner(g);
+}
+
+pub(crate) fn enter_company(g: &mut Briarwood, _f: Faction) {
+    g.company = Some(crate::Company::new());
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Company } };
+}
+
+pub(crate) fn enter_corvid(g: &mut Briarwood, _f: Faction) {
+    g.corvid = Some(crate::Corvid::new());
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Corvid } };
+}
+
+pub(crate) fn enter_duchy(g: &mut Briarwood, _f: Faction) {
+    g.duchy = Some(crate::Duchy::new());
+    g.phase = Phase::Setup { step: Setup::Faction { faction: Faction::Duchy } };
+    crate::duchy::auto_corner(g);
+}
+
+pub(crate) fn enter_vagabond(g: &mut Briarwood, f: Faction) {
+    crate::vagabond::enter(g, f);
+    g.phase = Phase::Setup { step: Setup::Faction { faction: f } };
 }
 
 /// A faction has finished setting up: on to the next.
@@ -435,7 +640,11 @@ pub(crate) fn faction_done(g: &mut Briarwood, f: Faction) {
 
 fn enter_faction_none(g: &mut Briarwood) {
     if g.cfg.advanced {
-        g.phase = Phase::Setup { step: Setup::Keep { left: g.order.clone() } };
+        g.phase = Phase::Setup {
+            step: Setup::Keep {
+                left: g.order.iter().copied().filter(|&s| !g.is_mech(s)).collect(),
+            },
+        };
     } else {
         start_play(g);
     }
@@ -456,18 +665,26 @@ fn start_turn(g: &mut Briarwood, seat: Seat) {
         actions: 0,
         crafting: false,
         recruited: false,
+        ferried: false,
+        cleared: false,
         column: 0,
         todo: vec![],
     });
-    if g.faction_of(seat) == Some(Faction::Vagabond)
-        && let Some(w) = g.vagabond.as_mut()
+    g.act_for(seat);
+    if g.faction_of(seat).is_some_and(Faction::is_vagabond)
+        && let Some(w) = g.wv_mut()
     {
         w.aided = [0; 3]; // R9.2.9.I.a: within one turn
+    }
+    if let Some(c) = g.company.as_mut() {
+        c.bought = 0;
+        c.boats = false;
+        c.hired = false;
     }
     g.event(Event::Turn { seat });
     // R3.3.1: a dominance card wins at the start of Dawn.
     if let Some(face) = g.players[seat as usize].dominance
-        && g.faction_of(seat) != Some(Faction::Vagabond)
+        && !g.faction_of(seat).is_some_and(Faction::is_vagabond)
         && dominates(g, seat, face)
     {
         g.finish(Some(seat));
@@ -488,7 +705,7 @@ pub fn dominates(g: &Briarwood, seat: Seat, face: u16) -> bool {
     }
 }
 
-fn set_stage(g: &mut Briarwood, s: Stage) {
+pub(crate) fn set_stage(g: &mut Briarwood, s: Stage) {
     if let Some(t) = g.turn.as_mut() {
         t.stage = s;
     }
@@ -567,6 +784,25 @@ pub fn advance(g: &mut Briarwood, ctx: &mut Ctx) {
         if g.pending.is_some() || g.phase == Phase::Over {
             return;
         }
+        if let Some(s) = g.current() {
+            g.act_for(s);
+        }
+        if let Some(s) = g.owed.first().copied() {
+            g.owed.remove(0);
+            draw(g, s, 1, ctx);
+            if g.pending.is_some() {
+                return;
+            }
+        }
+        if crate::corvid::settle(g, ctx) {
+            return;
+        }
+        if crate::duchy::pay_price(g, ctx) {
+            return;
+        }
+        if crate::cult::pay_fear(g, ctx) {
+            return;
+        }
         if !g.prompts.is_empty() {
             if g.auto_prompt(ctx) {
                 g.check_win();
@@ -599,18 +835,13 @@ fn turn_step(g: &mut Briarwood, ctx: &mut Ctx) -> bool {
     let Some(f) = g.faction_of(seat) else { return false };
     match t.stage {
         Stage::DawnStart => {
-            if start_effects(g, seat, t.stage) {
+            if start_effects(g, seat, t.stage) || g.may_buy(seat) {
                 return false;
             }
             set_stage(g, Stage::Dawn { step: 0 });
             true
         }
-        Stage::Dawn { step } => match f {
-            Faction::Marquise => crate::marquise::dawn(g, step),
-            Faction::Eyrie => crate::eyrie::dawn(g, step, ctx),
-            Faction::Alliance => crate::alliance::dawn(g, step),
-            Faction::Vagabond => crate::vagabond::dawn(g, step),
-        },
+        Stage::Dawn { step } => crate::faction::rules(f).dawn(g, seat, step, ctx),
         Stage::DawnFree => {
             if dawn_effects(g, seat) {
                 return false;
@@ -625,6 +856,7 @@ fn turn_step(g: &mut Briarwood, ctx: &mut Ctx) -> bool {
             enter_day(g);
             true
         }
+        Stage::Day if g.is_mech(seat) => crate::mech::day(g, ctx),
         Stage::Day => false,
         Stage::DuskStart => {
             if start_effects(g, seat, t.stage) {
@@ -636,31 +868,26 @@ fn turn_step(g: &mut Briarwood, ctx: &mut Ctx) -> bool {
         Stage::Dusk { step } => {
             match step {
                 0 => {
-                    if f == Faction::Eyrie {
-                        crate::eyrie::dusk_score(g);
-                    }
-                    // R8.6.1: night raids wait on the Alliance.
-                    if f == Faction::Alliance && crate::alliance::raids_left(g) > 0 {
-                        return false;
-                    }
-                    if f == Faction::Vagabond {
-                        crate::vagabond::rest(g); // R9.6.1
+                    match crate::faction::rules(f).dusk_open(g, f) {
+                        DuskOpen::Wait => return false,
+                        DuskOpen::Progress => return true,
+                        DuskOpen::Continue => {}
                     }
                     set_stage(g, Stage::Dusk { step: 1 });
                 }
                 1 => {
-                    let n = 1 + match f {
-                        Faction::Marquise => {
-                            draw_bonus(g.marquise.as_ref().map_or(0, |s| s.built[2]), &LODGE_DRAWS)
+                    if g.is_mech(seat) {
+                        // MM Evening: refill the Schedule; no cards in hand to draw.
+                        if crate::mech::evening(g, ctx) {
+                            set_stage(g, Stage::Dusk { step: 2 });
                         }
-                        Faction::Eyrie => {
-                            draw_bonus(g.eyrie.as_ref().map_or(0, |c| c.eyries), &EYRIE_DRAWS)
-                        }
-                        Faction::Alliance => g.dens(), // R8.3.2: each den out adds one
-                        Faction::Vagabond => {
-                            g.vagabond.as_ref().map_or(0, |w| w.track(Item::Coins) as u8)
-                        }
+                        return true;
+                    }
+                    let Some(bonus) = crate::faction::rules(f).dusk_bonus(g, f) else {
+                        set_stage(g, Stage::Dusk { step: 2 });
+                        return true;
                     };
+                    let n = 1 + bonus;
                     set_stage(g, Stage::Dusk { step: 2 });
                     draw(g, seat, n, ctx);
                 }
@@ -673,13 +900,17 @@ fn turn_step(g: &mut Briarwood, ctx: &mut Ctx) -> bool {
                 }
                 _ => {
                     // R9.6.4.
-                    if f == Faction::Vagabond
-                        && let Some(w) = g.vagabond.as_ref()
+                    if f.is_vagabond()
+                        && let Some(w) = g.vag(f)
                         && w.packed() > w.limit()
                     {
                         let count = (w.packed() - w.limit()) as u8;
                         g.prompts.push(Prompt::Capacity { seat, count });
                         return false;
+                    }
+                    // UW12.2: the Pass.
+                    if g.board().pass.is_some_and(|p| g.rules(seat, p)) {
+                        g.score(seat, 1);
                     }
                     let i = g.order.iter().position(|&s| s == seat).unwrap_or(0);
                     let next = g.order[(i + 1) % g.order.len()];
@@ -724,6 +955,7 @@ fn prompt_act(
             g.prompts.remove(0);
             Ok(())
         }
+        (Prompt::Trade { .. }, Action::Disrupt { funds }) => crate::company::lose(g, funds),
         (Prompt::Lord { .. }, Action::Lord { lord }) => crate::eyrie::choose_lord(g, seat, *lord),
         (Prompt::Eyrie { .. }, Action::NewEyrie { glade }) => crate::eyrie::new_eyrie(g, *glade),
         (Prompt::Discard { .. }, Action::Discard { cards }) => {
@@ -739,6 +971,8 @@ fn prompt_act(
             crate::alliance::prompt_act(g, seat, p, a, faces, ctx)
         }
         (Prompt::Allies { .. }, Action::Allies { faction }) => g.choose_allies(*faction),
+        (Prompt::Protector { .. }, Action::Protect { enlist }) => g.choose_protector(*enlist),
+        (Prompt::Loot { .. }, Action::Loot { card }) => g.choose_loot(*card),
         (Prompt::Damage { .. } | Prompt::Capacity { .. }, a) => {
             crate::vagabond::prompt_act(g, p, a)
         }
@@ -771,6 +1005,12 @@ fn turn_act(
     let f = g.faction_of(seat).ok_or_else(wrong)?;
     match action {
         Action::Next => next(g, seat, st),
+        Action::Buy { service, items, take } => {
+            if st != Stage::DawnStart {
+                return Err(wrong());
+            }
+            crate::company::buy(g, seat, *service, items, *take, ctx)
+        }
         Action::Exchange { card, target } => {
             if st != Stage::DawnStart {
                 return Err(wrong());
@@ -831,7 +1071,7 @@ fn turn_act(
             Ok(())
         }
         Action::Bootwalk { card, to, allies } => {
-            if st != Stage::DuskStart || f != Faction::Vagabond {
+            if st != Stage::DuskStart || !f.is_vagabond() {
                 return Err(wrong());
             }
             use_area(g, seat, *card, Effect::Bootmaker)?;
@@ -876,8 +1116,11 @@ fn turn_act(
             if st.phase() != TurnPhase::Day {
                 return Err(wrong());
             }
-            if f == Faction::Vagabond {
+            if f.is_vagabond() {
                 return Err(err("vagabond_dominance", "you join a player instead"));
+            }
+            if g.mech.is_some() {
+                return Err(err("spy", "spy cards don't change how you win"));
             }
             let def = g.check_played(seat, &Played { card: *card, face: *face }, faces)?;
             if def.kind != Kind::Dominance {
@@ -896,6 +1139,9 @@ fn turn_act(
             Ok(())
         }
         Action::TakeDominance { card, pay } => {
+            if g.mech.is_some() {
+                return Err(err("spy", "spy cards don't change how you win"));
+            }
             if st.phase() != TurnPhase::Day || !g.zones.contains(Zone::Available, *card) {
                 return Err(wrong());
             }
@@ -910,26 +1156,63 @@ fn turn_act(
             Ok(())
         }
         Action::Craft { card, face, glades } => {
-            if st.phase() != TurnPhase::Day || !g.turn.as_ref().is_some_and(|t| t.crafting) {
+            // RV10.6.2: the Cult crafts in Dusk.
+            let window = match st {
+                Stage::Day | Stage::DayStart => true,
+                Stage::Dawn { step: 1 } => f == Faction::Corvid,
+                Stage::Dusk { step: 0 } => crate::faction::rules(f).crafts_in_dusk(),
+                _ => false,
+            };
+            if !window || !g.turn.as_ref().is_some_and(|t| t.crafting) {
                 return Err(err("craft_window", "you can't craft now"));
             }
             close_start(g);
             craft(g, seat, f, &Played { card: *card, face: *face }, glades, faces)
         }
-        a => match f {
-            Faction::Marquise => crate::marquise::day_act(g, seat, st, a, faces, ctx),
-            Faction::Eyrie => crate::eyrie::turn_act(g, seat, st, a, faces, ctx),
-            Faction::Alliance => crate::alliance::turn_act(g, seat, st, a, faces),
-            Faction::Vagabond => {
-                // The Day opens with the first thing done in it.
-                if st == Stage::DayStart {
-                    close_start(g);
-                }
-                let st = stage(g).ok_or_else(wrong)?;
-                crate::vagabond::turn_act(g, seat, st, a, faces, ctx)
+        // UW12.2: once a Daylight, a card for a closed path and a point.
+        Action::Clear { card, path } => {
+            if st != Stage::Day || g.turn.as_ref().is_none_or(|t| t.cleared) {
+                return Err(err("clear_when", "once in your Daylight"));
             }
-        },
+            if !g.closed.contains(path) {
+                return Err(err("clear_path", "no closed path there"));
+            }
+            if !path.iter().any(|&x| g.has_pieces(x, f)) {
+                return Err(err("clear_pieces", "you need a piece at either end"));
+            }
+            g.check_played(seat, card, faces)?;
+            g.discard_card(Zone::Hand(seat), card.card, card.face)?;
+            g.closed.retain(|p| p != path);
+            if let Some(t) = g.turn.as_mut() {
+                t.cleared = true;
+            }
+            g.score(seat, 1);
+            Ok(())
+        }
+        Action::Expose { glade, card, plot } => {
+            if g.current() != Some(seat) || matches!(st, Stage::Dusk { step: 2.. }) {
+                return Err(wrong());
+            }
+            crate::corvid::expose(g, seat, *glade, card, *plot, faces, ctx)
+        }
+        a => crate::faction::rules(f).turn_act(g, seat, f, st, a, faces, ctx),
     }
+}
+
+/// A Vagabond's turn action: the Day opens with the first thing done in it.
+pub(crate) fn vagabond_turn_act(
+    g: &mut Briarwood,
+    seat: Seat,
+    st: Stage,
+    a: &Action,
+    faces: Faces,
+    ctx: &mut Ctx,
+) -> RuleResult<()> {
+    if st == Stage::DayStart {
+        close_start(g);
+    }
+    let st = stage(g).ok_or_else(wrong)?;
+    crate::vagabond::turn_act(g, seat, st, a, faces, ctx)
 }
 
 /// `Next`: leave a start window, or end the phase.
@@ -941,11 +1224,22 @@ fn next(g: &mut Briarwood, seat: Seat, st: Stage) -> RuleResult<()> {
             // R8.4: uprisings first, then stirring; both as often as you like, or not at all.
             set_stage(g, if step == 0 { Stage::Dawn { step: 1 } } else { Stage::DawnFree });
         }
-        Stage::Dawn { step } if g.faction_of(seat) == Some(Faction::Vagabond) => {
+        Stage::Dawn { step } if g.faction_of(seat).is_some_and(Faction::is_vagabond) => {
             if step == 0 {
                 return Err(err("refresh", "turn up your items first"));
             }
             set_stage(g, Stage::DawnFree); // R9.4.2: Slink may be passed up
+        }
+        Stage::Dawn { step } if g.faction_of(seat) == Some(Faction::Corvid) && step >= 1 => {
+            crate::corvid::dawn_next(g, step);
+        }
+        Stage::Dawn { step: 1 } if g.faction_of(seat) == Some(Faction::Cult) => {
+            set_stage(g, Stage::DawnFree); // RV10.4.3: conspiracies are optional
+        }
+        Stage::Dusk { step: 0 }
+            if g.faction_of(seat).is_some_and(|f| crate::faction::rules(f).waits_in_dusk()) =>
+        {
+            set_stage(g, Stage::Dusk { step: 1 });
         }
         Stage::Dawn { .. } if g.faction_of(seat) == Some(Faction::Marquise) => {
             return Err(err("timber", "place your timber first"));
@@ -959,6 +1253,9 @@ fn next(g: &mut Briarwood, seat: Seat, st: Stage) -> RuleResult<()> {
             }
         }
         Stage::Day => {
+            if g.faction_of(seat).is_some_and(|f| crate::faction::rules(f).day_next(g)) {
+                return Ok(());
+            }
             if g.faction_of(seat) == Some(Faction::Eyrie) && !crate::eyrie::edict_done(g) {
                 return Err(err("edict", "the Edict isn't carried out yet"));
             }
@@ -993,6 +1290,11 @@ pub(crate) fn show_hand(ctx: &mut Ctx, viewer: Seat, owner: Seat, cards: Vec<Car
 
 /// Highway Robbery and the like: `thief` takes a random card from `victim`.
 pub fn rob(g: &mut Briarwood, thief: Seat, victim: Seat, ctx: &mut Ctx) -> RuleResult<()> {
+    // MM Poor Manual Dexterity: a card taken from the automaton comes from the deck instead.
+    if g.is_mech(victim) {
+        draw(g, thief, 1, ctx);
+        return Ok(());
+    }
     let hand = g.hand(victim).to_vec();
     let Some(&first) = hand.first() else { return Ok(()) };
     // A shuffle makes every slot's face unknown again, and loosens what was claimed of them.
@@ -1026,6 +1328,14 @@ pub fn move_warriors(g: &mut Briarwood, seat: Seat, f: Faction, m: &Move) -> Rul
     if !g.may_move(seat, m.from, m.to) {
         return Err(err("move_rule", "you must rule where you leave or where you go"));
     }
+    if g.ferry_move(seat, m.from, m.to) {
+        // UW12.1: the Ferry goes with the pieces, and their player draws a card.
+        g.ferry = Some(m.to);
+        g.owed.push(seat);
+        if let Some(t) = g.turn.as_mut() {
+            t.ferried = true;
+        }
+    }
     g.shift(f, m.from, m.to, m.count);
     g.event(Event::Moved { seat, from: m.from, to: m.to, count: m.count });
     if g.restless(m.to) {
@@ -1036,13 +1346,7 @@ pub fn move_warriors(g: &mut Briarwood, seat: Seat, f: Faction, m: &Move) -> Rul
 
 /// The crafting pieces of `seat`'s faction in glade `x` (R6.2.1, R7.2.1).
 pub fn crafting_pieces(g: &Briarwood, f: Faction, x: u8) -> u8 {
-    let gs = &g.glades[x as usize];
-    match f {
-        Faction::Marquise => gs.count(Building::Workshop),
-        Faction::Eyrie => gs.count(Building::Eyrie),
-        Faction::Alliance => gs.tokens.iter().filter(|&&t| t == Token::Unrest).count() as u8,
-        Faction::Vagabond => 0, // R9.2.1: hammers, not pieces
-    }
+    crate::faction::rules(f).crafting_pieces(g, x)
 }
 
 /// R4.1.
@@ -1071,7 +1375,7 @@ fn craft(
     {
         return Err(err("craft_item", "that item isn't in the supply")); // R4.1.2
     }
-    if f == Faction::Vagabond {
+    if f.is_vagabond() {
         crate::vagabond::pay_craft(g, def.cost, glades)?;
     } else {
         pay_pieces(g, f, def.cost, glades)?;
@@ -1106,6 +1410,18 @@ fn pay_pieces(g: &mut Briarwood, f: Faction, cost: &[Cost], glades: &[u8]) -> Ru
     Ok(())
 }
 
+impl Briarwood {
+    pub(crate) fn finish_craft_pub(
+        &mut self,
+        seat: Seat,
+        f: Faction,
+        p: &Played,
+        def: &'static cards::CardDef,
+    ) -> RuleResult<()> {
+        finish_craft(self, seat, f, p, def)
+    }
+}
+
 fn finish_craft(
     g: &mut Briarwood,
     seat: Seat,
@@ -1118,9 +1434,9 @@ fn finish_craft(
     match def.kind {
         Kind::Item { item, points } => {
             g.items[item_idx(item)] -= 1;
-            match g.vagabond.as_mut() {
+            match g.vag_mut(f) {
                 // R9.2.1: straight into its pack.
-                Some(w) if f == Faction::Vagabond => w.items.push(crate::WItem::new(item)),
+                Some(w) if f.is_vagabond() => w.items.push(crate::WItem::new(item)),
                 _ => g.players[seat as usize].crafted.push(item),
             }
             let architect = g.eyrie.as_ref().and_then(|c| c.lord) == Some(crate::Lord::Architect);
@@ -1178,9 +1494,10 @@ pub fn achievements(g: &Briarwood, seat: Seat) -> Vec<&'static str> {
             .as_ref()
             .is_some_and(|r| crate::alliance::UNREST - r.unrest >= GROUNDSWELL)
             .then_some("briarwood.groundswell"),
-        Some(Faction::Vagabond) => {
+        Some(Faction::Vagabond | Faction::Vagabond2) => {
             (g.zones.len(Zone::QuestsDone) >= WAYFARER).then_some("briarwood.wayfarer")
         }
+        Some(Faction::Cult | Faction::Company | Faction::Corvid | Faction::Duchy) => None,
         None => None,
     };
     v.extend(earned);

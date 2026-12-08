@@ -30,7 +30,8 @@ const all = views as unknown as Record<string, { public: PublicView; legal: Acti
 describe('Briarwood move planning', () => {
 	test('the board rule matches the engine (R2.5, R7.2.2)', () => {
 		for (const v of Object.values(all))
-			for (const g of v.public.glades) expect(ruler(g)).toBe(g.ruler);
+			// the Burrow (a thirteenth glade) is always the Duchy's: the board doesn't plan into it
+			for (const g of v.public.glades.slice(0, 12)) expect(ruler(g)).toBe(g.ruler);
 	});
 
 	test('march origins and destinations come from the legal moves', () => {
@@ -110,7 +111,7 @@ describe('the Vagabond', () => {
 	});
 
 	test('an over-full pack is settled only from the pack, not a track', () => {
-		const item = (i: Item, up = true): WItem => ({ item: i, up, damaged: false });
+		const item = (i: Item, up = true): WItem => ({ item: i, up, damaged: false, ruin: false });
 		const items = [
 			item('coins'),
 			...['boots', 'sword', 'torch', 'hammer', 'bag'].map((i) => item(i as Item, false)),
@@ -137,7 +138,7 @@ describe('Briarwood shares', () => {
 	test('timber pays from the ruled glades joined to the building (R6.5.4.II)', () => {
 		const p = pub();
 		for (const g of p.glades) {
-			g.warriors = [0, 0, 0];
+			g.warriors = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 			g.buildings = [];
 			g.tokens = [];
 		}
@@ -147,7 +148,7 @@ describe('Briarwood shares', () => {
 			(g) => g.index !== a && g.index !== b && !g.neighbours.some((n) => n === a || n === b)
 		);
 		for (const g of [a, b, far]) {
-			p.glades[g].warriors = [2, 0, 0];
+			p.glades[g].warriors = [2, 0, 0, 0, 0, 0, 0, 0, 0];
 			p.glades[g].tokens = ['timber'];
 		}
 		expect(ruledRegion(board, p.glades, 'marquise', a)).toEqual([a, b].sort((x, y) => x - y));

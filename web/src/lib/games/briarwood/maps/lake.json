@@ -1,0 +1,467 @@
+{
+  "id": "lake",
+  "glades": [
+    {
+      "index": 0,
+      "x": 785,
+      "y": 900,
+      "suit": null,
+      "slots": 2,
+      "ruin": false,
+      "neighbours": [
+        4,
+        8
+      ],
+      "forests": [
+        0,
+        1
+      ]
+    },
+    {
+      "index": 1,
+      "x": 140,
+      "y": 290,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        6,
+        7,
+        9
+      ],
+      "forests": [
+        2,
+        3
+      ]
+    },
+    {
+      "index": 2,
+      "x": 145,
+      "y": 875,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        7,
+        8,
+        11
+      ],
+      "forests": [
+        4,
+        5
+      ]
+    },
+    {
+      "index": 3,
+      "x": 815,
+      "y": 300,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        4,
+        5
+      ],
+      "forests": [
+        6
+      ]
+    },
+    {
+      "index": 4,
+      "x": 820,
+      "y": 635,
+      "suit": null,
+      "slots": 3,
+      "ruin": true,
+      "neighbours": [
+        0,
+        3,
+        10
+      ],
+      "forests": [
+        1,
+        6
+      ]
+    },
+    {
+      "index": 5,
+      "x": 620,
+      "y": 360,
+      "suit": null,
+      "slots": 2,
+      "ruin": false,
+      "neighbours": [
+        3,
+        6,
+        10
+      ],
+      "forests": [
+        6,
+        7
+      ]
+    },
+    {
+      "index": 6,
+      "x": 415,
+      "y": 315,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        1,
+        5,
+        9,
+        10
+      ],
+      "forests": [
+        2,
+        7,
+        8
+      ]
+    },
+    {
+      "index": 7,
+      "x": 130,
+      "y": 585,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        1,
+        2,
+        9
+      ],
+      "forests": [
+        3,
+        4
+      ]
+    },
+    {
+      "index": 8,
+      "x": 545,
+      "y": 945,
+      "suit": null,
+      "slots": 1,
+      "ruin": false,
+      "neighbours": [
+        0,
+        2,
+        11
+      ],
+      "forests": [
+        0,
+        5
+      ]
+    },
+    {
+      "index": 9,
+      "x": 360,
+      "y": 545,
+      "suit": null,
+      "slots": 3,
+      "ruin": true,
+      "neighbours": [
+        1,
+        6,
+        7
+      ],
+      "forests": [
+        2,
+        3,
+        4,
+        8
+      ]
+    },
+    {
+      "index": 10,
+      "x": 620,
+      "y": 610,
+      "suit": null,
+      "slots": 3,
+      "ruin": true,
+      "neighbours": [
+        4,
+        5,
+        6
+      ],
+      "forests": [
+        1,
+        6,
+        7,
+        8
+      ]
+    },
+    {
+      "index": 11,
+      "x": 395,
+      "y": 790,
+      "suit": null,
+      "slots": 3,
+      "ruin": true,
+      "neighbours": [
+        2,
+        8
+      ],
+      "forests": [
+        0,
+        4,
+        5
+      ]
+    }
+  ],
+  "paths": [
+    [
+      1,
+      6
+    ],
+    [
+      6,
+      5
+    ],
+    [
+      5,
+      3
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      4,
+      0
+    ],
+    [
+      0,
+      8
+    ],
+    [
+      8,
+      2
+    ],
+    [
+      2,
+      7
+    ],
+    [
+      7,
+      1
+    ],
+    [
+      1,
+      9
+    ],
+    [
+      6,
+      9
+    ],
+    [
+      6,
+      10
+    ],
+    [
+      5,
+      10
+    ],
+    [
+      9,
+      7
+    ],
+    [
+      10,
+      4
+    ],
+    [
+      2,
+      11
+    ],
+    [
+      11,
+      8
+    ]
+  ],
+  "rivers": [
+    [
+      9,
+      10
+    ],
+    [
+      9,
+      11
+    ],
+    [
+      9,
+      0
+    ],
+    [
+      10,
+      11
+    ],
+    [
+      10,
+      0
+    ],
+    [
+      11,
+      0
+    ]
+  ],
+  "riverDivides": true,
+  "forests": [
+    {
+      "index": 0,
+      "glades": [
+        0,
+        8,
+        11
+      ],
+      "neighbours": [
+        5,
+        1,
+        4
+      ],
+      "x": 575,
+      "y": 878
+    },
+    {
+      "index": 1,
+      "glades": [
+        0,
+        10,
+        4
+      ],
+      "neighbours": [
+        6,
+        0,
+        7,
+        8
+      ],
+      "x": 741,
+      "y": 715
+    },
+    {
+      "index": 2,
+      "glades": [
+        1,
+        6,
+        9
+      ],
+      "neighbours": [
+        3,
+        8,
+        4
+      ],
+      "x": 305,
+      "y": 383
+    },
+    {
+      "index": 3,
+      "glades": [
+        1,
+        9,
+        7
+      ],
+      "neighbours": [
+        2,
+        4,
+        8
+      ],
+      "x": 210,
+      "y": 473
+    },
+    {
+      "index": 4,
+      "glades": [
+        2,
+        7,
+        9,
+        11
+      ],
+      "neighbours": [
+        3,
+        5,
+        0,
+        2,
+        8
+      ],
+      "x": 257,
+      "y": 698
+    },
+    {
+      "index": 5,
+      "glades": [
+        2,
+        11,
+        8
+      ],
+      "neighbours": [
+        0,
+        4
+      ],
+      "x": 361,
+      "y": 870
+    },
+    {
+      "index": 6,
+      "glades": [
+        3,
+        4,
+        10,
+        5
+      ],
+      "neighbours": [
+        1,
+        7,
+        8
+      ],
+      "x": 718,
+      "y": 476
+    },
+    {
+      "index": 7,
+      "glades": [
+        5,
+        10,
+        6
+      ],
+      "neighbours": [
+        6,
+        8,
+        1
+      ],
+      "x": 551,
+      "y": 428
+    },
+    {
+      "index": 8,
+      "glades": [
+        6,
+        10,
+        9
+      ],
+      "neighbours": [
+        2,
+        7,
+        1,
+        3,
+        4,
+        6
+      ],
+      "x": 465,
+      "y": 490
+    }
+  ],
+  "corners": [
+    1,
+    3,
+    2,
+    0
+  ],
+  "lake": [
+    9,
+    10,
+    0,
+    11
+  ],
+  "closed": [],
+  "pass": null
+}

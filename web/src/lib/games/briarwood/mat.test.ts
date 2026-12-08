@@ -42,7 +42,7 @@ describe('Briarwood mats', () => {
 		const pub = all.alliance.public;
 		const seat = pub.players.findIndex((p) => p.faction === 'alliance');
 		const m = matFor(pub, seat);
-		const count = (list: string[], x: string) => list.filter((y) => y === x).length;
+		const count = (list: unknown[], x: string) => list.filter((y) => y === x).length;
 		const unrest = pub.glades.reduce((a, g) => a + count(g.tokens, 'unrest'), 0);
 		const dens = pub.glades.reduce((a, g) => a + count(g.buildings, 'den'), 0);
 		expect(stat(m, 'unrest')?.value).toBe(unrest);

@@ -1,4 +1,4 @@
-import type { Column, Works } from '#lib/engine/briarwood.js';
+import type { Column, Plot, Works } from '#lib/engine/briarwood.js';
 import type { Slot } from './plan.js';
 
 /** What the table is planning a move for (tap an action, then glades). */
@@ -25,9 +25,43 @@ export type Mode =
 	| 'strike'
 	| 'repair'
 	| 'lift'
+	| 'instigate'
+	| 'placeCult'
+	| 'crusade'
+	| 'crusadeMove'
+	| 'convert'
+	| 'sanctify'
+	| 'reveal'
+	| 'ritualBuild'
+	| 'ritualRecruit'
+	| 'ritual'
+	| 'placeCompany'
+	| 'fundMove'
+	| 'fundBattle'
+	| 'fundRecruit'
+	| 'fundPost'
+	| 'fund'
+	| 'buy'
+	| 'setPrices'
 	| 'oddJobs'
 	| 'lieLow'
 	| 'coalition'
+	| 'placeDuchy'
+	| 'placeCorvid'
+	| 'raise-citadel'
+	| 'raise-market'
+	| 'dig'
+	| 'bank'
+	| 'sway'
+	| 'clear'
+	| 'flip'
+	| 'trick'
+	| 'muster'
+	| 'expose'
+	| `min~${string}`
+	| `scheme-${Plot}`
+	| `expose-${Plot}`
+	| `sway-${string}`
 	| `build-${Works}`
 	| `works-${Works}`
 	| `col-${Column}`;

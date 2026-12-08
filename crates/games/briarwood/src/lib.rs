@@ -8,15 +8,22 @@
 //! on top of the turn; reactions that wait on one player ([`Prompt`]) sit on top of both. Work for
 //! the table (draws, dice, shuffles) parks the machine in [`Pending`] until `resolve`.
 
+pub mod adjacency;
 pub mod alliance;
 pub mod battle;
 pub mod bot;
 pub mod cards;
 pub mod claims;
+pub mod company;
+pub mod corvid;
+pub mod cult;
+pub mod duchy;
 mod eyrie;
-mod flow;
+pub mod faction;
+pub mod flow;
 pub mod map;
 mod marquise;
+pub mod mech;
 pub mod rules;
 pub mod vagabond;
 mod view;
@@ -26,12 +33,17 @@ use agora_core::{
     CardId, CardRef, Ctx, Game, PublicKnowledge, Resolved, RuleError, RuleResult, Seat,
     SeatKnowledge, SeatSet, Standings, Zones, rule_error as err,
 };
-use cards::{Effect, Item};
+use cards::{Effect, Item, Suit};
 use map::BoardId;
 use serde::{Deserialize, Serialize};
 
 pub use battle::Battle;
 pub use claims::Claim;
+pub use company::Company;
+pub use corvid::{Corvid, PLOT_BASE, Plot};
+pub use cult::Cult;
+pub use duchy::{Duchy, Minister, Rank};
+pub use mech::Mech;
 pub use rules::*;
 pub use vagabond::{Allies, Character, Place, Standing, Vagabond, WItem};
 pub use view::{PrivateView, PublicView};
@@ -44,6 +56,25 @@ pub struct Config {
     pub board: BoardId,
     /// R5.3: draw five, keep three.
     pub advanced: bool,
+    /// `RIVERFOLK.md`: the Lizard Cult, the Riverfolk Company, the second Vagabond and the
+    /// Mechanical Marquise.
+    pub riverfolk: bool,
+    /// MM: the Mechanical Marquise takes the last seat and plays the Marquise by itself.
+    pub mech: MechMode,
+    /// `UNDERWORLD.md`: the Underground Duchy, the Corvid Conspiracy, the Lake and Mountain maps.
+    pub underworld: bool,
+}
+
+/// MM: how the Mechanical Marquise plays.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MechMode {
+    #[default]
+    Off,
+    /// In place of a human Marquise, in a competitive game.
+    Rival,
+    /// Against one to four players, who win together (a lone player is the solo game).
+    Coop,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -52,34 +83,81 @@ pub enum Faction {
     Marquise,
     Eyrie,
     Alliance,
+    /// RV10, with the Riverfolk Expansion.
+    Cult,
+    /// RV11, with the Riverfolk Expansion.
+    Company,
+    /// UW11, with the Underworld Expansion.
+    Corvid,
+    /// UW10, with the Underworld Expansion.
+    Duchy,
     Vagabond,
+    /// RV9.7: the second Vagabond.
+    Vagabond2,
 }
 
-pub const FACTIONS: [Faction; 4] =
-    [Faction::Marquise, Faction::Eyrie, Faction::Alliance, Faction::Vagabond];
+/// How many factions the engine knows: sizes every per-faction array.
+pub const NFACTIONS: usize = 9;
+
+/// Every faction, in setup order (RV0.4).
+pub const FACTIONS: [Faction; NFACTIONS] = [
+    Faction::Marquise,
+    Faction::Eyrie,
+    Faction::Alliance,
+    Faction::Cult,
+    Faction::Company,
+    Faction::Corvid,
+    Faction::Duchy,
+    Faction::Vagabond,
+    Faction::Vagabond2,
+];
 
 impl Faction {
     pub fn idx(self) -> usize {
         self as usize
     }
+    /// Either Vagabond.
+    pub fn is_vagabond(self) -> bool {
+        matches!(self, Faction::Vagabond | Faction::Vagabond2)
+    }
     /// R5.2.
     pub fn reach(self) -> u8 {
-        match self {
-            Faction::Marquise => 10,
-            Faction::Eyrie => 7,
-            Faction::Alliance => 3,
-            Faction::Vagabond => 5,
-        }
+        crate::faction::rules(self).reach(self)
     }
 }
 
-/// The factions a table may pick.
-pub const PLAYABLE: [Faction; 4] = FACTIONS;
+/// The factions of the base game.
+pub const BASE_FACTIONS: [Faction; 4] =
+    [Faction::Marquise, Faction::Eyrie, Faction::Alliance, Faction::Vagabond];
+
+/// The factions a table may pick, in setup order.
+pub fn playable(cfg: &Config) -> Vec<Faction> {
+    FACTIONS
+        .iter()
+        .copied()
+        .filter(|f| match f {
+            // UW0.4: the Company starts beside a river, and some maps have none.
+            Faction::Company => cfg.riverfolk && !crate::map::board(cfg.board).rivers.is_empty(),
+            Faction::Cult | Faction::Vagabond2 => cfg.riverfolk,
+            Faction::Corvid | Faction::Duchy => cfg.underworld,
+            _ => true,
+        })
+        .collect()
+}
 
 /// R5.1.1: the factions a table of `seats` may pick from: two players get the recommended first
 /// pairing.
-pub fn pickable(seats: u8) -> &'static [Faction] {
-    if seats == 2 { &PLAYABLE[..2] } else { &PLAYABLE }
+pub fn pickable(cfg: &Config, seats: u8) -> Vec<Faction> {
+    let all: Vec<Faction> = if seats == 2 && !cfg.riverfolk && !cfg.underworld {
+        BASE_FACTIONS[..2].to_vec()
+    } else {
+        playable(cfg)
+    };
+    // MM: the automaton is the Marquise.
+    all.iter()
+        .copied()
+        .filter(|&f| !(cfg.mech != MechMode::Off && f == Faction::Marquise))
+        .collect()
 }
 
 /// The Eyrie's lords (R7.8).
@@ -158,6 +236,18 @@ pub enum Zone {
     Ruin(u8),
     /// Ruin items before the Vagabond's setup places them (or forever, without him).
     RuinItems,
+    /// RV10.6: every card spent or discarded while the Cult is in play.
+    LostSouls,
+    /// RV10.5: cards the Cult has revealed this Day.
+    Revealed,
+    /// MM: the Mechanical Marquise's Schedule of Orders, leftmost first, face down.
+    Orders,
+    /// UW10.5: cards the Duchy has revealed this turn.
+    Shown,
+    /// UW11.2.2: plot tokens in the Corvids' supply, face down.
+    PlotSupply,
+    /// UW11.2.2: the plot token in a clearing (at most one).
+    Plot(u8),
 }
 
 /// One move (R4.2).
@@ -386,6 +476,21 @@ pub enum Action {
     },
     /// R9.5.3.
     Explore,
+    /// RV9.7.3: the item taken from a ruin that holds two, or none.
+    Loot {
+        card: Option<CardRef>,
+    },
+    /// V.4.2 Vagrant: exhaust a torch to make `aggressor` battle `defender` in his glade.
+    Instigate {
+        aggressor: Seat,
+        defender: Seat,
+    },
+    /// V.5.2 Arbiter: a defender enlists him, or not.
+    Protect {
+        enlist: bool,
+    },
+    /// V.6.2 Scoundrel: a torch laid in his glade clears it of enemy pieces for good.
+    Scorch,
     /// R9.5.4: exhaust `item`, give `card` face down on his word, maybe take a crafted item.
     Aid {
         target: Seat,
@@ -434,6 +539,144 @@ pub enum Action {
     /// R9.6.4: items given up for good.
     Capacity {
         items: Vec<u8>,
+    },
+
+    // The Lizard Cult (RV10).
+    /// RV10.3.2.
+    PlaceCult {
+        glade: u8,
+    },
+    /// RV10.3.3.
+    SetOutcast {
+        suit: Suit,
+    },
+    /// RV10.4.3.I: battle in an Outcast glade, or move from it and then battle where you land.
+    Crusade {
+        glade: u8,
+        step: Option<Move>,
+        defender: Option<Seat>,
+    },
+    /// RV10.4.3.II.
+    Convert {
+        glade: u8,
+        victim: Seat,
+    },
+    /// RV10.4.3.III.
+    Sanctify {
+        glade: u8,
+        building: Building,
+    },
+    /// RV10.5: show cards from your hand.
+    Reveal {
+        cards: Vec<Played>,
+    },
+    /// RV10.5: one ritual for a revealed card.
+    Ritual {
+        card: CardRef,
+        ritual: Ritual,
+    },
+
+    // The Underground Duchy (UW10).
+    /// UW10.3.
+    PlaceDuchy {
+        glade: u8,
+    },
+    /// UW10.5.1.I: reveal a card to place a citadel or market.
+    Raise {
+        card: Played,
+        glade: u8,
+        building: Building,
+    },
+    /// UW10.5.1.II: one warrior in the Burrow.
+    Burrow,
+    /// UW10.5.1.V: a tunnel in a matching clearing, then warriors from the Burrow; `remove` takes a
+    /// tunnel off the map first when all three are out (UW10.2.4).
+    Dig {
+        card: Played,
+        glade: u8,
+        warriors: u8,
+        remove: Option<u8>,
+    },
+    /// UW10.5.2: a swayed minister's action (`copy` names whose, for the Mayor).
+    Minister {
+        minister: Minister,
+        copy: Option<Minister>,
+        act: Option<Box<Action>>,
+    },
+    /// The Banker's cards (UW10.5.2.V).
+    Bank {
+        cards: Vec<Played>,
+    },
+    /// UW10.5.3.
+    Sway {
+        minister: Minister,
+        cards: Vec<Played>,
+    },
+
+    // The Mountain (UW12.2).
+    /// Spend a card to remove a closed path next to your pieces, for a point.
+    Clear {
+        card: Played,
+        path: [u8; 2],
+    },
+
+    // The Corvid Conspiracy (UW11).
+    /// UW11.3: one warrior in a clearing of each suit.
+    PlaceCorvid {
+        glades: Vec<u8>,
+    },
+    /// UW11.4.2: flip the plot in a clearing face up.
+    Flip {
+        glade: u8,
+        plot: CardRef,
+    },
+    /// UW11.4.3: spend a card for a warrior in each clearing of `suit`.
+    Muster {
+        card: Played,
+        suit: Suit,
+    },
+    /// UW11.5.2: place a plot token from the supply, removing warriors there.
+    Scheme {
+        glade: u8,
+        plot: CardRef,
+    },
+    /// UW11.5.4: swap the plot tokens of two clearings.
+    Trick {
+        a: u8,
+        b: u8,
+    },
+    /// UW11.2.4: show a matching card and guess the plot in `glade`.
+    Expose {
+        glade: u8,
+        card: Played,
+        plot: Plot,
+    },
+
+    // The Riverfolk Company (RV11).
+    /// RV11.3.2: four warriors in glades touching a river.
+    PlaceCompany {
+        glades: Vec<u8>,
+    },
+    /// RV11.3.5, RV11.6.2: the price of each service, by [`company::SERVICES`].
+    SetPrices {
+        prices: [u8; 3],
+    },
+    /// RV11.5: a deed paid with funds, named by the faction that owns each warrior.
+    Fund {
+        funds: Vec<Faction>,
+        deed: Deed,
+    },
+    /// RV11.2.5.I: which funds go with a removed trade post.
+    Disrupt {
+        funds: Vec<Faction>,
+    },
+    /// RV11.2.6: buy a service at the start of your Dawn.
+    Buy {
+        service: company::Service,
+        /// The Vagabond's items exhausted to pay (RV11.2.6.III).
+        items: Vec<u8>,
+        /// Hand Card: the card taken from the Company's public hand.
+        take: Option<CardRef>,
     },
 
     // Marquise (R6.5), and `Battle` for the Alliance's night raids.
@@ -497,6 +740,41 @@ pub enum Action {
     },
 }
 
+/// RV11.5: what a fund pays for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Deed {
+    Move {
+        step: Move,
+    },
+    Battle {
+        glade: u8,
+        defender: Seat,
+    },
+    /// RV11.5.3; `export` discards the card for a warrior in Payments (RV11.5.3.I).
+    Craft {
+        card: Played,
+        export: bool,
+    },
+    Draw,
+    Recruit {
+        glade: u8,
+    },
+    Post {
+        glade: u8,
+    },
+}
+
+/// RV10.5: what a revealed card does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Ritual {
+    Build { glade: u8 },
+    Recruit { glade: u8 },
+    Score,
+    Sacrifice,
+}
+
 /// Turn phases (R1.4).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -550,6 +828,10 @@ pub struct Turn {
     pub crafting: bool,
     /// Marquise: recruited this turn (R6.5.3).
     pub recruited: bool,
+    /// UW12.1: the Ferry has carried pieces this turn.
+    pub ferried: bool,
+    /// UW12.2: a closed path has been removed this Daylight.
+    pub cleared: bool,
     /// Eyrie: the Edict column being resolved and its cards still to do.
     pub column: u8,
     pub todo: Vec<EdictSlot>,
@@ -607,6 +889,12 @@ pub enum Prompt {
     Damage { seat: Seat, count: u8 },
     /// R9.6.4: the Vagabond removes `count` items over its limit.
     Capacity { seat: Seat, count: u8 },
+    /// RV9.7.3: the Vagabond picks which of a ruin's items to take.
+    Loot { seat: Seat, glade: u8, cards: Vec<CardRef> },
+    /// V.5.2: the defender may enlist the Arbiter standing in the glade.
+    Protector { seat: Seat },
+    /// RV11.2.5.I: the Company chooses `count` funds to lose with a removed trade post.
+    Trade { seat: Seat, count: u8 },
 }
 
 impl Prompt {
@@ -624,8 +912,11 @@ impl Prompt {
             | Prompt::Purge { seat, .. }
             | Prompt::Trim { seat }
             | Prompt::Allies { seat }
+            | Prompt::Protector { seat }
+            | Prompt::Loot { seat, .. }
             | Prompt::Damage { seat, .. }
-            | Prompt::Capacity { seat, .. } => *seat,
+            | Prompt::Capacity { seat, .. }
+            | Prompt::Trade { seat, .. } => *seat,
         }
     }
 }
@@ -647,9 +938,17 @@ pub enum Pending {
     /// Quests turned face up (R9.3.3, R9.5.5).
     Quests,
     /// A ruin's item being revealed (R9.5.3).
-    Explore { seat: Seat, glade: u8, card: CardRef },
+    Explore { seat: Seat, glade: u8, cards: Vec<CardRef> },
     /// The game is won; every claimed card is being shown (R12.1).
     Audit,
+    /// RV10.2.5: a random card of the Cult's went to the Lost Souls, face up now.
+    Fear { card: CardRef },
+    /// MM: the order the Mechanical Marquise turned up.
+    Order { card: CardRef },
+    /// UW11.2.4: an enemy's guess at a plot; the answer is a match of its slot.
+    Expose { seat: Seat, glade: u8, card: CardRef, slot: CardRef },
+    /// UW11.7.4: plots removed face down, shown as they leave the map.
+    Plots,
 }
 
 /// What happened lately, for the table's beats and log.
@@ -693,6 +992,27 @@ pub enum Event {
         warriors: u8,
         buildings: Vec<Building>,
         tokens: Vec<Token>,
+    },
+    /// UW11.4.2: a plot flipped face up.
+    Flipped {
+        glade: u8,
+        plot: Plot,
+    },
+    /// UW11.2.4: an enemy guessed a plot; right or wrong.
+    Exposed {
+        seat: Seat,
+        glade: u8,
+        hit: bool,
+    },
+    /// UW10.5.3: the Duchy swayed a minister.
+    Swayed {
+        seat: Seat,
+        minister: Minister,
+    },
+    /// UW10.2.3: the Duchy lost a minister to the Price of Failure.
+    Failed {
+        seat: Seat,
+        minister: Minister,
     },
     Mended {
         glade: u8,
@@ -766,7 +1086,26 @@ pub enum Event {
     Explored {
         seat: Seat,
         glade: u8,
-        item: cards::Item,
+        item: Option<cards::Item>,
+    },
+    /// MM: the Mechanical Marquise carried out an order.
+    Order {
+        face: u16,
+    },
+    /// V.5.2: the Arbiter was enlisted.
+    Enlisted {
+        seat: Seat,
+    },
+    /// V.4.2: the Vagrant forced a battle.
+    Instigated {
+        seat: Seat,
+        aggressor: Seat,
+        defender: Seat,
+    },
+    /// V.6.2: the Scoundrel's torch burned a glade.
+    Scorched {
+        seat: Seat,
+        glade: u8,
     },
     Quest {
         seat: Seat,
@@ -793,6 +1132,31 @@ pub enum Event {
     Coalition {
         seat: Seat,
         partner: Seat,
+    },
+    /// RV11.3.5, RV11.6.2: the Company set its prices.
+    Priced {
+        seat: Seat,
+        prices: [u8; 3],
+    },
+    /// RV11.5.3.I: a card discarded for a warrior in Payments.
+    Exported {
+        seat: Seat,
+        face: u16,
+    },
+    /// RV11.2.6: a service bought.
+    Bought {
+        seat: Seat,
+        service: company::Service,
+    },
+    /// RV10.4.1: the Outcast, and whether it is Hated.
+    Outcast {
+        suit: Suit,
+        hated: bool,
+    },
+    /// RV10.5: cards the Cult showed.
+    Revealed {
+        seat: Seat,
+        faces: Vec<u16>,
     },
     /// R12.1: a claim of `seat`'s turned out false.
     Forfeit {
@@ -865,6 +1229,22 @@ pub struct Briarwood {
     pub eyrie: Option<Eyrie>,
     pub alliance: Option<Alliance>,
     pub vagabond: Option<Vagabond>,
+    /// MM: the automaton, when it plays.
+    pub mech: Option<mech::Mech>,
+    /// RV9.7: the second Vagabond.
+    pub vagabond2: Option<Vagabond>,
+    /// Which Vagabond the Vagabond rules in `vagabond.rs` are acting for: set by whoever acts.
+    pub vcx: Faction,
+    pub cult: Option<Cult>,
+    pub company: Option<Company>,
+    pub duchy: Option<Duchy>,
+    pub corvid: Option<Corvid>,
+    /// Seats owed a card for a ferry crossing (UW12.1).
+    pub owed: Vec<Seat>,
+    /// UW12.2: the Mountain's paths still closed.
+    pub closed: Vec<[u8; 2]>,
+    /// UW12.1: where the Ferry is on the Lake map.
+    pub ferry: Option<u8>,
     /// Claims about hidden cards still to be checked (R12.1).
     pub claims: Vec<Claim>,
     /// Who made a claim that turned out false: they forfeit (R12.1).
@@ -956,7 +1336,7 @@ impl Briarwood {
 
     /// R3.1: 30 points wins at once; on a tie, the first in turn order from the current player.
     /// A broken claim ends the game before anything else (R12.1).
-    fn check_win(&mut self) {
+    pub fn check_win(&mut self) {
         if self.phase == Phase::Over {
             return;
         }
@@ -967,6 +1347,18 @@ impl Briarwood {
         let n = self.order.len();
         let start =
             self.current().and_then(|s| self.order.iter().position(|&o| o == s)).unwrap_or(0);
+        // MM Cooperative Play: the players win together once every one of them has 30 points,
+        // unless the automaton gets there first.
+        if self.coop() {
+            let mech = self.mech_seat().unwrap_or(0);
+            let humans: Vec<Seat> = (0..self.seats).filter(|&s| s != mech).collect();
+            if self.players[mech as usize].score >= 30 {
+                self.finish(Some(mech));
+            } else if humans.iter().all(|&s| self.players[s as usize].score >= 30) {
+                self.finish(humans.first().copied());
+            }
+            return;
+        }
         let winner = (0..n).map(|i| self.order[(start + i) % n]).find(|&s| {
             self.players[s as usize].dominance.is_none() && self.players[s as usize].score >= 30
         });
@@ -1013,7 +1405,9 @@ impl Briarwood {
         // R9.2.8: the Vagabond wins with its partner.
         let wins = |s: Seat| {
             winner.is_some_and(|w| {
-                w == s || (self.vagabond_seat() == Some(s) && self.coalition(s, w))
+                // MM Cooperative Play: a win is the players' together.
+                let team = self.coop() && w != self.mech_seat().unwrap_or(w) && !self.is_mech(s);
+                w == s || team || self.coalition(s, w)
             })
         };
         let key = |s: Seat| {
@@ -1107,18 +1501,36 @@ impl Briarwood {
     /// Moves a hand card to the discard pile (or beside the board, if dominance: R3.3.3).
     fn discard_card(&mut self, from: Zone, card: CardRef, face: u16) -> RuleResult<()> {
         self.learn(card, face);
-        let to = match cards::card(CardId(face)).map(|d| d.kind) {
-            Some(cards::Kind::Dominance) => Zone::Available,
-            _ => Zone::Discard,
+        let dominance = cards::card(CardId(face)).map(|d| d.kind) == Some(cards::Kind::Dominance);
+        // RV10.2.6: with the Cult in play, even dominance cards wait in the Lost Souls.
+        let to = match (self.cult.is_some(), dominance) {
+            (true, _) => Zone::LostSouls,
+            (false, true) => Zone::Available,
+            (false, false) => Zone::Discard,
         };
         self.zones.move_card(card, from, to)
+    }
+
+    /// Where spent and discarded cards go (R2.1.3, RV10.2.6).
+    pub(crate) fn pile(&self) -> Zone {
+        if self.cult.is_some() { Zone::LostSouls } else { Zone::Discard }
+    }
+
+    /// Glades that are some player's starting glade (R6.3.2, R7.3.2, RV10.3.2).
+    pub(crate) fn starts(&self) -> Vec<u8> {
+        let mut v: Vec<u8> = self.dam().into_iter().collect();
+        v.extend(self.eyrie.as_ref().and_then(|c| c.start));
+        v.extend(self.cult.as_ref().and_then(|c| c.start));
+        v.extend(self.duchy.as_ref().and_then(|d| d.start));
+        v
     }
 }
 
 impl Game for Briarwood {
     const ID: &'static str = "briarwood";
     /// Every player needs a faction.
-    const SEATS: (u8, u8) = (2, PLAYABLE.len() as u8);
+    /// Nine factions with both expansions, but a table seats eight (`agora_core::MAX_SEATS`).
+    const SEATS: (u8, u8) = (2, agora_core::MAX_SEATS as u8);
     const HAS_BOT: bool = true;
     type Config = Config;
     type Action = Action;
@@ -1126,8 +1538,8 @@ impl Game for Briarwood {
     type PrivateView = PrivateView;
     type Outcome = Standings;
 
-    fn deck(_: &Config, seats: u8) -> Vec<CardId> {
-        flow::deck(seats)
+    fn deck(cfg: &Config, seats: u8) -> Vec<CardId> {
+        flow::deck(cfg, seats)
     }
 
     fn random_draws(_: &Config, _: u8) -> usize {

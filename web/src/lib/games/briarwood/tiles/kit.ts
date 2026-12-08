@@ -3,12 +3,21 @@
  * and the two kinds of tile (one that starts a mode, one that proposes its move at once). Pure.
  */
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
-import type { Action, Faction, PublicView, Stage, Turn } from '#lib/engine/briarwood.js';
+import type {
+	Action,
+	Faction,
+	PrivateView,
+	PublicView,
+	Stage,
+	Turn
+} from '#lib/engine/briarwood.js';
 import type { Mode } from '../table.types.js';
 
 export interface TileInput {
 	pub: PublicView;
 	me: number;
+	/** Your private view: the Corvids' own plots. */
+	priv?: PrivateView | null;
 	legal: Action[];
 	mode: Mode | null;
 	draft: Action | null;

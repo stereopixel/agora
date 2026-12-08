@@ -61,7 +61,7 @@ pub(crate) fn setup_act(g: &mut Briarwood, seat: Seat, a: &Action) -> RuleResult
             let Some(i) = left.iter().position(|w| w == works) else {
                 return Err(err("works_placed", "that building is already placed"));
             };
-            if *glade != dam && !g.board().adjacent(dam, *glade) {
+            if *glade != dam && !g.adjacent(dam, *glade) {
                 return Err(err("works_where", "starting buildings go at or next to the dam"));
             }
             if g.open_slots(*glade) == 0 {

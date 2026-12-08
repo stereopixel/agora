@@ -27,6 +27,12 @@ pub const AID_POINTS: [u8; 3] = [1, 2, 2];
 /// R9.2.9.II.a: points for each Aid to an ally.
 pub const ALLY_AID_POINTS: i32 = 2;
 
+/// RV10.5.3: Gardens track, per suit: gardens of a suit on the board → points a Score gives
+/// (index = gardens − 1), and the gardens that uncover a draw bonus.
+pub const GARDEN_POINTS: [u8; 5] = [0, 2, 2, 3, 4];
+pub const GARDEN_DRAWS: [u8; 1] = [2];
+pub const GARDENS_PER_SUIT: u8 = 5;
+
 pub const HAND_LIMIT: usize = 5;
 pub const WIN_POINTS: i32 = 30;
 pub const DOMINANCE_POINTS: i32 = 10;

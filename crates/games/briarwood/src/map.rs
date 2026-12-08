@@ -17,6 +17,10 @@ pub enum BoardId {
     #[default]
     Standard,
     Frost,
+    /// UW12: the lake in the middle, with the Ferry.
+    Lake,
+    /// UW12: closed paths and the Pass.
+    Mountain,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -63,6 +67,12 @@ pub struct Board {
     /// The corner glades: north-west, north-east, south-west, south-east. Opposite corners are
     /// NW–SE and NE–SW.
     pub corners: [u8; 4],
+    /// The coastal glades in order round the lake (UW12.1; empty off the Lake board).
+    pub lake: Vec<u8>,
+    /// The paths that start closed (UW12.2); they stay in `paths`, and still divide forests.
+    pub closed: Vec<[u8; 2]>,
+    /// The Pass, where the Tower stands (UW12.2).
+    pub pass: Option<u8>,
 }
 
 impl Board {
@@ -87,6 +97,9 @@ struct Layout {
     rivers: &'static [[u8; 2]],
     river_divides: bool,
     corners: [u8; 4],
+    lake: &'static [u8],
+    closed: &'static [[u8; 2]],
+    pass: Option<u8>,
 }
 
 use Suit::{Fox as F, Mouse as M, Rabbit as R};
@@ -128,9 +141,14 @@ const STANDARD: Layout = Layout {
         [8, 9],
         [9, 11],
     ],
-    rivers: &[],
+    // The printed river runs from the top-middle glade to the south-west corner; it joins
+    // glades and divides no forest (Riverfolk Expansion, 11.2.2).
+    rivers: &[[1, 7], [7, 2], [2, 9], [9, 10]],
     river_divides: false,
     corners: [0, 3, 10, 11],
+    lake: &[],
+    closed: &[],
+    pass: None,
 };
 
 /// R11.2: the frost board; no printed suits, its river splits three forests.
@@ -171,14 +189,115 @@ const FROST: Layout = Layout {
     rivers: &[[4, 6], [6, 5], [5, 7]],
     river_divides: true,
     corners: [0, 3, 10, 11],
+    lake: &[],
+    closed: &[],
+    pass: None,
+};
+
+/// UW12.1: the Lake map (the Law's numbers less one). Suits are dealt (R5.3.1). The lake links
+/// every pair of coastal glades like a river; round the lake they are 9, 10, 0, 11 in order.
+const LAKE: Layout = Layout {
+    id: BoardId::Lake,
+    glades: [
+        (785, 900, None, 2, false),
+        (140, 290, None, 1, false),
+        (145, 875, None, 1, false),
+        (815, 300, None, 1, false),
+        (820, 635, None, 3, true),
+        (620, 360, None, 2, false),
+        (415, 315, None, 1, false),
+        (130, 585, None, 1, false),
+        (545, 945, None, 1, false),
+        (360, 545, None, 3, true),
+        (620, 610, None, 3, true),
+        (395, 790, None, 3, true),
+    ],
+    paths: &[
+        [1, 6],
+        [6, 5],
+        [5, 3],
+        [3, 4],
+        [4, 0],
+        [0, 8],
+        [8, 2],
+        [2, 7],
+        [7, 1],
+        [1, 9],
+        [6, 9],
+        [6, 10],
+        [5, 10],
+        [9, 7],
+        [10, 4],
+        [2, 11],
+        [11, 8],
+    ],
+    rivers: &[[9, 10], [9, 11], [9, 0], [10, 11], [10, 0], [11, 0]],
+    river_divides: true,
+    corners: [1, 3, 2, 0],
+    lake: &[9, 10, 0, 11],
+    closed: &[],
+    pass: None,
+};
+
+/// UW12.2: the Mountain map. Six paths start closed; the Pass is the middle clearing.
+const MOUNTAIN: Layout = Layout {
+    id: BoardId::Mountain,
+    glades: [
+        (125, 35, None, 2, true),
+        (850, 40, None, 2, false),
+        (840, 780, None, 2, false),
+        (125, 720, None, 2, false),
+        (560, 40, None, 1, false),
+        (840, 400, None, 1, false),
+        (470, 790, None, 1, false),
+        (110, 370, None, 1, false),
+        (270, 250, None, 3, true),
+        (520, 290, None, 2, true),
+        (620, 520, None, 3, true),
+        (330, 540, None, 3, false),
+    ],
+    paths: &[
+        [0, 7],
+        [0, 8],
+        [7, 3],
+        [8, 9],
+        [8, 11],
+        [4, 9],
+        [4, 10],
+        [9, 11],
+        [9, 10],
+        [1, 5],
+        [1, 10],
+        [5, 2],
+        [10, 2],
+        [11, 3],
+        [11, 6],
+        // The closed ones:
+        [4, 1],
+        [4, 8],
+        [7, 8],
+        [11, 10],
+        [10, 5],
+        [6, 2],
+    ],
+    rivers: &[],
+    river_divides: false,
+    corners: [0, 1, 3, 2],
+    lake: &[],
+    closed: &[[4, 1], [4, 8], [7, 8], [11, 10], [10, 5], [6, 2]],
+    pass: Some(9),
 };
 
 pub fn board(id: BoardId) -> &'static Board {
     static STD: OnceLock<Board> = OnceLock::new();
     static FRO: OnceLock<Board> = OnceLock::new();
+    static LAK: OnceLock<Board> = OnceLock::new();
+    static MOU: OnceLock<Board> = OnceLock::new();
     match id {
         BoardId::Standard => STD.get_or_init(|| build(&STANDARD)),
         BoardId::Frost => FRO.get_or_init(|| build(&FROST)),
+        BoardId::Lake => LAK.get_or_init(|| build(&LAKE)),
+        BoardId::Mountain => MOU.get_or_init(|| build(&MOUNTAIN)),
     }
 }
 
@@ -207,10 +326,23 @@ fn build(l: &Layout) -> Board {
     }
     // The edges that bound forests: paths, and the river where it divides them.
     let mut edges: Vec<([u8; 2], bool)> = l.paths.iter().map(|&p| (p, true)).collect();
-    if l.river_divides {
+    if !l.lake.is_empty() {
+        // The lake's shore, in order, closes a face that is water, not forest.
+        let n = l.lake.len();
+        edges.extend((0..n).map(|i| ([l.lake[i], l.lake[(i + 1) % n]], false)));
+    } else if l.river_divides {
         edges.extend(l.rivers.iter().map(|&r| (r, false)));
     }
-    let faces = faces(&glades, &edges);
+    let mut faces = faces(&glades, &edges);
+    if !l.lake.is_empty() {
+        let mut shore = l.lake.to_vec();
+        shore.sort_unstable();
+        faces.retain(|f| {
+            let mut s = f.clone();
+            s.sort_unstable();
+            s != shore
+        });
+    }
     let mut forests: Vec<Forest> = faces
         .iter()
         .enumerate()
@@ -227,6 +359,22 @@ fn build(l: &Layout) -> Board {
         for j in 0..forests.len() {
             if i != j && shares_edge(&forests[i].glades, &forests[j].glades) {
                 forests[i].neighbours.push(j as u8);
+            }
+        }
+    }
+    // M.3.4: coastal forests (touching the lake) are adjacent to their neighbours round the shore.
+    for i in 0..forests.len() {
+        for j in 0..forests.len() {
+            let coastal = |f: &Forest| f.glades.iter().any(|g| l.lake.contains(g));
+            let share = forests[i]
+                .glades
+                .iter()
+                .any(|g| l.lake.contains(g) && forests[j].glades.contains(g));
+            if i != j && coastal(&forests[i]) && coastal(&forests[j]) && share {
+                let f = &mut forests[i].neighbours;
+                if !f.contains(&(j as u8)) {
+                    f.push(j as u8);
+                }
             }
         }
     }
@@ -249,6 +397,9 @@ fn build(l: &Layout) -> Board {
         river_divides: l.river_divides,
         forests,
         corners: l.corners,
+        lake: l.lake.to_vec(),
+        closed: l.closed.to_vec(),
+        pass: l.pass,
     }
 }
 
@@ -329,6 +480,8 @@ fn faces(glades: &[Glade], edges: &[([u8; 2], bool)]) -> Vec<Vec<u8>> {
 mod tests {
     use super::*;
 
+    const ALL: [BoardId; 4] = [BoardId::Standard, BoardId::Frost, BoardId::Lake, BoardId::Mountain];
+
     fn cross(a: (i64, i64), b: (i64, i64), c: (i64, i64)) -> i64 {
         (b.0 - a.0) * (c.1 - a.1) - (b.1 - a.1) * (c.0 - a.0)
     }
@@ -349,10 +502,12 @@ mod tests {
 
     #[test]
     fn boards_are_planar_and_connected() {
-        for id in [BoardId::Standard, BoardId::Frost] {
+        for id in ALL {
             let b = board(id);
             assert_eq!(b.glades.len(), GLADES);
-            let links: Vec<[u8; 2]> = b.paths.iter().chain(&b.rivers).copied().collect();
+            // The lake's chords cross each other over the water; only its shore is drawn.
+            let rivers: &[[u8; 2]] = if b.lake.is_empty() { &b.rivers } else { &[] };
+            let links: Vec<[u8; 2]> = b.paths.iter().chain(rivers).copied().collect();
             for (i, &s) in links.iter().enumerate() {
                 for &t in &links[i + 1..] {
                     assert!(!crosses(b, s, t), "{id:?}: {s:?} crosses {t:?}");
@@ -368,8 +523,17 @@ mod tests {
             }
             assert!(seen.iter().all(|&s| s), "{id:?} is connected");
             // Euler: bounded faces = E − V + 1 for a connected plane graph.
-            let e = b.paths.len() + if b.river_divides { b.rivers.len() } else { 0 };
-            assert_eq!(b.forests.len(), e - GLADES + 1, "{id:?} forests");
+            let e = b.paths.len()
+                + if !b.lake.is_empty() {
+                    b.lake.len()
+                } else if b.river_divides {
+                    b.rivers.len()
+                } else {
+                    0
+                };
+            // The lake itself is a face that is not a forest.
+            let water = usize::from(!b.lake.is_empty());
+            assert_eq!(b.forests.len(), e - GLADES + 1 - water, "{id:?} forests");
         }
     }
 
@@ -408,8 +572,31 @@ mod tests {
     }
 
     #[test]
+    fn lake_and_mountain_shape() {
+        // UW12: the Law's diagrams: 17 paths and four coastal glades; 21 paths, six of them closed.
+        let l = board(BoardId::Lake);
+        assert_eq!(l.paths.len(), 17);
+        assert_eq!(l.lake, vec![9, 10, 0, 11]);
+        assert_eq!(l.rivers.len(), 6);
+        assert!(l.is_corner(0) && l.lake.contains(&0));
+        assert_eq!(l.glades.iter().filter(|g| g.ruin).count(), 4);
+        assert_eq!(l.glades.iter().map(|g| u32::from(g.slots)).sum::<u32>(), 22);
+        assert!(l.glades.iter().all(|g| g.suit.is_none()));
+        // Four coastal forests, each next to the other coastal forests round the shore.
+        let coastal: Vec<&Forest> =
+            l.forests.iter().filter(|f| f.glades.iter().any(|g| l.lake.contains(g))).collect();
+        assert!(coastal.len() >= 4);
+        let m = board(BoardId::Mountain);
+        assert_eq!(m.paths.len(), 21);
+        assert_eq!(m.closed.len(), 6);
+        assert!(m.closed.iter().all(|c| m.paths.contains(c)));
+        assert_eq!(m.pass, Some(9));
+        assert_eq!(m.glades.iter().filter(|g| g.ruin).count(), 4);
+    }
+
+    #[test]
     fn forest_adjacency_is_symmetric() {
-        for id in [BoardId::Standard, BoardId::Frost] {
+        for id in ALL {
             let b = board(id);
             for f in &b.forests {
                 for &n in &f.neighbours {
@@ -422,7 +609,12 @@ mod tests {
     /// The web draws the boards from these files; `UPDATE_MAP=1` rewrites them.
     #[test]
     fn web_maps_match() {
-        for (id, name) in [(BoardId::Standard, "standard"), (BoardId::Frost, "frost")] {
+        for (id, name) in [
+            (BoardId::Standard, "standard"),
+            (BoardId::Frost, "frost"),
+            (BoardId::Lake, "lake"),
+            (BoardId::Mountain, "mountain"),
+        ] {
             let path = format!(
                 "{}/../../../web/src/lib/games/briarwood/maps/{name}.json",
                 env!("CARGO_MANIFEST_DIR")

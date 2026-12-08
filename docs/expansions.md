@@ -236,6 +236,35 @@ larger and adds what both need).
 URL like any option (`&ashfleet=true`), so host
 links, practice links and e2e plans just carry it. `describe(config, seats)` reads it too.
 
+An expansion may also **widen** the table (`widens: true` with `seats`: Briarwood's Riverfolk takes
+up to seven seats where the base game takes four); `seatRange` and `seatsOf(info, config)` then give
+the sizes a config allows, and the room, invite and join pages all read `seatsOf`, never `info.seats`.
+A `GameOption` with `needs: '<expansion id>'` shows only while that expansion is on and is left at
+its default otherwise (the Mechanical Marquise). Briarwood's Riverfolk Expansion is the one
+expansion that adds factions (the Lizard Cult, the Riverfolk Company, a second Vagabond) instead of
+a module with its own phases: its spec is `crates/games/briarwood/RIVERFOLK.md`.
+
+Briarwood's Underworld Expansion (`UNDERWORLD.md`) adds two more factions (the Underground Duchy and
+the Corvid Conspiracy) and two boards. A single `choices` entry may carry `needs` too: the Lake and
+Mountain board choices show only with the Underworld on (the host sheet falls back to the default
+board if it is switched off). Adding a faction is now a `FactionRules` impl in `faction.rs`, a new
+`Faction` variant (the arrays sized by `NFACTIONS`), and its web side: a tiles file under
+`games/briarwood/tiles/`, a board and a mat, entries in the exhaustive records (`WORDS`, `BOXED`,
+`FACTION_ZONE`, the crest and cloth maps) which `bun run check` lists. Adjacency is one layer,
+`adjacency.rs` (closed paths, tunnels and the Burrow, rivers, the lake and the Ferry); the web's
+`model.ts` mirrors only the plain rule, so a move the web can't foresee is offered from the engine's
+legal list. A table seats at most eight (`agora_core::MAX_SEATS`), so with both expansions one
+faction always sits out, and the Company is not offered on the river-less Mountain.
+
+Rules to keep when adding a faction: every per-faction array runs to `NFACTIONS` (loop over it, never a
+literal count: the Company's Gather Funds once stopped at six); anything keyed on "the Vagabond"
+asks `is_vagabond()` and reads through `vag(f)`, so the second Vagabond is never forgotten; rules read
+`Briarwood::neighbours`, never `Glade::neighbours`; a reshuffled hand loosens pending claims
+(`Claim::shuffled`, `corvid::loosen`); an action that shows a hand card gets a `may_show` arm in
+`flow.rs`, so public preconditions fail before the card is revealed. A web `seatCap` counts the
+playable factions (the Mechanical Marquise takes the Marquise's seat, a cooperative game seats five).
+The Exposure guess is in the legal list (`bot::turn_candidates`), so bots and sims play it.
+
 ### Where expansions show
 
 - **Host sheet:** expansion cards under the game picker (toggles with an EXPANSION tag and one

@@ -96,7 +96,10 @@ impl T {
                             .map(|_| self.dice.pop_front().unwrap_or(0) % bound)
                             .collect(),
                     },
-                    Request::Match { .. } => unreachable!("no matching in Briarwood"),
+                    Request::Match { cards, face } => Resolved::Matched {
+                        cards: cards.clone(),
+                        hits: cards.iter().map(|&c| self.pk.get(c) == Some(*face)).collect(),
+                    },
                 })
                 .collect();
             let mut ctx = Ctx::new();
@@ -193,10 +196,12 @@ impl T {
             seat,
             stage,
             used: vec![],
-            activated: vec![0; 12],
+            activated: vec![0; self.g.glades.len()],
             actions: if day { 3 } else { 0 },
             crafting: day,
             recruited: false,
+            ferried: false,
+            cleared: false,
             column: 0,
             todo: vec![],
         });

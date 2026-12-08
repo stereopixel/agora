@@ -57,7 +57,7 @@ for _name, _take in (("wood", ("hexc", "_new", "Nodes", "wood")),
     globals().update({k: v for k, v in _space.items() if k in _take or k.isupper()})
 
 # the land and the pieces, each in its own file beside this one
-for part in ("materials", "land", "figures", "buildings", "tokens"):
+for part in ("materials", "land", "figures", "buildings", "tokens", "underworld"):
     source = pathlib.Path(__file__).with_name(f"{part}.py")
     exec(compile(source.read_text(), str(source), "exec"), globals())
 
@@ -77,7 +77,9 @@ def build_all(fresh=True):
     build_grove("pine", 4, [(0.0, 0.0, 1.0)])
     for f in (build_cat, build_eagle, build_hedgehog, build_otter, build_lodge, build_mill,
               build_workshop, build_eyrie, build_den, build_ruin, build_timber, build_dam,
-              build_unrest):
+              build_unrest, build_lizard, build_company_otter, build_crow, build_mole, build_garden,
+              build_citadel, build_market, build_trade, build_tunnel, build_plot, build_ferry,
+              build_tower, build_rubble, build_crag, build_reeds):
         f()
 
 

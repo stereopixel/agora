@@ -19,20 +19,41 @@ pub enum Character {
     Pickpocket,
     Mender,
     Warden,
+    /// V.4 (Riverfolk): Instigate.
+    Vagrant,
+    /// V.5 (Riverfolk): Protector.
+    Arbiter,
+    /// V.6 (Riverfolk): Scorched Earth.
+    Scoundrel,
 }
 
-pub const CHARACTERS: [Character; 3] =
-    [Character::Pickpocket, Character::Mender, Character::Warden];
+/// R9.8, then the Riverfolk's three (V.4–V.6).
+pub const CHARACTERS: [Character; 6] = [
+    Character::Pickpocket,
+    Character::Mender,
+    Character::Warden,
+    Character::Vagrant,
+    Character::Arbiter,
+    Character::Scoundrel,
+];
 
 impl Character {
     /// R9.8: the items it starts with.
-    pub fn items(self) -> [Item; 4] {
-        use Item::{Bag, Boots, Crossbow, Hammer, Kettle, Sword, Torch};
+    pub fn items(self) -> &'static [Item] {
+        use Item::{Bag, Boots, Coins, Crossbow, Hammer, Kettle, Sword, Torch};
         match self {
-            Character::Pickpocket => [Boots, Torch, Kettle, Sword],
-            Character::Mender => [Boots, Torch, Bag, Hammer],
-            Character::Warden => [Boots, Torch, Crossbow, Sword],
+            Character::Pickpocket => &[Boots, Torch, Kettle, Sword],
+            Character::Mender => &[Boots, Torch, Bag, Hammer],
+            Character::Warden => &[Boots, Torch, Crossbow, Sword],
+            Character::Vagrant => &[Coins, Torch, Boots],
+            Character::Arbiter => &[Boots, Torch, Sword, Sword],
+            Character::Scoundrel => &[Boots, Boots, Torch, Crossbow],
         }
+    }
+
+    /// Whether it needs the Riverfolk Expansion.
+    pub fn riverfolk(self) -> bool {
+        matches!(self, Character::Vagrant | Character::Arbiter | Character::Scoundrel)
     }
 }
 
@@ -76,11 +97,13 @@ pub struct WItem {
     /// Face up (not exhausted).
     pub up: bool,
     pub damaged: bool,
+    /// Taken from a ruin ("R" item, RV9.7.3).
+    pub ruin: bool,
 }
 
 impl WItem {
     pub fn new(item: Item) -> Self {
-        WItem { item, up: true, damaged: false }
+        WItem { item, up: true, damaged: false, ruin: false }
     }
     pub fn ready(self) -> bool {
         self.up && !self.damaged
@@ -104,6 +127,10 @@ pub struct Vagabond {
     pub aided: [u8; 3],
     /// The player joined in a coalition (R9.2.8).
     pub coalition: Option<Seat>,
+    /// Glades the Scoundrel burned (V.6.2); nobody places or moves a piece into them.
+    pub scorched: Vec<u8>,
+    /// Glades the Scoundrel has left after burning; he can't return.
+    pub shunned: Vec<u8>,
 }
 
 impl Default for Vagabond {
@@ -115,6 +142,8 @@ impl Default for Vagabond {
             standing: [Standing::Wary; 3],
             aided: [0; 3],
             coalition: None,
+            scorched: vec![],
+            shunned: vec![],
         }
     }
 }
@@ -196,16 +225,24 @@ fn picked(w: &Vagabond, list: &[u8], ok: impl Fn(WItem) -> bool) -> bool {
 }
 
 /// R5.1.7: its supplies appear as its setup begins.
-pub(crate) fn enter(g: &mut Briarwood) {
-    g.vagabond = Some(Vagabond::default());
+pub(crate) fn enter(g: &mut Briarwood, f: Faction) {
+    *g.vag_slot(f) = Some(Vagabond::default());
 }
 
 /// R9.3.
 pub(crate) fn setup_act(g: &mut Briarwood, a: &Action, ctx: &mut Ctx) -> RuleResult<()> {
     let forests = g.board().forests.len() as u8;
-    let w = g.vagabond.as_mut().ok_or_else(wrong)?;
+    let w = g.wv_mut().ok_or_else(wrong)?;
     match a {
         Action::Character { character } if w.character.is_none() => {
+            if character.riverfolk() && !g.cfg.riverfolk {
+                return Err(err("not_in_game", "that character needs the Riverfolk Expansion"));
+            }
+            let other = if g.vcx == Faction::Vagabond2 { &g.vagabond } else { &g.vagabond2 };
+            if other.as_ref().is_some_and(|o| o.character == Some(*character)) {
+                return Err(err("character", "the other Vagabond has that character"));
+            }
+            let w = g.wv_mut().ok_or_else(wrong)?;
             w.character = Some(*character);
             w.items = character.items().iter().map(|&i| WItem::new(i)).collect();
             Ok(())
@@ -215,15 +252,29 @@ pub(crate) fn setup_act(g: &mut Briarwood, a: &Action, ctx: &mut Ctx) -> RuleRes
                 return Err(err("no_forest", "no such forest"));
             }
             w.place = Some(Place::Forest(*forest));
-            // R9.3.4: an item under each ruin, unseen.
-            let ruins: Vec<u8> =
-                g.board().glades.iter().filter(|x| x.ruin).map(|x| x.index).collect();
-            for x in ruins {
-                let Some(&c) = g.zones.cards(Zone::RuinItems).first() else { break };
-                g.zones.move_card(c, Zone::RuinItems, Zone::Ruin(x))?;
+            let first =
+                g.vcx == Faction::Vagabond || g.vagabond.as_ref().is_none_or(|v| v.place.is_none());
+            // R9.3.4: an item under each ruin, unseen; two each with both Vagabonds (RV9.7.1).
+            if first {
+                let per = if g.seat_of(Faction::Vagabond2).is_some()
+                    && g.seat_of(Faction::Vagabond).is_some()
+                {
+                    2
+                } else {
+                    1
+                };
+                let ruins: Vec<u8> =
+                    g.board().glades.iter().filter(|x| x.ruin).map(|x| x.index).collect();
+                for x in ruins {
+                    for _ in 0..per {
+                        let Some(&c) = g.zones.cards(Zone::RuinItems).first() else { break };
+                        g.zones.move_card(c, Zone::RuinItems, Zone::Ruin(x))?;
+                    }
+                }
+                deal_quests(g, 3, ctx); // R9.3.3, RV9.7.2: no extra quests
             }
-            deal_quests(g, 3, ctx); // R9.3.3
-            flow::faction_done(g, Faction::Vagabond);
+            let f = g.vcx;
+            flow::faction_done(g, f);
             Ok(())
         }
         _ => Err(wrong()),
@@ -246,38 +297,87 @@ fn deal_quests(g: &mut Briarwood, n: usize, ctx: &mut Ctx) {
 }
 
 impl Briarwood {
-    pub fn vagabond_seat(&self) -> Option<Seat> {
-        self.seat_of(Faction::Vagabond)
+    /// The Vagabond the rules are acting for (see [`Briarwood::vcx`]).
+    pub fn wv(&self) -> Option<&Vagabond> {
+        self.vag(self.vcx)
     }
 
-    pub fn pawn(&self) -> Option<u8> {
-        match self.vagabond.as_ref()?.place? {
+    pub(crate) fn wv_mut(&mut self) -> Option<&mut Vagabond> {
+        let f = self.vcx;
+        self.vag_mut(f)
+    }
+
+    pub(crate) fn wv_slot(&mut self) -> &mut Option<Vagabond> {
+        let f = self.vcx;
+        self.vag_slot(f)
+    }
+
+    pub fn vag(&self, f: Faction) -> Option<&Vagabond> {
+        match f {
+            Faction::Vagabond2 => self.vagabond2.as_ref(),
+            _ => self.vagabond.as_ref(),
+        }
+    }
+
+    pub fn vag_mut(&mut self, f: Faction) -> Option<&mut Vagabond> {
+        self.vag_slot(f).as_mut()
+    }
+
+    pub(crate) fn vag_slot(&mut self, f: Faction) -> &mut Option<Vagabond> {
+        match f {
+            Faction::Vagabond2 => &mut self.vagabond2,
+            _ => &mut self.vagabond,
+        }
+    }
+
+    /// Acts for `seat`'s Vagabond, if it is one.
+    pub fn act_for(&mut self, seat: Seat) {
+        if let Some(f) = self.faction_of(seat).filter(|f| f.is_vagabond()) {
+            self.vcx = f;
+        }
+    }
+
+    pub fn vagabond_seat(&self) -> Option<Seat> {
+        self.seat_of(self.vcx)
+    }
+
+    /// Where the pawn of Vagabond `f` stands.
+    pub fn pawn_of(&self, f: Faction) -> Option<u8> {
+        match self.vag(f)?.place? {
             Place::Glade(x) => Some(x),
             Place::Forest(_) => None,
         }
     }
 
+    pub fn pawn(&self) -> Option<u8> {
+        self.pawn_of(self.vcx)
+    }
+
     /// Any of `f`'s pieces in glade `x`, the pawn among them.
     pub fn has_pieces(&self, x: u8, f: Faction) -> bool {
-        if f == Faction::Vagabond {
-            return self.pawn() == Some(x);
+        if f.is_vagabond() {
+            return self.pawn_of(f) == Some(x);
         }
         self.glades.get(x as usize).is_some_and(|g| g.has_pieces(f))
     }
 
     /// R9.2.8: whether two seats are partners.
     pub fn coalition(&self, a: Seat, b: Seat) -> bool {
-        let Some(w) = self.vagabond_seat() else { return false };
-        let Some(p) = self.vagabond.as_ref().and_then(|x| x.coalition) else { return false };
-        (a == w && b == p) || (a == p && b == w)
+        [Faction::Vagabond, Faction::Vagabond2].into_iter().any(|f| {
+            let (Some(w), Some(p)) = (self.seat_of(f), self.vag(f).and_then(|x| x.coalition))
+            else {
+                return false;
+            };
+            (a == w && b == p) || (a == p && b == w)
+        })
     }
 
     pub fn standing(&self, f: Faction) -> Option<Standing> {
-        self.vagabond.as_ref()?.standing.get(f.idx()).copied()
+        self.wv()?.standing.get(f.idx()).copied()
     }
 
     fn set_standing(&mut self, f: Faction, s: Standing) {
-        let Some(w) = self.vagabond.as_mut() else { return };
+        let Some(w) = self.wv_mut() else { return };
         let Some(slot) = w.standing.get_mut(f.idx()) else { return };
         if *slot == s {
             return;
@@ -312,7 +412,7 @@ impl Briarwood {
 
     /// Whether any faction hostile to the Vagabond has warriors in `x` (R9.2.9.III.b).
     pub fn hostile_ground(&self, x: u8) -> bool {
-        self.vagabond.as_ref().is_some_and(|w| {
+        self.wv().is_some_and(|w| {
             [Faction::Marquise, Faction::Eyrie, Faction::Alliance].iter().any(|&f| {
                 w.standing[f.idx()] == Standing::Hostile
                     && self.glades[x as usize].warriors_of(f) > 0
@@ -323,9 +423,12 @@ impl Briarwood {
     /// An effect that removes every enemy piece in `x` damages three items instead (R9.2.2.I).
     pub(crate) fn full_removal(&mut self, x: u8, victim: Seat, by: Seat) {
         let Some(f) = self.faction_of(victim) else { return };
-        if f == Faction::Vagabond {
-            if self.pawn() == Some(x) {
+        if f.is_vagabond() {
+            if self.pawn_of(f) == Some(x) {
+                let keep = self.vcx;
+                self.vcx = f;
                 self.damage(3);
+                self.vcx = keep;
             }
             return;
         }
@@ -336,7 +439,7 @@ impl Briarwood {
 
     /// The items `count` hits would damage, when there is nothing to choose (R9.2.7).
     pub(crate) fn forced_damage(&self, count: u8) -> Option<Vec<u8>> {
-        let w = self.vagabond.as_ref()?;
+        let w = self.wv()?;
         let open: Vec<u8> =
             (0..w.items.len() as u8).filter(|&i| !w.items[i as usize].damaged).collect();
         if usize::from(count) >= open.len() {
@@ -348,7 +451,7 @@ impl Briarwood {
     }
 
     pub(crate) fn apply_damage(&mut self, list: &[u8]) {
-        let Some(w) = self.vagabond.as_mut() else { return };
+        let Some(w) = self.wv_mut() else { return };
         for &i in list {
             if let Some(x) = w.items.get_mut(i as usize) {
                 x.damaged = true;
@@ -383,12 +486,12 @@ impl Briarwood {
     /// Glades or forests Slink reaches from the pawn (R9.4.2).
     pub fn slink_places(&self) -> Vec<Place> {
         let b = self.board();
-        match self.vagabond.as_ref().and_then(|w| w.place) {
+        match self.wv().and_then(|w| w.place) {
             Some(Place::Glade(x)) => {
                 let g = &b.glades[x as usize];
-                g.neighbours
-                    .iter()
-                    .map(|&y| Place::Glade(y))
+                self.neighbours(x)
+                    .into_iter()
+                    .map(Place::Glade)
                     .chain(g.forests.iter().map(|&f| Place::Forest(f)))
                     .collect()
             }
@@ -435,7 +538,12 @@ impl Briarwood {
                 }
             }
         }
-        if let Some(w) = self.vagabond.as_mut() {
+        let from = self.pawn();
+        if let Some(w) = self.wv_mut() {
+            // V.6.2: once he moves out of a glade he burned, he cannot move back in.
+            if let Some(x) = from.filter(|x| w.scorched.contains(x)) {
+                w.shunned.push(x);
+            }
             w.place = Some(to);
         }
         self.event(Event::Wandered { seat, to });
@@ -447,9 +555,12 @@ impl Briarwood {
         if !self.travel_glades().contains(&to) {
             return Err(err("move", "no way there from here"));
         }
+        if self.sealed(to) || self.wv().is_some_and(|w| w.shunned.contains(&to)) {
+            return Err(err("scorched", "that glade was burned"));
+        }
         // Allies who walk in don't make the ground hostile.
         let boots = usize::from(!free) + usize::from(self.hostile_ground(to));
-        let w = self.vagabond.as_mut().ok_or_else(wrong)?;
+        let w = self.wv_mut().ok_or_else(wrong)?;
         if w.ready(Item::Boots) < boots {
             return Err(err("no_item", "you need more ready boots"));
         }
@@ -485,7 +596,7 @@ impl Briarwood {
         if self.face(card).is_some_and(|c| !crate::battle::matches_glade(c, suit)) {
             return Err(err("aid_suit", "give a card matching your glade"));
         }
-        let w = self.vagabond.as_ref().ok_or_else(wrong)?;
+        let w = self.wv().ok_or_else(wrong)?;
         if !w.items.get(item as usize).is_some_and(|i| i.ready()) {
             return Err(err("no_item", "exhaust a ready item"));
         }
@@ -494,21 +605,30 @@ impl Briarwood {
         {
             return Err(err("aid_take", "they have no such item"));
         }
-        if let Some(w) = self.vagabond.as_mut() {
+        if let Some(w) = self.wv_mut() {
             w.items[item as usize].up = false;
         }
-        self.zones.move_card(card, Zone::Hand(seat), Zone::Hand(target))?;
-        // R12.1: given face down on the giver's word.
-        self.claim(Claim::matches(seat, card, suit));
-        ctx.reveal_to(target, vec![card]);
-        self.pending = Some(Pending::Dealt);
+        if self.is_mech(target) {
+            // MM Poor Manual Dexterity: the card is discarded, and it scores a point.
+            let pile = self.pile();
+            self.zones.move_card(card, Zone::Hand(seat), pile)?;
+            // R12.1: its suit is still the giver's word.
+            self.claim(Claim::matches(seat, card, suit));
+            self.score(target, 1);
+        } else {
+            self.zones.move_card(card, Zone::Hand(seat), Zone::Hand(target))?;
+            // R12.1: given face down on the giver's word.
+            self.claim(Claim::matches(seat, card, suit));
+            ctx.reveal_to(target, vec![card]);
+            self.pending = Some(Pending::Dealt);
+        }
         self.event(Event::Aided { seat, target });
         if let Some(t) = take {
             let crafted = &mut self.players[target as usize].crafted;
             if let Some(i) = crafted.iter().position(|&c| c == t) {
                 crafted.remove(i);
             }
-            if let Some(w) = self.vagabond.as_mut() {
+            if let Some(w) = self.wv_mut() {
                 w.items.push(WItem::new(t));
             }
         }
@@ -516,7 +636,7 @@ impl Briarwood {
             Some(Standing::Allied) => self.score(seat, ALLY_AID_POINTS),
             Some(s) => {
                 if let Some((i, next)) = s.step() {
-                    let w = self.vagabond.as_mut().ok_or_else(wrong)?;
+                    let w = self.wv_mut().ok_or_else(wrong)?;
                     w.aided[f.idx()] += 1;
                     if w.aided[f.idx()] >= AID_COST[i] {
                         self.set_standing(f, next);
@@ -540,11 +660,11 @@ impl Briarwood {
         if q.suit != self.glades[x as usize].suit {
             return Err(err("quest_suit", "that quest is for another suit of glade"));
         }
-        let mut w = self.vagabond.clone().ok_or_else(wrong)?;
+        let mut w = self.wv().cloned().ok_or_else(wrong)?;
         for item in q.items {
             w.exhaust(item)?;
         }
-        self.vagabond = Some(w);
+        *self.wv_slot() = Some(w);
         self.zones.move_card(card, Zone::QuestsOpen, Zone::QuestsDone)?;
         self.event(Event::Quest { seat, face: face.0 });
         if draw {
@@ -569,39 +689,129 @@ impl Briarwood {
     /// R9.5.3.
     fn explore(&mut self, seat: Seat, ctx: &mut Ctx) -> RuleResult<()> {
         let x = self.here()?;
-        let &card = self
-            .zones
-            .cards(Zone::Ruin(x))
-            .first()
-            .ok_or_else(|| err("no_ruin", "there is no ruin to explore here"))?;
-        self.vagabond.as_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
-        ctx.reveal_public(vec![card]);
-        self.pending = Some(Pending::Explore { seat, glade: x, card });
+        let cards = self.zones.cards(Zone::Ruin(x)).to_vec();
+        if cards.is_empty() {
+            return Err(err("no_ruin", "there is no ruin to explore here"));
+        }
+        self.wv_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
+        let unseen: Vec<CardRef> =
+            cards.iter().copied().filter(|&c| self.face(c).is_none()).collect();
+        if unseen.is_empty() {
+            let faces: Vec<Option<CardId>> = cards.iter().map(|&c| self.face(c)).collect();
+            return self.explored(seat, x, &cards, &faces);
+        }
+        ctx.reveal_public(unseen);
+        self.pending = Some(Pending::Explore { seat, glade: x, cards });
         Ok(())
     }
 
-    /// The ruin item is face up.
+    /// The ruin's items are face up: take the one there is to take, ask when there are two.
     pub(crate) fn explored(
         &mut self,
         seat: Seat,
         x: u8,
-        card: CardRef,
-        face: Option<CardId>,
+        cards: &[CardRef],
+        faces: &[Option<CardId>],
     ) -> RuleResult<()> {
-        let item = face
-            .and_then(cards::ruin_item)
-            .ok_or_else(|| err("resolve", "the ruin's item wasn't shown"))?;
-        self.zones.move_card(card, Zone::Ruin(x), Zone::RuinItems)?;
-        if let Some(w) = self.vagabond.as_mut() {
-            w.items.push(WItem::new(item));
+        let mut items = vec![];
+        for (&c, &f) in cards.iter().zip(faces) {
+            let face = f
+                .or_else(|| self.face(c))
+                .ok_or_else(|| err("resolve", "the ruin's item wasn't shown"))?;
+            let item = cards::ruin_item(face)
+                .ok_or_else(|| err("resolve", "the ruin's item wasn't shown"))?;
+            self.learn(c, face.0);
+            items.push((c, item));
         }
-        self.event(Event::Explored { seat, glade: x, item });
+        // RV9.7.3: not a type of "R" item he already holds.
+        let both = self.vagabond.is_some() && self.vagabond2.is_some();
+        let held: Vec<Item> = self
+            .wv()
+            .map(|w| w.items.iter().filter(|i| i.ruin).map(|i| i.item).collect())
+            .unwrap_or_default();
+        let ok: Vec<CardRef> =
+            items.iter().filter(|(_, i)| !both || !held.contains(i)).map(|&(c, _)| c).collect();
+        match ok.as_slice() {
+            [] => {
+                self.event(Event::Explored { seat, glade: x, item: None });
+                Ok(())
+            }
+            [c] => self.take_loot(seat, x, *c),
+            _ => {
+                self.prompts.push(Prompt::Loot { seat, glade: x, cards: ok });
+                Ok(())
+            }
+        }
+    }
+
+    /// RV9.7.3: the item taken.
+    pub(crate) fn choose_loot(&mut self, card: Option<CardRef>) -> RuleResult<()> {
+        let Some(Prompt::Loot { seat, glade, cards }) = self.prompts.first().cloned() else {
+            return Err(wrong());
+        };
+        let card = card
+            .filter(|c| cards.contains(c))
+            .ok_or_else(|| err("loot", "take one of the items"))?;
+        self.prompts.remove(0);
+        self.take_loot(seat, glade, card)
+    }
+
+    fn take_loot(&mut self, seat: Seat, x: u8, card: CardRef) -> RuleResult<()> {
+        let item = self.face(card).and_then(cards::ruin_item).ok_or_else(wrong)?;
+        self.zones.move_card(card, Zone::Ruin(x), Zone::RuinItems)?;
+        if let Some(w) = self.wv_mut() {
+            let mut it = WItem::new(item);
+            it.ruin = true;
+            w.items.push(it);
+        }
+        self.event(Event::Explored { seat, glade: x, item: Some(item) });
         self.score(seat, 1);
         if self.zones.is_empty(Zone::Ruin(x)) {
             let b = &mut self.glades[x as usize].buildings;
             if let Some(i) = b.iter().position(|&b| b == Building::Ruin) {
                 b.remove(i);
             }
+        }
+        Ok(())
+    }
+
+    /// V.4.2.
+    fn instigate(&mut self, seat: Seat, aggressor: Seat, defender: Seat) -> RuleResult<()> {
+        let x = self.here()?;
+        let (Some(af), Some(df)) = (self.faction_of(aggressor), self.faction_of(defender)) else {
+            return Err(wrong());
+        };
+        if aggressor == defender
+            || !self.has_pieces(x, af)
+            || !self.has_pieces(x, df)
+            || !self.enemies(aggressor).any(|s| s == defender)
+        {
+            return Err(err("instigate", "both must have pieces in your glade, and be enemies"));
+        }
+        self.wv_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
+        self.event(Event::Instigated { seat, aggressor, defender });
+        self.start_battle(aggressor, x, defender)?;
+        if let Some(b) = self.battle.as_mut() {
+            b.instigator = Some(seat);
+        }
+        Ok(())
+    }
+
+    /// V.6.2.
+    fn scorch(&mut self, seat: Seat) -> RuleResult<()> {
+        let x = self.here()?;
+        let w = self.wv_mut().ok_or_else(wrong)?;
+        let i = w
+            .items
+            .iter()
+            .position(|i| i.item == Item::Torch && i.ready())
+            .ok_or_else(|| err("no_item", "you need a ready torch"))?;
+        w.items.remove(i);
+        w.scorched.push(x);
+        self.event(Event::Scorched { seat, glade: x });
+        let victims: Vec<Seat> = self.enemies(seat).collect();
+        for v in victims {
+            self.full_removal(x, v, seat);
         }
         Ok(())
     }
@@ -627,14 +837,14 @@ impl Briarwood {
             (None, Some(t)) if warriors == 0 && ts.contains(&t) => (0, vec![], vec![t]),
             _ => return Err(err("strike", "strike a warrior, or another piece if none stand")),
         };
-        self.vagabond.as_mut().ok_or_else(wrong)?.exhaust(Item::Crossbow)?;
+        self.wv_mut().ok_or_else(wrong)?.exhaust(Item::Crossbow)?;
         self.remove(x, f, w, &b, &t, Some(seat));
         Ok(())
     }
 
     /// R9.5.7.
     fn mend_item(&mut self, i: u8) -> RuleResult<()> {
-        let w = self.vagabond.as_mut().ok_or_else(wrong)?;
+        let w = self.wv_mut().ok_or_else(wrong)?;
         if !w.items.get(i as usize).is_some_and(|x| x.damaged) {
             return Err(err("repair", "choose a damaged item"));
         }
@@ -644,7 +854,7 @@ impl Briarwood {
     }
 
     fn character_is(&self, c: Character) -> RuleResult<()> {
-        if self.vagabond.as_ref().and_then(|w| w.character) == Some(c) {
+        if self.wv().and_then(|w| w.character) == Some(c) {
             Ok(())
         } else {
             Err(err("character", "that isn't your character's action"))
@@ -668,7 +878,7 @@ impl Briarwood {
         self.learn(p.card, p.face);
         self.zones.move_card(p.card, Zone::Hand(seat), Zone::Area(seat))?;
         self.players[seat as usize].dominance = Some(p.face);
-        if let Some(w) = self.vagabond.as_mut() {
+        if let Some(w) = self.wv_mut() {
             w.coalition = Some(partner);
         }
         self.event(Event::Coalition { seat, partner });
@@ -691,7 +901,7 @@ pub struct Allies {
 
 /// R9.4.1: the exhausted items turned up.
 fn turn_up(g: &mut Briarwood, list: &[u8]) {
-    if let Some(w) = g.vagabond.as_mut() {
+    if let Some(w) = g.wv_mut() {
         for &i in list {
             if let Some(x) = w.items.get_mut(i as usize) {
                 x.up = true;
@@ -705,7 +915,7 @@ pub(crate) fn dawn(g: &mut Briarwood, step: u8) -> bool {
     if step > 0 {
         return false;
     }
-    let Some(w) = g.vagabond.as_ref() else { return false };
+    let Some(w) = g.wv() else { return false };
     if w.exhausted() > w.refresh() {
         return false;
     }
@@ -719,7 +929,7 @@ pub(crate) fn dawn(g: &mut Briarwood, step: u8) -> bool {
 
 /// R9.6.1.
 pub(crate) fn rest(g: &mut Briarwood) {
-    let Some(w) = g.vagabond.as_mut() else { return };
+    let Some(w) = g.wv_mut() else { return };
     if !matches!(w.place, Some(Place::Forest(_))) {
         return;
     }
@@ -739,7 +949,7 @@ pub(crate) fn turn_act(
 ) -> RuleResult<()> {
     match (st, a) {
         (Stage::Dawn { step: 0 }, Action::Refresh { items }) => {
-            let w = g.vagabond.as_ref().ok_or_else(wrong)?;
+            let w = g.wv().ok_or_else(wrong)?;
             if items.len() != w.refresh().min(w.exhausted()) || !picked(w, items, |i| !i.up) {
                 return Err(err("refresh", format!("turn up {} exhausted items", w.refresh())));
             }
@@ -753,6 +963,11 @@ pub(crate) fn turn_act(
             if !g.slink_places().contains(to) {
                 return Err(err("slink", "slink next door"));
             }
+            if let Place::Glade(x) = to
+                && (g.sealed(*x) || g.wv().is_some_and(|w| w.shunned.contains(x)))
+            {
+                return Err(err("scorched", "that glade was burned"));
+            }
             g.walk(seat, *to, *allies)?;
             if let Some(t) = g.turn.as_mut() {
                 t.stage = Stage::DawnFree;
@@ -764,10 +979,18 @@ pub(crate) fn turn_act(
             if g.pawn() != Some(*glade) {
                 return Err(err("no_warriors", "you aren't there"));
             }
-            g.vagabond.as_mut().ok_or_else(wrong)?.exhaust(Item::Sword)?;
+            g.wv_mut().ok_or_else(wrong)?.exhaust(Item::Sword)?;
             g.start_battle(seat, *glade, *defender)
         }
         (Stage::Day, Action::Explore) => g.explore(seat, ctx),
+        (Stage::Day, Action::Instigate { aggressor, defender }) => {
+            g.character_is(Character::Vagrant)?;
+            g.instigate(seat, *aggressor, *defender)
+        }
+        (Stage::Day, Action::Scorch) => {
+            g.character_is(Character::Scoundrel)?;
+            g.scorch(seat)
+        }
         (Stage::Day, Action::Aid { target, item, card, take }) => {
             g.aid(seat, *target, *item, *card, *take, ctx)
         }
@@ -781,11 +1004,11 @@ pub(crate) fn turn_act(
             let x = g.here()?;
             let ok = *target != seat
                 && g.faction_of(*target).is_some_and(|f| g.has_pieces(x, f))
-                && !g.hand(*target).is_empty();
+                && (!g.hand(*target).is_empty() || g.is_mech(*target)); // MM: it has no hand
             if !ok {
                 return Err(err("lift", "choose a player in your glade holding cards"));
             }
-            g.vagabond.as_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
+            g.wv_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
             flow::rob(g, seat, *target, ctx)
         }
         (Stage::Day, Action::OddJobs { card }) => {
@@ -798,14 +1021,14 @@ pub(crate) fn turn_act(
             if !crate::battle::matches_glade(face, g.glades[x as usize].suit) {
                 return Err(err("odd_jobs", "it must match your glade"));
             }
-            g.vagabond.as_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
+            g.wv_mut().ok_or_else(wrong)?.exhaust(Item::Torch)?;
             g.zones.move_card(*card, Zone::Discard, Zone::Hand(seat))?;
             g.event(Event::Took { seat, face: face.0 });
             Ok(())
         }
         (Stage::Day, Action::LieLow { items }) => {
             g.character_is(Character::Warden)?;
-            let w = g.vagabond.as_mut().ok_or_else(wrong)?;
+            let w = g.wv_mut().ok_or_else(wrong)?;
             let broken = w.items.iter().filter(|i| i.damaged).count();
             if items.len() != broken.min(3) || !picked(w, items, |i| i.damaged) {
                 return Err(err("lie_low", "repair three damaged items"));
@@ -845,7 +1068,7 @@ pub(crate) fn pay_craft(g: &mut Briarwood, cost: &[Cost], glades: &[u8]) -> Rule
     {
         return Err(err("craft_suit", "your glade must match every icon"));
     }
-    let w = g.vagabond.as_mut().ok_or_else(wrong)?;
+    let w = g.wv_mut().ok_or_else(wrong)?;
     if w.ready(Item::Hammer) < cost.len() {
         return Err(err("craft_pieces", "a ready hammer for each icon"));
     }
@@ -862,7 +1085,7 @@ pub(crate) fn prompt_act(g: &mut Briarwood, p: &Prompt, a: &Action) -> RuleResul
             if g.battle.is_some() {
                 return g.choose_damage(items, *allies);
             }
-            let w = g.vagabond.as_ref().ok_or_else(wrong)?;
+            let w = g.wv().ok_or_else(wrong)?;
             if *allies != 0
                 || items.len() != usize::from(*count).min(w.undamaged())
                 || !picked(w, items, |i| !i.damaged)
@@ -875,7 +1098,7 @@ pub(crate) fn prompt_act(g: &mut Briarwood, p: &Prompt, a: &Action) -> RuleResul
         }
         // R9.6.4.
         (Prompt::Capacity { count, .. }, Action::Capacity { items }) => {
-            let w = g.vagabond.as_ref().ok_or_else(wrong)?;
+            let w = g.wv().ok_or_else(wrong)?;
             if items.len() != usize::from(*count) || !picked(w, items, |_| true) {
                 return Err(err("capacity", format!("remove {count} items from your pack")));
             }
@@ -892,7 +1115,7 @@ pub(crate) fn prompt_act(g: &mut Briarwood, p: &Prompt, a: &Action) -> RuleResul
             {
                 return Err(err("capacity", "remove items from the pack, not the tracks"));
             }
-            g.vagabond = Some(after);
+            *g.wv_slot() = Some(after);
             g.prompts.remove(0);
             Ok(())
         }

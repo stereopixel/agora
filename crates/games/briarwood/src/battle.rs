@@ -48,6 +48,12 @@ pub struct Battle {
     pub wounds: [Option<(Vec<u8>, u8)>; 2],
     /// Over the whole battle: allies lost and items damaged (R9.2.9.II.d).
     pub tally: [u8; 2],
+    /// Hired Riverfolk warriors each side loses with its hits (RV11.2.7.III).
+    pub merc: [u8; 2],
+    /// V.5.2: the Arbiter the defender enlisted.
+    pub protector: Option<Faction>,
+    /// V.4.2: the Vagrant who forced this battle.
+    pub instigator: Option<Seat>,
 }
 
 const ATK: usize = 0;
@@ -67,10 +73,11 @@ impl Briarwood {
             return Err(err("not_enemy", "you can only battle an enemy"));
         }
         let gs = self.glades.get(glade as usize).ok_or_else(|| err("no_glade", "no such glade"))?;
-        let there = if af == Faction::Vagabond {
-            self.pawn() == Some(glade)
+        let hired = self.hired_in(attacker, defender, glade);
+        let there = if af.is_vagabond() {
+            self.pawn_of(af) == Some(glade)
         } else {
-            gs.warriors_of(af) > 0
+            gs.warriors_of(af) > 0 || hired > 0
         };
         if !there {
             return Err(err("no_warriors", "you have no warriors there"));
@@ -94,17 +101,60 @@ impl Briarwood {
             allies: None,
             wounds: [None, None],
             tally: [0; 2],
+            merc: [0; 2],
+            protector: None,
+            instigator: None,
         };
         // Pathfinders: the attacker isn't affected by ambushes; an empty hand has none.
+        // MM Hates Surprises: no ambush against the automaton.
         if self.has_effect(attacker, Effect::Pathfinders).is_none()
+            && !self.is_mech(attacker)
             && !self.hand(defender).is_empty()
         {
             b.stage = BattleStage::Ambush;
             self.prompts.push(Prompt::Ambush { seat: defender });
         }
         self.battle = Some(b);
-        if af == Faction::Vagabond && !self.allies_here(glade, defender).is_empty() {
+        if self.arbiter_for(attacker, defender, glade).is_some() {
+            self.prompts.insert(0, Prompt::Protector { seat: defender });
+        }
+        if af.is_vagabond() && !self.allies_here(glade, defender).is_empty() {
             self.prompts.insert(0, Prompt::Allies { seat: attacker });
+        }
+        Ok(())
+    }
+
+    /// V.5.2: an Arbiter with swords in `glade` who is neither side of the battle.
+    pub fn arbiter_for(&self, attacker: Seat, defender: Seat, glade: u8) -> Option<Faction> {
+        [Faction::Vagabond, Faction::Vagabond2].into_iter().find(|&f| {
+            self.seat_of(f).is_some_and(|s| s != attacker && s != defender)
+                && self.pawn_of(f) == Some(glade)
+                && self.vag(f).is_some_and(|w| {
+                    w.character == Some(crate::Character::Arbiter) && w.swords() > 0
+                })
+        })
+    }
+
+    /// V.5.2: the swords the enlisted Arbiter adds to `side`'s hits (the defender's).
+    pub fn protection(&self, side: usize) -> u8 {
+        let Some(b) = self.battle.as_ref() else { return 0 };
+        match b.protector {
+            Some(f) if side == DEF => self.vag(f).map_or(0, |w| w.swords()),
+            _ => 0,
+        }
+    }
+
+    pub(crate) fn choose_protector(&mut self, enlist: bool) -> RuleResult<()> {
+        let b = self.battle.clone().ok_or_else(crate::RuleError::wrong_phase)?;
+        self.prompts.remove(0);
+        if enlist && let Some(a) = self.arbiter_for(b.attacker, b.defender, b.glade) {
+            if let Some(bm) = self.battle.as_mut() {
+                bm.protector = Some(a);
+            }
+            if let Some(seat) = self.seat_of(a) {
+                self.score(seat, 1);
+                self.event(Event::Enlisted { seat });
+            }
         }
         Ok(())
     }
@@ -148,11 +198,42 @@ impl Briarwood {
     /// R4.3.3.I, R9.2.6: the most rolled hits `side`, of faction `f`, can deal.
     fn hit_cap(&self, f: Faction, side: usize) -> u8 {
         let Some(b) = self.battle.as_ref() else { return 0 };
-        if f == Faction::Vagabond {
-            let swords = self.vagabond.as_ref().map_or(0, |w| w.swords());
-            swords + self.allied_warriors(side)
+        if f.is_vagabond() {
+            let swords = self.vag(f).map_or(0, |w| w.swords());
+            // V.5.2: the Arbiter's undamaged swords join the defender's hits.
+            swords + self.allied_warriors(side) + self.protection(side)
         } else {
             self.glades[b.glade as usize].warriors_of(f)
+                + self.hired_in(b.attacker, b.defender, b.glade).min(
+                    if self.hirer_side(b.attacker, b.defender) == Some(side) { 255 } else { 0 },
+                )
+        }
+    }
+
+    /// RV11.2.7.III: Riverfolk warriors that fight for the hirer in a battle between these seats
+    /// (none when the Riverfolk themselves are in it, or when the hirer is the Vagabond).
+    pub(crate) fn hired_in(&self, attacker: Seat, defender: Seat, glade: u8) -> u8 {
+        let Some(h) = self.hirer() else { return 0 };
+        let fa = self.faction_of(attacker);
+        let fd = self.faction_of(defender);
+        if fa == Some(Faction::Company) || fd == Some(Faction::Company) || h.is_vagabond() {
+            return 0;
+        }
+        if fa != Some(h) && fd != Some(h) {
+            return 0;
+        }
+        self.glades[glade as usize].warriors_of(Faction::Company)
+    }
+
+    /// Which side (0 attacker, 1 defender) the hirer fights on.
+    fn hirer_side(&self, attacker: Seat, defender: Seat) -> Option<usize> {
+        let h = self.hirer()?;
+        if self.faction_of(attacker) == Some(h) {
+            Some(ATK)
+        } else if self.faction_of(defender) == Some(h) {
+            Some(DEF)
+        } else {
+            None
         }
     }
 
@@ -183,7 +264,7 @@ impl Briarwood {
                 self.prompts.remove(0);
                 self.learn(p.card, p.face);
                 // Shown, waiting beside the battle until it hits or is foiled.
-                self.zones.move_card(p.card, Zone::Hand(seat), Zone::Discard)?;
+                self.zones.move_card(p.card, Zone::Hand(seat), self.pile())?;
                 let attacker = b.attacker;
                 let b = self.battle.as_mut().ok_or_else(crate::RuleError::wrong_phase)?;
                 b.ambush = Some(p.card);
@@ -246,7 +327,8 @@ impl Briarwood {
             let (taker, hits) =
                 if side == ATK { (b.attacker, b.hits[DEF]) } else { (b.defender, b.hits[ATK]) };
             let Some(f) = self.faction_of(taker) else { continue };
-            if f == Faction::Vagabond {
+            if f.is_vagabond() {
+                self.vcx = f;
                 // R9.2.7: items, or beside allies, their warriors.
                 let forced = (self.allied_warriors(side) == 0 || hits == 0)
                     .then(|| self.forced_damage(hits))
@@ -263,6 +345,24 @@ impl Briarwood {
                 continue;
             }
             let w = self.glades[b.glade as usize].warriors_of(f);
+            // RV11.2.7.III.a: the hirer splits hits with the Riverfolk, own warriors taking the
+            // odd ones; what one side can't absorb falls to the other.
+            let hired = self.hired_in(b.attacker, b.defender, b.glade);
+            let (hits, merc) = if hired > 0 && self.hirer_side(b.attacker, b.defender) == Some(side)
+            {
+                let own_share = hits.div_ceil(2);
+                let merc_share = hits / 2;
+                let over = own_share.saturating_sub(w);
+                let m = hired.min(merc_share + over);
+                (hits - m, m)
+            } else {
+                (hits, 0)
+            };
+            if let Some(bm) = self.battle.as_mut() {
+                bm.merc[side] = merc;
+            }
+            // Own buildings and tokens are safe while any Riverfolk warrior is left beside them.
+            let hits = if hired > merc { hits.min(w) } else { hits };
             let rest = hits.saturating_sub(w);
             let (bs, ts) = self.non_warriors(b.glade, f);
             let total = (bs.len() + ts.len()) as u8;
@@ -342,7 +442,8 @@ impl Briarwood {
             return Err(crate::RuleError::wrong_phase());
         };
         let side = self.battle_side(seat).ok_or_else(crate::RuleError::wrong_phase)?;
-        let w = self.vagabond.as_ref().ok_or_else(crate::RuleError::wrong_phase)?;
+        self.act_for(seat);
+        let w = self.wv().ok_or_else(crate::RuleError::wrong_phase)?;
         if allies > self.allied_warriors(side).min(count) {
             return Err(err("allies", "not that many allies to take hits"));
         }
@@ -377,7 +478,8 @@ impl Briarwood {
                 (b.defender, b.attacker, b.hits[ATK])
             };
             let Some(f) = self.faction_of(taker) else { continue };
-            if f == Faction::Vagabond {
+            if f.is_vagabond() {
+                self.vcx = f;
                 let (items, lost) = b.wounds[side].clone().unwrap_or_default();
                 self.apply_damage(&items);
                 if let Some(bm) = self.battle.as_mut() {
@@ -392,6 +494,10 @@ impl Briarwood {
                 continue;
             }
             let (bs, ts) = b.losses[side].clone().unwrap_or_default();
+            if b.merc[side] > 0 {
+                self.remove(b.glade, Faction::Company, b.merc[side], &[], &[], Some(dealer));
+            }
+            let hits = hits.saturating_sub(b.merc[side]);
             let r = self.remove(b.glade, f, hits, &bs, &ts, Some(dealer));
             removed_by[1 - side] += r.buildings_or_tokens;
         }
@@ -407,6 +513,7 @@ impl Briarwood {
         if let Some(bm) = self.battle.as_mut() {
             bm.losses = [None, None];
             bm.wounds = [None, None];
+            bm.merc = [0; 2];
             if bm.stage == BattleStage::Losses {
                 // Done once the triggered prompts are answered.
                 bm.hits = [0, 0];
@@ -429,6 +536,10 @@ impl Briarwood {
         let mut extra = [0u8; 2];
         if af == Faction::Eyrie && self.eyrie.as_ref().and_then(|c| c.lord) == Some(Lord::Marshal) {
             extra[ATK] += 1; // R7.8.3
+        }
+        // UW11.2.5: Embedded Agents.
+        if df == Faction::Corvid && self.plot_at(b.glade).is_some_and(|(_, up)| !up) {
+            extra[DEF] += 1;
         }
         let attacker_has = self.after_roll_effects(b.attacker, ATK);
         let bm = self.battle.as_mut().ok_or_else(crate::RuleError::wrong_phase)?;
@@ -514,7 +625,7 @@ impl Briarwood {
                 let af = self.faction_of(b.attacker);
                 // R4.3.1.II: the pawn is never removed.
                 let left = af.map_or(0, |f| match f {
-                    Faction::Vagabond => 1,
+                    f if f.is_vagabond() => 1,
                     _ => self.glades[b.glade as usize].warriors_of(f),
                 });
                 if left == 0 {
@@ -537,7 +648,7 @@ impl Briarwood {
                 let gs = &self.glades[b.glade as usize];
                 let defenceless = df.is_none_or(|f| match f {
                     // R9.2.4.
-                    Faction::Vagabond => self.vagabond.as_ref().is_none_or(|w| w.swords() == 0),
+                    f if f.is_vagabond() => self.vag(f).is_none_or(|w| w.swords() == 0),
                     _ => gs.warriors_of(f) == 0,
                 });
                 let atk = if b.armour[DEF] { 0 } else { b.rolled[ATK] }

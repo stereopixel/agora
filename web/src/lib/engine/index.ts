@@ -275,6 +275,8 @@ export interface GameExpansion {
 	blurb: string;
 	/** Table sizes it takes, if narrower than the game's. */
 	seats?: [number, number];
+	/** `seats` is wider than the game's: with it on, the table may grow up to its top. */
+	widens?: boolean;
 	/**
 	 * Its scenarios, if it has them: the config's value is then the chosen one's id (the first
 	 * is the default), not `true`.
@@ -312,13 +314,21 @@ export interface GameOption {
 	label: string;
 	/** What the choice changes, under its control. */
 	help?: string;
+	/** An expansion (id) that must be on for this option to show; off, it is left at its default. */
+	needs?: string;
 	/** Numbers, or names and switches (Briarwood's board, its advanced setup). */
-	choices: { value: OptionValue; label: string }[];
+	choices: {
+		value: OptionValue;
+		label: string;
+		/** An expansion (id) this choice needs. */ needs?: string;
+	}[];
 }
 
 export type OptionValue = number | string | boolean;
 
 export interface GameInfo {
+	/** The most seats a config can fill, when that is fewer than its expansions allow. */
+	seatCap?: (config: Record<string, unknown>) => number;
 	id: string;
 	name: string;
 	/** One line for the game picker and lobby. */
@@ -395,15 +405,41 @@ const GAMES = {
 			'An uneven war for the woods: the Marquise de Cat, the Eyrie Dynasties, the Woodland Alliance and the Vagabond, each playing by its own rules.',
 		time: '60–90 min',
 		seats: [2, 4],
-		defaultConfig: { board: 'standard', advanced: false },
+		defaultConfig: {
+			board: 'standard',
+			advanced: false,
+			riverfolk: false,
+			underworld: false,
+			mech: 'off'
+		},
+		expansions: [
+			{
+				id: 'riverfolk',
+				name: 'Riverfolk',
+				blurb:
+					'The Lizard Cult and the Riverfolk Company join, a second Vagabond may sit, and the Mechanical Marquise can play. Up to seven seats.',
+				seats: [2, 7],
+				widens: true
+			},
+			{
+				id: 'underworld',
+				name: 'Underworld',
+				blurb:
+					'The Underground Duchy and the Corvid Conspiracy join, with the Lake and Mountain maps. With the Riverfolk too, up to eight seats of nine factions.',
+				seats: [2, 8],
+				widens: true
+			}
+		],
 		options: [
 			{
 				key: 'board',
 				label: 'Board',
-				help: 'Standard has fixed glade suits and suits a first game. Frost deals them at random, with a river.',
+				help: 'Standard has fixed glade suits and suits a first game. Frost deals them at random, with a river. Lake and Mountain (with the Underworld) deal them too: a ferry across the lake, closed paths and a pass in the mountains.',
 				choices: [
 					{ value: 'standard', label: 'Standard' },
-					{ value: 'frost', label: 'Frost' }
+					{ value: 'frost', label: 'Frost' },
+					{ value: 'lake', label: 'Lake', needs: 'underworld' },
+					{ value: 'mountain', label: 'Mountain', needs: 'underworld' }
 				]
 			},
 			{
@@ -414,10 +450,30 @@ const GAMES = {
 					{ value: false, label: 'Deal 3' },
 					{ value: true, label: 'Draw 5, keep 3' }
 				]
+			},
+			{
+				key: 'mech',
+				label: 'Mechanical Marquise',
+				help: 'With the Riverfolk: a machine plays the Marquise, against the players or beside them.',
+				needs: 'riverfolk',
+				choices: [
+					{ value: 'off', label: 'Off' },
+					{ value: 'rival', label: 'Rival' },
+					{ value: 'coop', label: 'Cooperative' }
+				]
 			}
 		],
+		// One faction per seat: count the ones this config can play (the engine's `playable`).
+		seatCap: (c) => {
+			const rivers = isOn(c, 'riverfolk');
+			const under = isOn(c, 'underworld');
+			const company = rivers && !(under && c.board === 'mountain');
+			const n = 4 + (rivers ? 2 : 0) + (company ? 1 : 0) + (under ? 2 : 0);
+			// the machine sits in the Marquise's seat, so it adds none; a cooperative game seats five
+			return Math.min(c.mech === 'coop' ? 5 : 8, n);
+		},
 		describe: (c) =>
-			`${c.board === 'frost' ? 'frost board' : 'standard board'}${c.advanced ? ', draw 5 keep 3' : ''}`,
+			`${c.board === 'frost' ? 'frost board' : c.board === 'lake' ? 'lake board' : c.board === 'mountain' ? 'mountain board' : 'standard board'}${c.advanced ? ', draw 5 keep 3' : ''}${isOn(c, 'riverfolk') ? ', with the Riverfolk' : ''}${isOn(c, 'underworld') ? ', with the Underworld' : ''}${c.mech === 'rival' ? ', Mechanical Marquise' : c.mech === 'coop' ? ', cooperative against the machine' : ''}`,
 		load: () => import('./games/briarwood.js').then((m) => m.briarwood)
 	},
 	driftwake: {
@@ -635,10 +691,30 @@ export function seatRange(
 	info: Pick<GameInfo, 'seats'>,
 	on: readonly GameExpansion[]
 ): [number, number] {
-	return on.reduce<[number, number]>(
-		(r, x) => (x.seats ? [Math.max(r[0], x.seats[0]), Math.min(r[1], x.seats[1])] : r),
-		info.seats
+	const top = Math.max(
+		info.seats[1],
+		...on.filter((x) => x.widens && x.seats).map((x) => x.seats![1])
 	);
+	return on.reduce<[number, number]>(
+		(r, x) =>
+			x.seats ? [Math.max(r[0], x.seats[0]), Math.min(r[1], x.widens ? top : x.seats[1])] : r,
+		[info.seats[0], top]
+	);
+}
+
+/** The table sizes a game takes with the expansions a config has on. */
+export function seatsOf(info: GameInfo, config: unknown): [number, number] {
+	return capSeats(info, config, seatRange(info, expansionsOf(info, config)));
+}
+
+/** `range` cut to what the config can seat (Briarwood: one faction per seat). */
+export function capSeats(
+	info: Pick<GameInfo, 'seatCap'>,
+	config: unknown,
+	range: [number, number]
+): [number, number] {
+	const cap = info.seatCap?.(config as Record<string, unknown>);
+	return cap === undefined ? range : [Math.min(range[0], cap), Math.min(range[1], cap)];
 }
 
 export function games(): (GameInfo & { id: GameId })[] {

@@ -16,6 +16,7 @@
 		options: GameOption[];
 		defaultConfig: Record<string, unknown>;
 		expansions?: GameExpansion[];
+		seatCap?: (config: Record<string, unknown>) => number;
 	}
 
 	/** What the host chose: the game's settings, and `true` for each expansion on. */
@@ -28,6 +29,7 @@
 	import {
 		choicesWith,
 		seatRange,
+		capSeats,
 		type ExpansionChoice,
 		type GameExpansion,
 		type GameOption,
@@ -95,8 +97,22 @@
 	const game = $derived(games.find((g) => g.id === chosen) ?? games[0]);
 	const expansions = $derived(game?.expansions ?? []);
 	const chosenOn = $derived(expansions.filter((x) => on.includes(x.id)));
+	const config = $derived<HostConfig>({
+		...Object.fromEntries(
+			(game?.options ?? []).map((o) => [
+				o.key,
+				o.needs && !on.includes(o.needs)
+					? (game.defaultConfig[o.key] as OptionValue)
+					: allowed(o, settings[o.key] ?? (game.defaultConfig[o.key] as OptionValue))
+			])
+		),
+		// The base game leaves them all out: its config is what it always was.
+		...Object.fromEntries(chosenOn.map((x) => [x.id, x.choices ? pickOf(x) : true]))
+	});
 	/** The table sizes the game takes with these expansions. */
-	const range = $derived(game ? seatRange(game, chosenOn) : ([4, 4] as [number, number]));
+	const range = $derived(
+		game ? capSeats(game, config, seatRange(game, chosenOn)) : ([4, 4] as [number, number])
+	);
 	const sizes = $derived(
 		range[0] !== range[1]
 			? Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i)
@@ -105,16 +121,11 @@
 	const seats = $derived(
 		Math.min(range[1], Math.max(range[0], size ?? game?.defaultSeats ?? range[1]))
 	);
-	const config = $derived<HostConfig>({
-		...Object.fromEntries(
-			(game?.options ?? []).map((o) => [
-				o.key,
-				settings[o.key] ?? (game.defaultConfig[o.key] as OptionValue)
-			])
-		),
-		// The base game leaves them all out: its config is what it always was.
-		...Object.fromEntries(chosenOn.map((x) => [x.id, x.choices ? pickOf(x) : true]))
-	});
+	/** `v` if its choice may be played with the expansions on, else the option's default. */
+	function allowed(o: NonNullable<typeof game>['options'][number], v: OptionValue): OptionValue {
+		const c = o.choices.find((x) => x.value === v);
+		return c?.needs && !on.includes(c.needs) ? (game.defaultConfig[o.key] as OptionValue) : v;
+	}
 	/** The scenario picked for `x`, or the first that may be played beside the others on. */
 	function pickOf(x: GameExpansion): string {
 		const ok = choicesWith(x, on);
@@ -259,18 +270,19 @@
 				</div>
 			{/if}
 
-			{#each game.options as o (o.key)}
+			{#each game.options.filter((o) => !o.needs || on.includes(o.needs)) as o (o.key)}
+				{@const shown = o.choices.filter((c) => !c.needs || on.includes(c.needs))}
 				<div>
 					<span class="label mb-2 block">{o.label}</span>
 					<!-- by index: Segmented takes strings and numbers, an option may be a switch -->
 					<Segmented
-						options={o.choices.map((c, i) => ({ value: i, label: c.label }))}
+						options={shown.map((c, i) => ({ value: i, label: c.label }))}
 						value={Math.max(
 							0,
-							o.choices.findIndex((c) => c.value === config[o.key])
+							shown.findIndex((c) => c.value === config[o.key])
 						)}
 						label={o.label}
-						onchange={(i) => (settings = { ...settings, [o.key]: o.choices[i].value })}
+						onchange={(i) => (settings = { ...settings, [o.key]: shown[i].value })}
 					/>
 					{#if o.help}<p class="mt-1.5 text-xs text-ink-soft">{o.help}</p>{/if}
 				</div>

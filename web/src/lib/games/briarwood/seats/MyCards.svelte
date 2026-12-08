@@ -6,7 +6,7 @@
 	import Hand from '#lib/design/Hand.svelte';
 	import Zone from '#lib/design/table/Zone.svelte';
 	import CardFace from '../CardFace.svelte';
-	import { RULES, SUIT_NAME, cardOf } from '../data.js';
+	import { RULES, SUIT_NAME, asWanderer, cardOf, isWanderer } from '../data.js';
 	import { cardsIn } from '../draft.js';
 	import { cardHelp } from '../explain.js';
 	import Satchel from '../Satchel.svelte';
@@ -21,7 +21,7 @@
 {#snippet items()}
 	{#if p.pub}
 		<Satchel
-			pub={p.pub}
+			pub={asWanderer(p.pub, p.faction)}
 			part="items"
 			pickable={p.itemMode ? p.itemOk : null}
 			picked={p.itemPicks}
@@ -63,7 +63,7 @@
 	{/if}
 {/snippet}
 
-{#if p.faction === 'vagabond' && p.pub}
+{#if isWanderer(p.faction) && p.pub}
 	{#if side}
 		<div class="mb-2">
 			<Zone {...ITEMS_ZONE}>{@render items()}</Zone>

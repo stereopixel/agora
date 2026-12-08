@@ -1,13 +1,13 @@
 /** The Vagabond's tiles: each exhausts items (RULES.md R9.4, R9.5, R9.8). Pure. */
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
-import { CHARACTER, RULES } from '../data.js';
+import { CHARACTER, RULES, vagabondFor } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Mode } from '../table.types.js';
 import type { Kit } from './kit.js';
 
 export function vagabondTiles(k: Kit): ActionItem[] {
 	const { pub, legal, stage } = k;
-	const w = pub.vagabond;
+	const w = vagabondFor(pub, k.faction);
 	if (!w) return [];
 	const day = stage?.type === 'day';
 	const has = (type: Parameters<typeof ofType>[1]) => ofType(legal, type).length > 0;
@@ -78,13 +78,36 @@ export function vagabondTiles(k: Kit): ActionItem[] {
 		)
 	];
 	if (w.character) {
-		const id = ({ pickpocket: 'lift', mender: 'oddJobs', warden: 'lieLow' } as const)[w.character];
+		const id = (
+			{
+				pickpocket: 'lift',
+				mender: 'oddJobs',
+				warden: 'lieLow',
+				vagrant: 'instigate',
+				scoundrel: 'scorch',
+				arbiter: null
+			} as const
+		)[w.character];
 		const need = {
 			pickpocket: 'Needs a ready torch and a player with cards in your glade',
 			mender: 'Needs a ready torch and a matching card in the discards',
-			warden: 'Needs a ready torch and a damaged item'
+			warden: 'Needs a ready torch and a damaged item',
+			vagrant: 'Needs a ready torch and two players with pieces in your glade',
+			scoundrel: 'Needs a ready torch and a glade not yet burned',
+			arbiter: 'Answers a defender’s call when they are attacked in your glade'
 		}[w.character];
-		out.push(add(id, CHARACTER[w.character].special, 'torch', has(id), need, 'spark'));
+		if (id === 'scorch')
+			out.push(
+				k.direct(
+					id,
+					CHARACTER[w.character].special,
+					'torch',
+					ofType(legal, 'scorch')[0],
+					day ? need : 'In your Day',
+					'spark'
+				)
+			);
+		else if (id) out.push(add(id, CHARACTER[w.character].special, 'torch', has(id), need, 'spark'));
 	}
 	if (pub.seats >= 4 && w.coalition === null)
 		out.push(

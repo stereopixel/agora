@@ -15,7 +15,7 @@ pub use table::{
 use serde::{Deserialize, Serialize};
 
 /// Bump on any wire-format change; peers with a different version are rejected in `hello`.
-pub const PROTOCOL_VERSION: u32 = 9;
+pub const PROTOCOL_VERSION: u32 = 11;
 
 /// A short, human-comparable name for a seat's signing key ("K7QX-M2PA"). Players read these
 /// to each other to confirm the host seated the right people.

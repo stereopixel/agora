@@ -3,7 +3,7 @@
  * building takes, the crafting pieces a card uses. Pure.
  */
 import type { Action, ActionOf, CardView, Faction, PublicView } from '#lib/engine/briarwood.js';
-import { cardOf } from '../data.js';
+import { cardOf, isWanderer } from '../data.js';
 import {
 	arrangeCraft,
 	buildingSlots,
@@ -37,7 +37,7 @@ export function craftShare(
 	const { pub, faction } = c;
 	const face = c.hand.find((x) => x.card === a.card)?.face;
 	const cost = face != null ? cardOf(face)?.cost : undefined;
-	if (!faction || faction === 'vagabond' || !cost) return null;
+	if (!faction || isWanderer(faction) || !cost) return null;
 	const slots = craftSlots(pub, faction);
 	return {
 		label: 'Crafting pieces to use',

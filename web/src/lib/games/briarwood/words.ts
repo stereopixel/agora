@@ -3,7 +3,15 @@
  * hands over the plan as it stands.
  */
 import type { Action, Faction, Prompt, PublicView, Stage, Turn } from '#lib/engine/briarwood.js';
-import { COLUMNS, COLUMN_NAME, FACTION_NAME, RULES, SUPPORTERS } from './data.js';
+import {
+	COLUMNS,
+	COLUMN_NAME,
+	FACTION_NAME,
+	RULES,
+	SUPPORTERS,
+	isWanderer,
+	vagabondFor
+} from './data.js';
 import type { Description } from './draft.js';
 import { allianceHint, edictHint, vagabondHint } from './guidance.js';
 import { ofType } from './plan.js';
@@ -69,16 +77,22 @@ export function headline(c: Say): string {
 		actionsLeft
 	} = c;
 	const setup = pub.phase.type === 'setup' ? pub.phase.step : null;
-	const w = pub.vagabond;
-	const wandering = faction === 'vagabond';
+	const w = vagabondFor(pub, faction);
+	const wandering = isWanderer(faction);
 	// a long title (a player's name in it) is on the card below; the headline stays short
-	if (draft && move)
+	if (draft && move) {
+		// a faction or character: the card below names it, so a phone's headline is just the question
+		if (!wide && (draft.type === 'pick' || draft.type === 'character')) return 'Play it?';
 		return move.title.length > (wide ? 26 : 16) ? `${move.confirm}?` : `${move.title}?`;
+	}
 	if (setup?.type === 'pick') return 'Pick a faction';
 	if (keeping) return 'Put two back';
 	if (setup?.type === 'faction') {
 		if (myPrompt?.type === 'lord' || ofType(legal, 'lord').length) return 'Choose a lord';
-		if (setup.faction === 'vagabond') return w?.character ? 'Pick a forest' : 'Pick a character';
+		if (isWanderer(setup.faction)) return w?.character ? 'Pick a forest' : 'Pick a character';
+		if (setup.faction === 'cult')
+			return ofType(legal, 'setOutcast').length ? 'Name the Outcast' : 'Place the Cult';
+		if (setup.faction === 'company') return 'Place four warriors';
 		return setup.faction === 'marquise' && pub.marquise?.dam === null ? 'Place the dam' : 'Set up';
 	}
 	switch (myPrompt?.type) {
@@ -110,7 +124,18 @@ export function headline(c: Say): string {
 			return `Take ${myPrompt.count} hit${myPrompt.count > 1 ? 's' : ''}`;
 		case 'capacity':
 			return 'Your pack is too full';
+		case 'protector':
+			return 'Enlist the Arbiter?';
+		case 'loot':
+			return 'Take a card from the ruin?';
+		case 'trade':
+			return 'Lose funds with the post';
 	}
+	if (ofType(legal, 'setOutcast').length) return 'Name the Outcast';
+	if (stage?.type === 'dawn' && ofType(legal, 'buy').length && !draft) return 'Buy a service?';
+	if (faction === 'cult' && stage?.type === 'dawn') return 'Conspiracies?';
+	if (faction === 'cult' && stage?.type === 'day')
+		return ofType(legal, 'ritual').length ? 'Perform a ritual' : 'Reveal cards';
 	if (wandering && stage?.type === 'dawn')
 		return stage.step === 0 ? `Refresh ${itemNeed} items` : 'Slink?';
 	if (wandering && stage?.type === 'day') return 'Your Day';
@@ -168,8 +193,8 @@ export function hintFor(c: Say): string {
 		spend: spendCost
 	} = c;
 	const setup = pub.phase.type === 'setup' ? pub.phase.step : null;
-	const w = pub.vagabond;
-	const wandering = faction === 'vagabond';
+	const w = vagabondFor(pub, faction);
+	const wandering = isWanderer(faction);
 	const spending = spendCost > 0;
 	if (draft && move && !share && !companions && !targetChoices) {
 		if (fewer) return 'Use − and + for fewer warriors, then confirm.';
@@ -186,7 +211,13 @@ export function hintFor(c: Say): string {
 	if (setup?.type === 'faction') {
 		if (ofType(legal, 'lord').length) return 'Your lord puts your two Stewards on the Edict.';
 		if (setup.faction === 'eyrie') return 'Tap a corner: an eyrie and six warriors.';
-		if (setup.faction === 'vagabond')
+		if (setup.faction === 'cult')
+			return ofType(legal, 'setOutcast').length
+				? 'The Outcast suit marks where you plot. Pick one.'
+				: 'Tap a ringed corner: four warriors and a garden, and one warrior beside it.';
+		if (setup.faction === 'company')
+			return 'Tap four glades that touch a river, then confirm: a warrior in each.';
+		if (isWanderer(setup.faction))
 			return w?.character
 				? 'Tap a ringed forest. Items hide under the ruins.'
 				: 'Each has its own items and torch action. Tap one to read it.';
@@ -226,7 +257,56 @@ export function hintFor(c: Say): string {
 				: 'Your allies take them all.';
 		case 'capacity':
 			return `Tap ${itemNeed} item${itemNeed > 1 ? 's' : ''} to leave behind (not from a track).`;
+		case 'protector':
+			return 'The Arbiter takes your hits as his own, and you deal none through him.';
+		case 'loot':
+			return 'The ruin was already picked: take one card from the discards, or nothing.';
+		case 'trade':
+			return 'A trade post of yours was removed: half your funds go with it.';
 	}
+	if (ofType(legal, 'setOutcast').length)
+		return 'Pick the suit the Cult starts with as the Outcast.';
+	if (mode === 'buy') return 'Pick a service. You pay the Company’s price.';
+	if (mode === 'placeDuchy') return 'Tap a corner glade: a tunnel and warriors start there.';
+	if (mode === 'placeCorvid') return 'Tap a glade of each suit for your warriors, then confirm.';
+	if (mode === 'raise-citadel' || mode === 'raise-market')
+		return draft?.type === 'raise'
+			? 'Tap another card to pay with, or confirm.'
+			: 'Tap a glade you rule with a slot.';
+	if (mode === 'dig')
+		return draft?.type === 'dig'
+			? 'Tap another card to spend, or confirm.'
+			: 'Tap a glade with no tunnel.';
+	if (mode === 'clear') return 'Tap a glade at the end of a closed path.';
+	if (mode === 'flip') return 'Tap a glade where a face-down plot lies by your warriors.';
+	if (mode === 'trick') return 'Tap one plot, then the plot to swap it with.';
+	if (mode === 'muster')
+		return 'Tap a card: a warrior in each glade of its suit. Tap a Bird again for another suit.';
+	if (mode?.startsWith('scheme-'))
+		return 'Tap a glade with no plot and enough warriors to give up.';
+	if (mode?.startsWith('expose-'))
+		return from === null
+			? 'Tap a glade with a face-down plot where you have a piece.'
+			: 'Tap a card matching that glade to show.';
+	if (mode?.startsWith('sway-'))
+		return 'Tap the cards to reveal; each needs its own glade of its suit.';
+	if (mode?.startsWith('min~'))
+		return mode.endsWith('~bank')
+			? 'Tap cards of one suit to spend, one point each.'
+			: mode.endsWith('~move')
+				? 'Tap where the warriors move from, then where to.'
+				: 'Tap a glade.';
+	if (mode === 'crusade') return 'Tap an Outcast glade where you have warriors: battle there.';
+	if (mode === 'crusadeMove') return 'Tap an Outcast glade you move from, then where you land.';
+	if (mode === 'convert') return 'Tap an Outcast glade with an enemy warrior.';
+	if (mode === 'sanctify') return 'Tap an Outcast glade with an enemy building.';
+	if (mode === 'reveal') return 'Tap the cards to show, then confirm. Each gives one ritual.';
+	if (mode === 'ritualBuild') return 'Tap a glade you rule matching a revealed card.';
+	if (mode === 'ritualRecruit') return 'Tap a glade matching a revealed card.';
+	if (mode === 'ritual') return 'Pick a revealed card to score or sacrifice.';
+	if (mode === 'fund') return 'Pick a craft, an export or a draw.';
+	if (mode === 'fundMove') return 'Tap where the warriors move from, then where to.';
+	if (mode === 'fundBattle' || mode === 'fundRecruit' || mode === 'fundPost') return 'Tap a glade.';
 	if (draft?.type === 'craft') return 'Choose the pieces, then confirm.';
 	if (draft?.type === 'recruit' && share) return 'Too few warriors for every lodge: choose.';
 	if (draft?.type === 'build' && share) return 'Choose which timber pays, then confirm.';

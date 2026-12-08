@@ -33,7 +33,7 @@
 			>
 				{c.name}
 				<span class="flex gap-0.5 text-ink-soft">
-					{#each c.items as it (it)}
+					{#each c.items as it, i (i)}
 						<span role="img" aria-label={ITEM_NAME[it]}><ItemGlyph item={it} size={14} /></span>
 					{/each}
 				</span>

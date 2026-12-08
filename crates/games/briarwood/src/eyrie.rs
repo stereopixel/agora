@@ -18,7 +18,7 @@ pub const EYRIES: u8 = 7;
 /// R7.3.2: corners the Eyrie may start in.
 pub fn start_corners(g: &Briarwood) -> Vec<u8> {
     let b = g.board();
-    let taken: Vec<u8> = g.dam().into_iter().collect();
+    let taken: Vec<u8> = g.starts();
     let free: Vec<u8> = b.corners.iter().copied().filter(|c| !taken.contains(c)).collect();
     let opposite: Vec<u8> =
         free.iter().copied().filter(|&c| taken.iter().any(|&t| b.opposite(t) == Some(c))).collect();
@@ -236,7 +236,7 @@ pub fn slot_possible(g: &Briarwood, s: &EdictSlot) -> bool {
         Column::Move => (0..n).any(|x| {
             suit_ok(g, suit, x)
                 && g.glades[x as usize].warriors_of(Faction::Eyrie) > 0
-                && g.board().glades[x as usize].neighbours.iter().any(|&y| g.may_move(seat, x, y))
+                && g.neighbours(x).iter().any(|&y| g.may_move(seat, x, y))
         }),
         Column::Battle => (0..n).any(|x| {
             suit_ok(g, suit, x)

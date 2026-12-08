@@ -59,8 +59,10 @@ describe('explaining the table', () => {
 	});
 
 	test('an item says how it stands and what it is for', () => {
-		expect(itemHelp({ item: 'torch', up: false, damaged: false })).toContain('exhausted');
-		expect(itemHelp({ item: 'sword', up: true, damaged: true })).toContain('Repair');
+		expect(itemHelp({ item: 'torch', up: false, damaged: false, ruin: false })).toContain(
+			'exhausted'
+		);
+		expect(itemHelp({ item: 'sword', up: true, damaged: true, ruin: false })).toContain('Repair');
 	});
 
 	test('a relationship says what moves it, and a quest what it takes', () => {

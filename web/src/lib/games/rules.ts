@@ -22,6 +22,12 @@ export const GAME_RULES: Record<GameId, () => Promise<Rules>> = {
  * way a printed expansion's rulebook does; the base rules stay in {@link GAME_RULES}.
  */
 export const EXPANSION_RULES: Partial<Record<GameId, Record<string, () => Promise<Rules>>>> = {
+	briarwood: {
+		riverfolk: async () =>
+			(await import('./briarwood/riverfolk/HowToPlay.svelte')).default as Rules,
+		underworld: async () =>
+			(await import('./briarwood/underworld/HowToPlay.svelte')).default as Rules
+	},
 	emberholm: {
 		ashfleet: async () => (await import('./emberholm/ashfleet/HowToPlay.svelte')).default as Rules,
 		tidewild: async () => (await import('./emberholm/tidewild/HowToPlay.svelte')).default as Rules,

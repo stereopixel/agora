@@ -12,11 +12,14 @@ import {
 	ITEM_NAME,
 	LORD_NAME,
 	RULES,
+	SUIT_NAME,
 	SUPPORTERS,
 	UNREST,
 	WARRIORS,
 	cardOf,
-	duskDraws
+	duskDraws,
+	isWanderer,
+	vagabondFor
 } from './data.js';
 import { pack, track } from './model.js';
 import { badgeHelp } from './explain.js';
@@ -35,8 +38,30 @@ export const GLYPHS = {
 	workshop: { viewBox: '0 0 24 24', d: 'M4 20l9-9M11 5l4-2 6 6-2 4-3-1-5 5-4-4 5-5z' },
 	lodge: { viewBox: '0 0 24 24', d: 'M3 12l9-8 9 8M6 10v10h12V10M10 20v-5h4v5' },
 	eyrie: { viewBox: '0 0 24 24', d: 'M5 20c2-6 6-9 11-9l4-5-6 2c-6 0-9 5-9 12zM16 11l-2 9' },
+	coin: {
+		viewBox: '0 0 24 24',
+		d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v10M9 10h5a2 2 0 0 1 0 4H9'
+	},
 	draw: { viewBox: '0 0 24 24', d: 'M6 3h9l4 4v14H6zM15 3v4h4M9 13h7M12 10v7' },
 	supporter: { viewBox: '0 0 24 24', d: 'M5 7h10v14H5zM9 7V3h10v14h-4' },
+	garden: {
+		viewBox: '0 0 24 24',
+		d: 'M12 21V11M12 11c-5 0-7-3-7-7 5 0 7 3 7 7zM12 14c5 0 7-3 7-7-5 0-7 3-7 7zM6 21h12'
+	},
+	trade: { viewBox: '0 0 24 24', d: 'M3 17l4-6 4 4 4-8 6 10zM3 21h18' },
+	citadel: { viewBox: '0 0 24 24', d: 'M4 21V8l3 2 2-4 3 3 3-3 2 4 3-2v13zM10 21v-5h4v5' },
+	market: {
+		viewBox: '0 0 24 24',
+		d: 'M3 9l2-5h14l2 5zM3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0M5 12v9h14v-9M10 21v-5h4v5'
+	},
+	tunnel: {
+		viewBox: '0 0 24 24',
+		d: 'M3 20c0-9 4-14 9-14s9 5 9 14M8 20c0-5 1.5-8 4-8s4 3 4 8M2 20h20'
+	},
+	plot: {
+		viewBox: '0 0 24 24',
+		d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9 9c0-2 6-2 6 0 0 2-3 2-3 4M12 16.5v.5'
+	},
 	den: { viewBox: '0 0 24 24', d: 'M3 19c0-6 4-11 9-11s9 5 9 11zM9 19c0-2 1.5-4 3-4s3 2 3 4' },
 	unrest: {
 		viewBox: '0 0 24 24',
@@ -140,7 +165,93 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			stat('draws', 'Cards drawn at Dusk', 1 + dens, 'draw')
 		);
 	}
-	const w = p.faction === 'vagabond' ? pub.vagabond : null;
+	if (p.faction === 'cult' && pub.cult) {
+		const c = pub.cult;
+		const gardens = c.gardens.reduce((a, b) => a + b, 0);
+		stats.push(
+			stat('warriors', 'Warriors in supply', c.warriors, 'warrior', {
+				max: WARRIORS.cult,
+				explain: 'Warriors not yet on the board. Recruit and Convert place them.'
+			}),
+			stat('acolytes', 'Acolytes', c.acolytes, 'supporter', {
+				explain:
+					'Spent at Dawn for Crusade, Convert and Sanctify in Outcast glades. Lost warriors and Sacrifice add to them.'
+			}),
+			stat('gardens', 'Gardens on the board', gardens, 'garden', {
+				max: 15,
+				explain: 'Each rules its glade, and the more of a suit, the more its Score ritual gives.'
+			}),
+			stat('lost', 'Lost Souls', c.lostSouls.length, 'draw', {
+				explain:
+					'Cards spent or discarded since the last Dawn. Their commonest suit becomes the Outcast.'
+			})
+		);
+		badges.push(
+			c.outcast ? `${SUIT_NAME[c.outcast]} ${c.hated ? 'hated' : 'outcast'}` : 'No outcast yet'
+		);
+	}
+	if (p.faction === 'company' && pub.company) {
+		const k = pub.company;
+		const sum = (b: number[]) => b.reduce((a, x) => a + x, 0);
+		stats.push(
+			stat('warriors', 'Warriors in supply', k.warriors, 'warrior', {
+				max: WARRIORS.company,
+				explain: 'Warriors not yet on the board, in Funds or in Payments.'
+			}),
+			stat('funds', 'Funds', sum(k.funds), 'coin', {
+				explain: 'Warriors that pay for deeds. Dividends score one point per two at Dawn.'
+			}),
+			stat('payments', 'Payments', sum(k.payments), 'warrior', {
+				explain: 'What the table paid for services. It all becomes funds at Dawn.'
+			}),
+			stat('posts', 'Trade posts on the board', 9 - sum(k.posts), 'trade', {
+				max: 9,
+				explain: 'Each scores 2 when placed, and lets the Company craft with funds of its suit.'
+			})
+		);
+	}
+	if (p.faction === 'duchy' && pub.duchy) {
+		const d = pub.duchy;
+		const on = (b: string) =>
+			pub.glades.reduce((a, g) => a + g.buildings.filter((x) => x === b).length, 0);
+		stats.push(
+			stat('warriors', 'Warriors in supply', d.warriors, 'warrior', {
+				max: WARRIORS.duchy,
+				explain: 'Warriors not yet on the board or in the Burrow.'
+			}),
+			stat('swayed', 'Ministers swayed', d.swayed.length, 'captain', {
+				max: 9,
+				explain: 'Each acts once in Parliament. A lost building sends the highest one home.'
+			}),
+			stat('citadels', 'Citadels on the board', on('citadel'), 'citadel', {
+				max: 3,
+				explain: 'Each shows warrior icons for Dawn, and the Earl of Stone scores per citadel.'
+			}),
+			stat('markets', 'Markets on the board', on('market'), 'market', {
+				max: 3,
+				explain: 'Each draws a card at Dusk, and the Baron of Dirt scores per market.'
+			}),
+			stat('tunnels', 'Tunnels on the board', 3 - d.tunnels, 'tunnel', {
+				max: 3,
+				explain: 'Each links its glade to the Burrow.'
+			})
+		);
+	}
+	if (p.faction === 'corvid' && pub.corvid) {
+		const c = pub.corvid;
+		const onMap = pub.glades.filter((g) => g.tokens.includes('plot')).length;
+		stats.push(
+			stat('warriors', 'Warriors in supply', c.warriors, 'warrior', {
+				max: WARRIORS.corvid,
+				explain: 'Warriors not yet on the board. A plot costs warriors to place.'
+			}),
+			stat('plots', 'Plots on the board', onMap, 'plot', {
+				max: 8,
+				explain: `${pub.plotSupply} are still in supply. Each flip scores a point per face-up plot.`
+			})
+		);
+	}
+	const w = isWanderer(p.faction) ? vagabondFor(pub, p.faction) : null;
 	if (w) {
 		const ready = (k?: string) =>
 			w.items.filter((i) => i.up && !i.damaged && (!k || i.item === k)).length;

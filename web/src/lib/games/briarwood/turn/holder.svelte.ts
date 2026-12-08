@@ -56,7 +56,9 @@ export class Holder extends Wanderer {
 			discardNeed: this.discardNeed,
 			trimNeed: this.trimNeed,
 			edictPlan: this.edictPlan,
-			mill: this.mill
+			mill: this.mill,
+			mode: this.mode,
+			from: this.from
 		};
 	}
 	handEnabled = (c: CardView) => handEnabled(this.#handContext(), c);

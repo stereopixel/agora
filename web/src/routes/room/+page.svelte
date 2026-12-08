@@ -11,6 +11,7 @@
 		expansionLabel,
 		expansionsOf,
 		gameInfo,
+		seatsOf,
 		games,
 		isGameId,
 		loadGame,
@@ -131,7 +132,10 @@
 					url.searchParams.set('code', code);
 					url.searchParams.set('game', wantedGame);
 					replaceState(url, {});
-					const seats = r.state().room?.seats ?? gameInfo(wantedGame)?.seats[1] ?? 4;
+					const info = gameInfo(wantedGame);
+					const [min, max] = info ? seatsOf(info, configFromUrl(wantedGame)) : [4, 4];
+					const asked = wantedSeats ?? info?.defaultSeats ?? max;
+					const seats = r.state().room?.seats ?? Math.min(max, Math.max(min, asked));
 					for (let i = 1; i < seats; i++) await r.addBot();
 				}
 				if (autoplay)

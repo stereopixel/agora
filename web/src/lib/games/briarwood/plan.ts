@@ -16,7 +16,7 @@ import type {
 	PublicView,
 	Stage
 } from '#lib/engine/briarwood.js';
-import { BOARDS, type Cost } from './data.js';
+import { BOARDS, WARRIOR_IDX, type Cost } from './data.js';
 import { afterMoves, movesFrom, ruledRegion } from './model.js';
 
 export function ofType<T extends Action['type']>(legal: Action[], t: T): ActionOf<T>[] {
@@ -52,9 +52,12 @@ export function marchNext(pub: PublicView, f: Faction, done: Move[]): Move[] {
 /** Warriors that may move from `from` after the planned moves. */
 export function movable(pub: PublicView, f: Faction, done: Move[], from: number): number {
 	const after = afterMoves(pub.glades, f, done);
-	const i = ({ marquise: 0, eyrie: 1, alliance: 2 } as Record<string, number>)[f];
+	const i = WARRIOR_IDX[f];
 	return i === undefined ? 0 : after[from].warriors[i];
 }
+
+/** Moves in one March: the Marquise takes up to two (R6.5.2), the Duchy and the Corvids one each. */
+export const marchLimit = (f: Faction | null): number => (f === 'duchy' || f === 'corvid' ? 1 : 2);
 
 export function sameSlot(a: EdictSlot, b: EdictSlot): boolean {
 	return a.column === b.column && a.card === b.card;
@@ -143,6 +146,10 @@ export function targetOf(a: Action): number | null {
 			return a.target;
 		case 'coalition':
 			return a.partner;
+		case 'crusade':
+			return a.defender;
+		case 'convert':
+			return a.victim;
 		default:
 			return null;
 	}

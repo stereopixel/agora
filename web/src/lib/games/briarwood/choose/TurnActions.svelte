@@ -144,6 +144,30 @@
 	{@render quiet(prompt === 'mend' ? 'Let them go' : 'No ambush', () =>
 		p.send({ type: 'decline' })
 	)}
+{:else if prompt === 'protector' && !p.draft}
+	<span class="flex flex-wrap gap-1">
+		{@render quiet('Enlist the Arbiter', () => p.send({ type: 'protect', enlist: true }))}
+		{@render quiet('Fight alone', () => p.send({ type: 'protect', enlist: false }))}
+	</span>
+{:else if prompt === 'loot' && !p.draft}
+	<span class="flex flex-wrap gap-1">
+		{#each ofType(p.legal, 'loot') as a, i (i)}
+			{@const face = a.card === null ? null : p.pub?.discard.find((c) => c.card === a.card)?.face}
+			{@render quiet(
+				a.card === null
+					? 'Take nothing'
+					: face != null
+						? (cardOf(face)?.name ?? 'A card')
+						: 'A card',
+				() => (p.draft = a)
+			)}
+		{/each}
+	</span>
+{:else if prompt === 'trade' && !p.draft}
+	{@const lose = ofType(p.legal, 'disrupt')[0]}
+	{#if lose}
+		<PromptAction label="Lose these funds" disabled={p.busy} onclick={() => p.send(lose)} />
+	{/if}
 {:else if p.timberDraft && !p.draft}
 	<StagedActions
 		label="Place timber"

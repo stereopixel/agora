@@ -4,7 +4,7 @@
  * the public view; the engine's legal moves decide, this only words it.
  */
 import type { Column, EdictSlot, PublicView, Suit } from '#lib/engine/briarwood.js';
-import { BOARDS, RULES, SUIT_NAME, cardOf } from './data.js';
+import { BOARDS, RULES, SUIT_NAME, cardOf, isWanderer } from './data.js';
 import { ruler } from './model.js';
 
 const EYRIES = RULES.eyriePoints.length;
@@ -34,7 +34,7 @@ export function blocked(pub: PublicView, me: number, column: Column, suit: Suit)
 			const ok = suited.some(
 				({ g, i }) =>
 					mine(i) > 0 &&
-					board.glades[i].neighbours.some(
+					(board.glades[i]?.neighbours ?? []).some(
 						(n) => ruler(g) === 'eyrie' || ruler(pub.glades[n]) === 'eyrie'
 					)
 			);
@@ -50,7 +50,7 @@ export function blocked(pub: PublicView, me: number, column: Column, suit: Suit)
 				({ g, i }) =>
 					ruler(g) === 'eyrie' &&
 					!g.buildings.includes('eyrie') &&
-					board.glades[i].slots > g.buildings.length &&
+					(board.glades[i]?.slots ?? 0) > g.buildings.length &&
 					open(i)
 			);
 			if (ok) return null;
@@ -61,7 +61,7 @@ export function blocked(pub: PublicView, me: number, column: Column, suit: Suit)
 
 function enemyIn(pub: PublicView, me: number, i: number, g: PublicView['glades'][number]): boolean {
 	const w = pub.vagabond;
-	const pawnSeat = pub.players.findIndex((p) => p.faction === 'vagabond');
+	const pawnSeat = pub.players.findIndex((p) => isWanderer(p.faction));
 	const pawn = !!w?.place && 'glade' in w.place && w.place.glade === i && w.coalition !== me;
 	const cats =
 		g.warriors[0] > 0 ||

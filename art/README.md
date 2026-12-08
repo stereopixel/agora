@@ -103,7 +103,7 @@ edge while the camera frames exactly one tile. Two surfaces must never overlap a
 Everything is built by `art/briarwood/build.py`, which loads its parts from beside it:
 `materials.py` (sawn ends, bark, earth, foliage and stone), `land.py` (clearings, groves, pines), `figures.py` (the cat, eagle
 and hedgehog warriors, the otter pawn), `buildings.py` (lodge, mill, workshop, eyrie, den, ruin) and
-`tokens.py` (timber, dam, unrest).
+`tokens.py` (timber, dam, unrest) and `underworld.py` (the Riverfolk and Underworld warriors, garden, citadel, market, trade post, tunnel, plot, ferry, tower, and the map props rubble, crag and reeds). Clearings carry ferns and toadstools on their bank.
 
 The look is a physical board game: each warrior is one thick piece cut from wood, buildings are
 chunky blocks, and the land is matte earth and felt so the pieces stand off it. The wood and the cut

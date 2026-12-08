@@ -7,13 +7,17 @@
 	import type { CardView, EdictAdd, Faction, PublicView } from '#lib/engine/briarwood.js';
 	import CardFace from '../CardFace.svelte';
 	import ItemGlyph from '../ItemGlyph.svelte';
-	import { EFFECT_TEXT, ITEM_NAME, RULES, cardOf } from '../data.js';
+	import { EFFECT_TEXT, ITEM_NAME, RULES, asWanderer, cardOf } from '../data.js';
 	import { guideFor, withBox } from '../faction.js';
 	import { matFor } from '../mat.js';
 	import AllianceBoard from './AllianceBoard.svelte';
 	import EyrieBoard from './EyrieBoard.svelte';
 	import FactionCrest from './FactionCrest.svelte';
 	import MarquiseBoard from './MarquiseBoard.svelte';
+	import CompanyBoard from './CompanyBoard.svelte';
+	import CorvidBoard from './CorvidBoard.svelte';
+	import CultBoard from './CultBoard.svelte';
+	import DuchyBoard from './DuchyBoard.svelte';
 	import VagabondBoard from './VagabondBoard.svelte';
 
 	let {
@@ -36,7 +40,12 @@
 		marquise: 'cats',
 		eyrie: 'eagles',
 		alliance: 'hedgehogs',
-		vagabond: 'otter'
+		cult: 'lizards',
+		company: 'otters',
+		corvid: 'crows',
+		duchy: 'moles',
+		vagabond: 'otter',
+		vagabond2: 'otter'
 	};
 	const pub = $derived(withBox(view, seat));
 	const guide = $derived(guideFor(pub, seat));
@@ -132,8 +141,16 @@
 			<EyrieBoard {pub} {seat} {guide} plan={mine ? edictPlan : []} />
 		{:else if guide.faction === 'alliance'}
 			<AllianceBoard {pub} {seat} {guide} supporters={mine ? pile : null} />
+		{:else if guide.faction === 'cult'}
+			<CultBoard {pub} {seat} {guide} />
+		{:else if guide.faction === 'company'}
+			<CompanyBoard {pub} {seat} {guide} />
+		{:else if guide.faction === 'duchy'}
+			<DuchyBoard {pub} {seat} {guide} />
+		{:else if guide.faction === 'corvid'}
+			<CorvidBoard {pub} {seat} {guide} />
 		{:else}
-			<VagabondBoard {pub} {guide} />
+			<VagabondBoard pub={asWanderer(pub, guide.faction)} {guide} />
 		{/if}
 	</div>
 {/if}

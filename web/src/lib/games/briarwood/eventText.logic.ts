@@ -5,9 +5,13 @@ import {
 	ITEM_NAME,
 	LORD_NAME,
 	STANDING_NAME,
+	SERVICE_NAME,
+	SUIT_NAME,
 	cardOf,
+	pieceName,
 	questOf
 } from './data.js';
+import { MINISTER_NAME } from './underworld.js';
 
 /** The log line for an event; `name` is the table's seat name. */
 export function eventText(e: Event, name: (seat: number) => string): string {
@@ -17,7 +21,7 @@ export function eventText(e: Event, name: (seat: number) => string): string {
 		case 'moved':
 			return `${name(e.seat)} moved ${e.count} from glade ${e.from + 1} to ${e.to + 1}`;
 		case 'placed':
-			return `${name(e.seat)} placed ${e.building ?? e.token ?? `${e.warriors} warrior${e.warriors > 1 ? 's' : ''}`} in glade ${e.glade + 1}`;
+			return `${name(e.seat)} placed ${e.building ? pieceName(e.building) : e.token ? pieceName(e.token) : `${e.warriors} warrior${e.warriors > 1 ? 's' : ''}`} in glade ${e.glade + 1}`;
 		case 'battle':
 			return `${name(e.attacker)} attacks ${name(e.defender)} in glade ${e.glade + 1}`;
 		case 'ambushed':
@@ -25,7 +29,7 @@ export function eventText(e: Event, name: (seat: number) => string): string {
 		case 'rolled':
 			return `Rolled ${e.dice[0]} and ${e.dice[1]}: ${e.attacker} hit${e.attacker === 1 ? '' : 's'} and ${e.defender} back`;
 		case 'removed':
-			return `${FACTION_SHORT[e.faction]} lost ${[e.warriors ? `${e.warriors} warrior${e.warriors > 1 ? 's' : ''}` : '', ...e.buildings, ...e.tokens].filter(Boolean).join(', ')} in glade ${e.glade + 1}`;
+			return `${FACTION_SHORT[e.faction]} lost ${[e.warriors ? `${e.warriors} warrior${e.warriors > 1 ? 's' : ''}` : '', ...e.buildings.map(pieceName), ...e.tokens.map(pieceName)].filter(Boolean).join(', ')} in glade ${e.glade + 1}`;
 		case 'mended':
 			return `${e.count} warrior${e.count > 1 ? 's' : ''} saved at the dam`;
 		case 'crafted':
@@ -63,7 +67,9 @@ export function eventText(e: Event, name: (seat: number) => string): string {
 				? `${name(e.seat)} went to glade ${e.to.glade + 1}`
 				: `${name(e.seat)} slipped into a forest`;
 		case 'explored':
-			return `${name(e.seat)} found a ${ITEM_NAME[e.item].toLowerCase()} in the ruin of glade ${e.glade + 1}`;
+			return e.item
+				? `${name(e.seat)} found a ${ITEM_NAME[e.item].toLowerCase()} in the ruin of glade ${e.glade + 1}`
+				: `${name(e.seat)} searched the ruin of glade ${e.glade + 1}`;
 		case 'quest':
 			return `${name(e.seat)} completed ${questOf(e.face)?.name ?? 'a quest'}`;
 		case 'aided':
@@ -78,5 +84,33 @@ export function eventText(e: Event, name: (seat: number) => string): string {
 			return `${name(e.seat)} joined ${name(e.partner)} in a coalition`;
 		case 'forfeit':
 			return `${name(e.seat)} claimed falsely about a hidden card and forfeits`;
+		case 'enlisted':
+			return `${name(e.seat)} enlisted the Arbiter`;
+		case 'instigated':
+			return `${name(e.seat)} made ${name(e.aggressor)} fight ${name(e.defender)}`;
+		case 'scorched':
+			return `${name(e.seat)} burned glade ${e.glade + 1}`;
+		case 'order':
+			return `The Mechanical Marquise turns up ${cardOf(e.face)?.name ?? 'an order'}`;
+		case 'priced':
+			return `${name(e.seat)} set the prices: ${e.prices.join(' · ')}`;
+		case 'exported':
+			return `${name(e.seat)} exported ${cardOf(e.face)?.name ?? 'a card'} for a warrior`;
+		case 'bought':
+			return `${name(e.seat)} bought ${SERVICE_NAME[e.service].toLowerCase()}`;
+		case 'outcast':
+			return `${SUIT_NAME[e.suit]} is the Outcast${e.hated ? ', and Hated' : ''}`;
+		case 'flipped':
+			return `A ${e.plot} plot is flipped in glade ${e.glade + 1}`;
+		case 'exposed':
+			return e.hit
+				? `${name(e.seat)} exposed the plot in glade ${e.glade + 1}`
+				: `${name(e.seat)} guessed wrong about the plot in glade ${e.glade + 1}`;
+		case 'swayed':
+			return `${name(e.seat)} swayed the ${MINISTER_NAME[e.minister]}`;
+		case 'failed':
+			return `${name(e.seat)}'s ${MINISTER_NAME[e.minister]} goes home`;
+		case 'revealed':
+			return `${name(e.seat)} revealed ${e.faces.map((f) => cardOf(f)?.name).join(', ')}`;
 	}
 }

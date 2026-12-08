@@ -14,7 +14,7 @@ const text = (x: unknown) => JSON.stringify(x);
 
 describe('a seat’s faction board', () => {
 	test('every seated faction is named, explained and has its three phases', () => {
-		expect(new Set(seats.map((s) => s.f)).size).toBe(4);
+		expect(new Set(seats.map((s) => s.f)).size).toBeGreaterThanOrEqual(6);
 		for (const { pub, seat, f } of seats) {
 			const g = guideFor(pub, seat)!;
 			expect(g.name).toBe(FACTION_NAME[f]);

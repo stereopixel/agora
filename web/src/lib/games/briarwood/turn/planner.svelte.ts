@@ -6,9 +6,9 @@
 import { untrack } from 'svelte';
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
 import type { Action, Move } from '#lib/engine/briarwood.js';
-import { cardOf } from '../data.js';
+import { cardOf, isWanderer } from '../data.js';
 import { describeDraft } from '../draft.js';
-import { aidChoices, movable, ofType, otherTargets, turnSteps } from '../plan.js';
+import { aidChoices, marchLimit, movable, ofType, otherTargets, turnSteps } from '../plan.js';
 import { forestsFor, targetsFor, tapForest, tapGlade, type TargetContext } from '../targets.js';
 import { actionTiles } from '../tiles/index.js';
 import type { Mode, Share } from '../table.types.js';
@@ -63,8 +63,20 @@ export class Planner extends Holder {
 			const m = stage.step === 0 ? 'uprise' : 'stir';
 			if (ofType(legal, m === 'uprise' ? 'uprising' : 'stir').length) this.mode = m;
 		}
-		if (faction === 'vagabond' && stage?.type === 'dawn' && stage.step === 1 && !pub.prompts.length)
+		if (isWanderer(faction) && stage?.type === 'dawn' && stage.step === 1 && !pub.prompts.length)
 			this.mode = 'slink';
+		if (setup?.type === 'faction' && faction === 'cult' && ofType(legal, 'placeCult').length)
+			this.mode = 'placeCult';
+		if (setup?.type === 'faction' && faction === 'company' && ofType(legal, 'placeCompany').length)
+			this.mode = 'placeCompany';
+		if (setup?.type === 'faction' && faction === 'duchy' && ofType(legal, 'placeDuchy').length)
+			this.mode = 'placeDuchy';
+		if (setup?.type === 'faction' && faction === 'corvid' && ofType(legal, 'placeCorvid').length)
+			this.mode = 'placeCorvid';
+		if (faction === 'corvid' && stage?.type === 'dawn' && ofType(legal, 'flip').length)
+			this.mode = 'flip';
+		if (faction === 'cult' && stage?.type === 'dawn' && ofType(legal, 'crusade').length)
+			this.mode = 'crusade';
 		if (faction === 'eyrie' && stage?.type === 'day') {
 			const col = this.turn?.todo[0]?.column;
 			if (col) this.mode = `col-${col}`;
@@ -152,7 +164,9 @@ export class Planner extends Holder {
 					legal: this.myTurn ? this.legal : [],
 					prompt: this.myPrompt,
 					faction: this.faction,
-					birdCards: this.birdCards
+					birdCards: this.birdCards,
+					me: this.me,
+					plots: this.env().priv?.plots ?? []
 				}
 			: null
 	);
@@ -219,7 +233,12 @@ export class Planner extends Holder {
 	#settle() {
 		const d = this.draft;
 		if (this.env().confirms || !d || this.hasExtras) return;
-		if (d.type === 'march' && d.moves.length < 2) return;
+		if (d.type === 'march' && d.moves.length < marchLimit(this.faction)) return;
+		if (d.type === 'placeCorvid' && d.glades.length < 3) return;
+		if (d.type === 'bank' || d.type === 'sway' || d.type === 'expose') return;
+		if (d.type === 'minister' && d.act?.type === 'bank') return;
+		if (d.type === 'placeCompany' && d.glades.length < 4) return;
+		if (d.type === 'reveal') return;
 		void this.send(d);
 	}
 
@@ -230,6 +249,7 @@ export class Planner extends Holder {
 			? actionTiles({
 					pub: this.pub,
 					me: this.me,
+					priv: this.env().priv,
 					legal: this.legal,
 					mode: this.mode,
 					draft: this.draft,

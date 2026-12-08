@@ -15,6 +15,11 @@ pub enum Building {
     Lodge,
     Eyrie,
     Den,
+    /// RV10: a Lizard Cult garden of the suit it was printed with.
+    Garden(Suit),
+    /// UW10: Underground Duchy buildings.
+    Citadel,
+    Market,
     /// Fills a slot from the start (R2.2.4); nobody's.
     Ruin,
 }
@@ -25,6 +30,8 @@ impl Building {
             Building::Mill | Building::Workshop | Building::Lodge => Some(Faction::Marquise),
             Building::Eyrie => Some(Faction::Eyrie),
             Building::Den => Some(Faction::Alliance),
+            Building::Garden(_) => Some(Faction::Cult),
+            Building::Citadel | Building::Market => Some(Faction::Duchy),
             Building::Ruin => None,
         }
     }
@@ -36,6 +43,12 @@ pub enum Token {
     Timber,
     Dam,
     Unrest,
+    /// RV11: a Riverfolk trade post of its suit.
+    Trade(Suit),
+    /// UW10: a Duchy tunnel.
+    Tunnel,
+    /// UW11: a Corvid plot token (its type is the slot in `Zone::Plot`).
+    Plot,
 }
 
 impl Token {
@@ -43,6 +56,9 @@ impl Token {
         match self {
             Token::Timber | Token::Dam => Faction::Marquise,
             Token::Unrest => Faction::Alliance,
+            Token::Trade(_) => Faction::Company,
+            Token::Tunnel => Faction::Duchy,
+            Token::Plot => Faction::Corvid,
         }
     }
 }
@@ -52,7 +68,7 @@ impl Token {
 pub struct GladeState {
     pub suit: Suit,
     /// Warriors of the Marquise, the Eyrie and the Alliance.
-    pub warriors: [u8; 3],
+    pub warriors: [u8; crate::NFACTIONS],
     /// Filled slots.
     pub buildings: Vec<Building>,
     pub tokens: Vec<Token>,
@@ -94,14 +110,58 @@ impl Briarwood {
     }
 
     pub fn open_slots(&self, g: u8) -> u8 {
-        let gl = &self.board().glades[g as usize];
+        if self.sealed(g) {
+            return 0;
+        }
+        // The Burrow has no slots (UW0.3).
+        let Some(gl) = self.board().glades.get(g as usize) else { return 0 };
         gl.slots.saturating_sub(self.glades[g as usize].buildings.len() as u8)
+    }
+
+    /// V.6.2: a glade the Scoundrel burned takes no new pieces.
+    /// UW11.7.2: a face-up snare stops enemy pieces being placed in or moved from `x`.
+    pub fn snared(&self, x: u8, f: Faction) -> bool {
+        f != Faction::Corvid && self.plot_at(x) == Some((crate::Plot::Snare, true))
+    }
+
+    pub fn sealed(&self, x: u8) -> bool {
+        [&self.vagabond, &self.vagabond2]
+            .iter()
+            .any(|w| w.as_ref().is_some_and(|w| w.scorched.contains(&x)))
+    }
+
+    /// The faction whose turn it is while it has hired the mercenaries (RV11.2.7.III).
+    pub fn hirer(&self) -> Option<Faction> {
+        if !self.company.as_ref().is_some_and(|c| c.hired) {
+            return None;
+        }
+        self.current().and_then(|s| self.faction_of(s))
     }
 
     /// R2.5, R7.2.2: who rules a glade.
     pub fn ruler(&self, g: u8) -> Option<Faction> {
+        // UW10.2: the Duchy always rules the Burrow.
+        if Some(g) == self.burrow() {
+            return Some(Faction::Duchy);
+        }
         let gs = &self.glades[g as usize];
-        let power = |f: Faction| u16::from(gs.warriors_of(f)) + u16::from(gs.buildings_of(f));
+        // RV10.2.4: Pilgrims, over every other way of ruling.
+        if gs.buildings.iter().any(|b| matches!(b, Building::Garden(_))) {
+            return Some(Faction::Cult);
+        }
+        let hirer = self.hirer();
+        let merc = u16::from(gs.warriors_of(Faction::Company));
+        let power = |f: Faction| {
+            let own = u16::from(gs.warriors_of(f)) + u16::from(gs.buildings_of(f));
+            // RV11.2.7.III: the buyer rules with the Riverfolk warriors as their own.
+            if Some(f) == hirer {
+                own + merc
+            } else if f == Faction::Company && hirer.is_some() {
+                0
+            } else {
+                own
+            }
+        };
         let best = crate::FACTIONS.iter().map(|&f| power(f)).max().unwrap_or(0);
         if best == 0 {
             return None;
@@ -131,25 +191,20 @@ impl Briarwood {
 
     /// Warriors in a faction's supply.
     pub fn supply(&self, f: Faction) -> u8 {
-        match f {
-            Faction::Marquise => self.marquise.as_ref().map_or(0, |s| s.warriors),
-            Faction::Eyrie => self.eyrie.as_ref().map_or(0, |c| c.warriors),
-            Faction::Alliance => self.alliance.as_ref().map_or(0, |r| r.warriors),
-            Faction::Vagabond => 0,
-        }
+        crate::faction::rules(f).supply(self)
     }
 
-    fn supply_mut(&mut self, f: Faction) -> Option<&mut u8> {
-        match f {
-            Faction::Marquise => self.marquise.as_mut().map(|s| &mut s.warriors),
-            Faction::Eyrie => self.eyrie.as_mut().map(|c| &mut c.warriors),
-            Faction::Alliance => self.alliance.as_mut().map(|r| &mut r.warriors),
-            Faction::Vagabond => None,
-        }
+    pub(crate) fn supply_mut(&mut self, f: Faction) -> Option<&mut u8> {
+        crate::faction::rules(f).supply_mut(self)
     }
 
     /// Places up to `n` warriors from supply (R1.5: as many as possible); returns how many.
     pub fn place_warriors(&mut self, f: Faction, g: u8, n: u8) -> u8 {
+        // UW0.3: only the Duchy places pieces in the Burrow.
+        if self.sealed(g) || self.snared(g, f) || (Some(g) == self.burrow() && f != Faction::Duchy)
+        {
+            return 0;
+        }
         let Some(sup) = self.supply_mut(f) else { return 0 };
         let k = n.min(*sup);
         *sup -= k;
@@ -158,6 +213,28 @@ impl Briarwood {
     }
 
     /// Moves warriors (no checks: the caller has validated the move).
+    /// Takes one token of a kind off a glade; whether there was one.
+    pub fn take_token(&mut self, x: u8, t: Token) -> bool {
+        let toks = &mut self.glades[x as usize].tokens;
+        toks.iter().position(|&k| k == t).map(|i| toks.remove(i)).is_some()
+    }
+
+    /// How many tokens of a kind lie on the map.
+    pub fn tokens_on_map(&self, t: Token) -> u8 {
+        self.glades.iter().map(|g| g.tokens.iter().filter(|&&k| k == t).count() as u8).sum()
+    }
+
+    /// Reveals a hand card to the table and sets it beside the board (the Duchy's, Exposure's).
+    pub(crate) fn show_card(
+        &mut self,
+        seat: Seat,
+        c: &crate::Played,
+    ) -> agora_core::RuleResult<()> {
+        self.learn(c.card, c.face);
+        self.zones.move_card(c.card, Zone::Hand(seat), Zone::Shown)?;
+        Ok(())
+    }
+
     pub fn shift(&mut self, f: Faction, from: u8, to: u8, n: u8) {
         self.glades[from as usize].warriors[f.idx()] -= n;
         self.glades[to as usize].warriors[f.idx()] += n;
@@ -176,7 +253,7 @@ impl Briarwood {
                 continue;
             }
             out.push(x);
-            for &n in &self.board().glades[x as usize].neighbours {
+            for n in self.neighbours(x) {
                 if !seen[n as usize] && self.rules(seat, n) {
                     stack.push(n);
                 }
@@ -188,7 +265,31 @@ impl Briarwood {
 
     /// R4.2.1: a faction may move from `from` to `to` (adjacent, ruling one end).
     pub fn may_move(&self, seat: Seat, from: u8, to: u8) -> bool {
-        self.board().adjacent(from, to) && (self.rules(seat, from) || self.rules(seat, to))
+        let mover = self.faction_of(seat);
+        if self.sealed(to) || mover.is_some_and(|f| self.snared(from, f)) {
+            return false;
+        }
+        // UW11.2.3: Nimble.
+        if mover == Some(Faction::Corvid) {
+            return self.adjacent(from, to);
+        }
+        // UW10.2: the Burrow links to tunnels, and only the Duchy goes there.
+        if Some(from) == self.burrow() || Some(to) == self.burrow() {
+            return self.faction_of(seat) == Some(Faction::Duchy) && self.burrow_link(from, to);
+        }
+        if self.ferry_ok(seat, from, to) {
+            return true;
+        }
+        let river = self.river_between(from, to);
+        let f = self.faction_of(seat);
+        // RV11.2.2: Swimmers move along a river whoever rules either end.
+        if river && f == Some(Faction::Company) {
+            return true;
+        }
+        // RV11.2.7.II: Riverboats make rivers paths for the buyer.
+        let boats =
+            river && self.company.as_ref().is_some_and(|c| c.boats) && self.current() == Some(seat);
+        (self.adjacent(from, to) || boats) && (self.rules(seat, from) || self.rules(seat, to))
     }
 
     /// Removes pieces of `victim` from glade `g` (R4.3.6 order is the caller's job), scoring
@@ -207,11 +308,22 @@ impl Briarwood {
         let w = warriors.min(self.glades[gi].warriors_of(victim));
         if w > 0 {
             self.glades[gi].warriors[victim.idx()] -= w;
-            if let Some(s) = self.supply_mut(victim) {
-                *s += w;
+            // RV10.2.3: removed while defending in battle, a Cult warrior becomes an acolyte.
+            let defending = victim == Faction::Cult
+                && self.battle.as_ref().is_some_and(|b| {
+                    b.glade == g && self.faction_of(b.defender) == Some(Faction::Cult)
+                });
+            match (defending, self.cult.as_mut()) {
+                (true, Some(c)) => c.acolytes += w,
+                _ => {
+                    if let Some(s) = self.supply_mut(victim) {
+                        *s += w;
+                    }
+                }
             }
         }
         let mut gone_b = vec![];
+        let mut paid = false;
         for &b in buildings {
             if b.owner() != Some(victim) {
                 continue;
@@ -230,6 +342,26 @@ impl Briarwood {
                     Building::Eyrie => {
                         if let Some(c) = self.eyrie.as_mut() {
                             c.eyries = c.eyries.saturating_sub(1);
+                        }
+                    }
+                    // RV10.2.5: Fear of the Faithful.
+                    Building::Garden(_) => {
+                        if let Some(c) = self.cult.as_mut() {
+                            c.fear += 1;
+                        }
+                    }
+                    // UW10.2.3: the Price of Failure, once per removal.
+                    Building::Citadel | Building::Market => {
+                        if let Some(d) = self.duchy.as_mut() {
+                            if b == Building::Citadel {
+                                d.citadels += 1;
+                            } else {
+                                d.markets += 1;
+                            }
+                        }
+                        if !paid {
+                            paid = true;
+                            crate::duchy::lost_buildings(self);
                         }
                     }
                     Building::Den | Building::Ruin => {}
@@ -261,6 +393,16 @@ impl Briarwood {
                             r.unrest += 1;
                         }
                     }
+                    // RV11.5.I: gone for the whole game, and half the funds with it.
+                    Token::Trade(suit) => crate::company::disrupted(self, suit),
+                    // UW11.2.2: back to the supply, face down, once it has been shown.
+                    Token::Plot => crate::corvid::plot_removed(self, g),
+                    // UW10.2.4: the tunnel goes back to the Duchy's supply.
+                    Token::Tunnel => {
+                        if let Some(d) = self.duchy.as_mut() {
+                            d.tunnels += 1;
+                        }
+                    }
                 }
             }
         }
@@ -282,9 +424,17 @@ impl Briarwood {
         {
             self.score(by, i32::from(bt));
         }
-        if let Some(by) = by
-            && self.faction_of(by) == Some(Faction::Vagabond)
+        // V.4.2: the Vagrant scores what either side of the battle he forced removes.
+        if bt > 0
+            && let Some(i) = self.battle.as_ref().and_then(|b| b.instigator)
+            && by != Some(i)
         {
+            self.score(i, i32::from(bt));
+        }
+        if let Some(by) = by
+            && self.faction_of(by).is_some_and(Faction::is_vagabond)
+        {
+            self.act_for(by);
             let battle = self.current() == Some(by) && self.battle.is_some();
             self.offend(victim, w, bt, battle); // R9.2.9.III
         }

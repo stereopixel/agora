@@ -1,17 +1,12 @@
 /** The table's explanations, for tooltips and the cards a tap opens. Public knowledge only. */
-import type {
-	Building,
-	Column,
-	Item,
-	PublicView,
-	Standing,
-	Token,
-	WItem,
-	Works
-} from '#lib/engine/briarwood.js';
+import type { Column, Item, PublicView, Standing, WItem, Works } from '#lib/engine/briarwood.js';
 import {
 	BOARDS,
 	CHARACTER,
+	buildKind,
+	tokenKind,
+	type BuildKind,
+	type TokenKind,
 	EFFECT_TEXT,
 	FACTION_SHORT,
 	ITEM_NAME,
@@ -30,25 +25,32 @@ import {
 import { WARRIOR_FACTIONS, slotsOf } from './board.logic.js';
 import { power } from './model.js';
 
-const BUILDING: Record<Building, string> = {
+const BUILDING: Record<BuildKind | TokenKind, string> = {
 	mill: 'Mill: makes 1 timber each Dawn.',
 	workshop: 'Workshop: crafts for the Marquise.',
 	lodge: 'Lodge: recruits a warrior, and adds cards at Dusk.',
 	eyrie: 'Eyrie: scores at Dusk; the Edict recruits and crafts here.',
 	den: 'Den: the Alliance’s base; drills captains.',
-	ruin: 'Ruin: fills a slot. The Vagabond can explore it.'
-};
-const TOKEN: Record<Token, string> = {
+	garden:
+		'Garden: the Lizard Cult’s; counts toward rule, and the Cult builds and crafts through it.',
+	citadel:
+		'Citadel: the Underground Duchy’s; it crafts, shows warrior icons and scores through ministers.',
+	market: 'Market: the Underground Duchy’s; it crafts and adds a card to its Dusk draw.',
+	tunnel: 'Tunnel: links its glade to the Burrow, where only the Duchy goes.',
+	plot: 'Plot token: a Corvid plot. Face down, only the Corvids know which; enemy pieces beside it can try an Exposure.',
+	ruin: 'Ruin: fills a slot. A Vagabond can explore it.',
 	timber: 'Timber: pays for the Marquise’s buildings.',
 	dam: 'Dam: only the Marquise may place pieces here.',
-	unrest: 'Unrest: others moving warriors in owe the Alliance a card.'
+	unrest: 'Unrest: others moving warriors in owe the Alliance a card.',
+	trade: 'Trade post: the Riverfolk Company scores from it, and funds pay its deeds.'
 };
 
 /** What is in a glade, a line at a time. */
 export function gladeFacts(pub: PublicView, i: number, name: (seat: number) => string): string[] {
 	const board = BOARDS[pub.board];
 	const g = pub.glades[i];
-	const out = [`${SUIT_NAME[g.suit]} glade ${i + 1}.`];
+	const burrow = i >= board.glades.length;
+	const out = [burrow ? 'The Burrow.' : `${SUIT_NAME[g.suit]} glade ${i + 1}.`];
 	out.push(
 		g.ruler
 			? `Ruled by the ${FACTION_SHORT[g.ruler]} (${power(g, g.ruler)} warriors and buildings).`
@@ -59,19 +61,27 @@ export function gladeFacts(pub: PublicView, i: number, name: (seat: number) => s
 		const seat = pub.players.findIndex((p) => p.faction === f);
 		if (n) out.push(`${name(seat)} (${FACTION_SHORT[f]}): ${n} warrior${n === 1 ? '' : 's'}.`);
 	}
-	const at = pub.vagabond?.place;
-	if (at && 'glade' in at && at.glade === i) out.push('The Vagabond is here.');
-	const counted = <T extends string>(list: T[], words: Record<T, string>) => {
+	for (const w of [pub.vagabond, pub.vagabond2]) {
+		const at = w?.place;
+		if (at && 'glade' in at && at.glade === i) out.push('A Vagabond is here.');
+	}
+	const counted = (list: (BuildKind | TokenKind)[]) => {
 		for (const x of new Set(list)) {
 			const n = list.filter((y) => y === x).length;
-			out.push(n > 1 ? `${n} × ${words[x]}` : words[x]);
+			out.push(n > 1 ? `${n} × ${BUILDING[x]}` : BUILDING[x]);
 		}
 	};
-	counted(g.buildings, BUILDING);
-	counted(g.tokens, TOKEN);
+	counted(g.buildings.map(buildKind));
+	counted(g.tokens.map(tokenKind));
+	if (burrow) {
+		out.push('Only the Duchy may enter, from any glade with a tunnel. The Duchy always rules it.');
+		return out;
+	}
 	const free = slotsOf(pub, board, i).filter((s) => s === null).length;
 	out.push(free ? `${free} free building slot${free === 1 ? '' : 's'}.` : 'No free building slot.');
 	out.push(`Paths to glades ${board.glades[i].neighbours.map((n) => n + 1).join(', ')}.`);
+	if (pub.ferry === i) out.push('The Ferry is here: one move a turn may cross the lake.');
+	if (board.pass === i) out.push('The Pass: whoever rules it at the end of their turn scores 1.');
 	return out;
 }
 
@@ -104,6 +114,27 @@ const HELP: Record<string, string> = {
 	strike: 'Exhaust a crossbow to remove an enemy piece in your glade.',
 	repair: 'Exhaust a hammer to repair a damaged item.',
 	lift: 'Exhaust a torch to take a random card from a player here.',
+	instigate:
+		'Exhaust a torch: make one player battle another, both with pieces here. You score what either loses.',
+	scorch:
+		'Exhaust a torch: burn this glade. Nothing is placed or moves in, and once you leave you cannot return.',
+	crusade: 'Spend acolytes: battle in an Outcast glade where you have warriors.',
+	crusadeMove: 'Spend acolytes: move out of an Outcast glade, then battle where you land.',
+	convert: 'Spend acolytes: swap an enemy warrior in an Outcast glade for one of yours.',
+	sanctify: 'Spend acolytes: swap an enemy building in an Outcast glade for a garden.',
+	reveal: 'Show cards from your hand. Each allows one ritual, and nothing else this Day.',
+	ritualBuild: 'Ritual: a garden in a glade you rule that matches a revealed card.',
+	ritualRecruit: 'Ritual: a warrior in a glade matching a revealed card.',
+	ritual:
+		'Ritual: spend a revealed card to score its suit’s gardens, or sacrifice a Bird for an acolyte.',
+	fundMove: 'Commit a fund to move warriors, rivers included.',
+	fundBattle: 'Commit a fund to battle.',
+	fundRecruit: 'Spend a fund for a warrior in a glade with a river.',
+	fundPost:
+		'Spend two funds of the glade’s ruler: place its trade post and a warrior there. It scores.',
+	fund: 'Commit funds to craft a card (or export it for a warrior) or to draw.',
+	setPrices: 'Set what each of your services costs.',
+	buy: 'Pay the Company’s price (warriors from your supply, or items if you are a Vagabond) for a service this turn.',
 	oddJobs: 'Exhaust a torch to take a matching card from the discards.',
 	lieLow: 'Exhaust a torch to repair three items; your Day then ends.',
 	coalition: 'Play a dominance card to join the player with the fewest points.',
@@ -117,8 +148,42 @@ const HELP: Record<string, string> = {
 	bootmaker: EFFECT_TEXT.bootmaker
 };
 
+const UNDERWORLD_HELP: Record<string, string> = {
+	'raise-citadel':
+		'Reveal a card: place a citadel in a glade you rule that matches it. It crafts and shows warrior icons.',
+	'raise-market':
+		'Reveal a card: place a market in a glade you rule that matches it. It crafts and draws a card at Dusk.',
+	burrow: 'Place one warrior in the Burrow.',
+	dig: 'Spend a card for a tunnel in a matching glade with none, then bring up to four warriors from the Burrow there.',
+	flip: 'Turn a face-down plot over in a glade with your warriors. It scores a point per face-up plot, then acts.',
+	muster:
+		'Spend a card: a warrior in each glade of its suit (a Bird: you name the suit). Once a turn.',
+	trick: 'Swap two plots on the map, both face up or both face down.',
+	sway: 'Reveal 2, 3 or 4 cards to win a minister over, each with a glade of its suit holding your piece.',
+	clear: 'Spend a card to open a closed path for good and score a point.',
+	placeDuchy: 'Tap a corner glade: a tunnel and two warriors there, two in each next-door glade.',
+	placeCorvid: 'Tap a glade of each suit: a warrior in each.'
+};
+const PLOT_HELP: Record<string, string> = {
+	bomb: 'Place a bomb plot face down. Flipped, it removes every enemy piece in its glade.',
+	snare: 'Place a snare plot face down. Face up, enemies can’t be placed in or leave its glade.',
+	extortion: 'Place an extortion plot face down. Flipped, it takes a card from each enemy there.',
+	raid: 'Place a raid plot face down. Removed, it puts a warrior in each next-door glade.'
+};
+
 /** What an action tile does. */
-export const actionHelp = (id: string): string => HELP[id] ?? '';
+export function actionHelp(id: string): string {
+	if (HELP[id]) return HELP[id];
+	if (UNDERWORLD_HELP[id]) return UNDERWORLD_HELP[id];
+	if (id.startsWith('scheme-')) return PLOT_HELP[id.slice(7)] ?? '';
+	if (id.startsWith('expose-'))
+		return 'Show a card matching a glade where you have a piece beside a face-down plot, and name this plot. Right: it is removed and you score a point. Wrong: the Corvids take the card.';
+	if (id.startsWith('sway-'))
+		return 'Reveal cards, each with a glade of its suit where you have a piece, to win this minister over. You score its crown.';
+	if (id.startsWith('min~') || id.startsWith('min:'))
+		return 'A swayed minister acts, once in Parliament.';
+	return '';
+}
 
 /** A card by its face, in a sentence or two. */
 export function cardHelp(face: number): string {

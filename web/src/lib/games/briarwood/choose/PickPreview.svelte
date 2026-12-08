@@ -27,7 +27,11 @@
 	<div class="flex w-full flex-col gap-2">
 		<ConfirmCard move={p.move} roomy />
 		{#if faction}
-			<button type="button" class="btn-secondary h-11 w-full" onclick={() => (reading = true)}>
+			<button
+				type="button"
+				class="btn-secondary h-11 min-h-11 w-full shrink-0"
+				onclick={() => (reading = true)}
+			>
 				Read the whole {FACTION_NAME[faction]} board
 			</button>
 		{/if}

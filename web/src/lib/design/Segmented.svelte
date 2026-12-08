@@ -75,8 +75,9 @@
 		<button
 			type="button"
 			bind:this={buttons[i]}
-			class="relative z-10 h-11 truncate rounded-lg px-3 text-sm font-medium transition-colors {o.value ===
-			value
+			class="relative z-10 h-11 truncate rounded-lg {options.length > 3
+				? 'px-1'
+				: 'px-3'} text-sm font-medium transition-colors {o.value === value
 				? tone === 'table'
 					? 'text-on-table'
 					: 'text-ink'

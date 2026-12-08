@@ -13,6 +13,11 @@
 //   dustreach: 3 browsers, the host leaves once the Ports are down and some time has passed.
 //   marchwall: 3 browsers, the host leaves once twenty tiles are down.
 //   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
+//   riverfolk: 5 browsers play Briarwood's Riverfolk Expansion (the Cult and the Company seated);
+//     the host leaves a few rounds in. riverfolk7: all seven seats, a second Vagabond among them.
+//   underworld: 5 browsers play Briarwood's Underworld Expansion (the Duchy and the Corvids
+//     seated, on the Lake or the Mountain); the host leaves a few rounds in. underworld8: eight
+//     seats with the Riverfolk too.
 //   driftwake: 4 browsers; the host leaves while a contract is being flown, a few turns in.
 //   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in.
 //   emberholm6: 6 browsers on the large island (paired turns), the host leaves after a second turn.
@@ -29,7 +34,7 @@
 //   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
 //     have been brought home.
 //
-// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|briarwood|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
 // Env: CHROME (browser binary), HEADFUL=1 to watch.
 import type { BrowserContext, Page } from 'puppeteer-core';
 import {
@@ -84,6 +89,37 @@ const PLAN = {
 		query: '&game=briarwood&seats=4',
 		midGame: (s: State) => (s.snapshot?.public?.logged ?? 0) > 120,
 		what: 'a few rounds in'
+	},
+	riverfolk: {
+		seats: 5,
+		code: 'E2ERF',
+		query: '&game=briarwood&seats=5&riverfolk=true',
+		midGame: (s: State) => (s.snapshot?.public?.logged ?? 0) > 120 && !!s.snapshot?.public?.cult,
+		what: 'a few rounds in, with the Cult on the board'
+	},
+	riverfolk7: {
+		seats: 7,
+		code: 'E2ER7',
+		query: '&game=briarwood&seats=7&riverfolk=true',
+		midGame: (s: State) => (s.snapshot?.public?.logged ?? 0) > 160 && !!s.snapshot?.public?.company,
+		what: 'seven seats, a few rounds in'
+	},
+	underworld: {
+		seats: 5,
+		code: 'E2EUW',
+		query: '&game=briarwood&seats=5&underworld=true&board=lake',
+		midGame: (s: State) =>
+			(s.snapshot?.public?.logged ?? 0) > 120 &&
+			!!s.snapshot?.public?.duchy &&
+			!!s.snapshot?.public?.corvid,
+		what: 'a few rounds in, on the Lake, with the Duchy and the Corvids seated'
+	},
+	underworld8: {
+		seats: 8,
+		code: 'E2EU8',
+		query: '&game=briarwood&seats=8&underworld=true&riverfolk=true&board=mountain',
+		midGame: (s: State) => (s.snapshot?.public?.logged ?? 0) > 160,
+		what: 'eight seats on the Mountain, a few rounds in'
 	},
 	driftwake: {
 		seats: 4,
@@ -244,7 +280,10 @@ await run(
 			await page.evaluateOnNewDocument(() => {
 				const w = window as unknown as {
 					__boardSizes: string[];
-					__agora?: () => { phase?: string; snapshot?: { stage?: { kind?: string } } };
+					__agora?: () => {
+						phase?: string;
+						snapshot?: { stage?: { kind?: string }; public?: { phase?: { type?: string } } };
+					};
 				};
 				w.__boardSizes = [];
 				let since = 0;
@@ -252,6 +291,8 @@ await run(
 					const s = w.__agora?.();
 					const el = document.querySelector('[data-board]');
 					if (!el || s?.phase !== 'playing' || s.snapshot?.stage?.kind === 'done') return;
+					// A table with many seats picks factions for a while: the mat has no faction yet.
+					if (s.snapshot?.public?.phase?.type === 'setup') return;
 					// Let the first layout settle (fonts, the board's first paint).
 					if (!since) since = Date.now();
 					if (Date.now() - since < 3000) return;
@@ -374,7 +415,7 @@ await run(
 				| undefined;
 			if (s)
 				log(
-					`seat ${s.seat} ${s.phase} host=${s.isHost} epoch=${s.epoch} log=${s.snapshot?.logLen} ${s.snapshot?.activity} waiting=${s.snapshot?.waitingOn} game=${s.snapshot?.public?.phase} msg=${s.message} trace=${JSON.stringify(s.trace?.slice(-6))} rej=${JSON.stringify(s.snapshot?.rejections)}`
+					`seat ${s.seat} ${s.phase} host=${s.isHost} epoch=${s.epoch} log=${s.snapshot?.logLen} ${s.snapshot?.activity} waiting=${s.snapshot?.waitingOn} game=${JSON.stringify(s.snapshot?.public?.phase)} prompts=${JSON.stringify((s.snapshot?.public as { prompts?: unknown } | null)?.prompts)} legal=${(s.snapshot as { legal?: unknown[] } | null)?.legal?.length} msg=${s.message} trace=${JSON.stringify(s.trace?.slice(-6))} rej=${JSON.stringify(s.snapshot?.rejections)}`
 				);
 		}
 	}

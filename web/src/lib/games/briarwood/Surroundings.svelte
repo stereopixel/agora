@@ -14,8 +14,10 @@
 		view: { x: number; y: number; w: number; h: number };
 		glades: readonly { x: number; y: number }[];
 		rivers: readonly [number, number][];
+		/** The Mountain: every third tree is a crag. */
+		rocky?: boolean;
 	}
-	let { view, glades, rivers }: Props = $props();
+	let { view, glades, rivers, rocky = false }: Props = $props();
 </script>
 
 <g aria-hidden="true" pointer-events="none">
@@ -37,7 +39,11 @@
 			<g id="pine-{id}"><Piece id="pine" x={0} y={24} tint="var(--bw-ground-2)" /></g>
 		</defs>
 		{#each trees(view, glades) as t (`${t.x},${t.y}`)}
-			<use href="#pine-{id}" transform="translate({t.x} {t.y}) scale({t.s * 1.1})" />
+			{#if rocky && Math.round(t.x + t.y) % 3 === 0 && RENDERS.get('crag')}
+				<Piece id="crag" x={t.x} y={t.y + 24} tint="var(--bw-ruin)" scale={t.s * 1.1}><g /></Piece>
+			{:else}
+				<use href="#pine-{id}" transform="translate({t.x} {t.y}) scale({t.s * 1.1})" />
+			{/if}
 		{/each}
 	{:else}
 		<g opacity="0.8">

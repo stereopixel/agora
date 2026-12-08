@@ -1,4 +1,20 @@
 {
+	"citadel": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"crag": {
+		"sizes": [
+			128
+		],
+		"extent": 0.9,
+		"tint": true,
+		"foot": 0.15
+	},
 	"dam": {
 		"sizes": [
 			160
@@ -16,6 +32,22 @@
 		"foot": 0.15
 	},
 	"eyrie": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
+	"ferry": {
+		"sizes": [
+			192
+		],
+		"extent": 0.8,
+		"tint": true,
+		"foot": 0.1
+	},
+	"garden": {
 		"sizes": [
 			256
 		],
@@ -61,6 +93,14 @@
 		"tint": true,
 		"foot": 0.15
 	},
+	"market": {
+		"sizes": [
+			256
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.15
+	},
 	"mill": {
 		"sizes": [
 			256
@@ -79,11 +119,35 @@
 	},
 	"pine": {
 		"sizes": [
-			96
+			128
 		],
-		"extent": 1,
+		"extent": 1.1,
 		"tint": true,
 		"foot": 0.25
+	},
+	"plot": {
+		"sizes": [
+			128
+		],
+		"extent": 0.62,
+		"tint": true,
+		"foot": 0.08
+	},
+	"reeds": {
+		"sizes": [
+			128
+		],
+		"extent": 0.9,
+		"tint": true,
+		"foot": 0.12
+	},
+	"rubble": {
+		"sizes": [
+			128
+		],
+		"extent": 0.7,
+		"tint": true,
+		"foot": 0.1
 	},
 	"ruin": {
 		"sizes": [
@@ -101,6 +165,30 @@
 		"tint": false,
 		"foot": 0.08
 	},
+	"tower": {
+		"sizes": [
+			192
+		],
+		"extent": 1.1,
+		"tint": true,
+		"foot": 0.2
+	},
+	"trade": {
+		"sizes": [
+			128
+		],
+		"extent": 0.62,
+		"tint": true,
+		"foot": 0.08
+	},
+	"tunnel": {
+		"sizes": [
+			160
+		],
+		"extent": 0.62,
+		"tint": true,
+		"foot": 0.1
+	},
 	"unrest": {
 		"sizes": [
 			160
@@ -117,6 +205,14 @@
 		"tint": true,
 		"foot": 0.2
 	},
+	"warrior-crow": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
 	"warrior-eagle": {
 		"sizes": [
 			256
@@ -126,6 +222,30 @@
 		"foot": 0.2
 	},
 	"warrior-hedgehog": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"warrior-lizard": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"warrior-mole": {
+		"sizes": [
+			256
+		],
+		"extent": 0.78,
+		"tint": true,
+		"foot": 0.2
+	},
+	"warrior-otter": {
 		"sizes": [
 			256
 		],

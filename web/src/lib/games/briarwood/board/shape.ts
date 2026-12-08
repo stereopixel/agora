@@ -22,6 +22,26 @@ export function extent(board: Board) {
 	return { x, y, w: Math.max(...xs) + MARGIN - x, h: Math.max(...ys) + MARGIN - y };
 }
 
+/**
+ * The Burrow (UW0.3) as one more glade beside the map: centred below it, at the index after the
+ * map's. It has no paths: tunnels link it, and `Terrain` draws those.
+ */
+export function withBurrow(board: Board): Board {
+	const e = extent(board);
+	const g = board.glades;
+	const at = {
+		index: g.length,
+		x: e.x + e.w / 2,
+		y: e.y + e.h + MARGIN - 40,
+		suit: null,
+		slots: 0,
+		ruin: false,
+		neighbours: [],
+		forests: []
+	};
+	return { ...board, glades: [...g, at] };
+}
+
 /** `board` drawn for a free area of `area` pixels (any unit: only its shape counts). */
 export function shapeBoard(board: Board, area: { w: number; h: number }): Board {
 	const e = extent(board);

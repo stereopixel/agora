@@ -265,7 +265,12 @@ pub fn quest_def(id: CardId) -> Option<&'static QuestDef> {
 pub const RUIN_BASE: u16 = 96;
 
 /// R9.3.4: the items hidden under the ruins.
-pub const RUIN_ITEMS: [Item; 4] = [Bag, Boots, Hammer, Sword];
+pub const RUIN_ITEMS: [Item; 8] = [Bag, Boots, Hammer, Sword, Bag, Boots, Hammer, Sword];
+
+/// Ruin items in the deck: one set, or both with the Riverfolk Expansion (RV9.7.1).
+pub fn ruin_count(riverfolk: bool) -> usize {
+    if riverfolk { 8 } else { 4 }
+}
 
 pub fn ruin_item(id: CardId) -> Option<Item> {
     id.0.checked_sub(RUIN_BASE).and_then(|i| RUIN_ITEMS.get(i as usize)).copied()
@@ -274,9 +279,16 @@ pub fn ruin_item(id: CardId) -> Option<Item> {
 /// The shared deck's faces in slot order, copies expanded; with two players, no dominance cards
 /// (R5.1.3).
 pub fn shared_deck(seats: u8) -> Vec<CardId> {
+    deck_for(seats, false, false)
+}
+
+/// The shared deck of a table. With the Mechanical Marquise the four dominance cards are the
+/// spy cards, at any number of seats; alone against it, the Favor (wrath) cards are removed.
+pub fn deck_for(seats: u8, mech: bool, solo: bool) -> Vec<CardId> {
     CARDS
         .iter()
-        .filter(|c| seats > 2 || c.kind != Kind::Dominance)
+        .filter(|c| seats > 2 || mech || c.kind != Kind::Dominance)
+        .filter(|c| !(solo && c.kind == Kind::Wrath))
         .flat_map(|c| std::iter::repeat_n(CardId(c.id), c.copies as usize))
         .collect()
 }

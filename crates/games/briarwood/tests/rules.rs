@@ -67,7 +67,7 @@ fn dam_and_starting_buildings_are_placed_by_the_rules() {
 #[test]
 fn advanced_setup_draws_five_and_keeps_three() {
     // R5.3.2
-    let mut t = T::new(Config { board: BoardId::Standard, advanced: true });
+    let mut t = T::new(Config { board: BoardId::Standard, advanced: true, ..Config::default() });
     t.ok(0, Action::Pick { faction: Faction::Marquise });
     t.ok(1, Action::Pick { faction: Faction::Eyrie });
     assert!((0..2).all(|s| t.g.hand(s).len() == 5));
@@ -90,7 +90,7 @@ fn advanced_setup_draws_five_and_keeps_three() {
 #[test]
 fn frost_board_deals_four_glades_of_each_suit() {
     // R5.3.1, R5.4
-    let mut t = T::new(Config { board: BoardId::Frost, advanced: false });
+    let mut t = T::new(Config { board: BoardId::Frost, advanced: false, ..Config::default() });
     t.dice = (0..20).map(|i| i * 7 + 3).collect();
     for s in cards::GLADE_SUITS {
         assert_eq!(t.g.glades.iter().filter(|x| x.suit == s).count(), 4);

@@ -217,6 +217,131 @@ function alliance(pub: PublicView): Words {
 	};
 }
 
+function vagabond2(pub: PublicView): Words {
+	return vagabond({ ...pub, vagabond: pub.vagabond2 });
+}
+
+function cult(pub: PublicView): Words {
+	const s = pub.cult!;
+	return {
+		goal: 'Lizards who garden and plot: they score by revealing cards for rituals, and fight where the Outcast suit is.',
+		traits: [
+			{
+				name: 'Lost Souls',
+				text: 'Every card spent or discarded joins a pile. At Dawn its most common suit becomes the Outcast, or turns Hated if it already was.'
+			},
+			{
+				name: 'Pilgrims',
+				text: 'You rule every glade where you have a garden.'
+			},
+			{
+				name: 'Revenge',
+				text: `A warrior lost defending becomes an acolyte (${count(s.acolytes, 'acolyte')} now).`
+			},
+			{ name: 'Fear of the Faithful', text: 'Lose a garden and you discard a card at random.' },
+			{ name: 'Hatred of Birds', text: 'Bird cards are not wild for your rituals.' }
+		],
+		turn: [
+			[
+				{
+					title: 'Adjust the Outcast',
+					text: 'The commonest suit among the Lost Souls, ignoring Birds.'
+				},
+				{
+					title: 'Conspiracies',
+					text: `Spend acolytes in Outcast glades${s.hated ? ' (Hated: each costs one less)' : ''}, in any order.`,
+					actions: [
+						{
+							name: 'Crusade',
+							text: '2: battle in an Outcast glade, or move out of one and battle where you land.'
+						},
+						{ name: 'Convert', text: '2: swap an enemy warrior there for yours.' },
+						{ name: 'Sanctify', text: '3: swap an enemy building there for a garden.' }
+					]
+				}
+			],
+			[
+				{
+					title: 'Reveal cards',
+					text: 'Each revealed card allows one ritual, and can do nothing else this Day.',
+					actions: [
+						{
+							name: 'Garden',
+							text: 'In a glade you rule matching the card: a garden of that glade’s suit.'
+						},
+						{ name: 'Recruit', text: 'A warrior in a glade matching the card.' },
+						{
+							name: 'Score',
+							text: 'Spend the card for the points of your gardens of its suit. Once a suit a turn.'
+						},
+						{ name: 'Sacrifice', text: 'A Bird card: a warrior to the acolytes.' }
+					]
+				}
+			],
+			[
+				{ title: 'Return the cards', text: 'Revealed cards not spent go back to your hand.' },
+				{ title: 'Craft', text: 'By gardens of the suits the card costs.' },
+				{
+					title: 'Draw',
+					text: draw(
+						1 + (s.gardens[0] > 1 ? 1 : 0) + (s.gardens[1] > 1 ? 1 : 0) + (s.gardens[2] > 1 ? 1 : 0)
+					)
+				}
+			]
+		]
+	};
+}
+
+function company(pub: PublicView): Words {
+	const s = pub.company!;
+	return {
+		goal: 'Otters who trade: they sell services to the table and score from trade posts on the rivers.',
+		traits: [
+			{ name: 'Swimmers', text: 'Rivers are paths for your warriors.' },
+			{ name: 'Public hand', text: 'Your hand is face up for everyone.' },
+			{
+				name: 'Funds',
+				text: `Your warriors in the Funds box pay for every deed (${s.funds.reduce((a, b) => a + b, 0)} now).`
+			},
+			{
+				name: 'Trade Disruption',
+				text: 'A trade post removed takes half your funds with it, and is gone for good.'
+			}
+		],
+		turn: [
+			[
+				{ title: 'Protectionism', text: 'If Payments is empty, put two warriors there.' },
+				{ title: 'Dividends', text: 'One point per two funds, if a trade post is on the map.' },
+				{ title: 'Restock', text: 'Every warrior of your board moves to Funds.' }
+			],
+			[
+				{
+					title: 'Spend or commit funds',
+					text: 'Any number, in any order.',
+					actions: [
+						{ name: 'Move', text: 'Commit a fund.' },
+						{ name: 'Battle', text: 'Commit a fund.' },
+						{
+							name: 'Craft',
+							text: 'Commit funds on the trade post tracks; or Export for a warrior.'
+						},
+						{ name: 'Draw', text: 'Commit a fund.' },
+						{ name: 'Recruit', text: 'Spend a fund: a warrior at a river.' },
+						{
+							name: 'Trade post',
+							text: 'Spend two funds of the glade’s ruler: a post and a warrior.'
+						}
+					]
+				}
+			],
+			[
+				{ title: 'Discard', text: `Down to ${RULES.handLimit}.` },
+				{ title: 'Prices', text: 'Set each service to 1, 2, 3 or 4.' }
+			]
+		]
+	};
+}
+
 function vagabond(pub: PublicView): Words {
 	const s = pub.vagabond!;
 	const c = s.character ? CHARACTER[s.character] : null;
@@ -278,7 +403,131 @@ function vagabond(pub: PublicView): Words {
 	};
 }
 
-const WORDS = { marquise, eyrie, alliance, vagabond };
+function duchy(pub: PublicView): Words {
+	const s = pub.duchy!;
+	return {
+		goal: 'Moles who dig: they sway ministers for points and for actions, and grow by tunnels, citadels and markets.',
+		traits: [
+			{
+				name: 'The Burrow',
+				text: 'A glade beside the map that you always rule. Only you may enter it, from a glade with a tunnel.'
+			},
+			{
+				name: 'Price of Failure',
+				text: `Lose buildings and your highest swayed minister goes home, its crown with it, and you discard a random card. ${count(s.swayed.length, 'minister')} swayed now.`
+			},
+			{
+				name: 'Tunnels',
+				text: `${s.tunnels} in your supply. A fourth takes one off the map.`
+			}
+		],
+		turn: [
+			[
+				{
+					title: 'Dig deeper',
+					text: 'One warrior in the Burrow, plus one per citadel icon showing.'
+				}
+			],
+			[
+				{
+					title: 'Assembly',
+					text: 'Two of these.',
+					actions: [
+						{
+							name: 'Build',
+							text: 'Reveal a card: a citadel or market in a matching glade you rule.'
+						},
+						{ name: 'Recruit', text: 'A warrior in the Burrow.' },
+						{ name: 'Move', text: 'A move; tunnels join the Burrow.' },
+						{ name: 'Battle', text: 'A battle.' },
+						{
+							name: 'Dig',
+							text: 'A card for a tunnel in a matching glade, then up to four warriors from the Burrow.'
+						}
+					]
+				},
+				{ title: 'Parliament', text: 'Each swayed minister acts once, in any order.' },
+				{
+					title: 'Sway',
+					text: 'Once: reveal 2, 3 or 4 cards (squire, noble, lord), each with a glade of its suit where you have a piece. Score the crown.'
+				}
+			],
+			[
+				{ title: 'Return', text: 'Revealed Birds are discarded; the rest go back to your hand.' },
+				{ title: 'Craft', text: 'With citadels and markets.' },
+				{ title: 'Draw', text: `One, and one per market on the map. Down to ${RULES.handLimit}.` }
+			]
+		]
+	};
+}
+
+function corvid(pub: PublicView): Words {
+	const s = pub.corvid!;
+	return {
+		goal: 'Crows who plot: every plot you flip scores a point for each face-up plot on the map.',
+		traits: [
+			{
+				name: 'Plots',
+				text: `Two each of bomb, snare, extortion and raid, face down; only you know which. ${s.warriors} warriors in supply, ${pub.plotSupply} plots.`
+			},
+			{ name: 'Nimble', text: 'You move whoever rules.' },
+			{
+				name: 'Embedded Agents',
+				text: 'Defending in a glade with a face-down plot you deal an extra hit.'
+			},
+			{
+				name: 'Exposure',
+				text: 'An enemy with a piece by a face-down plot may show a matching card and guess it: right removes it for a point; wrong gives you the card.'
+			}
+		],
+		turn: [
+			[
+				{ title: 'Craft', text: 'With plot tokens, face up or down.' },
+				{ title: 'Flip', text: 'Plots in glades with your warriors: a point per face-up plot.' },
+				{ title: 'Recruit', text: 'Once: a card for a warrior in each glade of its suit.' }
+			],
+			[
+				{
+					title: 'Up to three',
+					text: 'In any order.',
+					actions: [
+						{ name: 'Move', text: 'A move.' },
+						{
+							name: 'Plot',
+							text: 'Remove a warrior (and one more per plot placed this turn) from a glade with no plot: a plot there.'
+						},
+						{ name: 'Battle', text: 'A battle.' },
+						{ name: 'Trick', text: 'Swap two plots, both face up or both face down.' }
+					]
+				}
+			],
+			[
+				{ title: 'Exert', text: 'Instead of drawing, take one Day action.' },
+				{
+					title: 'Draw',
+					text: `One, and one per face-up extortion. Down to ${RULES.handLimit}.`
+				}
+			]
+		]
+	};
+}
+
+const WORDS = { marquise, eyrie, alliance, cult, company, corvid, duchy, vagabond, vagabond2 };
+
+const UNSET_VAGABOND = {
+	character: null,
+	place: null,
+	items: [],
+	standing: ['wary', 'wary', 'wary'],
+	aided: [0, 0, 0],
+	coalition: null,
+	scorched: [],
+	shunned: [],
+	quests: [],
+	done: [],
+	questDeck: 0,
+	partners: []
+} as const satisfies NonNullable<PublicView['vagabond']>;
 
 /** A faction's pieces before it has set up (R5.0), so its board can be read from the pick on. */
 const BOXED: { [F in Faction]: NonNullable<PublicView[F]> } = {
@@ -298,18 +547,73 @@ const BOXED: { [F in Faction]: NonNullable<PublicView[F]> } = {
 		supporters: 0,
 		dens: ['fox', 'rabbit', 'mouse']
 	},
-	vagabond: {
-		character: null,
-		place: null,
-		items: [],
-		standing: ['wary', 'wary', 'wary'],
-		aided: [0, 0, 0],
-		coalition: null,
-		quests: [],
-		done: [],
-		questDeck: 0,
-		partners: []
-	}
+	cult: {
+		warriors: WARRIORS.cult,
+		acolytes: 0,
+		outcast: null,
+		hated: false,
+		start: null,
+		used: [],
+		scored: [],
+		fear: 0,
+		lostSouls: [],
+		revealed: [],
+		gardens: [0, 0, 0]
+	},
+	company: {
+		warriors: WARRIORS.company,
+		payments: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+		funds: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+		committed: [0, 0, 0, 0, 0, 0, 0, 0, 0],
+		tracks: [
+			[0, 0, 0, 0, 0, 0, 0, 0, 0],
+			[0, 0, 0, 0, 0, 0, 0, 0, 0],
+			[0, 0, 0, 0, 0, 0, 0, 0, 0]
+		],
+		posts: [3, 3, 3],
+		prices: [1, 1, 1],
+		placed: false,
+		bought: 0,
+		boats: false,
+		hired: false
+	},
+	corvid: {
+		warriors: WARRIORS.corvid,
+		placed: 0,
+		mustered: false,
+		exerted: false,
+		dead: [],
+		reshuffle: false,
+		extort: []
+	},
+	duchy: {
+		warriors: WARRIORS.duchy,
+		citadels: 3,
+		markets: 3,
+		tunnels: 3,
+		unswayed: [
+			'foremole',
+			'captain',
+			'marshal',
+			'brigadier',
+			'banker',
+			'mayor',
+			'duchessOfMud',
+			'baronOfDirt',
+			'earlOfStone'
+		],
+		swayed: [],
+		crowns: [3, 3, 3],
+		start: null,
+		step: 0,
+		assembly: 0,
+		used: [],
+		brigade: [0, false],
+		swayedNow: false,
+		price: 0
+	},
+	vagabond: UNSET_VAGABOND,
+	vagabond2: UNSET_VAGABOND
 };
 
 /** The view with a seat's faction filled in from its box if it hasn't set up yet. */

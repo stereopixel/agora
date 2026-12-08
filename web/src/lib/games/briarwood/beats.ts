@@ -35,7 +35,7 @@ export type Beat =
 	  }
 	| { kind: 'ambush'; seat: number; foiled: boolean }
 	| { kind: 'uprising'; seat: number; glade: number }
-	| { kind: 'explored'; seat: number; glade: number; item: Item }
+	| { kind: 'explored'; seat: number; glade: number; item: Item | null }
 	| { kind: 'quest'; seat: number; face: number }
 	| { kind: 'disgraced'; seat: number; lost: number }
 	| { kind: 'dominance'; seat: number; face: number }

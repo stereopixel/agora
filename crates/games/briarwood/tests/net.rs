@@ -5,7 +5,7 @@ use agora_core::{Game, SeatKnowledge};
 use agora_protocol::{Received, TableConfig, Verdict};
 use agora_sim::{Bot, NetSim};
 use game_briarwood::map::BoardId;
-use game_briarwood::{Action, Briarwood, Config};
+use game_briarwood::{Action, Briarwood, Config, MechMode};
 
 struct Engine;
 impl Bot<Briarwood> for Engine {
@@ -26,14 +26,27 @@ fn bots(seats: u8) -> Vec<Box<dyn Bot<Briarwood>>> {
 fn full_games_over_the_wire_end_clean() {
     let games = [
         (Config::default(), 2, 1),
-        (Config { board: BoardId::Frost, advanced: false }, 2, 2),
-        (Config { board: BoardId::Standard, advanced: true }, 2, 3),
+        (Config { board: BoardId::Frost, advanced: false, ..Config::default() }, 2, 2),
+        (Config { board: BoardId::Standard, advanced: true, ..Config::default() }, 2, 3),
         // The Alliance: supporters, outcry cards and the audit of claims at the end.
         (Config::default(), 3, 4),
-        (Config { board: BoardId::Frost, advanced: true }, 3, 5),
+        (Config { board: BoardId::Frost, advanced: true, ..Config::default() }, 3, 5),
         // All four: quests, ruins and aid cards.
         (Config::default(), 4, 6),
-        (Config { board: BoardId::Frost, advanced: true }, 4, 7),
+        (Config { board: BoardId::Frost, advanced: true, ..Config::default() }, 4, 7),
+        // The Riverfolk Expansion: the Cult and the Company, then both Vagabonds, then the
+        // Mechanical Marquise with hidden orders, in either mode.
+        (Config { riverfolk: true, ..Config::default() }, 5, 8),
+        (Config { riverfolk: true, ..Config::default() }, 7, 9),
+        (Config { riverfolk: true, mech: MechMode::Rival, ..Config::default() }, 4, 10),
+        (Config { riverfolk: true, mech: MechMode::Coop, ..Config::default() }, 3, 11),
+        // The Underworld Expansion: the Duchy's revealed cards and the Corvids' hidden plots,
+        // proved by matches, on every board.
+        (Config { underworld: true, ..Config::default() }, 4, 12),
+        (Config { underworld: true, ..Config::default() }, 5, 13),
+        (Config { underworld: true, riverfolk: true, ..Config::default() }, 8, 14),
+        (Config { underworld: true, board: BoardId::Lake, ..Config::default() }, 4, 15),
+        (Config { underworld: true, board: BoardId::Mountain, ..Config::default() }, 4, 16),
     ];
     for (game, seats, seed) in games {
         let mut sim = NetSim::new(cfg(game.clone(), seats), seed);
@@ -68,9 +81,14 @@ fn a_rigged_shuffle_is_caught() {
 fn golden_replay() {
     let games = [
         (Config::default(), 2, "golden.txt"),
-        (Config { board: BoardId::Frost, advanced: true }, 2, "golden-frost.txt"),
+        (
+            Config { board: BoardId::Frost, advanced: true, ..Config::default() },
+            2,
+            "golden-frost.txt",
+        ),
         (Config::default(), 3, "golden-three.txt"),
         (Config::default(), 4, "golden-four.txt"),
+        (Config { underworld: true, ..Config::default() }, 4, "golden-underworld.txt"),
     ];
     for (game, seats, file) in games {
         let mut sim = agora_sim::Sim::<Briarwood>::new(&game, seats, 2026).expect("setup");

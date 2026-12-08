@@ -5,17 +5,20 @@
  * the first one changes who rules).
  */
 import type { Faction, GladeView, Item, Move, PublicView, WItem } from '#lib/engine/briarwood.js';
-import { type Board, ITEM_LIMIT, TRACK, WARRIOR_IDX } from './data.js';
+import { type Board, ITEM_LIMIT, TRACK, WARRIOR_IDX, buildKind } from './data.js';
 
 const TRACKED: Item[] = ['kettle', 'coins', 'bag'];
 
-const FACTIONS: Faction[] = ['marquise', 'eyrie', 'alliance', 'vagabond'];
+const FACTIONS: Faction[] = ['marquise', 'eyrie', 'alliance', 'cult', 'company', 'corvid', 'duchy'];
 const OWNER: Record<string, Faction | null> = {
 	mill: 'marquise',
 	workshop: 'marquise',
 	lodge: 'marquise',
 	eyrie: 'eyrie',
 	den: 'alliance',
+	garden: 'cult',
+	citadel: 'duchy',
+	market: 'duchy',
 	ruin: null
 };
 
@@ -23,7 +26,7 @@ const OWNER: Record<string, Faction | null> = {
 export function power(g: GladeView, f: Faction): number {
 	const i = WARRIOR_IDX[f];
 	const w = i === undefined ? 0 : g.warriors[i];
-	return w + g.buildings.filter((b) => OWNER[b] === f).length;
+	return w + g.buildings.filter((b) => OWNER[buildKind(b)] === f).length;
 }
 
 /** R2.5 with the Eyrie's old right (R7.2.2). */
@@ -44,13 +47,13 @@ export function ruledRegion(board: Board, glades: GladeView[], f: Faction, from:
 		const x = left.pop()!;
 		if (seen.has(x) || ruler(glades[x]) !== f) continue;
 		seen.add(x);
-		left.push(...board.glades[x].neighbours);
+		left.push(...(board.glades[x]?.neighbours ?? []));
 	}
 	return [...seen].sort((a, b) => a - b);
 }
 
 export function adjacent(board: Board, a: number, b: number): boolean {
-	return board.glades[a].neighbours.includes(b);
+	return !!board.glades[a]?.neighbours.includes(b);
 }
 
 /** The glades after `f` makes `moves`. */
@@ -73,7 +76,7 @@ export function movesFrom(board: Board, glades: GladeView[], f: Faction): Move[]
 	for (const [x, g] of glades.entries()) {
 		const w = g.warriors[i];
 		if (!w) continue;
-		for (const y of board.glades[x].neighbours) {
+		for (const y of board.glades[x]?.neighbours ?? []) {
 			if (ruler(g) === f || ruler(glades[y]) === f) out.push({ from: x, to: y, count: w });
 		}
 	}

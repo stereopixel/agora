@@ -88,7 +88,7 @@ impl Briarwood {
             return false;
         }
         let any = (0..self.glades.len() as u8).any(|y| self.restless(y));
-        !any || self.board().glades[x as usize].neighbours.iter().any(|&y| self.restless(y))
+        !any || self.neighbours(x).iter().any(|&y| self.restless(y))
     }
 
     /// R8.4.2.II: supporters unrest in `x` costs now (the track, and a crackdown).
@@ -140,6 +140,7 @@ impl Briarwood {
     pub(crate) fn queue_outcry(&mut self, offender: Seat, x: u8) {
         if self.faction_of(offender) == Some(Faction::Alliance)
             || self.seat_of(Faction::Alliance).is_none()
+            || self.is_mech(offender)
         {
             return;
         }
@@ -157,6 +158,12 @@ impl Briarwood {
             }
             Some(Prompt::Purge { .. }) if self.supporters().is_empty() => {
                 self.prompts.remove(0);
+                true
+            }
+            // A second trade post lost with fewer funds left than it takes: they all go.
+            Some(Prompt::Trade { count, .. }) if crate::company::funds_total(self) <= count => {
+                self.prompts.remove(0);
+                crate::company::lose_all(self);
                 true
             }
             Some(Prompt::Trim { .. }) if !self.over_cap() => {
@@ -205,7 +212,7 @@ impl Briarwood {
         crate::flow::refill(self, ctx);
         let Some(&card) = self.zones.cards(Zone::Deck).first() else { return };
         if self.supporters_full() {
-            if self.zones.move_card(card, Zone::Deck, Zone::Discard).is_ok() {
+            if self.zones.move_card(card, Zone::Deck, self.pile()).is_ok() {
                 ctx.reveal_public(vec![card]);
                 self.pending = Some(Pending::Spill { card });
             }

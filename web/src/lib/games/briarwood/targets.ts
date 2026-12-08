@@ -3,17 +3,28 @@
  * stays open until it is sent: after picking, every other legal glade is still tappable, so you
  * change your mind with one tap. Pure; the engine checks whatever is sent.
  */
-import type { Action, Faction, Move, Prompt, PublicView } from '#lib/engine/briarwood.js';
+import { isWanderer } from './data.js';
+import type { Action, Faction, Move, PlotView, Prompt, PublicView } from '#lib/engine/briarwood.js';
 import {
 	edictActions,
 	edictGlade,
 	legalMoves,
+	marchLimit,
 	marchNext,
 	movable,
 	moveTargets,
 	ofType,
 	pickEdict
 } from './plan.js';
+import { gladeActions, stepActions, stepChoice } from './riverfolk.js';
+import {
+	exposable,
+	gladeActions as uwGlades,
+	ministerSteps,
+	parseMinister,
+	trickPairs
+} from './underworld.js';
+import { BOARDS } from './data.js';
 import type { Mode } from './table.types.js';
 
 export interface Plan {
@@ -44,10 +55,19 @@ export interface TargetContext {
 	faction: Faction | null;
 	/** The Bird cards on the Edict, spent after the others. */
 	birdCards: Set<number>;
+	/** Your seat. */
+	me: number;
+	/** The Corvids' own plots (only they see them). */
+	plots: PlotView[];
 }
 
 const setupOf = (pub: PublicView) => (pub.phase.type === 'setup' ? pub.phase.step : null);
 const glades = (actions: { glade: number }[]) => new Set(actions.map((a) => a.glade));
+/** The glades touching a river: where the Company's first warriors may stand (RV11.3). */
+const riverGlades = (pub: PublicView) => new Set(BOARDS[pub.board].rivers.flat());
+
+/** Every glade of the map, not the Burrow beside it. */
+const mapGlades = (pub: PublicView) => new Set(BOARDS[pub.board].glades.map((_, i) => i));
 
 /** The move in a planned action that moves one group. */
 const singleStep = (a: Action | null): Move | null =>
@@ -56,9 +76,13 @@ const singleStep = (a: Action | null): Move | null =>
 /** The single moves a two-tap mode offers, or null for every other mode. */
 function stepMoves(c: TargetContext, mode: Mode | null): Move[] | null {
 	if (mode === 'raidMove') return legalMoves(ofType(c.legal, 'raidMove'));
-	if (mode === 'bootmaker' && c.faction !== 'vagabond')
+	if (mode === 'bootmaker' && !isWanderer(c.faction))
 		return legalMoves(ofType(c.legal, 'bootmaker'));
 	if (mode === 'col-move') return legalMoves(edictActions(c.legal, 'move'));
+	if (mode === 'crusadeMove' || mode === 'fundMove')
+		return stepActions(c.legal, mode).map((s) => s.step);
+	const mm = parseMinister(mode);
+	if (mm?.kind === 'move') return ministerSteps(c.legal, mm).map((s) => s.step);
 	return null;
 }
 
@@ -68,6 +92,12 @@ export function targetsFor(c: TargetContext, p: Plan): Set<number> {
 	if (c.prompt?.type === 'eyrie') return glades(ofType(legal, 'newEyrie'));
 	const setup = setupOf(pub);
 	if (setup?.type === 'faction') {
+		if (setup.faction === 'cult') return glades(ofType(legal, 'placeCult'));
+		if (setup.faction === 'duchy') return glades(ofType(legal, 'placeDuchy'));
+		if (setup.faction === 'corvid')
+			return ofType(legal, 'placeCorvid').length ? mapGlades(pub) : new Set();
+		if (setup.faction === 'company')
+			return ofType(legal, 'placeCompany').length ? riverGlades(pub) : new Set();
 		if (setup.faction !== 'marquise') return glades(ofType(legal, 'placeEyrie'));
 		if (!p.mode?.startsWith('works-')) return glades(ofType(legal, 'placeDam'));
 		const w = p.mode.slice(6);
@@ -81,6 +111,12 @@ export function targetsFor(c: TargetContext, p: Plan): Set<number> {
 		if (p.from === null && planned) for (const to of moveTargets(steps, planned.from)) out.add(to);
 		return out;
 	}
+	const river = gladeActions(legal, mode);
+	if (river.length) return new Set(river.map((r) => r.glade));
+	const uw = uwGlades(c, mode);
+	if (uw.length) return new Set(uw.map((r) => r.glade));
+	if (mode === 'trick') return trickGlades(c, p.from);
+	if (mode?.startsWith('expose-')) return new Set(exposable(pub, c.me));
 	switch (mode) {
 		case 'travel':
 			return new Set(ofType(legal, 'travel').map((a) => a.to));
@@ -89,11 +125,11 @@ export function targetsFor(c: TargetContext, p: Plan): Set<number> {
 		case 'bootmaker':
 			return new Set(ofType(legal, 'bootwalk').map((a) => a.to));
 		case 'march': {
-			if (p.moves.length >= 2) return new Set();
+			if (p.moves.length >= marchLimit(c.faction)) return new Set();
 			const options =
 				p.moves.length === 0
 					? legalMoves(ofType(legal, 'march'))
-					: marchNext(pub, 'marquise', p.moves);
+					: marchNext(pub, c.faction ?? 'marquise', p.moves);
 			return moveTargets(options, p.from);
 		}
 		case 'battle':
@@ -126,6 +162,21 @@ export function targetsFor(c: TargetContext, p: Plan): Set<number> {
 	return new Set();
 }
 
+/** Glades whose plot a Trick can swap: any with a partner, or the partners of the one picked. */
+function trickGlades(c: TargetContext, from: number | null): Set<number> {
+	const at = (slot: number) => c.plots.find((x) => x.card === slot)?.glade ?? null;
+	const out = new Set<number>();
+	for (const [a, b] of trickPairs(c.legal)) {
+		const ga = at(a);
+		const gb = at(b);
+		if (ga === null || gb === null) continue;
+		if (from === null) out.add(ga).add(gb);
+		else if (ga === from) out.add(gb);
+		else if (gb === from) out.add(ga);
+	}
+	return out;
+}
+
 export function forestsFor(c: TargetContext, p: Plan): Set<number> {
 	if (setupOf(c.pub)?.type === 'faction')
 		return new Set(ofType(c.legal, 'placeVagabond').map((a) => a.forest));
@@ -153,6 +204,20 @@ export function tapGlade(c: TargetContext, p: Plan, g: number): Partial<Plan> {
 
 	if (c.prompt?.type === 'eyrie') return { draft: at(ofType(legal, 'newEyrie')) };
 	const setup = setupOf(pub);
+	if (setup?.type === 'faction' && setup.faction === 'cult')
+		return { draft: at(ofType(legal, 'placeCult')) };
+	if (setup?.type === 'faction' && setup.faction === 'duchy')
+		return { draft: at(ofType(legal, 'placeDuchy')) };
+	if (setup?.type === 'faction' && setup.faction === 'corvid') {
+		const have = p.draft?.type === 'placeCorvid' ? p.draft.glades : [];
+		const next = have.includes(g) ? have.filter((x) => x !== g) : [...have, g].slice(0, 3);
+		return { draft: next.length ? { type: 'placeCorvid', glades: next } : null };
+	}
+	if (setup?.type === 'faction' && setup.faction === 'company') {
+		const have = p.draft?.type === 'placeCompany' ? p.draft.glades : [];
+		const next = have.includes(g) ? have.filter((x) => x !== g) : [...have, g].slice(0, 4);
+		return { draft: next.length ? { type: 'placeCompany', glades: next } : null };
+	}
 	if (setup?.type === 'faction') {
 		if (mode?.startsWith('works-'))
 			return { draft: at(ofType(legal, 'placeWorks'), (a) => a.works === mode.slice(6)) };
@@ -166,10 +231,40 @@ export function tapGlade(c: TargetContext, p: Plan, g: number): Partial<Plan> {
 			draft:
 				ofType(legal, 'slink').find((a) => 'glade' in a.to && a.to.glade === g && !a.allies) ?? null
 		};
-	if (mode === 'bootmaker' && faction === 'vagabond')
+	if (mode === 'bootmaker' && isWanderer(faction))
 		return { draft: ofType(legal, 'bootwalk').find((a) => a.to === g && !a.allies) ?? null };
 
+	const mm = parseMinister(mode);
+	if (mm?.kind === 'move') {
+		const from = p.from;
+		if (from === null) return { from: g };
+		if (g === from) return { from: null };
+		const best = ministerSteps(legal, mm)
+			.filter((s) => s.step.from === from && s.step.to === g)
+			.sort((a, b) => b.step.count - a.step.count)[0];
+		return { from: null, draft: best?.action ?? null };
+	}
+	if (mode === 'trick') {
+		const from = p.from;
+		if (from === null) return { from: g };
+		if (g === from) return { from: null };
+		const at = (slot: number) => c.plots.find((x) => x.card === slot)?.glade ?? null;
+		const pair = trickPairs(legal).find(
+			([a, b]) => (at(a) === from && at(b) === g) || (at(b) === from && at(a) === g)
+		);
+		return { from: null, draft: pair ? { type: 'trick', a: pair[0], b: pair[1] } : null };
+	}
+	if (mode?.startsWith('expose-')) return { from: p.from === g ? null : g, draft: null };
+	const uwTap = uwGlades(c, mode).find((r) => r.glade === g);
+	if (uwTap) return { draft: uwTap.action };
+
 	const steps = stepMoves(c, mode);
+	if (mode === 'crusadeMove' || mode === 'fundMove') {
+		const from = p.from;
+		if (from === null) return { from: g };
+		if (g === from) return { from: null };
+		return { from: null, draft: stepChoice(legal, mode, from, g) };
+	}
 	if (steps || mode === 'march') {
 		const planned = steps ? singleStep(p.draft) : null;
 		// Another destination for the planned move's origin changes it.
@@ -193,6 +288,8 @@ export function tapGlade(c: TargetContext, p: Plan, g: number): Partial<Plan> {
 		return { from: null, draft: a?.type === 'edictMove' ? { ...a, step } : null };
 	}
 
+	const river = gladeActions(legal, mode).find((r) => r.glade === g);
+	if (river) return { draft: river.action };
 	if (mode === 'uprise') return { draft: at(ofType(legal, 'uprising')) };
 	if (mode === 'stir') return { draft: at(ofType(legal, 'stir')) };
 	if (mode === 'raidRecruit') return { draft: at(ofType(legal, 'raidRecruit')) };

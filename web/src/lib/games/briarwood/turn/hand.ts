@@ -6,12 +6,15 @@ import type {
 	Action,
 	CardView,
 	EdictAdd,
+	Minister,
 	Played,
+	Plot,
 	Prompt,
 	PublicView
 } from '#lib/engine/briarwood.js';
 import { cardOf } from '../data.js';
 import { ofType, toggleSupporter } from '../plan.js';
+import { MINISTER_RANK, SWAY_CARDS, parseMinister, withCard } from '../underworld.js';
 import type { Mode } from '../table.types.js';
 
 export type HandMode =
@@ -29,7 +32,13 @@ export type HandMode =
 	| 'rally'
 	| 'drill'
 	| 'dominance'
-	| 'overtime';
+	| 'reveal'
+	| 'overtime'
+	| 'spend'
+	| 'bank'
+	| 'sway'
+	| 'muster'
+	| 'expose';
 
 /** The uprising or stirring being planned. */
 export type Spending = Extract<Action, { type: 'uprising' | 'stir' }>;
@@ -43,6 +52,8 @@ export function handModeOf(c: {
 	edicting: boolean;
 	mode: Mode | null;
 	mill: number | null;
+	draft?: Action | null;
+	from?: number | null;
 }): HandMode {
 	if (!c.myTurn) return 'read';
 	if (c.discardNeed) return 'discard';
@@ -54,8 +65,21 @@ export function handModeOf(c: {
 	if (p === 'mend') return 'mend';
 	if (c.edicting) return 'edict';
 	const m = c.mode;
+	const d = c.draft;
+	if (
+		d &&
+		(d.type === 'raise' ||
+			d.type === 'dig' ||
+			d.type === 'clear' ||
+			(d.type === 'minister' && d.act?.type === 'raise'))
+	)
+		return 'spend';
+	if (parseMinister(m)?.kind === 'bank') return 'bank';
+	if (m?.startsWith('sway-')) return 'sway';
+	if (m === 'muster') return 'muster';
+	if (m?.startsWith('expose-') && c.from != null) return 'expose';
 	if (m === 'hawk' || m === 'aid' || m === 'coalition') return m;
-	if (m === 'rally' || m === 'drill' || m === 'dominance') return m;
+	if (m === 'rally' || m === 'drill' || m === 'dominance' || m === 'reveal') return m;
 	if (m === 'overtime' && c.mill !== null) return 'overtime';
 	return 'read';
 }
@@ -77,6 +101,8 @@ export interface HandContext {
 	trimNeed: number;
 	edictPlan: EdictAdd[];
 	mill: number | null;
+	mode?: Mode | null;
+	from?: number | null;
 }
 
 /** A card of yours with its face, ready to send. */
@@ -109,6 +135,17 @@ export function handEnabled(c: HandContext, card: CardView): boolean {
 			return ofType(legal, 'drill').some((a) => a.card.card === id);
 		case 'dominance':
 			return ofType(legal, 'takeDominance').some((a) => a.pay.card === id);
+		case 'reveal':
+			return card.face !== null && ofType(legal, 'reveal').length > 0;
+		case 'spend':
+			return !!c.draft && withCard(legal, c.draft, id) !== null;
+		case 'bank':
+		case 'sway':
+			return card.face !== null;
+		case 'muster':
+			return ofType(legal, 'muster').some((a) => a.card.card === id);
+		case 'expose':
+			return card.face !== null && c.from != null && serves(c.pub, card.face, c.from);
 		case 'discard':
 		case 'keep':
 			return true;
@@ -172,6 +209,57 @@ export function tapHand(c: HandContext, card: CardView): HandPatch {
 			const d = c.draft;
 			const at = opts.findIndex((a) => d?.type === 'takeDominance' && a.card === d.card);
 			return { draft: opts[(at + 1) % opts.length] ?? null };
+		}
+		case 'reveal': {
+			// Cards pile up in one Reveal; a second tap on a card takes it back out.
+			const have = c.draft?.type === 'reveal' ? c.draft.cards : [];
+			const p = playedFrom(c.hand, id);
+			if (!p) return {};
+			const cards = have.some((x) => x.card === id)
+				? have.filter((x) => x.card !== id)
+				: [...have, p];
+			return { draft: cards.length ? { type: 'reveal', cards } : null };
+		}
+		case 'spend': {
+			const next = c.draft ? withCard(legal, c.draft, id) : null;
+			return next ? { draft: next } : {};
+		}
+		case 'bank':
+		case 'sway': {
+			const mm = parseMinister(c.mode ?? null);
+			const sway = c.mode?.startsWith('sway-') ? (c.mode.slice(5) as Minister) : null;
+			const cap = sway ? SWAY_CARDS[MINISTER_RANK[sway]] : 99;
+			const picks = toggled(c.picks, id, cap).picks ?? c.picks;
+			const cards = picks.flatMap((x) => playedFrom(c.hand, x) ?? []);
+			if (sway)
+				return {
+					picks,
+					draft: cards.length === cap ? { type: 'sway', minister: sway, cards } : null
+				};
+			if (!mm) return {};
+			return {
+				picks,
+				draft: cards.length
+					? {
+							type: 'minister',
+							minister: mm.minister,
+							copy: mm.copy,
+							act: { type: 'bank', cards }
+						}
+					: null
+			};
+		}
+		case 'muster': {
+			// Another tap on the same Bird card offers its next suit.
+			const opts = ofType(legal, 'muster').filter((a) => a.card.card === id);
+			const d = c.draft;
+			const at = opts.findIndex((a) => d?.type === 'muster' && a.suit === d.suit);
+			return { draft: opts[(at + 1) % opts.length] ?? null };
+		}
+		case 'expose': {
+			const p = playedFrom(c.hand, id);
+			const plot = c.mode?.slice(7) as Plot;
+			return p && c.from != null ? { draft: { type: 'expose', glade: c.from, card: p, plot } } : {};
 		}
 		case 'discard':
 			return toggled(c.picks, id, c.discardNeed);

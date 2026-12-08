@@ -4,6 +4,7 @@ import {
 	expansionsOf,
 	gameInfo,
 	seatRange,
+	seatsOf,
 	tableTitle,
 	withExpansions
 } from './index.js';
@@ -101,5 +102,20 @@ describe('expansions', () => {
 			now: 1000
 		})!;
 		expect(base.expansions).toEqual([]);
+	});
+});
+
+describe('Briarwood seats', () => {
+	const bw = gameInfo('briarwood')!;
+	const seats = (c: Record<string, unknown>) => seatsOf(bw, { ...bw.defaultConfig, ...c });
+	test('one faction per seat', () => {
+		expect(seats({})).toEqual([2, 4]);
+		expect(seats({ riverfolk: true })).toEqual([2, 7]);
+		expect(seats({ underworld: true })).toEqual([2, 6]);
+		expect(seats({ riverfolk: true, underworld: true })).toEqual([2, 8]);
+		expect(seats({ riverfolk: true, underworld: true, board: 'mountain' })).toEqual([2, 8]);
+		expect(seats({ riverfolk: true, underworld: true, mech: 'rival' })).toEqual([2, 8]);
+		expect(seats({ riverfolk: true, mech: 'rival' })).toEqual([2, 7]);
+		expect(seats({ riverfolk: true, mech: 'coop' })).toEqual([2, 5]);
 	});
 });

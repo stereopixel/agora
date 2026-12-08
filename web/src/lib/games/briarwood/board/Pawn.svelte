@@ -1,5 +1,6 @@
 <!-- The Vagabond's pawn, where it is or where it would go. -->
 <script lang="ts">
+	import { isWanderer } from '../data.js';
 	import type { PublicView, Spot } from '#lib/engine/briarwood.js';
 	import { pawnAt } from '../board.logic.js';
 	import type { Board } from '../data.js';
@@ -15,7 +16,7 @@
 	const s = $derived(
 		Math.max(
 			0,
-			pub.players.findIndex((x) => x.faction === 'vagabond')
+			pub.players.findIndex((x) => isWanderer(x.faction))
 		) % 8
 	);
 </script>

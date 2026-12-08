@@ -3,15 +3,14 @@
  * (forces, cost, gain), the button's words, the cards it uses and what to draw on the board.
  * Pure, tested on the design views. Only public knowledge and your own cards are read.
  */
+import { SERVICES } from '#lib/engine/briarwood.js';
 import type {
 	Action,
-	Building,
 	CardView,
 	EdictSlot,
 	Faction,
 	Move,
-	PublicView,
-	Token
+	PublicView
 } from '#lib/engine/briarwood.js';
 import {
 	BOARDS,
@@ -23,17 +22,22 @@ import {
 	LORD_NAME,
 	LORD_TEXT,
 	RULES,
+	SERVICE_NAME,
 	SUIT_NAME,
 	UNREST,
 	WORKS,
 	WORKS_NAME,
 	cardOf,
 	cardText,
-	questOf
+	pieceName,
+	questOf,
+	type BuildKind,
+	isWanderer
 } from './data.js';
 import { atRisk, disgraceCost, recruitShort, stuckLine } from './edict.js';
 import { WARRIOR_FACTIONS, forestLabel } from './board.logic.js';
 import { ruler } from './model.js';
+import { MINISTER_NAME, MINISTER_RANK, MINISTER_TEXT, SWAY_POINTS } from './underworld.js';
 import { battleNotes, hostileGround, moveNotes, strikeNotes, walkNotes } from './warnings.js';
 
 export interface DraftContext {
@@ -51,8 +55,8 @@ export interface Marks {
 	glades: number[];
 	forest: number | null;
 	/** A building shown where it would go. */
-	build: { glade: number; building: Building } | null;
-	token: { glade: number; token: Token } | null;
+	build: { glade: number; building: BuildKind } | null;
+	token: { glade: number; token: 'timber' | 'dam' | 'unrest' } | null;
 	/** Warriors that would arrive. */
 	add: { glade: number; n: number }[];
 	/** Warriors or pieces that would be paid or removed there ("−2"). */
@@ -90,7 +94,12 @@ export function cardsIn(a: Action): number[] {
 		case 'edict':
 		case 'purge':
 		case 'trim':
+		case 'reveal':
 			return a.cards.map((c) => c.card);
+		case 'loot':
+			return a.card === null ? [] : [a.card];
+		case 'ritual':
+			return [a.card];
 		case 'uprising':
 		case 'stir':
 			return a.supporters.map((c) => c.card);
@@ -102,6 +111,17 @@ export function cardsIn(a: Action): number[] {
 			return [a.card.card];
 		case 'takeDominance':
 			return [a.pay.card];
+		case 'raise':
+		case 'dig':
+		case 'clear':
+		case 'muster':
+		case 'expose':
+			return [a.card.card];
+		case 'bank':
+		case 'sway':
+			return a.cards.map((c) => c.card);
+		case 'minister':
+			return a.act ? cardsIn(a.act) : [];
 		case 'craft':
 		case 'activate':
 		case 'rally':
@@ -156,7 +176,8 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 	const carried = new Map<number, number>();
 	if ('cards' in a) for (const c of a.cards) if (typeof c === 'object') carried.set(c.card, c.face);
 	if ('supporters' in a) for (const c of a.supporters) carried.set(c.card, c.face);
-	if ('card' in a && typeof a.card === 'object') carried.set(a.card.card, a.card.face);
+	if ('card' in a && a.card !== null && typeof a.card === 'object')
+		carried.set(a.card.card, a.card.face);
 	if ('pay' in a) carried.set(a.pay.card, a.pay.face);
 	if ('face' in a && 'card' in a && typeof a.card === 'number' && a.face !== null)
 		carried.set(a.card, a.face);
@@ -182,16 +203,26 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 	};
 	const forces = (seat: number, g: number) => {
 		const f = pub.players[seat]?.faction ?? null;
-		if (f === 'vagabond') return 'the Vagabond';
-		const mine = pub.glades[g].buildings.filter(
-			(b) =>
-				(f === 'marquise' && (b === 'mill' || b === 'workshop' || b === 'lodge')) ||
-				(f === 'eyrie' && b === 'eyrie') ||
-				(f === 'alliance' && b === 'den')
-		);
-		const tokens = pub.glades[g].tokens.filter(
-			(t) => (f === 'marquise' && t !== 'unrest') || (f === 'alliance' && t === 'unrest')
-		);
+		if (isWanderer(f)) return 'the Vagabond';
+		const mine = pub.glades[g].buildings
+			.filter(
+				(b) =>
+					(f === 'marquise' && (b === 'mill' || b === 'workshop' || b === 'lodge')) ||
+					(f === 'eyrie' && b === 'eyrie') ||
+					(f === 'alliance' && b === 'den') ||
+					(f === 'cult' && typeof b === 'object') ||
+					(f === 'duchy' && (b === 'citadel' || b === 'market'))
+			)
+			.map(pieceName);
+		const tokens = pub.glades[g].tokens
+			.filter(
+				(t) =>
+					(f === 'marquise' && (t === 'timber' || t === 'dam')) ||
+					(f === 'alliance' && t === 'unrest') ||
+					(f === 'company' && typeof t === 'object') ||
+					(f === 'duchy' && t === 'tunnel')
+			)
+			.map(pieceName);
 		return [plural(warriors(f, g), 'warrior'), ...mine, ...tokens].join(', ');
 	};
 	const battle = (g: number, defender: number, confirm: string, extra: string[] = []) =>
@@ -329,12 +360,11 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 		case 'warBurrow':
 			return battle(a.glade, a.defender, `Battle glade ${a.glade + 1}`, ['From War Burrow.']);
 		case 'battle': {
-			const cost =
-				faction === 'vagabond'
-					? 'Exhausts a sword.'
-					: faction === 'alliance'
-						? 'Uses a night raid.'
-						: oneAction;
+			const cost = isWanderer(faction)
+				? 'Exhausts a sword.'
+				: faction === 'alliance'
+					? 'Uses a night raid.'
+					: oneAction;
 			return battle(a.glade, a.defender, `Battle glade ${a.glade + 1}`, cost ? [cost] : []);
 		}
 		case 'edictBattle':
@@ -585,7 +615,7 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 		}
 		case 'strike': {
 			const f = pub.players[a.target]?.faction;
-			const what = a.building ?? a.token ?? 'warrior';
+			const what = a.building ? pieceName(a.building) : a.token ? pieceName(a.token) : 'warrior';
 			const at = pub.vagabond?.place;
 			return out(
 				`Strike ${name(a.target)}’s ${what}`,
@@ -623,5 +653,173 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 			]);
 		case 'capacity':
 			return out('Leave items behind', 'Leave behind');
+		case 'loot':
+			return a.card === null
+				? out('Take nothing', 'Leave it')
+				: out(`Take ${cardName(a.card)}`, 'Take it', ['Costs nothing: the ruin is picked clean.']);
+		case 'instigate':
+			return out(`Make ${name(a.aggressor)} fight ${name(a.defender)}`, 'Instigate', [
+				'Exhausts a torch. You score each building and token either side loses.'
+			]);
+		case 'protect':
+			return a.enlist
+				? out('Enlist the Arbiter', 'Enlist', ['The Arbiter’s allies and items take the hits.'])
+				: out('Fight alone', 'No protector');
+		case 'scorch':
+			return out('Burn this glade', 'Scorch', [
+				'Exhausts a torch. Nothing is placed or moves here, and once you leave you cannot return.'
+			]);
+		case 'placeCult':
+			return out(`Start in ${glade(a.glade)}`, 'Place the Cult', ['Four warriors and a garden.'], {
+				glades: [a.glade]
+			});
+		case 'setOutcast':
+			return out(`${SUIT_NAME[a.suit]} is the Outcast`, 'Name the Outcast', [
+				'Gardens of this suit are Outcast glades; Hatred of other suits scores nothing.'
+			]);
+		case 'crusade':
+			return out(
+				'Crusade',
+				'Crusade',
+				[a.defender === null ? 'Battle where you stand.' : `Battle ${name(a.defender)}.`],
+				{ glades: [a.glade] }
+			);
+		case 'convert':
+			return out(
+				`Convert ${name(a.victim)}’s warriors`,
+				'Convert',
+				['Replaces them with acolytes.'],
+				{
+					glades: [a.glade]
+				}
+			);
+		case 'sanctify':
+			return out(`Sanctify ${pieceName(a.building)}`, 'Sanctify', ['Replaces it with a garden.'], {
+				glades: [a.glade]
+			});
+		case 'reveal':
+			return out(`Reveal ${plural(a.cards.length, 'card')}`, 'Reveal', [named()]);
+		case 'ritual':
+			return out(
+				{ build: 'Build a garden', recruit: 'Recruit', score: 'Score', sacrifice: 'Sacrifice' }[
+					a.ritual.type
+				],
+				'Perform it',
+				[cardName(a.card)],
+				'glade' in a.ritual ? { glades: [a.ritual.glade] } : {}
+			);
+		case 'placeCompany':
+			return out('Place four warriors', 'Place', ['Each in a glade touching a river.'], {
+				glades: a.glades
+			});
+		case 'setPrices':
+			return out(
+				`Prices ${a.prices.join(' · ')}`,
+				'Set prices',
+				SERVICES.map((s, i) => `${SERVICE_NAME[s]}: ${a.prices[i]}`)
+			);
+		case 'fund':
+			return out('Pay with funds', 'Spend funds', [`${plural(a.funds.length, 'fund')} committed.`]);
+		case 'disrupt':
+			return out('Disrupt the trade post', 'Disrupt', [
+				'Choose which funds go back with the removed post.'
+			]);
+		case 'placeDuchy':
+			return out(
+				`Start in glade ${a.glade + 1}`,
+				'Start here',
+				['2 warriors and a tunnel here, 2 warriors in each next-door glade.'],
+				{ glades: [a.glade], add: [{ glade: a.glade, n: 2 }], token: null }
+			);
+		case 'raise':
+			return out(
+				`Build a ${pieceName(a.building)} in ${glade(a.glade)}`,
+				`Build in glade ${a.glade + 1}`,
+				[`Reveals ${named()}.`, oneAction],
+				{ glades: [a.glade], build: { glade: a.glade, building: a.building as BuildKind } }
+			);
+		case 'burrow':
+			return out('Recruit in the Burrow', 'Recruit', ['A warrior in the Burrow.', oneAction]);
+		case 'dig':
+			return out(
+				`Dig a tunnel in ${glade(a.glade)}`,
+				'Dig',
+				[
+					`Spends ${named()}.`,
+					`${plural(a.warriors, 'warrior')} come up from the Burrow.`,
+					a.remove !== null && `Takes the tunnel in ${glade(a.remove)} off the map.`,
+					oneAction
+				],
+				{ glades: [a.glade], add: [{ glade: a.glade, n: a.warriors }] }
+			);
+		case 'minister': {
+			const m = a.copy ?? a.minister;
+			const lead = `${MINISTER_NAME[a.minister]}${a.copy ? `, as the ${MINISTER_NAME[a.copy]}` : ''}`;
+			if (a.act && a.act.type !== 'march') {
+				const inner = describeDraft(a.act, ctx);
+				return { ...inner, title: `${lead}: ${inner.title}`, confirm: inner.confirm };
+			}
+			if (a.act) {
+				const inner = describeDraft(a.act, ctx);
+				return { ...inner, title: `${lead}: ${inner.title}`, confirm: inner.confirm };
+			}
+			return out(lead, 'Act', [MINISTER_TEXT[m]]);
+		}
+		case 'bank':
+			return out(`Bank ${plural(a.cards.length, 'card')}`, 'Bank', [
+				`Spends ${named()}: ${plural(a.cards.length, 'point')}.`
+			]);
+		case 'sway': {
+			const r = MINISTER_RANK[a.minister];
+			return out(`Sway the ${MINISTER_NAME[a.minister]}`, 'Sway', [
+				`Reveals ${named()}.`,
+				`The ${r}'s crown scores ${plural(SWAY_POINTS[r], 'point')}.`
+			]);
+		}
+		case 'clear':
+			return out(
+				`Clear the path ${a.path[0] + 1} to ${a.path[1] + 1}`,
+				'Clear it',
+				['Spends the card; the path opens for good and scores 1 point.', `${named()}.`],
+				{ glades: [...a.path] }
+			);
+		case 'placeCorvid':
+			return out('Place your warriors', 'Place', ['One in a glade of each suit.'], {
+				glades: a.glades
+			});
+		case 'flip':
+			return out(
+				`Flip the plot in ${glade(a.glade)}`,
+				'Flip it',
+				['Scores a point per face-up plot on the map, then it acts.'],
+				{ glades: [a.glade] }
+			);
+		case 'muster':
+			return out('Recruit with a card', 'Recruit', [
+				`Spends ${named()}: a warrior in each ${SUIT_NAME[a.suit]} glade.`
+			]);
+		case 'scheme':
+			return out(
+				`Plot in ${glade(a.glade)}`,
+				`Plot in glade ${a.glade + 1}`,
+				['Removes a warrior (and one per plot placed this turn) for a face-down plot.', oneAction],
+				{ glades: [a.glade], token: null }
+			);
+		case 'trick':
+			return out('Swap two plots', 'Swap', ['They trade places, both face up or both face down.']);
+		case 'expose':
+			return out(
+				`Expose the plot in ${glade(a.glade)}`,
+				'Expose it',
+				[
+					`You show ${named()} and say it is a ${a.plot}.`,
+					'Right: it is removed and you score a point. Wrong: the Corvids take the card.'
+				],
+				{ glades: [a.glade] }
+			);
+		case 'buy':
+			return out(`Buy ${SERVICE_NAME[a.service].toLowerCase()}`, 'Buy', [
+				a.items.length > 0 && `Exhausts ${plural(a.items.length, 'item')}.`
+			]);
 	}
 }

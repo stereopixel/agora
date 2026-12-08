@@ -336,9 +336,9 @@ fn repair_keeps_an_items_side() {
     // R9.5.7.
     let mut t = table();
     items(&mut t, &[Hammer, Sword]);
-    wm(&mut t).items[1] = WItem { item: Sword, up: false, damaged: true };
+    wm(&mut t).items[1] = WItem { item: Sword, up: false, damaged: true, ruin: false };
     t.ok(WAN, Action::Repair { item: 1 });
-    assert_eq!(w(&t).items[1], WItem { item: Sword, up: false, damaged: false });
+    assert_eq!(w(&t).items[1], WItem { item: Sword, up: false, damaged: false, ruin: false });
     assert_eq!(w(&t).ready(Hammer), 0);
 }
 
@@ -462,7 +462,7 @@ fn resting_in_a_forest_mends_everything() {
     // R9.6.1, R9.6.2: one card and one per coins on the track.
     let mut t = table();
     items(&mut t, &[Coins, Coins, Sword]);
-    wm(&mut t).items[2] = WItem { item: Sword, up: false, damaged: true };
+    wm(&mut t).items[2] = WItem { item: Sword, up: false, damaged: true, ruin: false };
     t.turn(WAN, Stage::Day);
     t.ok(WAN, Action::Next);
     assert_eq!(w(&t).items[2], WItem::new(Sword));

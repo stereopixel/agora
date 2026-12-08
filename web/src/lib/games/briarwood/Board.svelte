@@ -5,7 +5,7 @@
 	from the engine's map (`maps/<board>.json`), the pieces from the renders (`art/briarwood`).
 -->
 <script lang="ts">
-	import type { Move, PublicView, Spot } from '#lib/engine/briarwood.js';
+	import type { Move, PlotView, PublicView, Spot } from '#lib/engine/briarwood.js';
 	import { nearest, SNAP_PX } from '#lib/games/board-hit.js';
 	import { fitView, type KeepOut } from '#lib/games/fit.js';
 	import Glade from './board/Glade.svelte';
@@ -17,7 +17,7 @@
 	import Duel from './board/Duel.svelte';
 	import Pops from './board/Pops.svelte';
 	import type { Pop } from './beats.js';
-	import { MARGIN, extent, shapeBoard } from './board/shape.js';
+	import { MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
 	import { R, arrow } from './board.logic.js';
 	import { noMarks, type Marks } from './draft.js';
 
@@ -55,6 +55,8 @@
 		trail?: Move[];
 		/** What just arrived, floating over its glade. */
 		pops?: Pop[];
+		/** The Corvids' own plots: only they see what a face-down one is. */
+		plots?: PlotView[];
 	}
 	let {
 		pub,
@@ -71,18 +73,22 @@
 		fresh = [],
 		hit = [],
 		trail = [],
-		pops = []
+		pops = [],
+		plots = []
 	}: Props = $props();
 
 	const fight = $derived(pub.battle);
 
 	/** The map spread and stretched to the room clear of what runs along its edges. */
-	const board = $derived(
-		shapeBoard(BOARDS[pub.board], {
+	const board = $derived.by(() => {
+		const shaped = shapeBoard(BOARDS[pub.board], {
 			w: (sea?.w ?? 0) - (sea?.left ?? 0),
 			h: (sea?.h ?? 0) - (sea?.bottom ?? 0) - (sea?.top ?? 0)
-		})
-	);
+		});
+		return pub.glades.length > shaped.glades.length ? withBurrow(shaped) : shaped;
+	});
+	/** Glades with a tunnel: where the Burrow comes up (UW10.2). */
+	const tunnels = $derived(pub.glades.flatMap((g, i) => (g.tokens.includes('tunnel') ? [i] : [])));
 	/** The glades (with the flags round them) and the forests: what must stay clear. */
 	const view = $derived(
 		sea
@@ -126,13 +132,25 @@
 	aria-label="The woods"
 	onclick={snap}
 >
-	<Terrain {board} {view} stage={!!sea} />
+	<Terrain
+		{board}
+		{view}
+		stage={!!sea}
+		closed={pub.closed}
+		{tunnels}
+		burrow={pub.glades.length > BOARDS[pub.board].glades.length}
+	/>
 
 	{#each board.glades as gl (gl.index)}
 		{#if pub.battle?.glade === gl.index}
 			<circle cx={gl.x} cy={gl.y} r={R + 20} fill="var(--danger)" aria-hidden="true" />
 		{/if}
-		<Glade {pub} {board} index={gl.index} />
+		<Glade
+			{pub}
+			{board}
+			index={gl.index}
+			secret={plots.find((x) => x.glade === gl.index)?.plot ?? null}
+		/>
 		{#if targets.has(gl.index) || picked === gl.index}
 			{@const first = picked === gl.index}
 			<g aria-hidden="true" opacity={marks.glades.length || marks.forest !== null ? 0.5 : 1}>

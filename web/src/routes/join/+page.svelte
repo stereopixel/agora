@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
-	import { expansionLabel, expansionsOf, gameInfo } from '#lib/engine/index.js';
+	import { expansionLabel, expansionsOf, gameInfo, seatsOf } from '#lib/engine/index.js';
 	import { inviteQuery, parseInvite } from '#lib/net/invite.js';
 	import { isValidCode, passwordFromHash, passwordHash } from '#lib/net/room-code.js';
 	import { profile, updateProfile } from '#lib/profile/profile.svelte.js';
@@ -20,7 +20,7 @@
 	function details(): InviteGame | null {
 		const info = invite.game && gameInfo(invite.game);
 		if (!info) return null;
-		const [min, max] = info.seats;
+		const [min, max] = seatsOf(info, invite.config);
 		const size = invite.seats ?? (min === max ? min : `${min}–${max}`);
 		const xs = expansionsOf(info, invite.config);
 		return {

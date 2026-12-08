@@ -8,7 +8,12 @@
 		marquise: 'warrior-cat',
 		eyrie: 'warrior-eagle',
 		alliance: 'warrior-hedgehog',
-		vagabond: 'pawn-otter'
+		cult: 'warrior-lizard',
+		company: 'warrior-otter',
+		corvid: 'warrior-crow',
+		duchy: 'warrior-mole',
+		vagabond: 'pawn-otter',
+		vagabond2: 'pawn-otter'
 	};
 </script>
 

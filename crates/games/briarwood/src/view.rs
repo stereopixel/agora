@@ -22,10 +22,12 @@ pub struct CardView {
 #[serde(rename_all = "camelCase")]
 pub struct GladeView {
     pub suit: cards::Suit,
-    pub warriors: [u8; 3],
+    pub warriors: [u8; crate::NFACTIONS],
     pub buildings: Vec<crate::Building>,
     pub tokens: Vec<crate::Token>,
     pub ruler: Option<Faction>,
+    /// UW11.2.2: the plot here once it is face up (face down, only the Corvids know).
+    pub plot: Option<crate::Plot>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -75,6 +77,19 @@ pub struct VagabondView {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CultView {
+    #[serde(flatten)]
+    pub cult: crate::Cult,
+    /// Cards in the Lost Souls, face up.
+    pub lost_souls: Vec<CardView>,
+    /// Cards revealed this Day.
+    pub revealed: Vec<CardView>,
+    /// Gardens of each suit on the map (mouse, rabbit, fox as [`cards::GLADE_SUITS`]).
+    pub gardens: [u8; 3],
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct PublicView {
     pub seq: u32,
     /// Events ever logged; `events` are the latest of them (for beats: `games/beats.ts`).
@@ -91,6 +106,28 @@ pub struct PublicView {
     pub eyrie: Option<Eyrie>,
     pub alliance: Option<AllianceView>,
     pub vagabond: Option<VagabondView>,
+    /// RV9.7, with the Riverfolk Expansion.
+    pub vagabond2: Option<VagabondView>,
+    /// MM: the automaton.
+    pub mech: Option<crate::Mech>,
+    /// RV10, with the Riverfolk Expansion.
+    pub cult: Option<CultView>,
+    /// RV11, with the Riverfolk Expansion.
+    pub company: Option<crate::Company>,
+    /// UW10: the Underground Duchy's board; its revealed cards are in `shown`.
+    pub duchy: Option<crate::Duchy>,
+    /// UW11: the Corvid Conspiracy's board; plot types are in the Corvid seat's private view.
+    pub corvid: Option<crate::Corvid>,
+    /// UW11.2.2: plot tokens in the Corvids' supply.
+    pub plot_supply: usize,
+    /// UW10.5: cards the Duchy has revealed this turn.
+    pub shown: Vec<CardView>,
+    /// UW12.2: the Mountain's closed paths still in place.
+    pub closed: Vec<[u8; 2]>,
+    /// UW12.1: the Ferry's clearing on the Lake map.
+    pub ferry: Option<u8>,
+    /// RV11.2.3: the Company's hand, face up.
+    pub company_hand: Vec<CardView>,
     pub edict: Vec<EdictView>,
     pub deck: usize,
     /// Face-up discard pile, oldest first.
@@ -107,6 +144,16 @@ pub struct PublicView {
 
 fn shown(g: &Briarwood, cs: &[CardRef]) -> Vec<CardView> {
     cs.iter().map(|&c| CardView { card: c, face: g.face(c).map(|f| f.0) }).collect()
+}
+
+fn vagabond_view(g: &Briarwood, f: Faction, w: &Vagabond) -> VagabondView {
+    VagabondView {
+        vagabond: w.clone(),
+        quests: shown(g, g.zones.cards(Zone::QuestsOpen)),
+        done: shown(g, g.zones.cards(Zone::QuestsDone)),
+        quest_deck: g.zones.len(Zone::Quests),
+        partners: g.seat_of(f).map(|s| g.coalition_partners(s)).unwrap_or_default(),
+    }
 }
 
 pub fn public(g: &Briarwood) -> PublicView {
@@ -128,6 +175,7 @@ pub fn public(g: &Briarwood) -> PublicView {
                     buildings: gs.buildings.clone(),
                     tokens: gs.tokens.clone(),
                     ruler: g.ruler(x),
+                    plot: g.plot_at(x).filter(|p| p.1).map(|p| p.0),
                 }
             })
             .collect(),
@@ -147,13 +195,23 @@ pub fn public(g: &Briarwood) -> PublicView {
             supporters: g.supporters().len(),
             dens: g.dens_in_box(),
         }),
-        vagabond: g.vagabond.as_ref().map(|w| VagabondView {
-            vagabond: w.clone(),
-            quests: shown(g, g.zones.cards(Zone::QuestsOpen)),
-            done: shown(g, g.zones.cards(Zone::QuestsDone)),
-            quest_deck: g.zones.len(Zone::Quests),
-            partners: g.vagabond_seat().map(|s| g.coalition_partners(s)).unwrap_or_default(),
+        vagabond: g.vag(Faction::Vagabond).map(|w| vagabond_view(g, Faction::Vagabond, w)),
+        vagabond2: g.vag(Faction::Vagabond2).map(|w| vagabond_view(g, Faction::Vagabond2, w)),
+        mech: g.mech.clone(),
+        cult: g.cult.as_ref().map(|c| CultView {
+            cult: c.clone(),
+            lost_souls: shown(g, g.zones.cards(Zone::LostSouls)),
+            revealed: shown(g, g.zones.cards(Zone::Revealed)),
+            gardens: cards::GLADE_SUITS.map(|s| g.gardens_on_map(s)),
         }),
+        company: g.company.clone(),
+        duchy: g.duchy.clone(),
+        corvid: g.corvid.clone(),
+        plot_supply: g.zones.len(Zone::PlotSupply),
+        shown: shown(g, g.zones.cards(Zone::Shown)),
+        closed: g.closed.clone(),
+        ferry: g.ferry,
+        company_hand: shown(g, &g.company_hand()),
         edict: if g.eyrie.is_some() {
             COLUMNS
                 .iter()
@@ -202,6 +260,17 @@ pub struct PrivateView {
     pub supporters: Vec<CardView>,
     /// Other hands whose cards you know (an Eavesdroppers look, until they change).
     pub seen: Vec<SeenHand>,
+    /// UW11: the Corvids' own plot tokens: where each lies (None: supply) and what it is.
+    pub plots: Vec<PlotView>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlotView {
+    /// The slot, which a Scheme names.
+    pub card: CardRef,
+    pub glade: Option<u8>,
+    pub plot: Option<crate::Plot>,
 }
 
 pub fn private(g: &Briarwood, sk: &SeatKnowledge) -> PrivateView {
@@ -211,6 +280,25 @@ pub fn private(g: &Briarwood, sk: &SeatKnowledge) -> PrivateView {
         hand: g.hand(sk.seat).iter().map(cv).collect(),
         supporters: if g.faction_of(sk.seat) == Some(Faction::Alliance) {
             g.supporters().iter().map(cv).collect()
+        } else {
+            vec![]
+        },
+        plots: if g.faction_of(sk.seat) == Some(Faction::Corvid) {
+            let kind = |c: &CardRef| sk.get(*c).and_then(|f| crate::Plot::of(f.0));
+            let mut v: Vec<PlotView> = g
+                .zones
+                .cards(Zone::PlotSupply)
+                .iter()
+                .map(|c| PlotView { card: *c, glade: None, plot: kind(c) })
+                .collect();
+            for x in 0..g.glades.len() as u8 {
+                v.extend(g.zones.cards(Zone::Plot(x)).iter().map(|c| PlotView {
+                    card: *c,
+                    glade: Some(x),
+                    plot: kind(c),
+                }));
+            }
+            v
         } else {
             vec![]
         },

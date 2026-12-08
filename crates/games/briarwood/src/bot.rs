@@ -8,8 +8,8 @@ use crate::flow::crafting_pieces;
 use crate::vagabond::CHARACTERS;
 use crate::woods::Token;
 use crate::{
-    Action, Briarwood, Building, COLUMNS, EdictAdd, Faction, LORDS, Move, PLAYABLE, Phase, Played,
-    Prompt, Setup, Stage, TurnPhase, WORKS, Zone,
+    Action, Briarwood, Building, COLUMNS, EdictAdd, Faction, LORDS, Move, Phase, Played, Prompt,
+    Setup, Stage, TurnPhase, WORKS, Zone,
 };
 use crate::{Allies, Place, Standing, Vagabond, WItem};
 use agora_core::{CardId, CardRef, Ctx, Game, Seat, SeatKnowledge};
@@ -22,6 +22,9 @@ pub fn legal(g: &Briarwood, sk: &SeatKnowledge) -> Vec<Action> {
         return vec![];
     }
     let mut out: Vec<Action> = vec![];
+    let mut acting = g.clone();
+    acting.act_for(sk.seat);
+    let g = &acting;
     for a in candidates(g, sk) {
         if !out.contains(&a) && valid(g, sk, &a) {
             out.push(a);
@@ -77,7 +80,7 @@ fn moves(g: &Briarwood, seat: Seat, f: Faction, from: impl Fn(u8) -> bool) -> Ve
         if w == 0 || !from(x) {
             continue;
         }
-        for &y in &g.board().glades[x as usize].neighbours {
+        for y in g.neighbours(x).into_iter().chain(g.ferry_reach(seat, x)) {
             if !g.may_move(seat, x, y) {
                 continue;
             }
@@ -98,7 +101,7 @@ fn battles(g: &Briarwood, seat: Seat, f: Faction, suit: Option<Suit>) -> Vec<(u8
     let mut v = vec![];
     for x in 0..g.glades.len() as u8 {
         let gs = &g.glades[x as usize];
-        let there = gs.warriors_of(f) > 0 || (f == Faction::Vagabond && g.pawn() == Some(x));
+        let there = gs.warriors_of(f) > 0 || (f.is_vagabond() && g.pawn_of(f) == Some(x));
         if !there || suit.is_some_and(|s| s != Suit::Bird && gs.suit != s) {
             continue;
         }
@@ -188,7 +191,6 @@ fn pick_items(w: &Vagabond, n: usize, ok: impl Fn(WItem) -> bool) -> Vec<Vec<u8>
 
 fn candidates(g: &Briarwood, sk: &SeatKnowledge) -> Vec<Action> {
     let seat = sk.seat;
-    let n = g.glades.len() as u8;
     let mine = hand(g, sk);
     let mut v = vec![];
     if let Some(p) = g.prompts.first() {
@@ -281,8 +283,15 @@ fn candidates(g: &Briarwood, sk: &SeatKnowledge) -> Vec<Action> {
                     );
                 }
             }
+            Prompt::Protector { .. } => {
+                v.push(Action::Protect { enlist: false });
+                v.push(Action::Protect { enlist: true });
+            }
+            Prompt::Loot { cards, .. } => {
+                v.extend(cards.iter().map(|&card| Action::Loot { card: Some(card) }));
+            }
             Prompt::Damage { count, .. } => {
-                if let Some(w) = g.vagabond.as_ref() {
+                if let Some(w) = g.wv() {
                     let side = g.battle.as_ref().map(|b| usize::from(b.defender == seat));
                     let allies = side.map_or(0, |s| g.allied_warriors(s));
                     for k in 0..=allies.min(*count) {
@@ -296,12 +305,25 @@ fn candidates(g: &Briarwood, sk: &SeatKnowledge) -> Vec<Action> {
                 }
             }
             Prompt::Capacity { count, .. } => {
-                if let Some(w) = g.vagabond.as_ref() {
+                if let Some(w) = g.wv() {
                     v.extend(
                         pick_items(w, usize::from(*count), |_| true)
                             .into_iter()
                             .map(|items| Action::Capacity { items }),
                     );
+                }
+            }
+            Prompt::Trade { count, .. } => {
+                let owners: Vec<Faction> = crate::FACTIONS
+                    .iter()
+                    .copied()
+                    .flat_map(|o| {
+                        let n = g.company.as_ref().map_or(0, |c| c.funds[o.idx()]);
+                        std::iter::repeat_n(o, usize::from(n))
+                    })
+                    .collect();
+                for pick in choose_n(&owners, usize::from(*count)) {
+                    v.push(Action::Disrupt { funds: pick });
                 }
             }
             Prompt::Discard { .. } => {
@@ -316,30 +338,12 @@ fn candidates(g: &Briarwood, sk: &SeatKnowledge) -> Vec<Action> {
     match &g.phase {
         Phase::Over => {}
         Phase::Setup { step } => match step {
-            Setup::Pick { .. } => {
-                v.extend(PLAYABLE.iter().map(|&faction| Action::Pick { faction }))
+            Setup::Pick { .. } => v.extend(
+                crate::pickable(&g.cfg, g.seats).iter().map(|&faction| Action::Pick { faction }),
+            ),
+            Setup::Faction { faction } => {
+                crate::faction::rules(*faction).setup_candidates(g, &mut v)
             }
-            Setup::Faction { faction: Faction::Marquise } => {
-                if g.dam().is_none() {
-                    v.extend(g.board().corners.iter().map(|&glade| Action::PlaceDam { glade }));
-                } else {
-                    for works in WORKS {
-                        v.extend((0..n).map(|glade| Action::PlaceWorks { works, glade }));
-                    }
-                }
-            }
-            Setup::Faction { faction: Faction::Eyrie } => {
-                v.extend(
-                    eyrie::start_corners(g).into_iter().map(|glade| Action::PlaceEyrie { glade }),
-                );
-                v.extend(LORDS.iter().map(|&lord| Action::Lord { lord }));
-            }
-            Setup::Faction { faction: Faction::Vagabond } => {
-                v.extend(CHARACTERS.iter().map(|&character| Action::Character { character }));
-                let forests = g.board().forests.len() as u8;
-                v.extend((0..forests).map(|forest| Action::PlaceVagabond { forest }));
-            }
-            Setup::Faction { .. } => {}
             Setup::Keep { .. } => {
                 let h = g.hand(seat);
                 for i in 0..h.len() {
@@ -360,10 +364,48 @@ fn turn_candidates(g: &Briarwood, sk: &SeatKnowledge, mine: &[Played], v: &mut V
     let Some(t) = g.turn.as_ref() else { return };
     let n = g.glades.len() as u8;
     v.push(Action::Next);
+    // UW11.2.4: any time on your own turn, show a matching card and guess a face-down plot.
+    if g.corvid.is_some() {
+        for x in (0..n).filter(|&x| g.exposable(seat, x)) {
+            let suit = g.glades[x as usize].suit;
+            for card in mine.iter().filter(|p| def(p).is_some_and(|d| d.suit.serves(suit))) {
+                v.extend(crate::corvid::PLOTS.iter().map(|&plot| Action::Expose {
+                    glade: x,
+                    card: *card,
+                    plot,
+                }));
+            }
+        }
+    }
     let area = |e: Effect| g.has_effect(seat, e);
     let others: Vec<Seat> = g.enemies(seat).collect();
     match t.stage {
         Stage::DawnStart => {
+            if g.may_buy(seat) {
+                for (i, &service) in crate::company::SERVICES.iter().enumerate() {
+                    let cost = g.company.as_ref().map_or(1, |c| usize::from(c.prices[i]));
+                    let pays: Vec<Vec<u8>> = match g.vag(f).filter(|_| f.is_vagabond()) {
+                        Some(w) => {
+                            let ready: Vec<u8> = (0..w.items.len() as u8)
+                                .filter(|&k| w.items[k as usize].ready())
+                                .collect();
+                            choose_n(&ready, cost)
+                        }
+                        None => vec![vec![]],
+                    };
+                    let takes: Vec<Option<CardRef>> =
+                        if service == crate::company::Service::HandCard {
+                            g.company_hand().into_iter().map(Some).collect()
+                        } else {
+                            vec![None]
+                        };
+                    for items in &pays {
+                        for &take in &takes {
+                            v.push(Action::Buy { service, items: items.clone(), take });
+                        }
+                    }
+                }
+            }
             if let Some(card) = area(Effect::RabbitExchange) {
                 v.extend(others.iter().map(|&target| Action::Exchange { card, target }));
             }
@@ -413,7 +455,7 @@ fn turn_candidates(g: &Briarwood, sk: &SeatKnowledge, mine: &[Played], v: &mut V
                 Kind::Dominance => v.push(Action::Activate { card: p.card, face: p.face }),
                 Kind::Ambush => {}
                 _ => {
-                    let glades = if f == Faction::Vagabond {
+                    let glades = if f.is_vagabond() {
                         g.pawn().map(|x| vec![x; d.cost.len()])
                     } else {
                         craft_glades(g, f, d.cost)
@@ -427,21 +469,131 @@ fn turn_candidates(g: &Briarwood, sk: &SeatKnowledge, mine: &[Played], v: &mut V
         for &card in g.zones.cards(Zone::Available) {
             v.extend(mine.iter().map(|&pay| Action::TakeDominance { card, pay }));
         }
-    }
-    match f {
-        Faction::Marquise if t.stage == Stage::Day => marquise_candidates(g, seat, mine, v),
-        // R6.4: which mills get the timber, when there isn't one for each.
-        Faction::Marquise if matches!(t.stage, Stage::Dawn { .. }) => {
-            let supply = g.marquise.as_ref().map_or(0, |s| usize::from(s.timber));
-            v.extend(
-                choose_n(&g.mills(), supply).into_iter().map(|glades| Action::Timber { glades }),
-            );
+        // UW12.2: a card for a closed path next to a piece, and a point.
+        if let Some(cheap) = mine.iter().min_by_key(|p| card_value(p.face)) {
+            for &path in &g.closed {
+                if path.iter().any(|&x| g.has_pieces(x, f)) {
+                    v.push(Action::Clear { card: *cheap, path });
+                }
+            }
         }
-        Faction::Eyrie => eyrie_candidates(g, seat, t.stage, mine, v),
-        Faction::Alliance => alliance_candidates(g, sk, t.stage, mine, v),
-        Faction::Vagabond => vagabond_candidates(g, seat, t.stage, mine, v),
+    }
+    crate::faction::rules(f).candidates(g, sk, t.stage, mine, v);
+}
+
+/// The Cult: conspiracies in Dawn, then cards revealed and put to work in Day.
+pub(crate) fn cult_candidates(
+    g: &Briarwood,
+    seat: Seat,
+    stage: Stage,
+    mine: &[Played],
+    v: &mut Vec<Action>,
+) {
+    let n = g.glades.len() as u8;
+    let enemies: Vec<Seat> = g.enemies(seat).collect();
+    match stage {
+        Stage::Dawn { step: 1 } => {
+            for x in (0..n).filter(|&x| g.is_outcast(x)) {
+                let gs = &g.glades[x as usize];
+                for &e in &enemies {
+                    let Some(ef) = g.faction_of(e) else { continue };
+                    if !ef.is_vagabond() && g.has_pieces(x, ef) {
+                        v.push(Action::Crusade { glade: x, step: None, defender: Some(e) });
+                    }
+                    if gs.warriors_of(ef) > 0 {
+                        v.push(Action::Convert { glade: x, victim: e });
+                    }
+                    for b in gs.buildings.iter().filter(|b| b.owner() == Some(ef)) {
+                        v.push(Action::Sanctify { glade: x, building: *b });
+                    }
+                }
+            }
+        }
+        Stage::Day => {
+            // Reveal every card worth showing at once, then use each.
+            let showable: Vec<Played> = mine
+                .iter()
+                .copied()
+                .filter(|p| def(p).is_some_and(|d| d.kind != Kind::Dominance))
+                .collect();
+            if !showable.is_empty() {
+                v.push(Action::Reveal { cards: showable });
+            }
+            for &card in g.zones.cards(Zone::Revealed) {
+                v.push(Action::Ritual { card, ritual: crate::Ritual::Score });
+                v.push(Action::Ritual { card, ritual: crate::Ritual::Sacrifice });
+                for x in 0..n {
+                    v.push(Action::Ritual { card, ritual: crate::Ritual::Build { glade: x } });
+                    v.push(Action::Ritual { card, ritual: crate::Ritual::Recruit { glade: x } });
+                }
+            }
+        }
         _ => {}
     }
+}
+
+/// The Company: funds into moves, battles, draws, recruits, trade posts and crafts; its prices.
+pub(crate) fn company_candidates(g: &Briarwood, seat: Seat, stage: Stage, v: &mut Vec<Action>) {
+    let Some(c) = g.company.as_ref() else { return };
+    let n = g.glades.len() as u8;
+    if stage == Stage::Day {
+        let owners: Vec<Faction> =
+            crate::FACTIONS.iter().copied().filter(|o| c.funds[o.idx()] > 0).collect();
+        for &o in &owners {
+            let one = vec![o];
+            for glade in (0..n).filter(|&x| g.on_river(x)) {
+                v.push(Action::Fund { funds: one.clone(), deed: crate::Deed::Recruit { glade } });
+            }
+            v.push(Action::Fund { funds: one.clone(), deed: crate::Deed::Draw });
+            for step in company_moves(g, seat) {
+                v.push(Action::Fund { funds: one.clone(), deed: crate::Deed::Move { step } });
+            }
+            for (glade, defender) in battles(g, seat, Faction::Company, None) {
+                v.push(Action::Fund {
+                    funds: one.clone(),
+                    deed: crate::Deed::Battle { glade, defender },
+                });
+            }
+            if c.funds[o.idx()] >= 2 {
+                for glade in 0..n {
+                    v.push(Action::Fund { funds: vec![o, o], deed: crate::Deed::Post { glade } });
+                }
+            }
+        }
+    }
+}
+
+/// Single moves of the Company's warriors, river links included.
+fn company_moves(g: &Briarwood, seat: Seat) -> Vec<Move> {
+    let mut v = vec![];
+    for x in 0..g.glades.len() as u8 {
+        let w = g.glades[x as usize].warriors_of(Faction::Company);
+        if w == 0 {
+            continue;
+        }
+        let mut next: Vec<u8> = g.neighbours(x);
+        next.extend(g.board().rivers.iter().filter_map(|&[a, b]| {
+            if a == x {
+                Some(b)
+            } else if b == x {
+                Some(a)
+            } else {
+                None
+            }
+        }));
+        next.sort_unstable();
+        next.dedup();
+        for y in next {
+            if !g.may_move(seat, x, y) {
+                continue;
+            }
+            v.push(Move { from: x, to: y, count: w });
+            if w > 1 {
+                v.push(Move { from: x, to: y, count: 1 });
+            }
+        }
+    }
+    v
 }
 
 /// Walking alone, or with all of each ally standing with the pawn.
@@ -458,14 +610,14 @@ fn companies(g: &Briarwood) -> Vec<Option<Allies>> {
     v
 }
 
-fn vagabond_candidates(
+pub(crate) fn vagabond_candidates(
     g: &Briarwood,
     seat: Seat,
     stage: Stage,
     mine: &[Played],
     v: &mut Vec<Action>,
 ) {
-    let Some(w) = g.vagabond.as_ref() else { return };
+    let Some(w) = g.wv() else { return };
     match stage {
         Stage::Dawn { step: 0 } => {
             let n = w.refresh().min(w.exhausted());
@@ -516,6 +668,12 @@ fn vagabond_candidates(
             }
             let Some(x) = g.pawn() else { return };
             v.push(Action::Explore);
+            v.push(Action::Scorch);
+            for a in 0..g.seats {
+                for d in 0..g.seats {
+                    v.push(Action::Instigate { aggressor: a, defender: d });
+                }
+            }
             for &card in g.zones.cards(Zone::QuestsOpen) {
                 v.push(Action::Quest { card, draw: false });
                 v.push(Action::Quest { card, draw: true });
@@ -584,7 +742,7 @@ fn item_value(i: WItem) -> i32 {
 
 /// What there is to do in glade `x` with the items now ready.
 fn errand(g: &Briarwood, seat: Seat, x: u8) -> i32 {
-    let Some(w) = g.vagabond.as_ref() else { return 0 };
+    let Some(w) = g.faction_of(seat).and_then(|f| g.vag(f)) else { return 0 };
     let suit = g.glades[x as usize].suit;
     let mut v = 0;
     if !g.zones.is_empty(Zone::Ruin(x)) {
@@ -616,7 +774,7 @@ fn errand(g: &Briarwood, seat: Seat, x: u8) -> i32 {
 
 /// The Vagabond's items, friends and where it stands.
 fn vagabond_plan(g: &Briarwood, seat: Seat) -> i32 {
-    let Some(w) = g.vagabond.as_ref() else { return 0 };
+    let Some(w) = g.faction_of(seat).and_then(|f| g.vag(f)) else { return 0 };
     let mut v: i32 = w.items.iter().map(|&i| item_value(i)).sum();
     for (i, s) in w.standing.iter().enumerate() {
         v += match s {
@@ -642,7 +800,7 @@ fn vagabond_plan(g: &Briarwood, seat: Seat) -> i32 {
         for x in ring {
             if dist[x as usize] == usize::MAX {
                 dist[x as usize] = d;
-                next.extend(b.glades[x as usize].neighbours.iter().copied());
+                next.extend(g.neighbours(x));
             }
         }
         ring = next;
@@ -726,7 +884,13 @@ fn marquise_candidates(g: &Briarwood, seat: Seat, mine: &[Played], v: &mut Vec<A
     }
 }
 
-fn eyrie_candidates(g: &Briarwood, seat: Seat, stage: Stage, mine: &[Played], v: &mut Vec<Action>) {
+pub(crate) fn eyrie_candidates(
+    g: &Briarwood,
+    seat: Seat,
+    stage: Stage,
+    mine: &[Played],
+    v: &mut Vec<Action>,
+) {
     let f = Faction::Eyrie;
     let n = g.glades.len() as u8;
     match stage {
@@ -782,7 +946,7 @@ fn eyrie_candidates(g: &Briarwood, seat: Seat, stage: Stage, mine: &[Played], v:
     }
 }
 
-fn alliance_candidates(
+pub(crate) fn alliance_candidates(
     g: &Briarwood,
     sk: &SeatKnowledge,
     stage: Stage,
@@ -874,7 +1038,7 @@ fn eval(g: &Briarwood, seat: Seat) -> i32 {
     if f == Faction::Eyrie {
         v += eyrie_plan(g, seat);
     }
-    if f == Faction::Vagabond {
+    if f.is_vagabond() {
         v += vagabond_plan(g, seat);
     }
     if f == Faction::Alliance
@@ -944,9 +1108,9 @@ fn bonus(g: &Briarwood, sk: &SeatKnowledge, a: &Action) -> i32 {
     let fight = |glade: u8, defender: Seat| {
         let gs = &g.glades[glade as usize];
         let other = g.faction_of(defender);
-        if f == Some(Faction::Vagabond) {
+        if f.is_some_and(Faction::is_vagabond) {
             // The dice aren't rolled yet: guess at what the swords will bring.
-            let swords = g.vagabond.as_ref().map_or(0, |w| i32::from(w.swords()));
+            let swords = f.and_then(|f| g.vag(f)).map_or(0, |w| i32::from(w.swords()));
             let guarded = other.map_or(0, |ef| i32::from(gs.warriors_of(ef)));
             let worth = other.map_or(0, |ef| i32::from(gs.buildings_of(ef) + gs.tokens_of(ef)));
             let hostile = other.and_then(|ef| g.standing(ef)) == Some(Standing::Hostile);
@@ -958,7 +1122,7 @@ fn bonus(g: &Briarwood, sk: &SeatKnowledge, a: &Action) -> i32 {
                 _ => -40,
             };
         }
-        if other == Some(Faction::Vagabond) {
+        if other.is_some_and(Faction::is_vagabond) {
             return if f.is_some_and(|f| gs.warriors_of(f) >= 2) { 8 } else { -30 };
         }
         let mine = f.map_or(0, |f| gs.warriors_of(f)) as i32;
@@ -1005,12 +1169,17 @@ fn bonus(g: &Briarwood, sk: &SeatKnowledge, a: &Action) -> i32 {
         Action::Lift { .. } => 22,
         Action::Quest { .. } => 45,
         Action::Next => 1,
+        // Prices are set once, at setup; changing them again could go on forever.
+        Action::SetPrices { .. } => -1,
         _ => 0,
     }
 }
 
 pub fn choose(g: &Briarwood, sk: &SeatKnowledge) -> Option<Action> {
     let seat = sk.seat;
+    let mut acting = g.clone();
+    acting.act_for(seat);
+    let g = &acting;
     let legal = legal(g, sk);
     if legal.is_empty() {
         return None;
@@ -1111,4 +1280,310 @@ pub fn choose(g: &Briarwood, sk: &SeatKnowledge) -> Option<Action> {
         }
     }
     best.map(|(_, a)| a)
+}
+
+/// Setup actions of the marquise.
+pub(crate) fn marquise_setup(g: &Briarwood, v: &mut Vec<Action>) {
+    let n = g.glades.len() as u8;
+    if g.dam().is_none() {
+        v.extend(g.board().corners.iter().map(|&glade| Action::PlaceDam { glade }));
+    } else {
+        for works in WORKS {
+            v.extend((0..n).map(|glade| Action::PlaceWorks { works, glade }));
+        }
+    }
+}
+
+/// Setup actions of the eyrie.
+pub(crate) fn eyrie_setup(g: &Briarwood, v: &mut Vec<Action>) {
+    v.extend(eyrie::start_corners(g).into_iter().map(|glade| Action::PlaceEyrie { glade }));
+    v.extend(LORDS.iter().map(|&lord| Action::Lord { lord }));
+}
+
+/// Setup actions of the vagabond.
+pub(crate) fn vagabond_setup(g: &Briarwood, v: &mut Vec<Action>) {
+    v.extend(
+        CHARACTERS
+            .iter()
+            .filter(|c| g.cfg.riverfolk || !c.riverfolk())
+            .map(|&character| Action::Character { character }),
+    );
+    let forests = g.board().forests.len() as u8;
+    v.extend((0..forests).map(|forest| Action::PlaceVagabond { forest }));
+}
+
+/// Setup actions of the cult.
+pub(crate) fn cult_setup(g: &Briarwood, v: &mut Vec<Action>) {
+    v.extend(crate::cult::start_corners(g).into_iter().map(|glade| Action::PlaceCult { glade }));
+    v.extend(cards::GLADE_SUITS.iter().map(|&suit| Action::SetOutcast { suit }));
+}
+
+/// Setup actions of the company.
+pub(crate) fn company_setup(g: &Briarwood, v: &mut Vec<Action>) {
+    let n = g.glades.len() as u8;
+    let river: Vec<u8> = (0..n).filter(|&x| g.on_river(x)).collect();
+    if let Some(&a) = river.first() {
+        // Spread over the river: its ends and middle.
+        let at = |i: usize| river[i * (river.len() - 1) / 3];
+        v.push(Action::PlaceCompany { glades: vec![at(0), at(1), at(2), at(3)] });
+        v.push(Action::PlaceCompany { glades: vec![a; 4] });
+    }
+    for k in 1..=4u8 {
+        v.push(Action::SetPrices { prices: [k, k, k] });
+    }
+    v.push(Action::SetPrices { prices: [1, 2, 3] });
+}
+
+/// The Marquise's actions on her turn.
+pub(crate) fn marquise_turn(
+    g: &Briarwood,
+    seat: Seat,
+    stage: Stage,
+    mine: &[Played],
+    v: &mut Vec<Action>,
+) {
+    if stage == Stage::Day {
+        marquise_candidates(g, seat, mine, v);
+    } else if matches!(stage, Stage::Dawn { .. }) {
+        // R6.4: which mills get the timber, when there isn't one for each.
+        let supply = g.marquise.as_ref().map_or(0, |s| usize::from(s.timber));
+        v.extend(choose_n(&g.mills(), supply).into_iter().map(|glades| Action::Timber { glades }));
+    }
+}
+
+/// The Duchy's turn (UW10.5): the Assembly, Parliament and the Sway, by step.
+pub(crate) fn duchy_candidates(
+    g: &Briarwood,
+    seat: Seat,
+    stage: Stage,
+    mine: &[Played],
+    v: &mut Vec<Action>,
+) {
+    use crate::{Building, Minister};
+    if stage != Stage::Day {
+        return;
+    }
+    let Some(d) = g.duchy.as_ref() else { return };
+    let Some(burrow) = g.burrow() else { return };
+    let n = g.board().glades.len() as u8;
+    let f = Faction::Duchy;
+    // A move, with the Burrow's tunnel links.
+    let mut steps = moves(g, seat, f, |_| true);
+    let w = g.glades[burrow as usize].warriors_of(f);
+    for x in (0..n).filter(|&x| g.has_tunnel(x)) {
+        for count in [w, 1, w.saturating_sub(1)] {
+            if count > 0 && count <= w {
+                steps.push(Move { from: burrow, to: x, count });
+            }
+        }
+        let there = g.glades[x as usize].warriors_of(f);
+        if there > 0 {
+            steps.push(Move { from: x, to: burrow, count: there });
+        }
+    }
+    steps.sort_by_key(|m| (m.from, m.to, m.count));
+    steps.dedup();
+    let raise = |any: bool, v: &mut Vec<Action>| {
+        for p in mine {
+            let Some(c) = def(p) else { continue };
+            for x in (0..n).filter(|&x| g.rules(seat, x) && g.open_slots(x) > 0) {
+                if !any && !c.suit.serves(g.glades[x as usize].suit) {
+                    continue;
+                }
+                for building in [Building::Citadel, Building::Market] {
+                    v.push(Action::Raise { card: *p, glade: x, building });
+                }
+            }
+        }
+    };
+    match d.step {
+        0 => {
+            raise(false, v);
+            v.push(Action::Burrow);
+            v.extend(steps.iter().map(|&m| Action::March { moves: vec![m] }));
+            v.extend(
+                battles(g, seat, f, None)
+                    .into_iter()
+                    .map(|(glade, defender)| Action::Battle { glade, defender }),
+            );
+            for p in mine {
+                let Some(c) = def(p) else { continue };
+                for x in
+                    (0..n).filter(|&x| !g.has_tunnel(x) && c.suit.serves(g.glades[x as usize].suit))
+                {
+                    let k = w.min(4);
+                    if k == 0 {
+                        continue;
+                    }
+                    if d.tunnels > 0 {
+                        v.push(Action::Dig { card: *p, glade: x, warriors: k, remove: None });
+                    } else {
+                        for r in (0..n).filter(|&r| g.has_tunnel(r)) {
+                            v.push(Action::Dig {
+                                card: *p,
+                                glade: x,
+                                warriors: k,
+                                remove: Some(r),
+                            });
+                        }
+                    }
+                }
+            }
+        }
+        1 => {
+            for &m in &d.swayed {
+                if d.used.contains(&m) && m != Minister::Brigadier {
+                    continue;
+                }
+                let wrap = |copy: Option<Minister>, act: Option<Action>| Action::Minister {
+                    minister: m,
+                    copy,
+                    act: act.map(Box::new),
+                };
+                let mut kinds = vec![(None, m)];
+                if m == Minister::Mayor {
+                    kinds = d
+                        .swayed
+                        .iter()
+                        .filter(|&&c| c != Minister::Mayor && c.rank() != crate::Rank::Lord)
+                        .map(|&c| (Some(c), c))
+                        .collect();
+                }
+                for (copy, does) in kinds {
+                    match does {
+                        Minister::Foremole => {
+                            let mut r = vec![];
+                            raise(true, &mut r);
+                            v.extend(r.into_iter().map(|a| wrap(copy, Some(a))));
+                        }
+                        Minister::Captain | Minister::Brigadier => {
+                            for (glade, defender) in battles(g, seat, f, None) {
+                                v.push(wrap(copy, Some(Action::Battle { glade, defender })));
+                            }
+                            if does == Minister::Brigadier {
+                                v.extend(steps.iter().map(|&mv| {
+                                    wrap(copy, Some(Action::March { moves: vec![mv] }))
+                                }));
+                            }
+                        }
+                        Minister::Marshal => {
+                            v.extend(
+                                steps
+                                    .iter()
+                                    .map(|&mv| wrap(copy, Some(Action::March { moves: vec![mv] }))),
+                            );
+                        }
+                        Minister::Banker => {
+                            for suit in [Suit::Fox, Suit::Rabbit, Suit::Mouse, Suit::Bird] {
+                                let same: Vec<Played> = mine
+                                    .iter()
+                                    .copied()
+                                    .filter(|p| def(p).is_some_and(|c| c.suit == suit))
+                                    .collect();
+                                if !same.is_empty() {
+                                    v.push(wrap(copy, Some(Action::Bank { cards: same })));
+                                }
+                            }
+                        }
+                        _ => v.push(wrap(copy, None)),
+                    }
+                }
+            }
+        }
+        _ => {
+            for &m in &d.unswayed {
+                let k = m.rank().reveals();
+                if mine.len() < k {
+                    continue;
+                }
+                for cards in choose_n(mine, k) {
+                    v.push(Action::Sway { minister: m, cards });
+                }
+            }
+        }
+    }
+}
+
+/// The Corvids' turn (UW11): craft, flip and recruit in Birdsong; then move, plot, battle, trick.
+pub(crate) fn corvid_candidates(
+    g: &Briarwood,
+    sk: &SeatKnowledge,
+    stage: Stage,
+    mine: &[Played],
+    v: &mut Vec<Action>,
+) {
+    use crate::Plot;
+    let seat = sk.seat;
+    let f = Faction::Corvid;
+    let n = g.board().glades.len() as u8;
+    let Some(c) = g.corvid.as_ref() else { return };
+    match stage {
+        Stage::Dawn { step: 1 } => {
+            for p in mine {
+                let Some(d) = def(p) else { continue };
+                if matches!(d.kind, Kind::Dominance | Kind::Ambush) {
+                    continue;
+                }
+                if let Some(glades) = craft_glades(g, f, d.cost) {
+                    v.push(Action::Craft { card: p.card, face: p.face, glades });
+                }
+            }
+        }
+        Stage::Dawn { step: 2 } => {
+            for x in (0..n).filter(|&x| g.glades[x as usize].warriors_of(f) > 0) {
+                if let Some(&plot) = g.zones.cards(Zone::Plot(x)).first()
+                    && g.face(plot).is_none()
+                {
+                    v.push(Action::Flip { glade: x, plot });
+                }
+            }
+        }
+        Stage::Dawn { step: 3 } if !c.mustered => {
+            for p in mine {
+                let Some(d) = def(p) else { continue };
+                let suits: Vec<Suit> =
+                    if d.suit == Suit::Bird { cards::GLADE_SUITS.to_vec() } else { vec![d.suit] };
+                for suit in suits {
+                    v.push(Action::Muster { card: *p, suit });
+                }
+            }
+        }
+        Stage::Day | Stage::Dusk { step: 0 } => {
+            if stage == (Stage::Dusk { step: 0 }) && c.exerted {
+                return;
+            }
+            v.extend(
+                moves(g, seat, f, |_| true).into_iter().map(|m| Action::March { moves: vec![m] }),
+            );
+            v.extend(
+                battles(g, seat, f, None)
+                    .into_iter()
+                    .map(|(glade, defender)| Action::Battle { glade, defender }),
+            );
+            let need = 1 + c.placed;
+            // The supply is known to the Corvids alone: pick the plot it would most like to place.
+            let mut best: Vec<(Plot, CardRef)> = vec![];
+            for &slot in g.zones.cards(Zone::PlotSupply) {
+                if let Some(p) = sk.get(slot).and_then(|id| Plot::of(id.0)) {
+                    best.push((p, slot));
+                }
+            }
+            for x in (0..n)
+                .filter(|&x| g.plot_at(x).is_none() && g.glades[x as usize].warriors_of(f) >= need)
+            {
+                for &(_, plot) in &best {
+                    v.push(Action::Scheme { glade: x, plot });
+                }
+            }
+            let on_map: Vec<u8> = (0..n).filter(|&x| g.plot_at(x).is_some()).collect();
+            for (i, &a) in on_map.iter().enumerate() {
+                for &b in &on_map[i + 1..] {
+                    if g.plot_at(a).map(|p| p.1) == g.plot_at(b).map(|p| p.1) {
+                        v.push(Action::Trick { a, b });
+                    }
+                }
+            }
+        }
+        _ => {}
+    }
 }

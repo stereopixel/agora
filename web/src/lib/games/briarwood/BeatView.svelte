@@ -56,7 +56,11 @@
 			case 'explored':
 				return {
 					title: `A ruin in glade ${beat.glade + 1}`,
-					lines: [`${name(beat.seat)} finds a ${ITEM_NAME[beat.item].toLowerCase()}`]
+					lines: [
+						beat.item
+							? `${name(beat.seat)} finds a ${ITEM_NAME[beat.item].toLowerCase()}`
+							: `${name(beat.seat)} finds nothing`
+					]
 				};
 			case 'quest':
 				return {
@@ -153,7 +157,7 @@
 					</p>
 				{/each}
 			</div>
-		{:else if beat.kind === 'explored'}
+		{:else if beat.kind === 'explored' && beat.item}
 			<ItemGlyph item={beat.item} size={32} />
 		{/if}
 		{#each words.lines as line (line)}

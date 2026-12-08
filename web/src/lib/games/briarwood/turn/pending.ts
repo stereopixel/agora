@@ -1,4 +1,5 @@
 /** The move Confirm would send, and the words around it. Pure. */
+import { isWanderer } from '../data.js';
 import type { Action, CardView, EdictAdd, Faction, Played, Stage } from '#lib/engine/briarwood.js';
 import type { Mode } from '../table.types.js';
 import { playedFrom } from './hand.js';
@@ -57,10 +58,10 @@ export function nextLabel(stage: Stage | null, faction: Faction | null): string 
 		case 'day':
 			return 'End Day';
 		case 'dawn':
-			if (faction === 'vagabond') return 'Stay put';
+			if (isWanderer(faction)) return 'Stay put';
 			return stage.step === 0 ? 'No more uprisings' : 'No more unrest';
 		case 'dusk':
-			return faction === 'vagabond' ? 'End turn' : 'End raids';
+			return isWanderer(faction) ? 'End turn' : 'End raids';
 		default:
 			return 'Go on';
 	}

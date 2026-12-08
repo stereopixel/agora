@@ -5,16 +5,24 @@
 import rulesJson from './rules.json';
 import standardJson from './maps/standard.json';
 import frostJson from './maps/frost.json';
+import lakeJson from './maps/lake.json';
+import mountainJson from './maps/mountain.json';
 import type {
 	BoardId,
+	Building,
 	Character,
 	Column,
 	Effect,
 	Faction,
+	GladeSuit,
 	Item,
 	Lord,
+	Service,
 	Standing,
 	Suit,
+	Token,
+	Vagabond,
+	PublicView,
 	Works
 } from '#lib/engine/briarwood.js';
 
@@ -61,6 +69,12 @@ export interface Board {
 	riverDivides: boolean;
 	forests: Forest[];
 	corners: number[];
+	/** The coastal glades round the lake (Lake map). */
+	lake: number[];
+	/** Paths still closed at the start (Mountain map). */
+	closed: [number, number][];
+	/** The Pass (Mountain map). */
+	pass: number | null;
 }
 
 export interface QuestDef {
@@ -96,7 +110,9 @@ export const RULES = rulesJson as unknown as {
 
 export const BOARDS: Record<BoardId, Board> = {
 	standard: standardJson as unknown as Board,
-	frost: frostJson as unknown as Board
+	frost: frostJson as unknown as Board,
+	lake: lakeJson as unknown as Board,
+	mountain: mountainJson as unknown as Board
 };
 
 /** A card by its face; ids are positions in `RULES.cards`. */
@@ -112,34 +128,119 @@ export const SUIT_NAME: Record<Suit, string> = {
 	mouse: 'Mouse'
 };
 
+/** A Vagabond: the first, or the second of the Riverfolk Expansion. */
+export const isWanderer = (f: Faction | null | undefined): boolean =>
+	f === 'vagabond' || f === 'vagabond2';
+/** The Vagabond `f` plays, or the first if `f` is neither. */
+export const vagabondFor = (pub: PublicView, f: Faction | null | undefined): Vagabond | null =>
+	f === 'vagabond2' ? pub.vagabond2 : pub.vagabond;
+
+/** `pub` as the table of Vagabond `f` reads it: its own pawn's view where the first one's is. */
+export const asWanderer = (pub: PublicView, f: Faction | null | undefined): PublicView =>
+	f === 'vagabond2' ? { ...pub, vagabond: pub.vagabond2 } : pub;
+
 export const FACTION_NAME: Record<Faction, string> = {
 	marquise: 'Marquise de Cat',
 	eyrie: 'Eyrie Dynasties',
 	alliance: 'Woodland Alliance',
-	vagabond: 'Vagabond'
+	cult: 'Lizard Cult',
+	company: 'Riverfolk Company',
+	corvid: 'Corvid Conspiracy',
+	duchy: 'Underground Duchy',
+	vagabond: 'Vagabond',
+	vagabond2: 'Second Vagabond'
 };
 export const FACTION_SHORT: Record<Faction, string> = {
 	marquise: 'Marquise',
 	eyrie: 'Eyrie',
 	alliance: 'Alliance',
-	vagabond: 'Vagabond'
+	cult: 'Cult',
+	company: 'Company',
+	corvid: 'Corvids',
+	duchy: 'Duchy',
+	vagabond: 'Vagabond',
+	vagabond2: 'Vagabond II'
 };
 export const FACTION_BLURB: Record<Faction, string> = {
 	marquise: 'Builds mills, workshops and lodges for points, fed by timber. Three actions a turn.',
 	eyrie: 'Scores for eyries every Dusk, but must carry out its Edict or fall into disgrace.',
 	alliance:
 		'Starts off the board. Scores by stirring unrest, paid with supporter cards; starts slowly.',
-	vagabond: 'A lone otter who scores by exploring ruins, quests, aid and crafting. Items pay.'
+	cult: 'Gardens and acolytes. Scores by revealing cards for rituals; the Outcast suit decides whom it fights.',
+	company:
+		'Sells services on a market and scores by trade posts on the rivers. Funds pay for its deeds.',
+	corvid:
+		'Hides plots under the clearings and scores each time it flips one. Exposure is the risk.',
+	duchy:
+		'Digs tunnels to a Burrow, builds citadels and markets, and sways ministers who score and act for it.',
+	vagabond: 'A lone otter who scores by exploring ruins, quests, aid and crafting. Items pay.',
+	vagabond2: 'A second wanderer on the same quests, with a character of the expansion.'
 };
 /** Warriors in each faction's box (R5.0); the view's `warriors` counts the supply. */
 export const WARRIORS: Record<Faction, number> = {
 	marquise: 25,
 	eyrie: 20,
 	alliance: 10,
-	vagabond: 0
+	cult: 25,
+	company: 15,
+	corvid: 15,
+	duchy: 20,
+	vagabond: 0,
+	vagabond2: 0
 };
 /** Index of a faction's warriors in `GladeView.warriors`. */
-export const WARRIOR_IDX: Partial<Record<Faction, number>> = { marquise: 0, eyrie: 1, alliance: 2 };
+export const WARRIOR_IDX: Partial<Record<Faction, number>> = {
+	marquise: 0,
+	eyrie: 1,
+	alliance: 2,
+	cult: 3,
+	company: 4,
+	corvid: 5,
+	duchy: 6
+};
+/** Factions with warriors on the board, in the order of `GladeView.warriors`. */
+export const WARRIOR_FACTIONS: Faction[] = [
+	'marquise',
+	'eyrie',
+	'alliance',
+	'cult',
+	'company',
+	'corvid',
+	'duchy'
+];
+
+/** A building or token without its suit: what the board's tables are keyed by. */
+export type BuildKind =
+	'mill' | 'workshop' | 'lodge' | 'eyrie' | 'den' | 'ruin' | 'garden' | 'citadel' | 'market';
+export type TokenKind = 'timber' | 'dam' | 'unrest' | 'trade' | 'tunnel' | 'plot';
+export const buildKind = (b: Building): BuildKind => (typeof b === 'string' ? b : 'garden');
+export const tokenKind = (t: Token): TokenKind => (typeof t === 'string' ? t : 'trade');
+/** A building's or token's suit, for the pieces that have one. */
+export const pieceSuit = (p: Building | Token): GladeSuit | null =>
+	typeof p === 'string' ? null : 'garden' in p ? p.garden : p.trade;
+const PIECE_NAME: Record<BuildKind | TokenKind, string> = {
+	mill: 'mill',
+	workshop: 'workshop',
+	lodge: 'lodge',
+	eyrie: 'eyrie',
+	den: 'den',
+	ruin: 'ruin',
+	garden: 'garden',
+	timber: 'timber',
+	dam: 'dam',
+	unrest: 'unrest',
+	trade: 'trade post',
+	citadel: 'citadel',
+	market: 'market',
+	tunnel: 'tunnel',
+	plot: 'plot'
+};
+/** "garden (fox)" for a suited piece, else its name. */
+export function pieceName(p: Building | Token): string {
+	const suit = pieceSuit(p);
+	const k = typeof p === 'string' ? p : 'garden' in p ? 'garden' : 'trade';
+	return suit ? `${SUIT_NAME[suit]} ${PIECE_NAME[k]}` : PIECE_NAME[k];
+}
 
 /** R8: the Alliance's unrest tokens, dens, and the supporters it can hold with no den out. */
 export const UNREST = 10;
@@ -153,6 +254,8 @@ export function questOf(face: number): QuestDef | undefined {
 
 /** R9.8: what each character starts with, and does. */
 export const CHARACTERS: Character[] = ['pickpocket', 'mender', 'warden'];
+/** The Riverfolk Expansion's characters (RIVERFOLK.md RV9.7). */
+export const RIVERFOLK_CHARACTERS: Character[] = ['vagrant', 'arbiter', 'scoundrel'];
 export const CHARACTER: Record<
 	Character,
 	{ name: string; items: Item[]; special: string; text: string }
@@ -174,7 +277,30 @@ export const CHARACTER: Record<
 		items: ['boots', 'torch', 'crossbow', 'sword'],
 		special: 'Lie low',
 		text: 'A torch repairs three items, and your Day ends.'
+	},
+	vagrant: {
+		name: 'Vagrant',
+		items: ['coins', 'torch', 'boots'],
+		special: 'Instigate',
+		text: 'A torch makes one player battle another, both in your glade. You score the buildings and tokens either loses.'
+	},
+	arbiter: {
+		name: 'Arbiter',
+		items: ['boots', 'torch', 'sword', 'sword'],
+		special: 'Protector',
+		text: 'A defender in your glade may enlist you before the roll: you take their hits as items and allies, and they deal none through you.'
+	},
+	scoundrel: {
+		name: 'Scoundrel',
+		items: ['boots', 'boots', 'torch', 'crossbow'],
+		special: 'Scorched earth',
+		text: 'A torch burns your glade: nothing is placed or moves there, and once you leave you cannot return.'
 	}
+};
+export const SERVICE_NAME: Record<Service, string> = {
+	handCard: 'Hand card',
+	riverboats: 'Riverboats',
+	mercenaries: 'Mercenaries'
 };
 export const STANDING_NAME: Record<Standing, string> = {
 	wary: 'Wary',

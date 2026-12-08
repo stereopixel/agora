@@ -1,6 +1,6 @@
 /** Tiles any faction may get: an available dominance card, and the cards kept in front of you. Pure. */
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
-import { cardOf } from '../data.js';
+import { cardOf, isWanderer } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';
 
@@ -94,7 +94,7 @@ export function cardTiles(k: Kit): ActionItem[] {
 				'bootmaker',
 				'Bootmaker',
 				'start of Dusk',
-				ofType(legal, k.faction === 'vagabond' ? 'bootwalk' : 'bootmaker').length > 0,
+				ofType(legal, isWanderer(k.faction) ? 'bootwalk' : 'bootmaker').length > 0,
 				'Not now',
 				'spark',
 				'any'

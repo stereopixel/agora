@@ -196,6 +196,7 @@
 			hit={happen.hit}
 			trail={happen.trail}
 			pops={happen.pops}
+			plots={watch.priv?.plots ?? []}
 		/>
 	{/if}
 {/snippet}
@@ -222,8 +223,8 @@
 	{rules}
 	{side}
 	mine={sideMode ? matSide : undefined}
-	mineClass="w-72 xl:w-[23rem] 2xl:w-[26rem]"
-	railClass={sideMode ? 'w-[17rem] xl:w-72 2xl:w-80' : 'w-96 xl:w-[26rem]'}
+	mineClass="w-64 xl:w-[18rem] 2xl:w-80"
+	railClass={sideMode ? 'w-56 xl:w-[15rem] 2xl:w-64' : 'w-96 xl:w-[26rem]'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}

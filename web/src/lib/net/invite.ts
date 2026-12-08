@@ -3,7 +3,13 @@
  * is only a preview for the invite page; the host says what the table really is. A password
  * travels separately, in the fragment (`room-code.ts`).
  */
-import { configFromParams, configQuery, gameInfo, type GameId } from '#lib/engine/index.js';
+import {
+	configFromParams,
+	configQuery,
+	gameInfo,
+	seatsOf,
+	type GameId
+} from '#lib/engine/index.js';
 import { normalizeCode } from './room-code.js';
 
 export interface Invite {
@@ -32,11 +38,8 @@ export function parseInvite(params: { get(key: string): string | null }): Invite
 	const info = gameInfo(params.get('game') ?? '');
 	if (!info) return { code, game: null, seats: undefined, config: {} };
 	const n = Number(params.get('seats'));
-	const fits = Number.isInteger(n) && n >= info.seats[0] && n <= info.seats[1];
-	return {
-		code,
-		game: info.id,
-		seats: fits ? n : undefined,
-		config: configFromParams(info, params)
-	};
+	const config = configFromParams(info, params);
+	const [min, max] = seatsOf(info, config);
+	const fits = Number.isInteger(n) && n >= min && n <= max;
+	return { code, game: info.id, seats: fits ? n : undefined, config };
 }

@@ -16,7 +16,9 @@ const ctx = (key: string): TargetContext => {
 		legal: v.legal,
 		prompt: pub.prompts.find((p) => p.seat === v.me) ?? null,
 		faction: pub.players[v.me].faction,
-		birdCards: new Set()
+		birdCards: new Set(),
+		me: v.me,
+		plots: v.private.plots ?? []
 	};
 };
 const withPlan = (c: TargetContext, plan: ReturnType<typeof emptyPlan>, g: number) => ({

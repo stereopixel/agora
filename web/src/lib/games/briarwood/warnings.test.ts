@@ -9,14 +9,21 @@ function woods(change: (p: PublicView) => void) {
 	const pub = structuredClone(all['marquise'].public);
 	pub.players[0].faction = 'marquise';
 	pub.players[1].faction = 'vagabond';
-	pub.glades[0] = { ...pub.glades[0], warriors: [2, 0, 0], buildings: [], tokens: [] };
+	pub.glades[0] = {
+		...pub.glades[0],
+		warriors: [2, 0, 0, 0, 0, 0, 0, 0, 0],
+		buildings: [],
+		tokens: []
+	};
 	pub.vagabond = {
 		character: 'warden',
 		place: { glade: 0 },
-		items: [{ item: 'sword', up: true, damaged: false }],
+		items: [{ item: 'sword', up: true, damaged: false, ruin: false }],
 		standing: ['wary', 'wary', 'wary'],
 		aided: [0, 0, 0],
 		coalition: null,
+		scorched: [],
+		shunned: [],
 		quests: [],
 		done: [],
 		questDeck: 0,
@@ -36,7 +43,7 @@ describe('what a move warns of', () => {
 
 	test('an undefended glade takes an extra hit (R4.3.5.II)', () => {
 		const pub = woods((p) => {
-			p.glades[0].warriors = [0, 0, 0];
+			p.glades[0].warriors = [0, 0, 0, 0, 0, 0, 0, 0, 0];
 			p.glades[0].buildings = ['mill'];
 		});
 		expect(battleNotes(pub, 1, 0, 0).join(' ')).toContain('defenceless');

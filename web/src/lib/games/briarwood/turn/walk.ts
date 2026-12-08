@@ -3,7 +3,7 @@
  * choices offered for a quest, a strike or a lift. Pure.
  */
 import type { Action, ActionOf, Allies, PublicView, Spot } from '#lib/engine/briarwood.js';
-import { FACTION_SHORT, questOf } from '../data.js';
+import { FACTION_SHORT, SERVICE_NAME, SUIT_NAME, cardOf, isWanderer, questOf } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Mode } from '../table.types.js';
 
@@ -68,7 +68,39 @@ export function offers(c: {
 	mode: Mode | null;
 	name: (seat: number) => string;
 }): Offer[] {
+	// The Outcast is named before anything else the Cult does.
+	if (ofType(c.legal, 'setOutcast').length)
+		return ofType(c.legal, 'setOutcast').map((a) => ({ label: SUIT_NAME[a.suit], action: a }));
 	switch (c.mode) {
+		case 'ritual':
+			return ofType(c.legal, 'ritual')
+				.filter((a) => a.ritual.type === 'score' || a.ritual.type === 'sacrifice')
+				.map((a) => {
+					const face = c.pub.cult?.revealed.find((x) => x.card === a.card)?.face;
+					const card = face != null ? (cardOf(face)?.name ?? 'a card') : 'a card';
+					return {
+						label: `${a.ritual.type === 'score' ? 'Score' : 'Sacrifice'}: ${card}`,
+						action: a
+					};
+				});
+		case 'fund':
+			return ofType(c.legal, 'fund')
+				.filter((a) => a.deed.type === 'craft' || a.deed.type === 'draw')
+				.map((a) => {
+					const d = a.deed;
+					const face = d.type === 'craft' ? d.card.face : null;
+					const card = face != null ? (cardOf(face)?.name ?? 'a card') : 'a card';
+					return {
+						label:
+							d.type === 'craft' ? (d.export ? `Export ${card}` : `Craft ${card}`) : 'Draw a card',
+						action: a
+					};
+				});
+		case 'buy':
+			return ofType(c.legal, 'buy').map((a) => ({
+				label: `${SERVICE_NAME[a.service]}${a.take !== null ? `: ${cardTake(c.pub, a.take)}` : ''}${a.items.length ? ` · ${a.items.length} items` : ''}`,
+				action: a
+			}));
 		case 'quest':
 			return ofType(c.legal, 'quest')
 				.filter((a) => !a.draw)
@@ -81,9 +113,20 @@ export function offers(c: {
 					action: a
 				};
 			});
+		case 'instigate':
+			return ofType(c.legal, 'instigate').map((a) => ({
+				label: `${c.name(a.aggressor)} fights ${c.name(a.defender)}`,
+				action: a
+			}));
 		case 'lift':
 			return ofType(c.legal, 'lift').map((a) => ({ label: c.name(a.target), action: a }));
 		default:
 			return [];
 	}
+}
+
+/** The name of a card taken from the Company's public hand. */
+function cardTake(pub: PublicView, card: number): string {
+	const face = pub.companyHand.find((c) => c.card === card)?.face;
+	return face != null ? (cardOf(face)?.name ?? 'a card') : 'a card';
 }

@@ -22,6 +22,7 @@ import {
 	gameBuild,
 	gameInfo,
 	loadGame,
+	seatsOf,
 	type Badge,
 	type ServerKey,
 	type Snapshot
@@ -267,7 +268,7 @@ export class Room {
 	): Promise<Room> {
 		const info = gameInfo(game);
 		if (!info) throw new Error(`unknown game ${game}`);
-		const [min, max] = info.seats;
+		const [min, max] = seatsOf(info, config ?? info.defaultConfig);
 		const size = seats && Number.isInteger(seats) ? Math.min(max, Math.max(min, seats)) : max;
 		await loadGame(game);
 		const dice = diceFor(opts);

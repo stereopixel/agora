@@ -164,6 +164,8 @@
 		{ id: 'bw-refresh', group: 'Briarwood', name: 'Vagabond: refreshing items' },
 		{ id: 'bw-damage', group: 'Briarwood', name: 'Vagabond: taking hits' },
 		{ id: 'bw-finished4', group: 'Briarwood', name: 'Results (four players)' },
+		{ id: 'bw-duchy', group: 'Briarwood', name: 'Underworld: the Duchy’s Assembly (Lake)' },
+		{ id: 'bw-corvid', group: 'Briarwood', name: 'Underworld: the Corvids’ plots (Lake)' },
 		{ id: 'bw-long', group: 'Briarwood', name: 'Long names (four players)' },
 		{ id: 'bw-beat-battle', group: 'Briarwood', name: 'Beat: a battle and its losses' },
 		{ id: 'bw-beat-uprising', group: 'Briarwood', name: 'Beat: an uprising' },

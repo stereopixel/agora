@@ -1000,6 +1000,9 @@ export type BriarwoodState =
 	| 'refresh'
 	| 'damage'
 	| 'finished4'
+	/** The Underworld Expansion, five players on the Lake. */
+	| 'duchy'
+	| 'corvid'
 	/** `vagabond` at a table of long names. */
 	| 'long';
 
@@ -1083,7 +1086,7 @@ export async function briarwoodRoom(state: BriarwoodState): Promise<RoomState> {
 	const long = state === 'long';
 	const v = views[long ? 'vagabond' : state];
 	const done = state.startsWith('finished');
-	const pub = v.public as { board: string; seats: number };
+	const pub = v.public as { board: string; seats: number; duchy: unknown; corvid: unknown };
 	return {
 		...rs,
 		seat: v.me,
@@ -1091,7 +1094,11 @@ export async function briarwoodRoom(state: BriarwoodState): Promise<RoomState> {
 			...rs.room!,
 			game: 'briarwood',
 			seats: pub.seats,
-			config: { board: pub.board, advanced: state === 'keep' }
+			config: {
+				board: pub.board,
+				advanced: state === 'keep',
+				underworld: !!(pub.duchy || pub.corvid)
+			}
 		},
 		players: rs.players
 			.slice(0, pub.seats)

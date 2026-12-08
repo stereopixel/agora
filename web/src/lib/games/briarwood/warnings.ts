@@ -4,7 +4,7 @@
  * over the public view; the engine applies the rules, this only warns of them.
  */
 import type { Faction, Move, PublicView } from '#lib/engine/briarwood.js';
-import { FACTION_SHORT, SUIT_NAME, WARRIOR_IDX } from './data.js';
+import { FACTION_SHORT, SUIT_NAME, WARRIOR_IDX, isWanderer } from './data.js';
 
 const factionAt = (pub: PublicView, seat: number) => pub.players[seat]?.faction ?? null;
 const restless = (pub: PublicView, g: number) => pub.glades[g].tokens.includes('unrest');
@@ -41,19 +41,19 @@ export function battleNotes(pub: PublicView, me: number, g: number, defender: nu
 		theirs === 'alliance'
 			? 'Two dice (0–3): the Alliance deals the higher, you the lower.'
 			: 'Two dice (0–3): you deal the higher, they the lower.',
-		mine === 'vagabond'
+		isWanderer(mine)
 			? 'Your rolled hits can’t exceed your undamaged swords (allies add theirs).'
 			: 'Rolled hits can’t exceed a side’s warriors there.'
 	];
 	const swordless =
-		theirs === 'vagabond' && !pub.vagabond?.items.some((i) => i.item === 'sword' && !i.damaged);
-	if (swordless || (theirs !== 'vagabond' && !warriors(pub, theirs, g)))
+		isWanderer(theirs) && !pub.vagabond?.items.some((i) => i.item === 'sword' && !i.damaged);
+	if (swordless || (!isWanderer(theirs) && !warriors(pub, theirs, g)))
 		out.push('They are defenceless: you deal 1 extra hit.');
 	if (mine === 'eyrie' && pub.eyrie?.lord === 'marshal') out.push('Marshal: you deal 1 extra hit.');
 	const pieces = pub.glades[g];
 	if (pieces.buildings.length || pieces.tokens.length)
 		out.push('Each enemy building or token you remove scores 1.');
-	if (mine === 'vagabond' && theirs !== 'vagabond') {
+	if (isWanderer(mine) && !isWanderer(theirs)) {
 		if (regard(pub, theirs) === 'hostile')
 			out.push(`The ${FACTION_SHORT[theirs]} are Hostile: each piece of theirs removed scores.`);
 		else if (warriors(pub, theirs, g)) out.push(hostileWarning(theirs));
@@ -66,7 +66,7 @@ export function battleNotes(pub: PublicView, me: number, g: number, defender: nu
 /** Moving warriors into unrest owes the Alliance a card. */
 export function moveNotes(pub: PublicView, me: number, moves: Pick<Move, 'to'>[]): string[] {
 	const mine = factionAt(pub, me);
-	if (mine === 'alliance' || mine === 'vagabond') return [];
+	if (mine === 'alliance' || isWanderer(mine)) return [];
 	return [...new Set(moves.map((m) => m.to))]
 		.filter((g) => restless(pub, g))
 		.map(

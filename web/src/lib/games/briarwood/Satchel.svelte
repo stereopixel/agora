@@ -5,7 +5,7 @@
 	where cards are held, `rest` beside it, and `compact` is another seat's view of it all.
 -->
 <script lang="ts">
-	import type { PublicView, WItem } from '#lib/engine/briarwood.js';
+	import type { Faction, PublicView, WItem } from '#lib/engine/briarwood.js';
 	import {
 		CHARACTER,
 		FACTION_SHORT,
@@ -14,7 +14,8 @@
 		STANDING_NAME,
 		SUITS,
 		SUIT_NAME,
-		questOf
+		questOf,
+		isWanderer
 	} from './data.js';
 	import Tip from '#lib/design/Tip.svelte';
 	import { tooltip } from '#lib/design/tooltip.js';
@@ -41,9 +42,9 @@
 	}: Props = $props();
 	const w = $derived(pub.vagabond);
 	const friends = $derived(
-		pub.players.flatMap((p) => (p.faction && p.faction !== 'vagabond' ? [p.faction] : []))
+		pub.players.flatMap((p) => (p.faction && IDX[p.faction] !== undefined ? [p.faction] : []))
 	);
-	const IDX = { marquise: 0, eyrie: 1, alliance: 2, vagabond: 0 } as const;
+	const IDX: Partial<Record<Faction, 0 | 1 | 2>> = { marquise: 0, eyrie: 1, alliance: 2 };
 	const doneIn = (s: string) =>
 		w?.done.filter((c) => c.face !== null && questOf(c.face)?.suit === s).length ?? 0;
 	const says = (x: WItem) =>
@@ -100,17 +101,17 @@
 			{/if}
 			<ul class="flex flex-col gap-0.5" aria-label="How the factions regard the Vagabond">
 				{#each friends as f (f)}
-					{@const s = w.standing[IDX[f]]}
+					{@const s = w.standing[IDX[f]!]}
 					{@const cost =
 						s === 'wary' ? 0 : s === 'friendlyOne' ? 1 : s === 'friendlyTwo' ? 2 : null}
 					<li
 						class="flex justify-between gap-2"
-						{@attach tooltip(standingHelp(s, w.aided[IDX[f]]))}
+						{@attach tooltip(standingHelp(s, w.aided[IDX[f]!]))}
 					>
 						<span>{FACTION_SHORT[f]}</span>
 						<span class:font-semibold={s === 'allied'} class:text-danger={s === 'hostile'}>
-							{STANDING_NAME[s]}{cost !== null && w.aided[IDX[f]]
-								? ` · ${w.aided[IDX[f]]}/${RULES.aidCost[cost]}`
+							{STANDING_NAME[s]}{cost !== null && w.aided[IDX[f]!]
+								? ` · ${w.aided[IDX[f]!]}/${RULES.aidCost[cost]}`
 								: ''}
 						</span>
 					</li>

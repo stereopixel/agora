@@ -46,7 +46,7 @@ describe('why an Edict card can’t be carried out', () => {
 		expect(blocked(eyrie(), ME, 'build', 'fox')).toBe(
 			'no Fox glade you rule has a free slot and no eyrie'
 		);
-		const pub = eyrie((p) => (p.glades[8].warriors = [0, 2, 0]));
+		const pub = eyrie((p) => (p.glades[8].warriors = [0, 2, 0, 0, 0, 0, 0, 0, 0]));
 		expect(blocked(pub, ME, 'build', 'fox')).toBeNull();
 	});
 });
