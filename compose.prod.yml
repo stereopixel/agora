@@ -20,7 +20,7 @@ services:
       SIGNALING: self
       # No API: the relay's fixed credential goes straight into /config.js.
       TURN: none
-      ICE_SERVERS: '[{"urls":["turn:${TURN_HOST:?set TURN_HOST}:3478?transport=udp","turn:${TURN_HOST}:3478?transport=tcp"],"username":"${TURN_USER:-agora}","credential":"${TURN_PASSWORD:?set TURN_PASSWORD}"}]'
+      ICE_SERVERS: '[{"urls":["turn:${TURN_HOST:?set TURN_HOST}:${TURN_PORT:-3480}?transport=udp","turn:${TURN_HOST}:${TURN_PORT:-3480}?transport=tcp"],"username":"${TURN_USER:-agora}","credential":"${TURN_PASSWORD:?set TURN_PASSWORD}"}]'
       STORE: "false"
       RELAY_ONLY: ${RELAY_ONLY:-false}
       OPERATOR_NAME: ${OPERATOR_NAME:-}
@@ -50,7 +50,7 @@ services:
     network_mode: host
     command:
       - -n
-      - --listening-port=3478
+      - --listening-port=${TURN_PORT:-3480}
       - --fingerprint
       - --lt-cred-mech
       - --user=${TURN_USER:-agora}:${TURN_PASSWORD:?set TURN_PASSWORD}

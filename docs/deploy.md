@@ -151,15 +151,16 @@ Renew the certificate and restart coturn before it expires.
 For testing with people you know: `compose.prod.yml` runs only `web`, `peer` (signaling) and `coturn` (relay). There is no API or database, so no accounts or sales, and nothing is saved. Sections 4–7 above don't apply to it.
 
 1. **Image:** [`images.yml`](../.github/workflows/images.yml) builds `ghcr.io/stereopixel/agora-web` on every push to `main` that changes it. Wait for that run before deploying, or the server pulls the previous image. While the package is private, add `ghcr.io` under Dokploy's **Registry** with a GitHub token that has `read:packages`.
-2. **Server, DNS, firewall:** sections 1–3.
+2. **Server, DNS, firewall:** sections 1–3, but the relay listens on `TURN_PORT` (3480), not 3478: open 3480 UDP and TCP instead.
 3. **App:** **Create project → Compose**, this repository, branch `main`, compose path `compose.prod.yml`. Domain: service **`web`**, port **80**, HTTPS on.
 4. **Environment:**
 
    | Variable | Value |
    |---|---|
-   | `TURN_HOST` | the site's name, e.g. `play.example.com` (required) |
+   | `TURN_HOST` | the server's public IPv4, or a DNS-only name for it (required). A name proxied by Cloudflare doesn't work: the proxy doesn't forward TURN |
    | `TURN_PASSWORD` | `openssl rand -hex 24` (required; no quotes or colons) |
    | `TURN_USER` | optional, `agora` |
+   | `TURN_PORT` | optional, `3480`; the firewall must allow it, UDP and TCP |
    | `RELAY_ONLY` | optional, `false` |
    | `OPERATOR_NAME`, `OPERATOR_EMAIL`, `OPERATOR_ADDRESS` | optional here; `/imprint` and `/privacy` show placeholders without them |
    | `WEB_TAG` | optional, `latest`; `sha-<full commit>` rolls back to that build |
