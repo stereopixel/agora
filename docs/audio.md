@@ -1,0 +1,124 @@
+# Sound
+
+Every table sounds the same way: real recordings, cut and layered by a script, at one loudness
+per kind of sound, in one shared room. Effects carry their own sounds, so a claw is heard when the
+claw shows. Under the game there is an ambience loop, and music for players who turn it on. This is
+the standard. Code: `web/src/lib/audio/` (player), `web/scripts/sfx/` (build). Briarwood is the
+worked example.
+
+Sound is **decoration**, like effects (`docs/fx.md`): it never carries anything the screen and the
+log don't also show.
+
+## Sources
+
+- **CC0 only**, as for textures (`art/LICENSES.md`). We currently use OpenGameArt CC0 uploads:
+  Kenney's packs and the other authors in `art/audio/LICENSES.md`. A file that offers several
+  licences is fine if CC0 is one of them.
+- Download into a scratch folder, never into the repo. Copy only the clips a recipe uses into
+  `art/audio/src/<author>-<pack>/`, and add a row to `art/audio/LICENSES.md` (file, source URL,
+  author, licence) in the same change.
+- Long recordings are cut to the stretch used and kept as Ogg Vorbis q7. Short clips are kept as
+  downloaded.
+
+## How a sound is built
+
+A **recipe** (`web/scripts/sfx/recorded/<pack>.ts`) is one take, or a list of takes (variants).
+A take is a list of layers, each a clip trimmed (`from`, `to`), placed (`at`), pitched (semitones),
+filtered (`hp`, `lp`), faded and set in decibels. `layers.ts` sums the layers. It then adds the
+shared room (one small reverb for every sound, `room` 0–1) and cuts the silent tail. Last, it
+brings the sound to its class's loudness:
+
+| Class   | Loudness (loudest 200 ms, K-weighted) | For                                      |
+| ------- | ------------------------------------- | ---------------------------------------- |
+| `ui`    | −20 LUFS                              | taps, confirm, cancel, your turn, a loss |
+| `world` | −16 LUFS                              | cards, pieces, coins, dice, game moments |
+| `hit`   | −14 LUFS                              | blows, slashes, thuds, bombs, clashes    |
+
+Peaks stay under −1 dBFS: a limiter shaves up to 9 dB off a sharp attack, and past that the whole
+sound is turned down. A sound that comes out well under its class (a single click) is quiet on
+purpose; `render.ts` prints every sound's loudness so it can be checked.
+
+`just sfx` (or `bun scripts/sfx/render.ts [pack…]`) writes `web/static/sfx/<pack>/`. Each pack is
+one sprite file (Ogg and MP3) plus `manifest.json`. A sound with variants is stored as `id#1`,
+`id#2`… The same recipes always give the same bytes. Commit the result.
+
+## Packs
+
+| Pack     | Holds                                                                     |
+| -------- | ------------------------------------------------------------------------- |
+| `ui`     | what every table shares: interface sounds, cards, dice roll, pieces, coin |
+| `fx`     | the shared effects' sounds and the die's clack (`FX_SOUNDS`)              |
+| `<game>` | only what is the game's own (Briarwood's march, horn, uprising)           |
+
+Ids live in TypeScript lists (`audio/ids.ts`, `games/<g>/sound-ids.ts`) that the player, the
+build and `packs.test.ts` share. Emberholm, Quayside and Driftwake are still synthesised
+(`recipes.ts`) until their refit.
+
+## Playing
+
+- A game turns events into `Cue`s in a pure `sounds.ts`: id, gain, pan, delay, and optionally
+  rate, bus and gap. Your own moves are full volume and centred. Other players' are at `OTHERS`
+  gain, panned by seat (`panFor`).
+- `Sfx` picks a variant each time, never the same one twice running. It also nudges the pitch by
+  up to ±3% unless the cue sets a rate. Both are seeded, so tests are repeatable.
+- **Channels:** each cue plays on `fx` (the game) or `ui` (anything starting `ui.`). Loops play on
+  `amb` and `music`. Settings has a master volume and a slider per channel. Defaults: master 80%,
+  game 100%, interface 70%, ambience 50%, music off. Everything ends in one gentle compressor
+  (`graph.ts`).
+- **Throttling:** a burst of events plays at most `MAX_BURST` cues, repeats collapsed. The same id
+  doesn't restart within 40 ms unless the cue sets `gap: 0` (two dice landing together).
+
+## Sound with effects
+
+A sound that belongs to an effect lives on the effect, not in the game. `FX[id].sound` lists
+`{ id, at }`, with `at` in seconds on the effect's own clock. `FxPlayer` plays them when the
+effect starts, panned and scaled for the seat that acted. So:
+
+- A game's `beatCues` takes `effects: boolean` (whether its effects are playing) and leaves out
+  what the effects sound. Briarwood's battle is silent in `beatCues` when effects play. With
+  effects off (reduced motion, a hurried queue, a hidden tab), it sounds the clash itself.
+- Dice sound from `DiceRoll`: one `dice.clack` on each frame a die strikes the table (`TOUCHES` in
+  `effects/dice.js`, `dice-cues.ts`), quieter each bounce, the second die from the right. Under
+  reduced motion the dice show already landed and one `dice.roll` plays instead.
+- When a sound is cut for an effect, put its hit at 0 and say in the recipe which frame it meets.
+  `sound.test.ts` checks every effect sound exists and starts while its effect is alive.
+
+## Ambience and music
+
+- A game names its loops in `BEDS` (`audio/beds.ts`). `useBed(game, ducked)` plays them for as
+  long as the table lives.
+- Loops are built by `bun scripts/sfx/loops.ts`. It mixes stretches of recordings in stereo and
+  crossfades the overhang into the start, so the seam can't be heard. Ambience is normalised to
+  −30 LUFS and music to −23 LUFS. Files go to `static/sfx/<pack>/amb.*` and `static/music/<game>/*`.
+- The ambience is decoded and looped without a gap. Music is streamed from an `<audio>` element.
+  Both fade in and out over 1.5 s, drop out while the page is hidden, and follow their sliders live.
+- Nothing downloads before the first tap or key, or while its channel is at 0. Music starts at 0,
+  so a player opts in.
+- Music drops to half (`DUCK`) while a beat card is up.
+- A game ships 3–4 tracks (`Track`: a stable `id`, a title, a file), so it doesn't wear thin. By
+  default they all play in turn, from a different one each table (`playlist`). Settings shows a
+  Track choice while a table's bed plays (`bedNow`); a player can keep to one track, stored per
+  game (`prefs.music`, `setMusic`). A new choice starts the music again on that track.
+
+## Budgets
+
+| What                   | Most             |
+| ---------------------- | ---------------- |
+| a sprite pack (Ogg)    | 600 KB           |
+| an ambience loop       | 1 MB             |
+| a music track          | 3 MB             |
+| sounds ringing at once | 12 (`maxVoices`) |
+
+`packs.test.ts` checks the packs and Briarwood's loops.
+
+## Adopting it in a game
+
+1. Move the game's pack to `recorded/<game>.ts`. Keep only its own moments; shared things come
+   from `ui` and `fx`.
+2. Give every repeated sound (moves, placing, cards) 2–4 takes.
+3. Make `beatCues` take `effects` and drop what the game's effects already sound.
+4. Throw dice through `DiceRoll` (it sounds them). Remove any separate roll cue.
+5. Add an ambience loop and 3–4 music tracks (auditioned on a listening page) to `BEDS`. Call
+   `useBed` from the game's feeds with `ducked` = a beat is up.
+6. Credit every clip in `art/audio/LICENSES.md`. Run `just sfx` and the tests. Listen at the
+   table, at 390 px and on desktop.

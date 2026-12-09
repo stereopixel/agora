@@ -1,15 +1,18 @@
 <!--
-	The other seats: mats beside the board on wide screens, or a strip of tiles over it. Either
-	opens that seat's faction board.
+	The other seats: compact seat panels beside the board on wide screens (M16 `SeatPanel`: portrait,
+	score, key numbers, their tracks or Edict, what they did last), or a strip of tiles over it.
+	The faction name opens that seat's card.
 -->
 <script lang="ts">
 	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
+	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import { seatPanel } from './panel.js';
+	import { ART, portraitOf } from '../px.js';
 	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
 	import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 	import type { GameTable } from '../../table.svelte.js';
-	import { FACTION_SHORT } from '../data.js';
+	import { FACTION_NAME, FACTION_SHORT } from '../data.js';
 	import { eventText } from '../eventText.logic.js';
-	import FactionButton from '../faction/FactionButton.svelte';
 	import Holdings from '../Holdings.svelte';
 	import { matFor } from '../mat.js';
 	import type { Planner } from '../turn/planner.svelte.js';
@@ -38,28 +41,23 @@
 {#if variant === 'rail'}
 	{#each others as s (s)}
 		{@const f = factionOf(s)}
-		<OpponentMat
-			mat={pub ? matFor(pub, s) : undefined!}
-			name={watch.name(s)}
-			avatar={watch.avatar(s)}
-			bot={watch.isBot(s)}
-			online={online(s)}
-			turn={watch.waiting.includes(s)}
-			event={lastEvent(s)}
-			over={pub?.phase.type === 'over'}
-			pulse={pulse(s)}
-			onclick={f ? () => onvisit(s) : undefined}
-			action="Open {watch.name(s)}’s faction board"
-		>
-			{#snippet contents()}
-				{#if f}
-					<div class="mb-2 flex">
-						<FactionButton faction={f} seat={s} onclick={() => onvisit(s)} />
-					</div>
-				{/if}
+		{@const mat = pub ? matFor(pub, s) : null}
+		{#if mat}
+			<SeatPanel
+				{...seatPanel(mat)}
+				compact
+				name={watch.name(s)}
+				faction={f ? FACTION_NAME[f] : undefined}
+				onfaction={f ? () => onvisit(s) : undefined}
+				portrait={f ? ART.href(portraitOf(f)) : watch.avatar(s)}
+				bot={watch.isBot(s)}
+				online={online(s)}
+				turn={watch.waiting.includes(s) && pub?.phase.type !== 'over'}
+				last={lastEvent(s)}
+			>
 				<Holdings {pub} seat={s} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
-			{/snippet}
-		</OpponentMat>
+			</SeatPanel>
+		{/if}
 	{/each}
 {:else}
 	<ul class="bw-strip flex gap-2 overflow-x-auto px-2 pt-2 text-ink" aria-label="The other players">

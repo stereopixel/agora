@@ -12,6 +12,7 @@ import type { RoomState } from '#lib/protocol/room.js';
 import type { Offer } from '#lib/screens/Store.svelte';
 import { ITEMS } from '#lib/skins/catalog.js';
 import { resolveLooks, type Skins } from '#lib/skins/resolve.js';
+import { BOARDS } from '#lib/games/briarwood/data.js';
 import type { HomeGame } from '#lib/screens/Home.svelte';
 import type { LobbySeat } from '#lib/screens/Lobby.svelte';
 
@@ -1036,7 +1037,10 @@ export type BriarwoodState =
 	| 'duchy'
 	| 'corvid'
 	/** `vagabond` at a table of long names. */
-	| 'long';
+	| 'long'
+	/** `vagabond`'s pieces shown on the other painted maps (a look, not a played game). */
+	| 'mountain'
+	| 'frost';
 
 const LONG_NAMES = [
 	'Maximiliana-Rose',
@@ -1116,7 +1120,19 @@ export async function briarwoodRoom(state: BriarwoodState): Promise<RoomState> {
 	>;
 	const rs = await quaysideRoom('trading');
 	const long = state === 'long';
-	const v = views[long ? 'vagabond' : state];
+	const onMap = state === 'mountain' || state === 'frost';
+	const base = views[long || onMap ? 'vagabond' : state];
+	const v = onMap
+		? {
+				...base,
+				public: {
+					...(base.public as object),
+					board: state,
+					// the Mountain's paths start closed (UW12.2)
+					closed: state === 'mountain' ? BOARDS.mountain.closed : []
+				}
+			}
+		: base;
 	const done = state.startsWith('finished');
 	const pub = v.public as { board: string; seats: number; duchy: unknown; corvid: unknown };
 	return {

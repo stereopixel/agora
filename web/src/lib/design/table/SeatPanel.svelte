@@ -1,0 +1,372 @@
+<!--
+	A player's panel at the table (M16 table standard), on a plate: a portrait with the seat's
+	colour band, their name, the faction-name button (opens their reference card), the score in
+	big numerals with a bar to the goal, their key numbers in wells, then the game's own rows
+	(`children`: tracks, an Edict) and the last thing they did. `compact` is the version for the
+	rail of others: tighter rows so three opponents and the log fit a 900px-tall window.
+-->
+<script lang="ts" module>
+	export interface SeatStat {
+		value: number | string;
+		/** "of 20": shown small after the value. */
+		of?: number | string;
+		label: string;
+		/** What it means, shown when asked (hover, focus or tap). */
+		tip?: string;
+	}
+</script>
+
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import Tip from '../Tip.svelte';
+
+	interface Props {
+		seat: number;
+		name: string;
+		/** The faction or role ("Eyrie Dynasties"): a button when `onfaction` is set. */
+		faction?: string;
+		onfaction?: () => void;
+		score: number;
+		goal?: number;
+		/** Where the points come from, shown when the score is asked about. */
+		scoreTip?: string;
+		stats?: SeatStat[];
+		/** A picture for the portrait (a pixel head), drawn crisp. */
+		portrait?: string | null;
+		/** The colour behind the portrait (a token). */
+		portraitBg?: string;
+		you?: boolean;
+		turn?: boolean;
+		/** The last thing they did: "built a mill in glade 2 (+1)". */
+		last?: string | null;
+		compact?: boolean;
+		bot?: boolean;
+		online?: boolean;
+		children?: Snippet;
+		class?: string;
+	}
+	let {
+		seat,
+		name,
+		faction,
+		onfaction,
+		score,
+		goal,
+		scoreTip,
+		stats = [],
+		portrait = null,
+		portraitBg = 'var(--plate-sunk)',
+		you = false,
+		turn = false,
+		last = null,
+		compact = false,
+		bot = false,
+		online = true,
+		children,
+		class: klass = ''
+	}: Props = $props();
+	const colour = $derived(`var(--seat-${seat % 8})`);
+	const progress = $derived(goal ? Math.min(100, Math.max(0, (score / goal) * 100)) : 0);
+</script>
+
+<section
+	class="seat plate {klass}"
+	class:compact
+	class:turn
+	style="--colour: {colour}"
+	aria-label="{name}{you ? ' (you)' : ''}: {score}{goal ? ` of ${goal}` : ''} points"
+>
+	<header>
+		<div class="portrait" style="background: {portraitBg}">
+			{#if portrait}<img src={portrait} alt="" class="pixelated" />{/if}
+			{#if !online}<span class="away" title="Not connected">away</span>{/if}
+		</div>
+		<div class="who">
+			<p class="name">
+				<span class="truncate">{name}</span>
+				{#if bot}<span class="badge">bot</span>{/if}
+				{#if turn}<span class="badge hot">{you ? 'Your turn' : 'Their turn'}</span>{/if}
+			</p>
+			{#if faction}
+				{#if onfaction}
+					<button class="faction" onclick={onfaction}>
+						{faction}<span class="more">{' · card'}</span>
+					</button>
+				{:else}
+					<p class="faction">{faction}</p>
+				{/if}
+			{/if}
+		</div>
+		{#snippet points()}
+			<span class="score" aria-hidden={scoreTip ? undefined : 'true'}>
+				<b class="num">{score}</b>{#if goal}{' '}<small>of {goal}</small>{/if}
+			</span>
+		{/snippet}
+		{#if scoreTip}<Tip text={scoreTip}>{@render points()}</Tip>{:else}{@render points()}{/if}
+	</header>
+	{#if goal}<div class="bar" aria-hidden="true"><span style="width: {progress}%"></span></div>{/if}
+	{#if stats.length}
+		<dl class="stats">
+			{#each stats as s (s.label)}
+				{#snippet value()}
+					<span class="v">
+						<b class="num">{s.value}</b>{#if s.of !== undefined}<small class="num">
+								/{s.of}
+							</small>{/if}
+					</span>
+					<span class="label" aria-hidden="true">{s.label}</span>
+				{/snippet}
+				<div class="well">
+					<dt class="sr-only">{s.label}</dt>
+					<dd>
+						{#if s.tip}<Tip text={s.tip}>
+								<span class="tipped">{@render value()}</span>
+							</Tip>{:else}{@render value()}{/if}
+					</dd>
+				</div>
+			{/each}
+		</dl>
+	{/if}
+	{#if children}{@render children()}{/if}
+	{#if last}<p class="last">Last: <b>{last}</b></p>{/if}
+</section>
+
+<style>
+	.seat {
+		position: relative;
+		container-type: inline-size;
+		display: grid;
+		gap: 0.6rem;
+		padding: 0.75rem 0.85rem 0.75rem 1.05rem;
+	}
+	.seat::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 5px;
+		border-radius: 4px 0 0 4px;
+		background: var(--colour);
+	}
+	.seat.turn {
+		outline: 2px solid var(--on-plate-hot);
+		outline-offset: -1px;
+	}
+	header {
+		display: grid;
+		grid-template-columns: auto 1fr auto;
+		align-items: center;
+		gap: 0.7rem;
+	}
+	.portrait {
+		position: relative;
+		display: grid;
+		width: 3.25rem;
+		height: 3.25rem;
+		place-items: center;
+		overflow: hidden;
+		border: 2px solid var(--plate-edge);
+		border-radius: 5px;
+		box-shadow: inset 0 0 0 2px var(--colour);
+	}
+	.portrait img {
+		width: 88%;
+	}
+	.away {
+		position: absolute;
+		inset: auto 0 0;
+		background: rgb(0 0 0 / 0.7);
+		font-size: 0.65rem;
+		text-align: center;
+	}
+	.who {
+		display: grid;
+		min-width: 0;
+		justify-items: start;
+		gap: 0.2rem;
+	}
+	.name {
+		display: flex;
+		min-width: 0;
+		max-width: 100%;
+		align-items: center;
+		gap: 0.4rem;
+		font-family: var(--font-pixel);
+		font-size: 1.15rem;
+		font-weight: 600;
+		line-height: 1.1;
+	}
+	.badge {
+		flex: none;
+		border-radius: 3px;
+		background: var(--plate-sunk);
+		padding: 0.05rem 0.35rem;
+		font-family: var(--font-sans);
+		font-size: 0.72rem;
+		font-weight: 700;
+		color: var(--on-plate-soft);
+	}
+	.badge.hot {
+		background: var(--on-plate-hot);
+		color: var(--plate);
+	}
+	.faction {
+		max-width: 100%;
+		overflow: hidden;
+		border: 1px solid var(--plate-line);
+		border-radius: 4px;
+		background: var(--plate-2);
+		padding: 0.15rem 0.55rem;
+		font-size: 0.875rem;
+		font-weight: 650;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	button.faction:hover {
+		border-color: var(--on-plate-soft);
+	}
+	button.faction:focus-visible {
+		outline: 2px solid var(--on-plate-hot);
+	}
+	.faction .more {
+		font-weight: 500;
+		color: var(--on-plate-soft);
+	}
+	.score {
+		display: grid;
+		justify-items: end;
+		line-height: 1;
+	}
+	.score b {
+		font-size: 2.1rem;
+	}
+	.score small {
+		margin-top: 0.2rem;
+		font-size: 0.75rem;
+		color: var(--on-plate-soft);
+	}
+	/* a narrow column (a 1024 px window): names and faction wrap instead of cutting off */
+	@container (max-width: 17.5rem) {
+		header {
+			gap: 0.5rem;
+		}
+		.portrait {
+			width: 2.6rem;
+			height: 2.6rem;
+		}
+		.name {
+			flex-wrap: wrap;
+		}
+		.faction {
+			white-space: normal;
+			text-align: left;
+		}
+		.faction .more {
+			display: none;
+		}
+	}
+	.bar {
+		height: 6px;
+		overflow: hidden;
+		border-radius: 3px;
+		background: var(--plate-sunk);
+	}
+	.bar span {
+		display: block;
+		height: 100%;
+		background: var(--colour);
+	}
+	.stats {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+		gap: 0.35rem;
+	}
+	.stats .well {
+		padding: 0.3rem 0.5rem;
+	}
+	.stats dd {
+		display: grid;
+	}
+	.stats .v {
+		white-space: nowrap;
+	}
+	.tipped {
+		display: grid;
+		text-align: left;
+	}
+	.compact .tipped {
+		display: flex;
+		align-items: baseline;
+		gap: 0.3rem;
+	}
+	.stats b {
+		font-size: 1.3rem;
+		line-height: 1.1;
+	}
+	.stats small {
+		font-size: 0.8rem;
+		color: var(--on-plate-soft);
+	}
+	.stats .label {
+		font-size: 0.8rem;
+		color: var(--on-plate-soft);
+	}
+	.last {
+		border-top: 1px solid var(--plate-line);
+		padding-top: 0.45rem;
+		font-size: 0.875rem;
+		color: var(--on-plate-soft);
+	}
+	.last b {
+		font-weight: 600;
+		color: var(--on-plate);
+	}
+
+	/* the rail of others: tighter, numbers and labels on one line */
+	.compact {
+		gap: 0.4rem;
+		padding: 0.5rem 0.7rem 0.55rem 0.95rem;
+	}
+	.compact header {
+		gap: 0.55rem;
+	}
+	.compact .portrait {
+		width: 2.6rem;
+		height: 2.6rem;
+	}
+	.compact .name {
+		font-size: 1rem;
+	}
+	.compact .faction {
+		font-size: 0.8125rem;
+		padding: 0.05rem 0.45rem;
+	}
+	.compact .score b {
+		font-size: 1.8rem;
+	}
+	.compact .bar {
+		height: 5px;
+	}
+	.compact .stats {
+		grid-template-columns: repeat(auto-fit, minmax(5.25rem, 1fr));
+		gap: 0.25rem;
+	}
+	.compact .stats .well {
+		padding: 0.15rem 0.45rem;
+	}
+	.compact .stats dd {
+		display: flex;
+		align-items: baseline;
+		gap: 0.3rem;
+	}
+	/* the rail: limits ("/25") are on the faction card; three numbers a row */
+	.compact .stats small {
+		display: none;
+	}
+	.compact .stats b {
+		font-size: 1.05rem;
+	}
+	.compact .last {
+		padding-top: 0.3rem;
+		font-size: 0.8125rem;
+	}
+</style>

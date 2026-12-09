@@ -5,7 +5,8 @@ import { BRIARWOOD_SOUNDS } from '../games/briarwood/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../games/driftwake/sound-ids.js';
 import { EMBERHOLM_SOUNDS } from '../games/emberholm/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../games/quayside/sound-ids.js';
-import { UI_SOUNDS } from './ids.js';
+import { FX_SOUNDS, UI_SOUNDS } from './ids.js';
+import { baseId } from './sfx.js';
 import type { Manifest } from './manifest.js';
 
 const dir = join(import.meta.dir, '../../../static/sfx');
@@ -14,6 +15,7 @@ const read = (pack: string) =>
 
 for (const [pack, ids] of [
 	['ui', UI_SOUNDS],
+	['fx', FX_SOUNDS],
 	['emberholm', EMBERHOLM_SOUNDS],
 	['quayside', QUAYSIDE_SOUNDS],
 	['briarwood', BRIARWOOD_SOUNDS],
@@ -21,7 +23,14 @@ for (const [pack, ids] of [
 ] as const)
 	test(`the ${pack} pack has exactly its sounds, files that exist, and no overlaps`, () => {
 		const m = read(pack);
-		expect(Object.keys(m.sprites).sort()).toEqual([...ids].sort());
+		const names = Object.keys(m.sprites);
+		expect([...new Set(names.map(baseId))].sort()).toEqual([...ids].sort());
+		// variants are numbered from 1 with no gaps, and a sound has either variants or none
+		for (const id of ids) {
+			const vs = names.filter((n) => baseId(n) === id);
+			if (vs.length > 1) expect(vs.sort()).toEqual(vs.map((_, i) => `${id}#${i + 1}`).sort());
+			else expect(vs).toEqual([id]);
+		}
 		for (const f of Object.values(m.files)) expect(existsSync(join(dir, pack, f))).toBe(true);
 		const spans = Object.values(m.sprites).sort((a, b) => a.start - b.start);
 		spans.forEach((s, i) => {
@@ -29,3 +38,13 @@ for (const [pack, ids] of [
 			if (i > 0) expect(s.start).toBeGreaterThanOrEqual(spans[i - 1].start + spans[i - 1].dur);
 		});
 	});
+
+test('the long loops are within their budgets', () => {
+	const size = (p: string) => Bun.file(join(dir, '..', p)).size;
+	for (const ext of ['ogg', 'mp3']) {
+		expect(size(`sfx/briarwood/amb.${ext}`)).toBeLessThan(1_000_000);
+		expect(size(`music/briarwood/glade.${ext}`)).toBeLessThan(3_000_000);
+	}
+	for (const pack of ['ui', 'fx', 'briarwood'])
+		expect(size(`sfx/${pack}/${pack}.ogg`)).toBeLessThan(600_000);
+});

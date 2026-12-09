@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import BeatCard from '#lib/design/table/BeatCard.svelte';
+	import DiceRoll from '#lib/fx/DiceRoll.svelte';
 	import type { PublicView } from '#lib/engine/briarwood.js';
 	import type { Beat, Loss } from './beats.js';
 	import { FACTION_NAME, FACTION_SHORT, ITEM_NAME, cardOf, questOf } from './data.js';
@@ -133,17 +134,12 @@
 	{#snippet children(still)}
 		<p class="text-center font-semibold">{words.title}</p>
 		{#if beat.kind === 'battle'}
-			<div class="flex gap-3">
-				{#each beat.dice as d, i (i)}
-					<span
-						class="die flex size-12 items-center justify-center rounded-lg text-2xl font-bold tabular-nums"
-						class:tumble={!still}
-						style:--turn={i ? -1 : 1}
-					>
-						{d}
-					</span>
-				{/each}
-			</div>
+			<DiceRoll
+				dice={beat.dice.map((value, i) => ({ value, seat: sides[i]?.seat ?? null }))}
+				faces="root"
+				{still}
+				seed={beat.dice[0] * 7 + beat.dice[1] + (beat.glade ?? 0) * 13}
+			/>
 			<div class="flex gap-5">
 				{#each sides as s (s.role)}
 					<p class="flex flex-col items-center text-xs">
@@ -167,22 +163,9 @@
 </BeatCard>
 
 <style>
-	.die {
-		background: var(--bw-card);
-		color: var(--bw-card-ink);
-		box-shadow: var(--shadow-card, 0 1px 2px rgb(0 0 0 / 0.3));
-	}
-	.tumble {
-		animation: tumble 0.5s ease-out both;
-	}
 	.dot {
 		width: 0.6rem;
 		height: 0.6rem;
 		border-radius: 999px;
-	}
-	@keyframes tumble {
-		0% {
-			transform: rotate(calc(var(--turn) * 200deg)) scale(0.4);
-		}
 	}
 </style>

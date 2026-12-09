@@ -4,31 +4,32 @@
  * never both. Yours is full volume and centred; others' are quieter and panned. A card that
  * changes hands face down sounds like any other.
  */
-import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
+import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { Event } from '#lib/engine/briarwood.js';
 import type { Beat } from './beats.js';
 
 /** Briarwood's own pack (besides the shared `ui` one). */
 export const PACK = 'briarwood';
 
-const who = (seat: number, me: number, seats: number): Pick<Cue, 'gain' | 'pan'> => ({
-	gain: seat === me ? 1 : OTHERS,
-	pan: panFor(seat, me, seats)
-});
+const who = voiceOf;
 
-/** The sound of a beat, as its card appears. */
-export function beatCues(beat: Beat, me: number, seats: number): Cue[] {
+/**
+ * The sound of a beat, as its card appears. With `effects` playing, the effects sound what they
+ * show (claws, hits, a chest: `FX[id].sound`) and this leaves it to them. A battle's dice always
+ * sound from the card (`DiceRoll`).
+ */
+export function beatCues(beat: Beat, me: number, seats: number, effects = false): Cue[] {
 	switch (beat.kind) {
 		case 'battle':
-			return [{ id: 'dice.roll' }, { id: 'briarwood.clash', delay: 0.55 }];
+			return effects ? [] : [{ id: 'briarwood.clash', delay: 0.85 }];
 		case 'ambush':
 			return [{ id: 'briarwood.ambush', ...who(beat.seat, me, seats) }];
 		case 'uprising':
 			return [{ id: 'briarwood.uprising', ...who(beat.seat, me, seats) }];
 		case 'explored':
-			return [{ id: 'briarwood.find', ...who(beat.seat, me, seats) }];
+			return effects ? [] : [{ id: 'briarwood.find', ...who(beat.seat, me, seats) }];
 		case 'quest':
-			return [{ id: 'briarwood.find', rate: 1.2, ...who(beat.seat, me, seats) }];
+			return effects ? [] : [{ id: 'briarwood.find', rate: 1.2, ...who(beat.seat, me, seats) }];
 		case 'disgraced':
 			return [{ id: 'briarwood.fall', ...who(beat.seat, me, seats) }];
 		case 'dominance':
@@ -91,5 +92,5 @@ export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 
 /** The end: a win for your seat, else a loss. */
 export function endCue(rank: number | undefined): Cue {
-	return { id: rank === 1 ? 'ui.win' : 'ui.lose' };
+	return outcomeCue(rank === 1);
 }

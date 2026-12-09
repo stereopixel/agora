@@ -4,7 +4,8 @@
 -->
 <script lang="ts">
 	import type { CardView, PublicView } from '#lib/engine/briarwood.js';
-	import Piece from '../board/Piece.svelte';
+	import PixelSprite from '#lib/games/PixelSprite.svelte';
+	import { ART } from '../px.js';
 	import CardFace from '../CardFace.svelte';
 	import SuitGlyph from '../SuitGlyph.svelte';
 	import { DENS, RULES, SUITS, SUIT_NAME, SUPPORTERS, UNREST } from '../data.js';
@@ -55,13 +56,9 @@
 						{@const boxed = s.dens.includes(suit)}
 						<li class="den" class:out={!boxed}>
 							<SuitGlyph {suit} size={20} />
-							<svg viewBox="-30 -46 60 52" class="h-10" aria-hidden="true">
-								{#if boxed}
-									<Piece id="den" x={0} y={0} tint="var(--seat-{seat})">
-										<rect x="-14" y="-28" width="28" height="26" rx="8" fill="var(--seat-{seat})" />
-									</Piece>
-								{/if}
-							</svg>
+							<span class="grid h-10 place-items-center">
+								{#if boxed}<PixelSprite art={ART} id="den" {seat} fit={40} />{/if}
+							</span>
 							<span>{SUIT_NAME[suit]}: {boxed ? 'in the box' : 'on the board'}</span>
 						</li>
 					{/each}

@@ -5,5 +5,5 @@
 		"types": ["$app/types", "bun"]
 	},
 	"include": ["src", "vite.config.ts"],
-	"exclude": ["src/lib/engine/pkg"]
+	"exclude": ["src/lib/engine/pkg", "src/lib/fx/vendor/**/*.js", "src/lib/fx/effects/*.js"]
 }

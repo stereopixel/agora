@@ -19,9 +19,10 @@ setup:
 wasm profile="release":
     WASM_BINDGEN={{wasm_bindgen}} scripts/wasm.sh {{profile}}
 
-# Render the sound packs (web/static/sfx) from their recipes; needs ffmpeg. Commit the result.
+# Render the sound packs (web/static/sfx) and loops (ambience, music) from their recipes; needs
+# ffmpeg. Commit the result. See docs/audio.md.
 sfx:
-    cd web && bun scripts/sfx/render.ts
+    cd web && bun scripts/sfx/render.ts && bun scripts/sfx/loops.ts
 
 # Web dev server on localhost:5180 (rebuild wasm with `just wasm` after Rust changes). /api goes
 # to `just api-dev`, which also hands out the relay credentials for `just turn`.
@@ -107,3 +108,7 @@ check: wasm
 # Render a game's art from art/<game>/<game>.blend (Blender on PATH). `just art emberholm settlement,city`
 art game only="":
     blender -b art/{{game}}/{{game}}.blend -P art/render.py -- {{ if only != "" { "--only " + only } else { "" } }}
+
+# Build a game's pixel art (art/<game>/px/make.py → web/static/art/<game>/px/). `just px briarwood cat roost`
+px game *ids:
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy])' -c python3 art/{{game}}/px/make.py {{ids}}

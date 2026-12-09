@@ -18,6 +18,10 @@
 	import type { Planner } from '../turn/planner.svelte.js';
 	import { ACTIONS_ZONE, FACTION_ZONE } from '../zones.js';
 	import MyCards from './MyCards.svelte';
+	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import { FACTION_NAME } from '../data.js';
+	import { ART, portraitOf } from '../px.js';
+	import { seatPanel } from './panel.js';
 
 	interface Props {
 		p: Planner;
@@ -46,10 +50,19 @@
 	{/if}
 {/snippet}
 {#snippet hand()}
-	{#if side && faction}
-		<div class="flex flex-col pb-2">{@render myFaction()}</div>
-	{/if}
 	<MyCards {p} {side} />
+{/snippet}
+{#snippet head(m: Mat)}
+	<SeatPanel
+		{...seatPanel(m)}
+		name="You"
+		you
+		turn={p.myTurn}
+		faction={faction ? FACTION_NAME[faction] : undefined}
+		onfaction={faction ? onfaction : undefined}
+		portrait={faction ? ART.href(portraitOf(faction)) : avatar}
+		class="mb-2"
+	/>
 {/snippet}
 {#snippet holdings()}
 	<Holdings
@@ -113,6 +126,7 @@
 	floating={p.chooserOpen && (!side || (p.choosing && !!p.move))}
 	floatIn="mat"
 	{prompt}
+	head={side ? head : undefined}
 >
 	{#snippet actions()}
 		<div class="relative w-full">

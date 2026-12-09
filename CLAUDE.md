@@ -41,7 +41,7 @@ Peer-to-peer board game site. The plan and milestones are in `docs/plan.md`; kee
 - A localized task: read only the directory involved, plus the architecture doc it points to. Don't explore the whole repo.
 - Prefer targeted checks over full ones. Verified commands below.
 - Architecture detail lives in `docs/architecture/`: `engine.md`, `protocol.md`, `web-session.md`, `web-ui.md`, `adding-a-game.md`, `mechanics.md`. Read the one you need, not all.
-- Other docs: `docs/plan.md` (milestones; keep its table current), `docs/table-quality.md` (table checklist), `docs/expansions.md`, `docs/deploy.md`.
+- Other docs: `docs/plan.md` (milestones; keep its table current), `docs/table-quality.md` (table checklist; §20–27 the M16 table standard), `docs/art-direction.md` (pixel art: rules and kit; build with `just px <game>`), `docs/fx.md` (pixel effects and dice: the standard every table follows), `docs/audio.md` (sound: recorded packs, channels, ambience and music), `docs/refit.md` (remaking a table to the M16 standard: lessons from Briarwood, order of work, done means), `docs/expansions.md`, `docs/deploy.md`.
 
 ## Checks (verified)
 

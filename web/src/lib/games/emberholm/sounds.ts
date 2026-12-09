@@ -7,7 +7,7 @@
  *
  * Your own doings are full volume and centred; others' are quieter and sit left or right of you.
  */
-import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
+import { OTHERS, outcomeCue, panFor, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { AshEvent } from '#lib/engine/ashfleet.js';
 import type { Event } from '#lib/engine/emberholm.js';
 import type { TideEvent } from '#lib/engine/tidewild.js';
@@ -16,10 +16,7 @@ import type { Beat } from './events.svelte.js';
 /** Emberholm's own pack (besides the shared `ui` one). */
 export const PACK = 'emberholm';
 
-const who = (seat: number, me: number, seats: number): Pick<Cue, 'gain' | 'pan'> => ({
-	gain: seat === me ? 1 : OTHERS,
-	pan: panFor(seat, me, seats)
-});
+const who = voiceOf;
 
 export function beatCues(beat: Beat, me: number, seats: number): Cue[] {
 	switch (beat.kind) {
@@ -39,9 +36,7 @@ export function beatCues(beat: Beat, me: number, seats: number): Cue[] {
 				{ id: beat.held ? 'ui.confirm' : beat.losers.includes(me) ? 'ui.lose' : 'ui.notice' }
 			];
 		case 'pillage':
-			return [
-				{ id: 'ui.error', gain: beat.seat === me ? 1 : OTHERS, pan: panFor(beat.seat, me, seats) }
-			];
+			return [{ id: 'ui.error', ...who(beat.seat, me, seats) }];
 		case 'cards': {
 			const t = beat.theft;
 			if (t) return [{ id: 'card.move', pan: panFor(t.thief, me, seats) }];
@@ -77,7 +72,7 @@ export function eventCues(events: readonly Event[], me: number, seats: number): 
 				if (e.seat !== null) out.push({ id: 'ui.notice', rate: 1.2, ...who(e.seat, me, seats) });
 				break;
 			case 'won':
-				out.push({ id: e.seat === me ? 'ui.win' : 'ui.lose' });
+				out.push(outcomeCue(e.seat === me));
 				break;
 			case 'ash':
 				out.push(...ashCues(e.event, me, seats));

@@ -52,5 +52,6 @@
 		turn={pub.turn?.seat === s ? pub.turn : null}
 		plan={s === me ? edictPlan : []}
 		{compact}
+		rows={!compact}
 	/>
 {/if}

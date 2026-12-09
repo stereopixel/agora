@@ -16,10 +16,10 @@
 	import Logo from '#lib/design/Logo.svelte';
 	import LookBoard from '#lib/games/emberholm/LookBoard.svelte';
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
-	import BriarwoodLookBoard from '#lib/games/briarwood/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
+	import KitPreview from './KitPreview.svelte';
 	import {
 		heartsRoom,
 		lobbySeats,
@@ -145,6 +145,7 @@
 		{ id: 'dr-crowded', group: 'Dustreach', name: 'A crowded board: mines, farms, Sleepers' },
 		{ id: 'dr-news', group: 'Dustreach', name: 'Updates kept until dismissed' },
 		{ id: 'dr-finished', group: 'Dustreach', name: 'Results' },
+		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
 		{ id: 'bw-marquise', group: 'Briarwood', name: 'Marquise: Day actions' },
@@ -175,6 +176,8 @@
 		{ id: 'bw-duchy', group: 'Briarwood', name: 'Underworld: the Duchy’s Assembly (Lake)' },
 		{ id: 'bw-corvid', group: 'Briarwood', name: 'Underworld: the Corvids’ plots (Lake)' },
 		{ id: 'bw-long', group: 'Briarwood', name: 'Long names (four players)' },
+		{ id: 'bw-mountain', group: 'Briarwood', name: 'The Mountain map (a look)' },
+		{ id: 'bw-frost', group: 'Briarwood', name: 'The Frost map (a look)' },
 		{ id: 'bw-beat-battle', group: 'Briarwood', name: 'Beat: a battle and its losses' },
 		{ id: 'bw-beat-uprising', group: 'Briarwood', name: 'Beat: an uprising' },
 		{ id: 'dw-news', group: 'Driftwake', name: 'Updates kept until dismissed' },
@@ -207,7 +210,6 @@
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
 		{ id: 'art-emberholm', group: 'Art', name: 'Emberholm look board (renders)' },
 		{ id: 'art-quayside', group: 'Art', name: 'Quayside look board (renders)' },
-		{ id: 'art-briarwood', group: 'Art', name: 'Briarwood look board (renders)' },
 		{ id: 'art-marchwall', group: 'Art', name: 'Marchwall tiles joined on random boards' },
 		{ id: 'eh-opening', group: 'Emberholm', name: 'Opening: placing a settlement' },
 		{ id: 'eh-main', group: 'Emberholm', name: 'Your turn: trade and build' },
@@ -693,8 +695,8 @@
 			<QuaysideLookBoard />
 		{:else if screen.id === 'art-marchwall'}
 			<MarchwallLookBoard />
-		{:else if screen.id === 'art-briarwood'}
-			<BriarwoodLookBoard />
+		{:else if screen.id === 'kit-table'}
+			<KitPreview />
 		{:else if screen.id === 'eh-produce' || screen.id === 'eh-news'}
 			{#await emberholmProduction(screen.id === 'eh-news') then r}
 				<Replay before={r.before} after={r.after}>

@@ -1,0 +1,175 @@
+<!--
+	The turn bar under the board (M16 table standard, the plate version of `Prompt`): where the turn
+	is (`PhaseTrack`) on top, then what to do in large type with how to do it under it, and every
+	answer on the right. One bar holds every answer (never a second place to look). Its height is
+	fixed per screen size, so a long hint never moves the board.
+
+	The edge says whose moment it is: the accent on your turn, the seat's colour while you wait.
+	`urgency` pulses the edge until you act (none under reduced motion).
+-->
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import { fly } from 'svelte/transition';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import SeatMark from '../SeatMark.svelte';
+	import PhaseTrack, { type TrackPhase } from './PhaseTrack.svelte';
+
+	interface Props {
+		headline: string;
+		hint?: string;
+		tone: 'turn' | 'wait' | 'work';
+		/** Seats being waited on (their marks lead the headline). */
+		seats?: number[];
+		phases?: TrackPhase[];
+		/** The answers. */
+		action?: Snippet;
+		notice?: Snippet;
+		urgency?: 'urgent' | 'open';
+		class?: string;
+	}
+	let {
+		headline,
+		hint = '',
+		tone,
+		seats = [],
+		phases = [],
+		action,
+		notice,
+		urgency,
+		class: klass = ''
+	}: Props = $props();
+	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
+	const edge = $derived(
+		tone === 'turn'
+			? 'var(--on-plate-hot)'
+			: seats.length
+				? `var(--seat-${seats[0] % 8})`
+				: 'var(--plate-line)'
+	);
+</script>
+
+<div class="relative w-full {klass}">
+	{#if notice}
+		<div
+			class="plate absolute inset-x-2 bottom-full z-20 mb-2 px-4 py-3 text-sm"
+			transition:fly={{ y: 10, duration: 200 * motion }}
+			role="status"
+		>
+			{@render notice()}
+		</div>
+	{/if}
+	<div class="bar plate {tone} {urgency ?? ''}" style="--edge: {edge}" aria-live="polite">
+		{#if phases.length}<PhaseTrack {phases} class="track-row" />{/if}
+		<div class="main">
+			<div class="words">
+				<p class="headline">
+					{#if tone === 'work'}
+						<span
+							class="mr-1.5 inline-block size-3.5 animate-spin rounded-full border-2 border-current border-t-transparent align-[-0.1em] opacity-70 motion-reduce:animate-none"
+							aria-hidden="true"
+						></span>
+					{:else if tone === 'wait' && seats.length}
+						<span class="mr-1.5 inline-flex gap-0.5 align-middle" aria-hidden="true">
+							{#each seats.slice(0, 3) as s (s)}<SeatMark seat={s} size={14} />{/each}
+						</span>
+					{/if}{headline}
+				</p>
+				{#if hint}<p class="hint">{hint}</p>{/if}
+			</div>
+			{#if action}<div class="act">{@render action()}</div>{/if}
+		</div>
+	</div>
+</div>
+
+<style>
+	.bar {
+		position: relative;
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: 0.45rem;
+		/* fixed: the board above never resizes as the words change */
+		height: 7.5rem;
+		container-type: inline-size;
+		overflow: hidden;
+		padding: 0.5rem 0.75rem 0.55rem 1.05rem;
+	}
+	@media (min-width: 1024px) {
+		.bar {
+			height: 6.6rem;
+			padding-inline: 1.15rem 0.9rem;
+		}
+	}
+	.bar::before {
+		content: '';
+		position: absolute;
+		inset: 0 auto 0 0;
+		width: 5px;
+		background: var(--edge);
+	}
+	.bar :global(.track-row) {
+		flex-wrap: nowrap;
+		overflow: hidden;
+		border-bottom: 1px solid var(--plate-line);
+		padding-bottom: 0.4rem;
+		white-space: nowrap;
+	}
+	.main {
+		display: flex;
+		min-height: 0;
+		align-items: center;
+		gap: 0.6rem;
+	}
+	.words {
+		min-width: 0;
+		flex: 1;
+	}
+	.headline {
+		overflow: hidden;
+		font-family: var(--font-pixel);
+		font-size: 1.2rem;
+		font-weight: 600;
+		line-height: 1.2;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	@media (min-width: 1024px) {
+		.headline {
+			font-size: 1.4rem;
+		}
+	}
+	.hint {
+		display: -webkit-box;
+		overflow: hidden;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 2;
+		line-clamp: 2;
+		color: var(--on-plate-soft);
+		font-size: 0.875rem;
+		line-height: 1.3;
+	}
+	.hint :global(b) {
+		color: var(--on-plate);
+	}
+	.act {
+		display: flex;
+		flex: none;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.4rem;
+		max-width: 55%;
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.bar.urgent::before {
+			animation: edge 1.6s ease-in-out infinite;
+		}
+		.bar.open::before {
+			animation: edge 1.6s ease-in-out 3;
+		}
+	}
+	@keyframes edge {
+		50% {
+			box-shadow: 0 0 14px 3px var(--edge);
+		}
+	}
+</style>

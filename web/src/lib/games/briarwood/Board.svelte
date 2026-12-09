@@ -1,8 +1,8 @@
 <!--
-	The woods: forests between the paths, a river, and twelve glades (`board/Glade.svelte`), with the
-	move in hand drawn over them (`board/Marks.svelte`) and the taps on top (`board/Taps.svelte`).
+	The woods: the painted map (`board/PxTerrain.svelte`) and its glades (`board/Glade.svelte`), with
+	the move in hand drawn over them (`board/Marks.svelte`) and the taps on top (`board/Taps.svelte`).
 	Glades a tap can use are ringed in the accent; a planned move shows as an arrow. Positions come
-	from the engine's map (`maps/<board>.json`), the pieces from the renders (`art/briarwood`).
+	from the painted scene (`board/px.ts`), the pieces are pixel sprites (`art/briarwood/px`).
 -->
 <script lang="ts">
 	import type { Move, PlotView, PublicView, Spot } from '#lib/engine/briarwood.js';
@@ -12,12 +12,14 @@
 	import PlanMarks from './board/Marks.svelte';
 	import Pawn from './board/Pawn.svelte';
 	import Taps from './board/Taps.svelte';
-	import Terrain from './board/Terrain.svelte';
 	import { BOARDS } from './data.js';
 	import Duel from './board/Duel.svelte';
 	import Pops from './board/Pops.svelte';
 	import type { Pop } from './beats.js';
-	import { MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
+	import { MARGIN, extent, withBurrow } from './board/shape.js';
+	import PxTerrain from './board/PxTerrain.svelte';
+	import { PX_UNIT, pxBoard, pxMap } from './board/px.js';
+	import { crispAt, setBoardPx } from '#lib/games/pixel.js';
 	import { R, arrow } from './board.logic.js';
 	import { noMarks, type Marks } from './draft.js';
 
@@ -79,13 +81,15 @@
 
 	const fight = $derived(pub.battle);
 
-	/** The map spread and stretched to the room clear of what runs along its edges. */
+	/** The Burrow's glade is drawn after the map's (Underworld's Duchy). */
+	const hasBurrow = $derived(pub.glades.length > BOARDS[pub.board].glades.length);
+	/** The painted scene (M16): the glades stand where it painted them. Derived from the map's id
+	 * alone, so a move doesn't rebuild the board. */
+	const boardId = $derived(pub.board);
+	const scene = $derived(pxMap(boardId));
 	const board = $derived.by(() => {
-		const shaped = shapeBoard(BOARDS[pub.board], {
-			w: (sea?.w ?? 0) - (sea?.left ?? 0),
-			h: (sea?.h ?? 0) - (sea?.bottom ?? 0) - (sea?.top ?? 0)
-		});
-		return pub.glades.length > shaped.glades.length ? withBurrow(shaped) : shaped;
+		const painted = pxBoard(BOARDS[boardId], scene);
+		return hasBurrow ? withBurrow(painted) : painted;
 	});
 	/** Glades with a tunnel: where the Burrow comes up (UW10.2). */
 	const tunnels = $derived(pub.glades.flatMap((g, i) => (g.tokens.includes('tunnel') ? [i] : [])));
@@ -102,6 +106,11 @@
 				)
 			: extent(board)
 	);
+	/** Screen pixels per board unit, from the room the board is fitted to. */
+	const zoom = $derived(sea && view.w > 0 ? Math.min(sea.w / view.w, sea.h / view.h) : 1);
+	/** Art pixels are drawn crisp once a screen pixel holds a whole one. */
+	const crisp = $derived(crispAt(zoom * PX_UNIT));
+	setBoardPx(() => ({ unit: PX_UNIT, crisp }));
 	let svg = $state<SVGSVGElement | undefined>();
 	/** A tap beside a target: the nearest target within SNAP_PX of it. */
 	function snap(e: MouseEvent): boolean {
@@ -132,14 +141,7 @@
 	aria-label="The woods"
 	onclick={snap}
 >
-	<Terrain
-		{board}
-		{view}
-		stage={!!sea}
-		closed={pub.closed}
-		{tunnels}
-		burrow={pub.glades.length > BOARDS[pub.board].glades.length}
-	/>
+	<PxTerrain map={scene} {view} {crisp} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
 
 	{#each board.glades as gl (gl.index)}
 		{#if pub.battle?.glade === gl.index}
@@ -148,6 +150,7 @@
 		<Glade
 			{pub}
 			{board}
+			suitMark={!scene.transform.suits}
 			index={gl.index}
 			secret={plots.find((x) => x.glade === gl.index)?.plot ?? null}
 		/>

@@ -59,6 +59,7 @@
 	},
 	"dependencies": {
 		"@better-auth/passkey": "1.7.12",
+		"@fontsource/pixelify-sans": "^5.3.1",
 		"better-auth": "1.7.12",
 		"peerjs": "1.5.5",
 		"uqr": "0.1.2"

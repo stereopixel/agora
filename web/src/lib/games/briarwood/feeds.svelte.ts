@@ -3,14 +3,16 @@
  * sounds, and the updates you asked to keep. Create it while a component initialises.
  */
 import { untrack } from 'svelte';
+import { useBed } from '#lib/audio/beds.svelte.js';
 import { sfx } from '#lib/audio/browser.svelte.js';
-import { throttle } from '#lib/audio/cue.js';
+import { throttle, voiceOf } from '#lib/audio/cue.js';
 import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
 import type { FlightView } from '#lib/design/table/Flights.svelte';
 import { pointOf, seatPoint } from '#lib/design/table/flights.js';
 import type { Mat } from '#lib/design/table/mat.js';
 import { pulseOf, type PartLook } from '#lib/design/table/pulse.js';
 import type { Event, PublicView } from '#lib/engine/briarwood.js';
+import { FxPlayer } from '#lib/fx/fx.svelte.js';
 import { prefs } from '#lib/prefs.svelte.js';
 import { watchChange } from '../changes.svelte.js';
 import { News } from '../news.svelte.js';
@@ -36,12 +38,27 @@ export interface Table {
 }
 
 export function createFeeds(table: () => Table) {
-	const happen = new Happenings(undefined, (cs) => sfx().playAll(throttle(cs)));
+	/** The pixel effects over the woods (docs/fx.md); `FxLayer` draws them. */
+	const fx = new FxPlayer((seat) => {
+		const { me, pub } = table();
+		return seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2);
+	});
+	const happen = new Happenings(
+		undefined,
+		(cs) => sfx().playAll(throttle(cs)),
+		(calls, seed) => fx.playAll(calls, seed)
+	);
 	$effect(() => {
 		const { pub, me } = table();
 		untrack(() => happen.feed(pub, me));
 	});
-	$effect(() => () => happen.stop());
+	$effect(() => () => {
+		happen.stop();
+		fx.clear();
+	});
+
+	// the woods under it all, and the music dipping while a beat card is up
+	useBed('briarwood', () => happen.beat !== null);
 
 	useSounds({
 		packs: [PACK],
@@ -100,6 +117,7 @@ export function createFeeds(table: () => Table) {
 
 	return {
 		happen,
+		fx,
 		news,
 		get flights() {
 			return flights;

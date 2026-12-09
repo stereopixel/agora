@@ -9,6 +9,7 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { TableProps } from '../registry.js';
 	import Prompt from '#lib/design/Prompt.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import Flights from '#lib/design/table/Flights.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
@@ -23,6 +24,7 @@
 	import { urgency } from '../urgency.js';
 	import { turn, wait, work, type Status } from '../watch.svelte.js';
 	import BeatView from './BeatView.svelte';
+	import FxLayer from '#lib/fx/FxLayer.svelte';
 	import Board from './Board.svelte';
 	import TurnActions from './choose/TurnActions.svelte';
 	import { noMarks } from './draft.js';
@@ -43,6 +45,7 @@
 	import SidePanel from './SidePanel.svelte';
 	import { Planner } from './turn/planner.svelte.js';
 	import { rehearsal, type Rehearsal } from './turn/rehearse.js';
+	import { turnTrack } from './track.js';
 	import { headline, hintFor, waitingHint } from './words.js';
 
 	let {
@@ -117,6 +120,9 @@
 		return waitingHint(pub, name);
 	});
 
+	/** Where the turn is, for the turn bar (empty in setup and at the end). */
+	const track = $derived(pub ? turnTrack(pub) : []);
+
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'played a card they didn’t hold'));
 	/** R12.1: a claim about a hidden card that turned out false. */
 	const forfeit = $derived(pub?.events.find((e) => e.type === 'forfeit'));
@@ -155,18 +161,30 @@
 {/snippet}
 {#snippet action()}<TurnActions {p} side={sideMode} />{/snippet}
 {#snippet whatNow(pressable: boolean, stacked: boolean, big: boolean)}
-	<Prompt
-		headline={status.text}
-		hint={big && !pressable ? 'Your choices are at the top of your column, on the left.' : hint}
-		tone={status.tone}
-		seats={status.tone === 'wait' ? watch.waiting : []}
-		steps={p.steps}
-		{stacked}
-		{big}
-		urgency={big ? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn }) : undefined}
-		action={pressable ? action : undefined}
-		notice={watch.notice ? notice : undefined}
-	/>
+	{#if stacked}
+		<!-- a narrow column (your choices on top of it): the stacked prompt -->
+		<Prompt
+			headline={status.text}
+			{hint}
+			tone={status.tone}
+			seats={status.tone === 'wait' ? watch.waiting : []}
+			steps={p.steps}
+			stacked
+			action={pressable ? action : undefined}
+			notice={watch.notice ? notice : undefined}
+		/>
+	{:else}
+		<TurnBar
+			headline={status.text}
+			hint={!pressable ? 'Your choices are at the top of your column, on the left.' : hint}
+			tone={status.tone}
+			seats={status.tone === 'wait' ? watch.waiting : []}
+			phases={track}
+			urgency={big ? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn }) : undefined}
+			action={pressable ? action : undefined}
+			notice={watch.notice ? notice : undefined}
+		/>
+	{/if}
 {/snippet}
 {#snippet inMat()}{@render whatNow(true, false, true)}{/snippet}
 {#snippet inColumn()}{@render whatNow(true, true, false)}{/snippet}
@@ -222,9 +240,10 @@
 	{aid}
 	{rules}
 	{side}
+	tone="plate"
 	mine={sideMode ? matSide : undefined}
-	mineClass="w-64 xl:w-[18rem] 2xl:w-80"
-	railClass={sideMode ? 'w-56 xl:w-[15rem] 2xl:w-64' : 'w-96 xl:w-[26rem]'}
+	mineClass="w-[clamp(16rem,24vw,25rem)]"
+	railClass={sideMode ? 'w-[clamp(16rem,24vw,25rem)]' : 'w-96 xl:w-[26rem]'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
@@ -313,6 +332,7 @@
 			{again}
 		/>
 	{/if}
+	<FxLayer player={feeds.fx} />
 </GameShell>
 
 <style>

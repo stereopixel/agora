@@ -12,6 +12,7 @@ art/
   <game>/<game>.blend    the models: one collection per asset
   <game>/manifest.json   which assets to render, through which camera, at what sizes
   LICENSES.md            where every texture came from
+  audio/                 CC0 sound recordings and their licences (docs/audio.md)
 ```
 
 Render a game: `just art emberholm` (or `blender -b art/emberholm/emberholm.blend -P art/render.py
@@ -100,19 +101,8 @@ edge while the camera frames exactly one tile. Two surfaces must never overlap a
 
 ## Briarwood
 
-Everything is built by `art/briarwood/build.py`, which loads its parts from beside it:
-`materials.py` (sawn ends, bark, earth, foliage and stone), `land.py` (clearings, groves, pines), `figures.py` (the cat, eagle
-and hedgehog warriors, the otter pawn), `buildings.py` (lodge, mill, workshop, eyrie, den, ruin) and
-`tokens.py` (timber, dam, unrest) and `underworld.py` (the Riverfolk and Underworld warriors, garden, citadel, market, trade post, tunnel, plot, ferry, tower, and the map props rubble, crag and reeds). Clearings carry ferns and toadstools on their bank.
-
-The look is a physical board game: each warrior is one thick piece cut from wood, buildings are
-chunky blocks, and the land is matte earth and felt so the pieces stand off it. The wood and the cut
-shapes are the shared `art/wood.py` and `art/shapes.py`; the grain is a CC0 oak veneer photograph
-(`art/textures/`, listed in `LICENSES.md`), turned to grey for tinted pieces: the
-web multiplies them by `--seat-N`, and the clearings and woods by `--bw-*`, so dark mode and skins
-need no new renders. A pale detail only shows on a darker body (`PAINT_MID`, `PAINT_DEEP`), since the
-tint cannot be lighter than the seat colour. The shared sun comes from behind, so upright faces glow a
-little with their own colour (`fill`). `/design?s=art-briarwood` is its look board.
+Pixel art, drawn by code (`art/briarwood/px/`, `just px briarwood`): see `docs/art-direction.md`.
+The Blender renders it had before M16 were removed once the painted map covered every board.
 
 ## Rendering on another machine
 

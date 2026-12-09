@@ -1,4 +1,4 @@
-<!-- The faction boards, one at a time over the table, with a button for each player's. -->
+<!-- The faction cards (two-faced), one at a time over the table, with a button for each player's. -->
 <script lang="ts">
 	import Sheet from '#lib/design/Sheet.svelte';
 	import type { CardView, EdictAdd, PublicView } from '#lib/engine/briarwood.js';
@@ -29,8 +29,11 @@
 {#if seat !== null && faction}
 	<Sheet
 		bind:open={() => seat !== null, (v) => (seat = v ? seat : null)}
-		title={FACTION_NAME[faction]}
-		class="bw-board-sheet"
+		title="Faction cards"
+		lead="{seat === me ? 'Yours' : `${name(seat)}’s`}: {FACTION_NAME[
+			faction
+		]}. Play shows it now; Learn, how it works."
+		class="bw-board-sheet plate"
 	>
 		<nav class="mb-2.5 flex flex-wrap gap-1.5" aria-label="Whose board">
 			{#each seated as o (o.s)}

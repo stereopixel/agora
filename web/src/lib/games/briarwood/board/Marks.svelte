@@ -5,12 +5,12 @@
 -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/briarwood.js';
-	import { ART, R, slotsOf } from '../board.logic.js';
+	import { R, slotsOf } from '../board.logic.js';
 	import type { Board } from '../data.js';
 	import type { Marks } from '../draft.js';
 	import { GLYPHS } from '../mat.js';
 	import Piece from './Piece.svelte';
-	import { gladeLayout } from './layout.js';
+	import { pxGladeLayout } from './px.js';
 
 	let { pub, board, marks }: { pub: PublicView; board: Board; marks: Marks } = $props();
 	const at = (g: number) => board.glades[g];
@@ -25,7 +25,7 @@
 		const slots = slotsOf(pub, board, g);
 		const free = slots.indexOf(null);
 		const k = free < 0 ? slots.length - 1 : free;
-		const s = gladeLayout({ warriors: 0, slots: slots.length, tokens: [] }).slots[k];
+		const s = pxGladeLayout({ warriors: 0, slots: slots.length, tokens: [] }).slots[k];
 		return { x: at(g).x + s.x, y: at(g).y + s.y };
 	}
 </script>
@@ -60,24 +60,17 @@
 	{/if}
 	{#if marks.build}
 		{@const s = slot(marks.build.glade)}
+		<!-- a pad under its feet, in the accent -->
 		<ellipse
 			cx={s.x}
-			cy={s.y + 22}
-			rx="29"
-			ry="18"
+			cy={s.y - 2}
+			rx="31"
+			ry="14"
 			fill="var(--accent)"
 			stroke="white"
 			stroke-width="4"
 		/>
-		<Piece id={marks.build.building} x={s.x} y={s.y + 27} tint="var(--accent)" scale={1.22}>
-			<path
-				d={ART[marks.build.building]}
-				transform="translate(-17 -31) scale(1.42)"
-				fill="none"
-				stroke="var(--accent-ink)"
-				stroke-width="2.4"
-			/>
-		</Piece>
+		<Piece id={marks.build.building} x={s.x} y={s.y} />
 	{/if}
 	{#if marks.token}
 		{@const gl = at(marks.token.glade)}

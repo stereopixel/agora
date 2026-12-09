@@ -31,6 +31,23 @@
 	}: Props = $props();
 
 	let el = $state<HTMLDialogElement>();
+	let scroller = $state<HTMLDivElement>();
+	/** Content runs on below the fold. */
+	let more = $state(false);
+	function measure() {
+		const s = scroller;
+		if (s) more = s.scrollHeight - s.scrollTop - s.clientHeight > 24;
+	}
+	// re-measure when the sheet opens and whenever its content changes size
+	$effect(() => {
+		const s = scroller;
+		if (!s || !open) return;
+		const ro = new ResizeObserver(measure);
+		ro.observe(s);
+		for (const c of s.children) ro.observe(c);
+		measure();
+		return () => ro.disconnect();
+	});
 	const id = `sheet-${Math.random().toString(36).slice(2, 8)}`;
 
 	$effect(() => {
@@ -66,9 +83,15 @@
 			</button>
 		</header>
 		<div
-			class="min-h-0 flex-1 overflow-y-auto px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+			class="min-h-0 flex-1 overflow-y-auto px-5 pt-(--sheet-pad) pb-[max(1.25rem,env(safe-area-inset-bottom))] [--sheet-pad:0.75rem]"
+			bind:this={scroller}
+			onscroll={measure}
 		>
 			{@render children()}
+			{#if more}
+				<!-- more below: a fade and a word, so a long sheet never looks cut off -->
+				<div class="more" aria-hidden="true"><span>More below ↓</span></div>
+			{/if}
 		</div>
 		{#if footer}
 			<footer class="border-t border-line px-5 py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
@@ -91,6 +114,31 @@
 		padding: 0;
 		overflow: hidden;
 		text-align: left;
+	}
+	.more {
+		position: sticky;
+		bottom: 0;
+		display: flex;
+		height: 3.25rem;
+		margin: -3.25rem -1.25rem 0;
+		align-items: flex-end;
+		justify-content: center;
+		pointer-events: none;
+		background: linear-gradient(transparent, var(--surface) 70%);
+		padding-bottom: 0.35rem;
+		font-size: 0.8125rem;
+		font-weight: 650;
+		color: var(--ink-soft);
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.more span {
+			animation: nudge 1.6s ease-in-out 2;
+		}
+	}
+	@keyframes nudge {
+		50% {
+			transform: translateY(3px);
+		}
 	}
 	.sheet:focus {
 		outline: none;

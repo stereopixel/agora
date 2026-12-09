@@ -64,6 +64,11 @@
 		mine?: Snippet;
 		/** Width of that column (default `w-[22rem]`). */
 		mineClass?: string;
+		/**
+		 * `plate`: the M16 table frame, dark wood with its own ink in light and dark (every panel,
+		 * sheet and button in it reads on it).
+		 */
+		tone?: 'plate';
 	}
 	let {
 		title,
@@ -82,7 +87,8 @@
 		expansions = [],
 		side,
 		mine,
-		mineClass = 'w-[22rem]'
+		mineClass = 'w-[22rem]',
+		tone
 	}: Props = $props();
 
 	let sheet = $state(false);
@@ -138,7 +144,9 @@
 	{/if}
 {/snippet}
 
-<div class="flex h-dvh flex-col overflow-hidden bg-bg">
+<div
+	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate' ? 'plate-ink text-ink' : ''}"
+>
 	<header class="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3">
 		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
 			<Icon name="back" size={22} />

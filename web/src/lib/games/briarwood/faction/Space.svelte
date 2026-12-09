@@ -5,7 +5,10 @@
 -->
 <script lang="ts">
 	import { tooltip } from '#lib/design/tooltip.js';
-	import Piece from '../board/Piece.svelte';
+	import PixelSprite from '#lib/games/PixelSprite.svelte';
+	import { fitScale } from '#lib/games/pixel.js';
+	import { pxIdOf } from '../board/px.js';
+	import { ART } from '../px.js';
 
 	let {
 		piece,
@@ -17,7 +20,7 @@
 		round = false,
 		label
 	}: {
-		/** The render waiting here. */
+		/** The piece waiting here (a board piece id). */
 		piece: string;
 		seat: number;
 		points: number;
@@ -27,16 +30,15 @@
 		round?: boolean;
 		label: string;
 	} = $props();
+	/** Its pixel sprite (M16), in this seat's colours, at the largest whole scale in 30 px. */
+	const id = $derived(pxIdOf(piece));
+	const sprite = $derived(ART.get(id));
 </script>
 
 <li class="space" class:out class:next class:round aria-label={label} {@attach tooltip(label)}>
 	<span class="art" aria-hidden="true">
-		{#if !out}
-			<svg viewBox="-30 -50 60 56" class="size-full">
-				<Piece id={piece} x={0} y={0} tint="var(--seat-{seat})" scale={1.05}>
-					<rect x="-14" y="-30" width="28" height="28" rx="6" fill="var(--seat-{seat})" />
-				</Piece>
-			</svg>
+		{#if !out && sprite}
+			<PixelSprite art={ART} {id} {seat} scale={fitScale(sprite, 30)} class="sprite" />
 		{:else}
 			<span class="done">out</span>
 		{/if}
@@ -46,6 +48,12 @@
 </li>
 
 <style>
+	/* a sprite keeps its own size (whole pixels); the space grows to it */
+	.art:has(:global(.sprite)) {
+		max-width: none;
+		aspect-ratio: auto;
+		overflow: visible;
+	}
 	.space {
 		display: flex;
 		min-width: 0;

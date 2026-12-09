@@ -31,7 +31,7 @@ against all of it before calling it done, and again after a large change.
    them (`games/emberholm/SeaHud.svelte`, `games/quayside/YearCard.svelte`; `games/fit.ts` does the
    fitting; big beats like the dice or a year's income still play mid-board).
    Choosers, forms and offers to you take the place of your hand and actions (`PlayerMat
-   floatIn="mat"`; in the side column, `float` does it already). The hand stays laid out
+floatIn="mat"`; in the side column, `float` does it already). The hand stays laid out
    underneath, so the mat keeps its height. The only things over the playing area are beats,
    and they take no taps (`pointer-events: none`).
 3. **The table shows what you act on; Summary holds what you look up.** Costs, sizes, income
@@ -107,3 +107,41 @@ against all of it before calling it done, and again after a large change.
     `SIZES=table SCHEMES=light,dark AUDIT=1 bun scripts/shots.ts <dir> …` (1920, 1440, 1280,
     1024 and 390 wide), once more with `REDUCED=1` for the beats; the audit must be clean.
 19. Run the game's e2e (the board never resizes) and its `mat.ts` tests.
+
+## The M16 table standard
+
+Learned from rebuilding Briarwood (the table players criticised most). The kit in
+`web/src/lib/design/` does the work; `/design?s=kit-table` shows every piece. How to refit a table
+to it, step by step, is `docs/refit.md`.
+
+20. **Every surface comes with its ink.** A table's panels are `plate` (dark wood) and its
+    cards and reference faces `paper` (parchment), the same in light and dark. Text on them
+    uses `on-plate`, `on-plate-soft`, `on-paper`, `on-paper-soft`; never `ink-*`, never a
+    theme-dependent tile inside a fixed one. The `plate` and `paper` utilities remap the theme
+    tokens for everything inside, so shared buttons read on them. `design/contrast.test.ts`
+    checks every surface/ink pair in both themes (AA, 4.5:1); add a pair when you add a surface.
+21. **Text sizes on a table:** 0.8125rem at least for anything you read, 0.75rem only for a
+    caption under a number. Numbers big (`num`: Inter, heavy, tabular), never in the pixel font.
+22. **Seat panels grow into the room** (`SeatPanel`): portrait with the seat colour, name, the
+    faction button (opens its card), the score big with a bar to the goal, key numbers in wells,
+    the game's tracks (`TrackRow`), what they did last. The others' rail uses `compact`: three
+    opponents and the log fit a 1440×900 window without scrolling.
+23. **Reference cards have two faces** (`FlipCard`): Play (abilities, the turn step by step,
+    tracks) and Learn (pieces, setup, how it plays). Fixed size, keyboard tabs, a 3D turn or a
+    cross-fade under reduced motion.
+24. **Say where the turn is, every turn** (`TurnBar` + `PhaseTrack`): the phases, the current
+    phase's numbered steps, the part of the step being played, then what to do in large type,
+    how to do it, and every answer in the same bar. The same data lights the step on the
+    faction card.
+25. **Art follows `docs/art-direction.md`:** pixel art drawn by code, one pixel size per scene,
+    seat colour by palette swap, text never in the art.
+26. **Moments play as pixel effects (`docs/fx.md`):** a beat starts its effects where it happened
+    (`FxPlayer` on one `FxLayer`; registry ids only, from a pure `fx.ts` per game), every die is
+    thrown by `DiceRoll`, colours are seat ramps or the kit's materials, whole pixels only. None
+    under reduced motion or when beats hurry, and none carries what the card and log don't say.
+27. **Sound is recorded and timed (`docs/audio.md`):** CC0 recordings built by recipe and
+    credited in `art/audio/LICENSES.md`; one loudness per class, 2–4 takes of anything repeated.
+    A sound that belongs to an effect is on the effect (`FX[id].sound`, timed to its frame) and
+    `beatCues` sounds it only when effects don't play; dice clack on every strike. Yours full and
+    centred, others' quieter and panned. An ambience loop and a music track (off at first) per
+    game, on their own sliders, fetched only after a tap.

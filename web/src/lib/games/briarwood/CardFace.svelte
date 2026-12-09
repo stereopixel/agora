@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { ITEM_NAME, SUIT_NAME, cardOf } from './data.js';
 	import SuitGlyph from './SuitGlyph.svelte';
+	import { PX } from './px.js';
 
 	interface Props {
 		face: number | null;
@@ -14,6 +15,18 @@
 	}
 	let { face, small = false }: Props = $props();
 	const d = $derived(face === null ? undefined : cardOf(face));
+	/** The art window: the suit's woodland view, and the card's item or the emblem of its kind. */
+	const emblem = $derived.by(() => {
+		if (!d) return '';
+		switch (d.kind.type) {
+			case 'item':
+				return `item-${d.kind.item}`;
+			case 'persistent':
+				return 'emblem-keep';
+			default:
+				return `emblem-${d.kind.type}`;
+		}
+	});
 	const kind = $derived.by(() => {
 		if (!d) return '';
 		switch (d.kind.type) {
@@ -60,7 +73,11 @@
 					{/each}
 				</span>
 			</div>
-			<p class="name px-[7%] pt-[8%] leading-tight font-semibold">{d.name}</p>
+			<div class="art" aria-hidden="true">
+				<img src="{PX}/card-{d.suit}.png" alt="" class="view pixelated" draggable="false" />
+				<img src="{PX}/{emblem}.png" alt="" class="emblem pixelated" draggable="false" />
+			</div>
+			<p class="name px-[7%] pt-[6%] leading-tight font-semibold">{d.name}</p>
 			<p class="kind mt-auto px-[7%] pb-[8%]">{kind}</p>
 		</div>
 	</div>
@@ -78,6 +95,29 @@
 	}
 	.sizer {
 		container-type: inline-size;
+	}
+	/* pixel art at whole-pixel scales only: the view is cropped, never stretched */
+	.art {
+		position: relative;
+		flex: none;
+		height: 34%;
+		overflow: hidden;
+		box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.25);
+	}
+	.art img {
+		position: absolute;
+		left: 50%;
+		max-width: none;
+		translate: -50% 0;
+	}
+	.view {
+		bottom: 0;
+		width: round(up, 100cqw, 64px);
+	}
+	.emblem {
+		bottom: 8%;
+		width: max(16px, round(down, 36cqw, 16px));
+		filter: drop-shadow(1px 2px 0 rgb(0 0 0 / 0.35));
 	}
 	.name {
 		/* sized so the longest word fits a line: a name never breaks inside a word */

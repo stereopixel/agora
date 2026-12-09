@@ -5,61 +5,121 @@
 		"mp3": "ui.mp3"
 	},
 	"sprites": {
-		"ui.tap": {
+		"ui.tap#1": {
 			"start": 0.12,
-			"dur": 0.08
+			"dur": 0.2378
+		},
+		"ui.tap#2": {
+			"start": 0.4778,
+			"dur": 0.2331
+		},
+		"ui.tap#3": {
+			"start": 0.8309,
+			"dur": 0.3192
 		},
 		"ui.confirm": {
-			"start": 0.32,
-			"dur": 0.22
+			"start": 1.2701,
+			"dur": 0.5747
 		},
 		"ui.cancel": {
-			"start": 0.66,
-			"dur": 0.16
+			"start": 1.9648,
+			"dur": 0.5377
 		},
 		"ui.error": {
-			"start": 0.94,
-			"dur": 0.2
+			"start": 2.6225,
+			"dur": 0.6785
 		},
 		"ui.turn": {
-			"start": 1.26,
-			"dur": 0.9
+			"start": 3.421,
+			"dur": 1.3162
 		},
 		"ui.notice": {
-			"start": 2.28,
-			"dur": 0.5
+			"start": 4.8572,
+			"dur": 0.549
 		},
 		"ui.win": {
-			"start": 2.9,
-			"dur": 1.6
+			"start": 5.5262,
+			"dur": 1.2278
 		},
 		"ui.lose": {
-			"start": 4.62,
-			"dur": 1.2
+			"start": 6.8741,
+			"dur": 1.3036
 		},
-		"card.deal": {
-			"start": 5.94,
-			"dur": 0.14
+		"card.deal#1": {
+			"start": 8.2977,
+			"dur": 0.6235
 		},
-		"card.flip": {
-			"start": 6.2,
-			"dur": 0.18
+		"card.deal#2": {
+			"start": 9.0411,
+			"dur": 0.6104
 		},
-		"card.move": {
-			"start": 6.5,
-			"dur": 0.2
+		"card.deal#3": {
+			"start": 9.7716,
+			"dur": 0.5839
 		},
-		"dice.roll": {
-			"start": 6.82,
-			"dur": 1
+		"card.deal#4": {
+			"start": 10.4755,
+			"dur": 0.5121
 		},
-		"piece.place": {
-			"start": 7.94,
-			"dur": 0.16
+		"card.flip#1": {
+			"start": 11.1075,
+			"dur": 0.6715
 		},
-		"coin": {
-			"start": 8.22,
-			"dur": 0.5
+		"card.flip#2": {
+			"start": 11.8991,
+			"dur": 0.5821
+		},
+		"card.flip#3": {
+			"start": 12.6011,
+			"dur": 0.7277
+		},
+		"card.move#1": {
+			"start": 13.4488,
+			"dur": 0.7336
+		},
+		"card.move#2": {
+			"start": 14.3024,
+			"dur": 0.6827
+		},
+		"card.move#3": {
+			"start": 15.1051,
+			"dur": 0.7277
+		},
+		"dice.roll#1": {
+			"start": 15.9528,
+			"dur": 0.6362
+		},
+		"dice.roll#2": {
+			"start": 16.709,
+			"dur": 0.4068
+		},
+		"dice.roll#3": {
+			"start": 17.2358,
+			"dur": 0.6848
+		},
+		"piece.place#1": {
+			"start": 18.0406,
+			"dur": 0.4407
+		},
+		"piece.place#2": {
+			"start": 18.6013,
+			"dur": 0.4844
+		},
+		"piece.place#3": {
+			"start": 19.2057,
+			"dur": 0.437
+		},
+		"coin#1": {
+			"start": 19.7626,
+			"dur": 0.4843
+		},
+		"coin#2": {
+			"start": 20.367,
+			"dur": 0.716
+		},
+		"coin#3": {
+			"start": 21.203,
+			"dur": 0.6556
 		}
 	}
 }

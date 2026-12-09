@@ -7,6 +7,11 @@ import { webAudioBackend } from './webaudio.js';
 
 let shared: Sfx | null = null;
 
+/** Whether a tap or key has let this page play audio yet. */
+export const audio = $state({ unlocked: false });
+
+/** The format this browser plays: Ogg Vorbis where it can, MP3 otherwise (Safari). */
+
 /** The browser's player (made on first use; the first tap or key unlocks it). */
 export function sfx(): Sfx {
 	if (shared) return shared;
@@ -20,11 +25,12 @@ export function sfx(): Sfx {
 			bytes: async (url) => (await fetch(url)).arrayBuffer()
 		},
 		enabled: () => prefs.sound,
-		volume: () => prefs.volume
+		volume: () => prefs.volume,
+		mix: (bus) => prefs.mix[bus]
 	});
 	if (typeof window !== 'undefined') {
 		const unlock = () => {
-			void shared?.unlock();
+			void shared?.unlock().then(() => (audio.unlocked = true));
 			window.removeEventListener('pointerdown', unlock);
 			window.removeEventListener('keydown', unlock);
 		};

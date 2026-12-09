@@ -1,7 +1,8 @@
 <!--
-	One seat's faction board, laid out as the printed one would be: a banner with its name, what it
-	is after, its own rules and its crafted cards, then its turn and tracks as they stand now.
-	Anyone may read anyone's; only your own shows your supporters.
+	One seat's faction card, two-faced (M16 `FlipCard`): Play shows its abilities, its turn and
+	tracks as they stand now, and what it has crafted; Learn shows how it plays and scores, its
+	pieces, its setup and what its mat's numbers mean. Anyone may read anyone's; only your own shows
+	your supporters.
 -->
 <script lang="ts">
 	import type { CardView, EdictAdd, Faction, PublicView } from '#lib/engine/briarwood.js';
@@ -12,7 +13,10 @@
 	import { matFor } from '../mat.js';
 	import AllianceBoard from './AllianceBoard.svelte';
 	import EyrieBoard from './EyrieBoard.svelte';
-	import FactionCrest from './FactionCrest.svelte';
+	import FactionLearn from './FactionLearn.svelte';
+	import FlipCard from '#lib/design/FlipCard.svelte';
+	import PixelSprite from '#lib/games/PixelSprite.svelte';
+	import { ART, portraitOf } from '../px.js';
 	import MarquiseBoard from './MarquiseBoard.svelte';
 	import CompanyBoard from './CompanyBoard.svelte';
 	import CorvidBoard from './CorvidBoard.svelte';
@@ -47,6 +51,8 @@
 		vagabond: 'otter',
 		vagabond2: 'otter'
 	};
+	/** Which face shows: Play, or Learn (kept while you switch seats). */
+	let side = $state<'front' | 'back'>('front');
 	const pub = $derived(withBox(view, seat));
 	const guide = $derived(guideFor(pub, seat));
 	const p = $derived(pub.players[seat]);
@@ -62,138 +68,124 @@
 </script>
 
 {#if guide}
-	<div class="board" style="background: var(--bw-{CLOTH[guide.faction]})">
-		<header class="flex items-center gap-3">
-			<FactionCrest faction={guide.faction} {seat} size={60} />
-			<div class="min-w-0 flex-1">
-				<h3 class="text-xl leading-tight font-bold">{guide.name}</h3>
-				<p class="text-sm">
-					<b>{mine ? 'You' : name(seat)}</b> ·
-					{p.dominance !== null
-						? 'playing for dominance'
-						: `${p.score} of ${RULES.winPoints} points`}
-					· {p.hand} cards in hand
-				</p>
-			</div>
-		</header>
-
-		<section class="bw-paper banner text-xs">
-			<p class="italic">{guide.goal}</p>
-			<dl class="traits">
-				{#each guide.traits as t (t.name)}
-					<div>
-						<dt class="font-bold">{t.name}</dt>
-						<dd>{t.text}</dd>
-					</div>
-				{/each}
-			</dl>
-			<div class="crafted">
-				<h4 class="text-center font-bold">Crafted</h4>
-				{#if !kept.length && !p.crafted.length}
-					<p class="text-center text-ink-soft">Nothing yet.</p>
-				{/if}
-				{#if p.crafted.length}
-					<ul class="flex flex-wrap justify-center gap-2" aria-label="Crafted items">
-						{#each p.crafted as item, i (i)}
-							<li class="flex items-center gap-1">
-								<ItemGlyph {item} size={18} />{ITEM_NAME[item]}
-							</li>
+	<FlipCard
+		bind:face={side}
+		title={guide.name}
+		subtitle="{mine ? 'You' : name(seat)} · {p.dominance !== null
+			? 'playing for dominance'
+			: `${p.score} of ${RULES.winPoints} points`} · {p.hand} cards in hand"
+		cloth="var(--bw-{CLOTH[guide.faction]})"
+		onCloth="var(--bw-on-cloth)"
+	>
+		{#snippet crest()}
+			<span class="portrait" style="--c: var(--seat-{seat % 8})">
+				<PixelSprite art={ART} id={portraitOf(guide.faction)} scale={2} />
+			</span>
+		{/snippet}
+		{#snippet front()}
+			<div class="play">
+				<section>
+					<h3>Abilities</h3>
+					<dl class="traits">
+						{#each guide.traits as t (t.name)}
+							<div>
+								<dt>{t.name}</dt>
+								<dd>{t.text}</dd>
+							</div>
 						{/each}
-					</ul>
+					</dl>
+				</section>
+				{#if guide.faction === 'marquise'}
+					<MarquiseBoard {pub} {seat} {guide} />
+				{:else if guide.faction === 'eyrie'}
+					<EyrieBoard {pub} {seat} {guide} plan={mine ? edictPlan : []} />
+				{:else if guide.faction === 'alliance'}
+					<AllianceBoard {pub} {seat} {guide} supporters={mine ? pile : null} />
+				{:else if guide.faction === 'cult'}
+					<CultBoard {pub} {seat} {guide} />
+				{:else if guide.faction === 'company'}
+					<CompanyBoard {pub} {seat} {guide} />
+				{:else if guide.faction === 'duchy'}
+					<DuchyBoard {pub} {seat} {guide} />
+				{:else if guide.faction === 'corvid'}
+					<CorvidBoard {pub} {seat} {guide} />
+				{:else}
+					<VagabondBoard pub={asWanderer(pub, guide.faction)} {guide} />
 				{/if}
-				{#each kept as k (k.key)}
-					<div class="mt-1.5 flex gap-2">
-						<span class="w-20 shrink-0"><CardFace face={k.face} small /></span>
-						<span>
-							{k.d.kind.type === 'persistent'
-								? EFFECT_TEXT[k.d.kind.effect]
-								: k.d.kind.type === 'dominance'
-									? 'Playing to win by ruling, not by points.'
-									: ''}
-						</span>
-					</div>
-				{/each}
-			</div>
-		</section>
-
-		{#if numbers.length}
-			<section class="bw-paper text-xs">
-				<h4>The numbers on the mat</h4>
-				<ul class="legend">
-					{#each numbers as n (n.id)}
-						<li>
-							{#if n.glyph}
-								<svg viewBox={n.glyph.viewBox} class="size-4 flex-none" aria-hidden="true">
-									<path d={n.glyph.d} fill="none" stroke="currentColor" stroke-width="1.8" />
-								</svg>
-							{/if}
-							<span class="min-w-0 flex-1">{n.label}</span>
-							<b class="tabular-nums">{n.value}{n.max !== undefined ? `/${n.max}` : ''}</b>
-						</li>
+				<section class="crafted">
+					<h3>Crafted</h3>
+					{#if !kept.length && !p.crafted.length}
+						<p class="text-on-paper-soft">Nothing yet.</p>
+					{/if}
+					{#if p.crafted.length}
+						<ul class="flex flex-wrap gap-x-3 gap-y-1" aria-label="Crafted items">
+							{#each p.crafted as item, i (i)}
+								<li class="flex items-center gap-1">
+									<ItemGlyph {item} size={18} />{ITEM_NAME[item]}
+								</li>
+							{/each}
+						</ul>
+					{/if}
+					{#each kept as k (k.key)}
+						<div class="mt-1.5 flex gap-2">
+							<span class="w-20 shrink-0"><CardFace face={k.face} small /></span>
+							<span>
+								{k.d.kind.type === 'persistent'
+									? EFFECT_TEXT[k.d.kind.effect]
+									: k.d.kind.type === 'dominance'
+										? 'Playing to win by ruling, not by points.'
+										: ''}
+							</span>
+						</div>
 					{/each}
-				</ul>
-			</section>
-		{/if}
-
-		{#if guide.faction === 'marquise'}
-			<MarquiseBoard {pub} {seat} {guide} />
-		{:else if guide.faction === 'eyrie'}
-			<EyrieBoard {pub} {seat} {guide} plan={mine ? edictPlan : []} />
-		{:else if guide.faction === 'alliance'}
-			<AllianceBoard {pub} {seat} {guide} supporters={mine ? pile : null} />
-		{:else if guide.faction === 'cult'}
-			<CultBoard {pub} {seat} {guide} />
-		{:else if guide.faction === 'company'}
-			<CompanyBoard {pub} {seat} {guide} />
-		{:else if guide.faction === 'duchy'}
-			<DuchyBoard {pub} {seat} {guide} />
-		{:else if guide.faction === 'corvid'}
-			<CorvidBoard {pub} {seat} {guide} />
-		{:else}
-			<VagabondBoard pub={asWanderer(pub, guide.faction)} {guide} />
-		{/if}
-	</div>
+				</section>
+			</div>
+		{/snippet}
+		{#snippet back()}
+			<FactionLearn faction={guide.faction} {seat} goal={guide.goal} {numbers} />
+		{/snippet}
+	</FlipCard>
 {/if}
 
 <style>
-	.board {
+	.play {
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
-		border-radius: 0.9rem;
-		padding: 0.75rem;
-		color: var(--bw-on-cloth);
+		gap: 0.85rem;
+		font-size: 0.9375rem;
+		line-height: 1.4;
 		container-type: inline-size;
 	}
-	.banner {
-		display: grid;
-		gap: 0.6rem;
+	h3 {
+		margin-bottom: 0.3rem;
+		font-family: var(--font-pixel);
+		font-size: 1.15rem;
+		font-weight: 600;
 	}
 	.traits {
 		display: grid;
-		gap: 0.4rem 0.9rem;
+		gap: 0.45rem 1.2rem;
 	}
-	.legend {
-		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-		gap: 0.3rem 0.9rem;
+	.traits dt {
+		font-weight: 750;
 	}
-	.legend li {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-	}
-	.crafted {
-		border-radius: 0.5rem;
-		border: 1px dashed var(--line-strong);
-		padding: 0.35rem 0.5rem;
-	}
-	@container (min-width: 46rem) {
-		.banner {
-			grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 1.3fr);
-		}
+	@container (min-width: 40rem) {
 		.traits {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
+	}
+	.crafted {
+		border-top: 1px dashed var(--paper-line);
+		padding-top: 0.6rem;
+	}
+	.portrait {
+		display: grid;
+		width: 4.25rem;
+		height: 4.25rem;
+		place-items: center;
+		border: 2px solid var(--plate-edge);
+		border-radius: 6px;
+		background: var(--plate-sunk);
+		box-shadow: inset 0 0 0 2px var(--c);
 	}
 </style>

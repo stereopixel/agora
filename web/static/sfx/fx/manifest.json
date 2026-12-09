@@ -1,0 +1,97 @@
+{
+	"pack": "fx",
+	"files": {
+		"ogg": "fx.ogg",
+		"mp3": "fx.mp3"
+	},
+	"sprites": {
+		"fx.slash#1": {
+			"start": 0.12,
+			"dur": 0.6786
+		},
+		"fx.slash#2": {
+			"start": 0.9186,
+			"dur": 0.6814
+		},
+		"fx.slash#3": {
+			"start": 1.72,
+			"dur": 0.6809
+		},
+		"fx.flurry": {
+			"start": 2.5209,
+			"dur": 0.9733
+		},
+		"fx.hit#1": {
+			"start": 3.6142,
+			"dur": 0.8245
+		},
+		"fx.hit#2": {
+			"start": 4.5587,
+			"dur": 0.875
+		},
+		"fx.hit#3": {
+			"start": 5.5537,
+			"dur": 0.7842
+		},
+		"fx.hit#4": {
+			"start": 6.4579,
+			"dur": 0.6784
+		},
+		"fx.thud#1": {
+			"start": 7.2563,
+			"dur": 0.7679
+		},
+		"fx.thud#2": {
+			"start": 8.1442,
+			"dur": 0.7626
+		},
+		"fx.poof#1": {
+			"start": 9.0267,
+			"dur": 0.6516
+		},
+		"fx.poof#2": {
+			"start": 9.7984,
+			"dur": 0.6985
+		},
+		"fx.shimmer#1": {
+			"start": 10.6169,
+			"dur": 0.8529
+		},
+		"fx.shimmer#2": {
+			"start": 11.5897,
+			"dur": 0.6524
+		},
+		"fx.chest": {
+			"start": 12.3622,
+			"dur": 1.7701
+		},
+		"fx.boom": {
+			"start": 14.2523,
+			"dur": 1.0731
+		},
+		"dice.clack#1": {
+			"start": 15.4454,
+			"dur": 0.3427
+		},
+		"dice.clack#2": {
+			"start": 15.9081,
+			"dur": 0.3901
+		},
+		"dice.clack#3": {
+			"start": 16.4182,
+			"dur": 0.3881
+		},
+		"dice.clack#4": {
+			"start": 16.9264,
+			"dur": 0.3866
+		},
+		"dice.clack#5": {
+			"start": 17.433,
+			"dur": 0.388
+		},
+		"dice.clack#6": {
+			"start": 17.941,
+			"dur": 0.4037
+		}
+	}
+}

@@ -2,6 +2,9 @@
  * Per-browser preferences: theme, deck colours, seat shapes and whether to hide your address behind the relay. Stored in localStorage when it's available;
  * the page still works (with defaults) when it isn't. The theme is also applied before first paint by `static/theme.js`.
  */
+import type { Bus } from './audio/cue.js';
+import { ALL_TRACKS } from './audio/beds.js';
+import { DEFAULT_MIX, parseChoices, parseMix } from './audio/mix.js';
 import { readStored, writeStored } from './storage.js';
 export type Theme = 'system' | 'light' | 'dark';
 
@@ -14,11 +17,13 @@ const CONFIRM = 'agora.confirmMoves';
 const SHAPES = 'agora.seatShapes';
 const SOUND = 'agora.sound';
 const VOLUME = 'agora.volume';
+const MIX = 'agora.mix';
+const MUSIC = 'agora.music';
 const NEWS = 'agora.keepNews';
 const NUMBERS = 'agora.hexNumbers';
 
-/** Default loudness of effects (0–1): quiet enough not to startle. */
-export const DEFAULT_VOLUME = 0.6;
+/** Default master loudness (0–1): quiet enough not to startle. */
+export const DEFAULT_VOLUME = 0.8;
 
 const initialTheme = (): Theme => {
 	const t = typeof window === 'undefined' ? null : readStored(THEME);
@@ -45,13 +50,17 @@ export const prefs = $state({
 	keepNews: typeof window !== 'undefined' && readStored(NEWS) === '1',
 	/** Number the hexes and rulers on Dustreach's board. */
 	hexNumbers: typeof window !== 'undefined' && readStored(NUMBERS) === '1',
-	/** Play sound effects at the table. */
+	/** Play sound at the table. */
 	sound: typeof window === 'undefined' || readStored(SOUND) !== '0',
-	/** Loudness of effects, 0–1. */
+	/** Master loudness, 0–1. */
 	volume:
 		typeof window === 'undefined'
 			? DEFAULT_VOLUME
-			: Math.min(1, Math.max(0, Number(readStored(VOLUME) ?? DEFAULT_VOLUME) || 0))
+			: Math.min(1, Math.max(0, Number(readStored(VOLUME) ?? DEFAULT_VOLUME) || 0)),
+	/** Each channel's loudness under the master volume: game, interface, ambience, music. */
+	mix: parseMix(typeof window === 'undefined' ? null : readStored(MIX)),
+	/** The music track kept per game (`beds.ts` track ids); a game not listed plays all in turn. */
+	music: parseChoices(typeof window === 'undefined' ? null : readStored(MUSIC))
 });
 
 export function setSound(on: boolean) {
@@ -62,6 +71,19 @@ export function setSound(on: boolean) {
 export function setVolume(volume: number) {
 	prefs.volume = Math.min(1, Math.max(0, volume));
 	writeStored(VOLUME, prefs.volume === DEFAULT_VOLUME ? null : String(prefs.volume));
+}
+
+export function setMix(bus: Bus, level: number) {
+	prefs.mix[bus] = Math.min(1, Math.max(0, level));
+	const changed = (Object.keys(DEFAULT_MIX) as Bus[]).some((b) => prefs.mix[b] !== DEFAULT_MIX[b]);
+	writeStored(MIX, changed ? JSON.stringify(prefs.mix) : null);
+}
+
+/** Keep one game's music to one track, or (`ALL_TRACKS`) play them all in turn. */
+export function setMusic(game: string, track: string) {
+	if (track === ALL_TRACKS) delete prefs.music[game];
+	else prefs.music[game] = track;
+	writeStored(MUSIC, Object.keys(prefs.music).length ? JSON.stringify(prefs.music) : null);
 }
 
 export function setKeepNews(on: boolean) {

@@ -33,12 +33,5 @@
 			stroke-width="4"
 		/>
 	{/if}
-	<Piece id="pawn-otter" x={p.x} y={p.y + 32} tint="var(--seat-{s})" opacity={planned ? 0.75 : 1}>
-		<path
-			d="M0-66c14 0 18 14 16 24 10 8 12 22 12 34h-56c0-12 2-26 12-34-2-10 2-24 16-24z"
-			fill="var(--seat-{s})"
-			stroke="var(--piece-rim, white)"
-			stroke-width="4"
-		/>
-	</Piece>
+	<Piece id="pawn-otter" x={p.x} y={p.y + 32} seat={s} opacity={planned ? 0.75 : 1} />
 </g>

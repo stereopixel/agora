@@ -1,0 +1,30 @@
+{
+	"about": "Where things stand in a glade on the painted map (art pixels from its centre, y down): building slots, warriors' feet, tokens. Read by art/briarwood/px/map.py (slot pads are painted there) and by the table (board/px.ts), so they always agree.",
+	"rPx": 70,
+	"spread": 1.55,
+	"marginPx": 120,
+	"slots": {
+		"0": [],
+		"1": [[0, -26]],
+		"2": [
+			[-27, -24],
+			[27, -24]
+		],
+		"3": [
+			[-34, -18],
+			[0, -34],
+			[34, -18]
+		]
+	},
+	"buildingFoot": 8,
+	"warriors": { "y": 50, "step": 40 },
+	"tokens": [
+		[-50, 18],
+		[50, 18],
+		[-42, 38],
+		[42, 38],
+		[0, 26],
+		[-56, -2]
+	],
+	"plaque": [-64, -30]
+}

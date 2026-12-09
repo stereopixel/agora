@@ -5,17 +5,14 @@
  * these return. Your own doings are full volume and centred; others' are quieter and panned.
  * Nobody's money is ever named: a payout is the same coins whoever was paid.
  */
-import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
+import { OTHERS, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { PublicView } from '#lib/engine/quayside.js';
 import type { Beat } from './beats.svelte.js';
 
 /** Quayside's own pack (besides the shared `ui` one). */
 export const PACK = 'quayside';
 
-const who = (seat: number, me: number, seats: number): Pick<Cue, 'gain' | 'pan'> => ({
-	gain: seat === me ? 1 : OTHERS,
-	pan: panFor(seat, me, seats)
-});
+const who = voiceOf;
 
 /** The part of a view the cues read. */
 export type Heard = Pick<
@@ -47,7 +44,7 @@ export function cuesFor(was: Heard | null, now: Heard, me: number): Cue[] {
 
 	if (!was.outcome && now.outcome) {
 		const place = now.outcome.find((p) => p.seat === me);
-		return [{ id: place?.rank === 1 ? 'ui.win' : 'ui.lose' }];
+		return [outcomeCue(place?.rank === 1)];
 	}
 
 	// a deal struck (settled offers are recorded in `deals`)

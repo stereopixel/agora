@@ -13,6 +13,13 @@ export interface Cue {
 	rate?: number;
 	/** Seconds to wait before it starts (to line cues up in a sequence). */
 	delay?: number;
+	/** Which volume channel it plays on. Default: `busOf(id)`. */
+	bus?: Bus;
+	/**
+	 * Seconds the same sound must be apart to play (default the player's `minGap`): 0 for cues
+	 * that are meant to overlap, like two dice striking the table together.
+	 */
+	gap?: number;
 }
 
 /** The most cues one burst of events may play, so a busy turn stays readable. */
@@ -46,3 +53,21 @@ export function panFor(seat: number, me: number, seats: number): number {
 
 /** Cue gain for something another player did: quieter than your own. */
 export const OTHERS = 0.5;
+
+/** How a seat's sounds play to you: yours full and centred, the others' quieter and panned. */
+export const voiceOf = (seat: number, me: number, seats: number): Pick<Cue, 'gain' | 'pan'> => ({
+	gain: seat === me ? 1 : OTHERS,
+	pan: panFor(seat, me, seats)
+});
+
+/** The end of a game, for you: a win or a loss. */
+export const outcomeCue = (won: boolean): Cue => ({ id: won ? 'ui.win' : 'ui.lose' });
+
+/**
+ * The volume channels: `fx` for what happens in the game, `ui` for the interface, `amb` for the
+ * ambience bed and `music`. Each has its own slider under the master volume.
+ */
+export type Bus = 'fx' | 'ui' | 'amb' | 'music';
+
+/** A one-shot's channel from its id: `ui.*` is the interface, everything else the game. */
+export const busOf = (id: string): Bus => (id.startsWith('ui.') ? 'ui' : 'fx');

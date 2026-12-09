@@ -3,7 +3,7 @@
  * table: dice for the hazard roll, cards played and drawn, coins for pay, a chime for a claimed
  * objective. Yours is full volume and centred; others' are quieter and panned.
  */
-import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
+import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { Event } from '#lib/engine/driftwake.js';
 
 /** Driftwake's own pack (`sound-ids.ts`). */
@@ -12,10 +12,7 @@ export const PACK = 'driftwake';
 /** Cues for new events, oldest first (the table throttles a burst). */
 export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 	const out: Cue[] = [];
-	const who = (seat: number) => ({
-		gain: seat === me ? 1 : OTHERS,
-		pan: panFor(seat, me, seats)
-	});
+	const who = (seat: number) => voiceOf(seat, me, seats);
 	for (const e of events) {
 		switch (e.type) {
 			case 'rolled':
@@ -57,5 +54,5 @@ export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 
 /** The end: first place wins. */
 export function endCue(rank: number | undefined): Cue {
-	return { id: rank === 1 ? 'ui.win' : 'ui.lose' };
+	return outcomeCue(rank === 1);
 }

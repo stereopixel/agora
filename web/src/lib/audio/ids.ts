@@ -20,3 +20,21 @@ export const UI_SOUNDS = [
 ] as const;
 
 export type UiSound = (typeof UI_SOUNDS)[number];
+
+/**
+ * The shared effects' sounds (the `fx` pack): each effect in `fx/fx.ts` names the ones it plays
+ * and when, and the dice roll clacks once per touch.
+ */
+export const FX_SOUNDS = [
+	'fx.slash',
+	'fx.flurry',
+	'fx.hit',
+	'fx.thud',
+	'fx.poof',
+	'fx.shimmer',
+	'fx.chest',
+	'fx.boom',
+	'dice.clack'
+] as const;
+
+export type FxSound = (typeof FX_SOUNDS)[number];

@@ -6,7 +6,9 @@
 import type { Cue } from '#lib/audio/cue.js';
 import type { Event, Move, PublicView } from '#lib/engine/briarwood.js';
 import { BeatQueue, realClock, type Clock } from '../beats.js';
+import type { FxCall } from '#lib/fx/fx.js';
 import { happened, type Beat, type Part, type Pop, type Trip } from './beats.js';
+import { fxFor, fxOfEvents } from './fx.js';
 import { beatCues } from './sounds.js';
 
 export const TIMING = {
@@ -25,6 +27,9 @@ export const TIMING = {
 	flight: 1400,
 	stagger: 160
 };
+
+/** More new events than this at once (a catch-up): their effects are skipped, the beats still play. */
+export const FX_BACKLOG = 12;
 
 export type Gain = { id: number; delta: number; parts: Part[]; delay: number; hold: number };
 export type Flight = Trip & { id: number; delay: number };
@@ -46,9 +51,18 @@ export class Happenings {
 	#marks = 0;
 	readonly #q: BeatQueue<Beat>;
 	readonly #onCues: ((cues: Cue[]) => void) | null;
+	/** Plays effects; says whether they play (they carry their own sounds when they do). */
+	readonly #onFx: ((calls: FxCall[], seed: number) => boolean) | null;
+	/** Where a battle is being fought, for an ambush's effect. */
+	#battleGlade: number | null = null;
 
-	constructor(clock: Clock = realClock, onCues: ((cues: Cue[]) => void) | null = null) {
+	constructor(
+		clock: Clock = realClock,
+		onCues: ((cues: Cue[]) => void) | null = null,
+		onFx: ((calls: FxCall[], seed: number) => boolean) | null = null
+	) {
 		this.#onCues = onCues;
+		this.#onFx = onFx;
 		this.#q = new BeatQueue<Beat>({
 			clock,
 			gap: TIMING.gap,
@@ -62,7 +76,10 @@ export class Happenings {
 				const ms = whole * speed;
 				const id = ++this.#id;
 				this.beat = { id, beat, ms };
-				this.#onCues?.(beatCues(beat, this.#me, this.#seats));
+				// effects start with the beat; a hurried beat goes without, and then sounds its own way
+				const effects =
+					speed >= 1 && (this.#onFx?.(fxFor(beat, this.#battleGlade), id * 31) ?? false);
+				this.#onCues?.(beatCues(beat, this.#me, this.#seats, effects));
 				this.#q.after(ms, () => {
 					if (this.beat?.id === id) this.beat = null;
 				});
@@ -78,6 +95,8 @@ export class Happenings {
 		this.#me = me;
 		this.#seats = pub.seats;
 		const h = happened(pub.events, fresh.length, me);
+		this.#battleGlade = pub.battle?.glade ?? null;
+		if (fresh.length <= FX_BACKLOG) this.#onFx?.(fxOfEvents(fresh), pub.logged);
 
 		for (const [seat, parts] of h.gains) {
 			const id = ++this.#id;

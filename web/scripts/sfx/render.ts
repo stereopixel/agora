@@ -1,8 +1,12 @@
 /**
  * Renders the sound packs to `static/sfx/<pack>/`: every sound of a pack back to back in one file
- * (an audio sprite) as Ogg Vorbis and MP3, plus `manifest.json` with where each starts. The
- * files are committed; run `just sfx` (or `bun scripts/sfx/render.ts`) after changing a recipe.
+ * (an audio sprite) as Ogg Vorbis and MP3, plus `manifest.json` with where each starts. A sound
+ * with variants is stored as `id#1`, `id#2`… and the player picks between them. The files are
+ * committed; run `just sfx` (or `bun scripts/sfx/render.ts`) after changing a recipe.
  * Needs `ffmpeg`. Deterministic: the same recipes give the same samples.
+ *
+ * Packs in `recorded/` are built from recordings (`layers.ts`, `docs/audio.md`); the rest are
+ * still synthesised (`recipes.ts`) until their game's refit.
  *
  *   bun scripts/sfx/render.ts [pack…]
  */
@@ -10,28 +14,34 @@ import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { UI_SOUNDS } from '../../src/lib/audio/ids.js';
+import { FX_SOUNDS, UI_SOUNDS } from '../../src/lib/audio/ids.js';
 import { BRIARWOOD_SOUNDS } from '../../src/lib/games/briarwood/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../../src/lib/games/driftwake/sound-ids.js';
 import type { Manifest } from '../../src/lib/audio/manifest.js';
 import { EMBERHOLM_SOUNDS } from '../../src/lib/games/emberholm/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
-import { BRIARWOOD, DRIFTWAKE, EMBERHOLM, QUAYSIDE, UI } from './recipes.js';
+import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js';
+import { BRIARWOOD } from './recorded/briarwood.js';
+import { FX } from './recorded/fx.js';
+import { UI } from './recorded/ui.js';
+import { DRIFTWAKE, EMBERHOLM, QUAYSIDE } from './recipes.js';
 import { RATE, type Samples } from './synth.js';
 
 /** Silence between sounds in the sprite, so encoder padding never bleeds into a neighbour. */
 const PAD = 0.12;
 
+/** Synthesised packs: one function per sound. */
 const PACKS: Record<string, Record<string, () => Samples>> = {
-	ui: UI,
 	emberholm: EMBERHOLM,
 	quayside: QUAYSIDE,
-	briarwood: BRIARWOOD,
 	driftwake: DRIFTWAKE
 };
+/** Packs built from recordings: one recipe (maybe with variants) per sound. */
+const RECORDED: Record<string, Record<string, Recipe>> = { ui: UI, fx: FX, briarwood: BRIARWOOD };
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {
 	ui: UI_SOUNDS,
+	fx: FX_SOUNDS,
 	emberholm: EMBERHOLM_SOUNDS,
 	quayside: QUAYSIDE_SOUNDS,
 	briarwood: BRIARWOOD_SOUNDS,
@@ -59,24 +69,52 @@ function wav(s: Samples): Buffer {
 }
 
 function encode(wavFile: string, out: string, args: string[]) {
-	const r = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', wavFile, ...args, out], {
-		stdio: 'inherit'
-	});
+	const r = spawnSync(
+		'ffmpeg',
+		['-y', '-loglevel', 'error', '-i', wavFile, '-fflags', '+bitexact', ...args, out],
+		{
+			stdio: 'inherit'
+		}
+	);
 	if (r.status !== 0) throw new Error(`ffmpeg failed for ${out}`);
 }
 
-function render(pack: string) {
-	const recipes = PACKS[pack];
-	if (!recipes) throw new Error(`unknown pack ${pack}`);
+/** Every sound of a pack, in file order, as sprite ids (`id`, or `id#1`… for variants). */
+function sounds(pack: string): [string, Samples][] {
 	const ids = IDS[pack];
+	const synth = PACKS[pack];
+	const rec = RECORDED[pack];
+	if (!ids || (!synth && !rec)) throw new Error(`unknown pack ${pack}`);
+	return ids.flatMap((id): [string, Samples][] => {
+		if (synth) {
+			const make = synth[id];
+			if (!make) throw new Error(`pack ${pack} has no recipe for ${id}`);
+			return [[id, make()]];
+		}
+		const r = rec[id];
+		if (!r) throw new Error(`pack ${pack} has no recipe for ${id}`);
+		const ts = takes(r);
+		return ts.map((t, i): [string, Samples] => {
+			const s = take(t);
+			const lu = loudness(s);
+			const pk = 20 * Math.log10(peak(s));
+			const name = ts.length > 1 ? `${id}#${i + 1}` : id;
+			const off = lu - LOUDNESS[t.kind];
+			console.log(
+				`  ${name.padEnd(24)} ${(s.length / RATE).toFixed(2)} s  ${lu.toFixed(1)} LUFS (${t.kind} ${off >= 0 ? '+' : ''}${off.toFixed(1)})  peak ${pk.toFixed(1)} dB`
+			);
+			return [name, s];
+		});
+	});
+}
+
+function render(pack: string) {
 	const sprites: Manifest['sprites'] = {};
 	const parts: Samples[] = [];
 	let at = PAD;
 	parts.push(new Float32Array(Math.round(PAD * RATE)));
-	for (const id of ids) {
-		const make = recipes[id];
-		if (!make) throw new Error(`pack ${pack} has no recipe for ${id}`);
-		const s = make();
+	const list = sounds(pack);
+	for (const [id, s] of list) {
 		sprites[id] = { start: +at.toFixed(4), dur: +(s.length / RATE).toFixed(4) };
 		parts.push(s, new Float32Array(Math.round(PAD * RATE)));
 		at += s.length / RATE + PAD;
@@ -100,8 +138,10 @@ function render(pack: string) {
 	}
 	const manifest: Manifest = { pack, files: { ogg: `${pack}.ogg`, mp3: `${pack}.mp3` }, sprites };
 	writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, '\t') + '\n');
-	console.log(`${pack}: ${ids.length} sounds, ${(all.length / RATE).toFixed(1)} s`);
+	console.log(`${pack}: ${list.length} sprites, ${(all.length / RATE).toFixed(1)} s`);
 }
 
-for (const pack of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(PACKS))
+for (const pack of process.argv.length > 2
+	? process.argv.slice(2)
+	: [...Object.keys(RECORDED), ...Object.keys(PACKS)])
 	render(pack);

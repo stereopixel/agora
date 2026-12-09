@@ -1,0 +1,74 @@
+// Every surface that holds text, with the ink meant for it, meets WCAG AA (4.5:1) in light and
+// dark. Read from app.css itself, so a token change that breaks a pair fails here.
+import { describe, expect, test } from 'bun:test';
+import { readFileSync } from 'node:fs';
+
+const css = readFileSync(new URL('../../app.css', import.meta.url), 'utf8');
+const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
+const tokens = new Map<string, string>();
+for (const m of root.matchAll(/--([\w-]+):\s*([^;]+);/g)) tokens.set(m[1], m[2].trim());
+
+function value(name: string, theme: 'light' | 'dark'): string {
+	const v = tokens.get(name);
+	if (!v) throw new Error(`--${name} is not set in app.css`);
+	const pair = v.match(/^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i);
+	if (pair) return theme === 'light' ? pair[1] : pair[2];
+	const ref = v.match(/^var\(--([\w-]+)\)$/);
+	if (ref) return value(ref[1], theme);
+	if (!/^#[0-9a-f]{6}$/i.test(v)) throw new Error(`--${name}: can't read ${v}`);
+	return v;
+}
+
+function luminance(hex: string) {
+	const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+	const [r, g, b] = c.map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export function ratio(a: string, b: string) {
+	const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
+	return (x + 0.05) / (y + 0.05);
+}
+
+/** [surface, ink]: body text sits on these. */
+const PAIRS: [string, string][] = [
+	['bg', 'ink'],
+	['bg', 'ink-soft'],
+	['surface', 'ink'],
+	['surface', 'ink-soft'],
+	['surface-2', 'ink'],
+	// table surfaces (M16)
+	['plate', 'on-plate'],
+	['plate', 'on-plate-soft'],
+	['plate', 'on-plate-hot'],
+	['plate', 'on-plate-good'],
+	['plate', 'on-plate-danger'],
+	['plate-2', 'on-plate-hot'],
+	['plate-2', 'on-plate'],
+	['plate-2', 'on-plate-soft'],
+	['plate-sunk', 'on-plate'],
+	['plate-sunk', 'on-plate-soft'],
+	['paper', 'on-paper'],
+	['paper', 'on-paper-soft'],
+	['paper-2', 'on-paper'],
+	['paper-2', 'on-paper-soft'],
+	['paper', 'on-paper-hot'],
+	['paper', 'on-paper-good'],
+	['paper', 'on-paper-danger'],
+	['paper-2', 'on-paper-hot'],
+	['paper-2', 'on-paper-danger'],
+	['bw-card', 'on-paper-hot'],
+	['bw-card', 'on-paper-soft'],
+	// Briarwood
+	['bw-card', 'bw-card-ink'],
+	...['cats', 'eagles', 'hedgehogs', 'otter', 'lizards', 'otters', 'crows', 'moles'].map(
+		(c) => [`bw-${c}`, 'bw-on-cloth'] as [string, string]
+	)
+];
+
+describe('text contrast', () => {
+	for (const theme of ['light', 'dark'] as const)
+		for (const [bg, ink] of PAIRS)
+			test(`${theme}: --${ink} on --${bg}`, () => {
+				expect(ratio(value(bg, theme), value(ink, theme))).toBeGreaterThanOrEqual(4.5);
+			});
+});

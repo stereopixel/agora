@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { OTHERS, panFor, throttle } from './cue.js';
+import { OTHERS, busOf, panFor, throttle, type Bus } from './cue.js';
 import { Sfx, type Backend } from './sfx.js';
 import type { Manifest } from './manifest.js';
 
@@ -9,7 +9,15 @@ const manifest: Manifest = {
 	sprites: { 'ui.tap': { start: 0, dur: 0.1 }, 'ui.turn': { start: 0.2, dur: 1 } }
 };
 
-function rig(over: { on?: boolean; volume?: number } = {}) {
+function rig(
+	over: {
+		on?: boolean;
+		volume?: number;
+		jitter?: number;
+		mix?: (bus: Bus) => number;
+		sprites?: Manifest['sprites'];
+	} = {}
+) {
 	const played: {
 		id: unknown;
 		gain: number;
@@ -29,11 +37,14 @@ function rig(over: { on?: boolean; volume?: number } = {}) {
 	const sfx = new Sfx({
 		backend,
 		source: {
-			json: async () => manifest,
+			json: async () => (over.sprites ? { ...manifest, sprites: over.sprites } : manifest),
 			bytes: async () => new ArrayBuffer(1)
 		},
 		enabled: () => state.on,
 		volume: () => state.volume,
+		mix: over.mix,
+		jitter: over.jitter ?? 0,
+		seed: 7,
 		now: () => clock
 	});
 	return { sfx, played, state, tick: (s: number) => (clock += s) };
@@ -73,6 +84,73 @@ describe('Sfx', () => {
 		expect(r.sfx.play({ id: 'ui.tap' })).toBe(false);
 		r.tick(0.1);
 		expect(r.sfx.play({ id: 'ui.tap' })).toBe(true);
+	});
+
+	test('a sound with variants never plays the same one twice running', async () => {
+		const sprites = {
+			'coin#1': { start: 0, dur: 0.1 },
+			'coin#2': { start: 1, dur: 0.1 },
+			'coin#3': { start: 2, dur: 0.1 }
+		};
+		const r = rig({ sprites });
+		await r.sfx.load('ui');
+		expect(r.sfx.variants('coin')).toBe(3);
+		for (let i = 0; i < 30; i++) {
+			r.tick(1);
+			expect(r.sfx.play({ id: 'coin' })).toBe(true);
+		}
+		const starts = r.played.map((p) => p.start);
+		for (let i = 1; i < starts.length; i++) expect(starts[i]).not.toBe(starts[i - 1]);
+		expect(new Set(starts).size).toBe(3);
+		// seeded: another player made the same way picks the same ones
+		const again = rig({ sprites });
+		await again.sfx.load('ui');
+		for (let i = 0; i < 30; i++) {
+			again.tick(1);
+			again.sfx.play({ id: 'coin' });
+		}
+		expect(again.played.map((p) => p.start)).toEqual(starts);
+	});
+
+	test('pitch wanders a little unless the cue sets its rate', async () => {
+		const r = rig({ jitter: 0.03 });
+		await r.sfx.load('ui');
+		for (let i = 0; i < 20; i++) {
+			r.tick(1);
+			r.sfx.play({ id: 'ui.tap' });
+		}
+		const rates = r.played.map((p) => p.rate);
+		for (const rate of rates) expect(Math.abs(rate - 1)).toBeLessThanOrEqual(0.03);
+		expect(new Set(rates).size).toBeGreaterThan(1);
+		r.tick(1);
+		r.sfx.play({ id: 'ui.tap', rate: 1.2 });
+		expect(r.played.at(-1)?.rate).toBe(1.2);
+	});
+
+	test('each channel scales its sounds under the master volume', async () => {
+		const levels: Record<Bus, number> = { fx: 0.5, ui: 0, amb: 1, music: 1 };
+		const r = rig({
+			volume: 0.8,
+			mix: (b) => levels[b],
+			sprites: { ...manifest.sprites, coin: { start: 2, dur: 0.1 } }
+		});
+		await r.sfx.load('ui');
+		expect(r.sfx.play({ id: 'ui.tap' })).toBe(false);
+		expect(r.sfx.play({ id: 'coin' })).toBe(true);
+		expect(r.played.at(-1)?.gain).toBeCloseTo(0.4);
+		expect(r.sfx.play({ id: 'ui.turn', bus: 'fx' })).toBe(true);
+		expect(busOf('ui.tap')).toBe('ui');
+		expect(busOf('dice.clack')).toBe('fx');
+	});
+
+	test('cues meant to overlap get past the minimum gap', async () => {
+		const r = rig();
+		await r.sfx.load('ui');
+		expect(r.sfx.play({ id: 'ui.tap' })).toBe(true);
+		expect(r.sfx.play({ id: 'ui.tap' })).toBe(false);
+		expect(r.sfx.play({ id: 'ui.tap', gap: 0 })).toBe(true);
+		// a cue queued for later is judged by when it starts
+		expect(r.sfx.play({ id: 'ui.tap', delay: 0.3 })).toBe(true);
 	});
 
 	test('a failed load leaves it silent and does not throw', async () => {

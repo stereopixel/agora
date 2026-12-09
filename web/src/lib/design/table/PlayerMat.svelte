@@ -54,6 +54,11 @@
 		placement?: 'bottom' | 'side';
 		/** Below the board: `float` over the board's edge, or in place of your hand and actions. */
 		floatIn?: 'board' | 'mat';
+		/**
+		 * In the side column, your header drawn by the game in place of the default (M16: a
+		 * `SeatPanel`).
+		 */
+		head?: Snippet<[Mat]>;
 	}
 	let {
 		mat,
@@ -68,7 +73,8 @@
 		floating = false,
 		reset,
 		placement = 'bottom',
-		floatIn = 'board'
+		floatIn = 'board',
+		head
 	}: Props = $props();
 	const inMat = $derived(floatIn === 'mat' && !!float && floating);
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
@@ -145,7 +151,7 @@
 	<section class="side-mat player-mat-side" aria-label="Your side of the table">
 		{#if prompt}<div class="side-prompt">{@render prompt()}</div>{/if}
 		{#if mat}
-			{@render header(mat)}
+			{#if head}{@render head(mat)}{:else}{@render header(mat)}{/if}
 			{#if float && floating}
 				<div class="side-float" data-float>{@render float()}</div>
 			{:else}

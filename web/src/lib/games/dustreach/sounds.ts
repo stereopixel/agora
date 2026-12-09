@@ -3,7 +3,7 @@
  * table. It uses the shared `ui` pack: a card turning, a Sleeper stepping, coins for a slain one.
  * Yours is full volume and centred; others' are quieter and panned.
  */
-import { OTHERS, panFor, type Cue } from '#lib/audio/cue.js';
+import { OTHERS, panFor, outcomeCue, type Cue } from '#lib/audio/cue.js';
 import type { Event } from '#lib/engine/dustreach.js';
 
 /** Cues for new events, oldest first (the table throttles a burst). */
@@ -40,5 +40,5 @@ export function eventCues(events: Event[], me: number, seats: number): Cue[] {
 
 /** The end: a win for a seat the Sleepers did not beat, else a loss. */
 export function endCue(rank: number | undefined, sleepersWin: boolean): Cue {
-	return { id: !sleepersWin && rank === 1 ? 'ui.win' : 'ui.lose' };
+	return outcomeCue(!sleepersWin && rank === 1);
 }

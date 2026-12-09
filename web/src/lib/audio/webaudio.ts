@@ -1,19 +1,17 @@
+import { audioContext, audioFormat, output } from './graph.js';
 import type { Backend } from './sfx.js';
 
-/** WebAudio: one context, one gain-and-pan chain per sound. */
+/** WebAudio: the shared context, one gain-and-pan chain per sound into the graph's output. */
 export function webAudioBackend(): Backend {
-	let ctx: AudioContext | null = null;
-	const get = () => (ctx ??= new AudioContext());
 	return {
-		format: () =>
-			document.createElement('audio').canPlayType('audio/ogg; codecs="vorbis"') ? 'ogg' : 'mp3',
+		format: audioFormat,
 		resume: async () => {
-			const c = get();
+			const c = audioContext();
 			if (c.state === 'suspended') await c.resume();
 		},
-		decode: (data) => get().decodeAudioData(data),
+		decode: (data) => audioContext().decodeAudioData(data),
 		play: (buffer, sprite, o) => {
-			const c = get();
+			const c = audioContext();
 			if (c.state !== 'running') return;
 			const src = c.createBufferSource();
 			src.buffer = buffer as AudioBuffer;
@@ -22,7 +20,7 @@ export function webAudioBackend(): Backend {
 			gain.gain.value = o.gain;
 			const pan = c.createStereoPanner();
 			pan.pan.value = o.pan;
-			src.connect(gain).connect(pan).connect(c.destination);
+			src.connect(gain).connect(pan).connect(output());
 			src.start(c.currentTime + o.delay, sprite.start, sprite.dur);
 		}
 	};

@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
+@import '@fontsource/pixelify-sans/600.css';
 
 /*
  * Design tokens ("walnut"). The frame around a game is cream paper and walnut wood; colour is
@@ -144,6 +145,11 @@
 	--bw-fox: #8e4a2a;
 	--bw-rabbit: #4f8a2b;
 	--bw-mouse: #7d4fa6;
+	/* the suit rings painted round clearings (art/briarwood/px/map.py SUIT_HEX), for maps whose suits
+	   are dealt each game and so are drawn by the table */
+	--bw-ring-fox: #d2552e;
+	--bw-ring-rabbit: #e6b93a;
+	--bw-ring-mouse: #8a5cc8;
 	--bw-bird: #4a5f8f;
 	--bw-ruin: #8d877a;
 	--bw-timber: #8a5a2b;
@@ -158,6 +164,36 @@
 	--bw-day: #2c6694;
 	--bw-dusk: #3a3f57;
 	--bw-on-cloth: #fff8e8;
+	/* the expansion factions' cloth (were referenced but never set) */
+	--bw-lizards: #7a4a12;
+	--bw-otters: #1f5f63;
+	--bw-crows: #3d2a5c;
+	--bw-moles: #7f3626;
+
+	/*
+	 * Table surfaces (M16 standard). Each surface comes with its own ink and is the same in light
+	 * and dark, so text on it never changes colour under it: a plate is dark wood (panels, seat
+	 * panels, the prompt bar), paper is parchment (cards, reference faces). Never put `ink-*` on
+	 * them; use `on-plate*` / `on-paper*`. contrast.test.ts checks every pair.
+	 */
+	--plate: #2a1d14;
+	--plate-2: #3a2a1d;
+	--plate-sunk: #1c130d;
+	--plate-edge: #0f0a06;
+	--plate-line: #57412d;
+	--on-plate: #f6ead2;
+	--on-plate-soft: #cfbb98;
+	--on-plate-hot: #f3b54a;
+	--on-plate-good: #8fd18a;
+	--on-plate-danger: #ff9a85;
+	--paper: #efe3c6;
+	--paper-2: #e3d3ae;
+	--paper-line: #b89c6c;
+	--on-paper: #2b2118;
+	--on-paper-soft: #5b4733;
+	--on-paper-hot: #7a4708;
+	--on-paper-good: #1d5f31;
+	--on-paper-danger: #9c2414;
 
 	/* Driftwake: a dark star chart of contracts, paper cards; each requirement (and the kinds that meet
 	   it) one colour, each maker one, the hazard dice amber. */
@@ -396,6 +432,21 @@
 @theme inline {
 	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+	/* names and headings on tables only; numbers stay in the sans (pixel 1 and 7 look alike) */
+	--font-pixel: 'Pixelify Sans', 'Inter Variable', ui-sans-serif, sans-serif;
+	--color-plate: var(--plate);
+	--color-plate-2: var(--plate-2);
+	--color-plate-sunk: var(--plate-sunk);
+	--color-plate-line: var(--plate-line);
+	--color-on-plate: var(--on-plate);
+	--color-on-plate-soft: var(--on-plate-soft);
+	--color-on-plate-hot: var(--on-plate-hot);
+	--color-on-plate-good: var(--on-plate-good);
+	--color-paper: var(--paper);
+	--color-paper-2: var(--paper-2);
+	--color-paper-line: var(--paper-line);
+	--color-on-paper: var(--on-paper);
+	--color-on-paper-soft: var(--on-paper-soft);
 	--color-bg: var(--bg);
 	--color-surface: var(--surface);
 	--color-surface-2: var(--surface-2);
@@ -516,6 +567,92 @@
 	@apply inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs font-medium whitespace-nowrap text-ink;
 }
 
+/*
+ * A table plate: dark wood with a bevel (lit top-left edge, dark outer line), its own ink. The
+ * pixel-art panel every table uses for seat panels, mats and the prompt bar.
+ */
+/*
+ * The plate's ink without the plate: for a whole table frame (`GameShell tone="plate"`), so
+ * everything in it, sheets included, reads on dark wood in light and dark.
+ */
+@utility plate-ink {
+	/* everything inside takes the plate's ink: shared buttons and chips read on it */
+	--bg: var(--plate);
+	--surface: var(--plate-2);
+	--surface-2: var(--plate-2);
+	--sunken: var(--plate-sunk);
+	--ink: var(--on-plate);
+	--ink-soft: var(--on-plate-soft);
+	--ink-faint: var(--on-plate-soft);
+	--line: var(--plate-line);
+	--line-strong: var(--plate-line);
+	--accent: var(--on-plate-hot);
+	--accent-ink: var(--plate);
+	--accent-soft: var(--plate-2);
+	--good: var(--on-plate-good);
+	--warn: var(--on-plate-hot);
+	--danger: var(--on-plate-danger);
+}
+@utility plate {
+	@apply plate-ink;
+	background: var(--plate);
+	color: var(--on-plate);
+	border: 2px solid var(--plate-edge);
+	border-radius: 6px;
+	box-shadow:
+		inset 2px 2px 0 rgb(255 236 200 / 0.08),
+		inset -2px -2px 0 rgb(0 0 0 / 0.3),
+		0 2px 0 rgb(0 0 0 / 0.35);
+}
+/*
+ * The paper's ink without the paper: every theme token inside remapped (the accent and the good,
+ * warn and danger colours too), so nothing from a plate around it lands on parchment.
+ */
+@utility paper-ink {
+	--bg: var(--paper);
+	--surface: var(--paper);
+	--surface-2: var(--paper-2);
+	--sunken: var(--paper-2);
+	--ink: var(--on-paper);
+	--ink-soft: var(--on-paper-soft);
+	--ink-faint: var(--on-paper-soft);
+	--line: var(--paper-line);
+	--line-strong: var(--paper-line);
+	--accent: var(--on-paper-hot);
+	--accent-ink: var(--paper);
+	--accent-soft: var(--paper-2);
+	--good: var(--on-paper-good);
+	--warn: var(--on-paper-hot);
+	--danger: var(--on-paper-danger);
+}
+/* Parchment inset on a plate or card face, its own ink. */
+@utility paper {
+	@apply paper-ink;
+	background: var(--paper);
+	color: var(--on-paper);
+	border: 2px solid var(--paper-line);
+	border-radius: 4px;
+	box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.08);
+}
+/* A sunk well inside a plate (stat boxes, track cells). */
+@utility well {
+	background: var(--plate-sunk);
+	color: var(--on-plate);
+	border: 1px solid rgb(255 255 255 / 0.07);
+	border-radius: 4px;
+}
+/* A number on a table: big, bold, tabular, never the pixel font. */
+@utility num {
+	font-family: var(--font-sans);
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.02em;
+}
+/* A pixel-art image: crisp at any integer scale. */
+@utility pixelated {
+	image-rendering: pixelated;
+}
+
 /* A text link inside prose. */
 @utility link {
 	@apply font-medium text-accent hover:underline;
@@ -619,8 +756,12 @@ dialog.sheet.bw-board-sheet {
 	max-height: 94dvh;
 }
 
-/* A parchment panel on a faction board: the same paper in light and dark. */
+/*
+ * A parchment panel on a faction board: the same paper in light and dark, and (M16) the paper's
+ * ink for everything inside, so `ink-soft` and `surface-2` in it read in dark mode too.
+ */
 .bw-paper {
+	@apply paper-ink;
 	min-width: 0;
 	border-radius: 0.6rem;
 	background: var(--bw-card);

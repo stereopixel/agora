@@ -18,15 +18,41 @@
 		setRelayOnly,
 		setSeatShapes,
 		setSound,
+		setMix,
+		setMusic,
 		setVolume,
 		setTheme,
 		type Theme
 	} from '#lib/prefs.svelte.js';
 	import { profile } from '#lib/profile/profile.svelte.js';
 	import Avatar from './Avatar.svelte';
+	import { sfx } from '#lib/audio/browser.svelte.js';
+	import type { Bus } from '#lib/audio/cue.js';
+	import { ALL_TRACKS } from '#lib/audio/beds.js';
+	import { bedNow } from '#lib/audio/beds.svelte.js';
 	import Icon from './Icon.svelte';
 
 	let { open = $bindable() }: { open: boolean } = $props();
+
+	/** The master volume and each channel under it, with a sound to try it by when let go. */
+	const LEVELS: { key: 'master' | Bus; label: string; test?: string }[] = [
+		{ key: 'master', label: 'Volume', test: 'ui.confirm' },
+		{ key: 'fx', label: 'Game', test: 'piece.place' },
+		{ key: 'ui', label: 'Interface', test: 'ui.tap' },
+		{ key: 'amb', label: 'Ambience' },
+		{ key: 'music', label: 'Music' }
+	];
+
+	function setLevel(key: 'master' | Bus, value: number) {
+		if (key === 'master') setVolume(value);
+		else setMix(key, value);
+	}
+
+	function testSound(id: string) {
+		void sfx()
+			.load('ui')
+			.then(() => sfx().play({ id }));
+	}
 	const canRelay = relayAvailable();
 	/** The deployment relays everyone anyway. */
 	const forced = runtimeConfig().relayOnly;
@@ -117,23 +143,51 @@
 			<span class="label mb-2 block">Sound</span>
 			<Switch
 				checked={prefs.sound}
-				label="Sound effects"
-				hint="Short sounds for dice, cards, building and your turn. They never carry information the screen doesn't also show."
+				label="Sound"
+				hint="Dice, cards, building and your turn, plus each game's ambience and music. Sound never carries information the screen doesn't also show."
 				onchange={setSound}
 			/>
-			<label class="mt-3 flex min-h-11 items-center gap-3 text-sm text-ink-soft">
-				<span class="w-16">Volume</span>
-				<input
-					type="range"
-					min="0"
-					max="1"
-					step="0.05"
-					class="flex-1 accent-[var(--accent)]"
-					disabled={!prefs.sound}
-					value={prefs.volume}
-					oninput={(e) => setVolume(Number(e.currentTarget.value))}
-				/>
-			</label>
+			<div class="mt-3 grid gap-1" class:opacity-60={!prefs.sound}>
+				{#each LEVELS as level (level.key)}
+					{@const value = level.key === 'master' ? prefs.volume : prefs.mix[level.key]}
+					<label class="flex min-h-11 items-center gap-3 text-sm text-ink-soft">
+						<span class="w-24 shrink-0">{level.label}</span>
+						<input
+							type="range"
+							min="0"
+							max="1"
+							step="0.05"
+							class="min-w-0 flex-1 accent-[var(--accent)]"
+							disabled={!prefs.sound}
+							{value}
+							aria-valuetext={value === 0 ? 'Off' : `${Math.round(value * 100)}%`}
+							oninput={(e) => setLevel(level.key, Number(e.currentTarget.value))}
+							onchange={() => level.test && testSound(level.test)}
+						/>
+						<span class="w-10 shrink-0 text-right tabular-nums">
+							{value === 0 ? 'Off' : `${Math.round(value * 100)}%`}
+						</span>
+					</label>
+				{/each}
+				{#if bedNow.game && bedNow.tracks.length > 1}
+					{@const game = bedNow.game}
+					<label class="flex min-h-11 items-center gap-3 text-sm text-ink-soft">
+						<span class="w-24 shrink-0">Track</span>
+						<select
+							class="field min-w-0 flex-1"
+							disabled={!prefs.sound}
+							value={prefs.music[game] ?? ALL_TRACKS}
+							onchange={(e) => setMusic(game, e.currentTarget.value)}
+						>
+							<option value={ALL_TRACKS}>All, in turn</option>
+							{#each bedNow.tracks as t (t.id)}<option value={t.id}>{t.title}</option>{/each}
+						</select>
+					</label>
+				{/if}
+				<p class="text-xs text-ink-soft">
+					Music starts off: turning it up downloads a few megabytes per game.
+				</p>
+			</div>
 		</div>
 
 		<div>
