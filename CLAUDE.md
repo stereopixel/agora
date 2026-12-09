@@ -19,7 +19,7 @@ Peer-to-peer board game site. The plan and milestones are in `docs/plan.md`; kee
 ## Map
 
 - `crates/agora_core` engine trait, cards, claims, trade, standings · `agora_crypto` shuffles, proofs, beacon · `agora_hex` hex islands · `agora_protocol` `Table` and wire format (`PROTOCOL_VERSION`) · `agora_sim` `Sim`/`NetSim` test harness · `agora_wasm` wasm export.
-- `crates/games/<g>` one game each: `RULES.md` (the spec), `src/rules.rs` (pure rules), `tests/` (scenarios, sims, goldens). Games: briarwood, driftwake, dustreach, emberholm, hearts, marchwall, quayside.
+- `crates/games/<g>` one game each: `RULES.md` (the spec), `src/rules.rs` (pure rules), `tests/` (scenarios, sims, goldens). Games: briarwood, driftwake, dustreach, emberholm, hearts, marchwall, quayside, taproom.
 - `server/` Hono API (`src/`, migrations in `sql/`, tests in `tests/`).
 - `web/src/lib/engine/` wasm loading and per-game bindings (`index.ts` = `GAMES`, `GameId`).
 - `web/src/lib/games/<g>/` a game's table UI; `games/registry.ts` maps `GameId` to tables; `games/*.svelte.ts` and `beats.ts` are shared table state.

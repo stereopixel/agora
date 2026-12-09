@@ -75,6 +75,40 @@
 	--game-driftwake-2: #111b2e;
 	--game-marchwall: #5b6b2f;
 	--game-marchwall-2: #2f3a18;
+	--game-taproom: #a8741f;
+	--game-taproom-2: #2e1b0f;
+
+	/* Taproom's tavern: walnut boards, stone cellar, paper cards, gold Thalers, amber Beer. */
+	--tp-wall: #24150c;
+	--tp-wall-2: #3a2412;
+	--tp-floor: #5a3a22;
+	--tp-floor-2: #4a2f1b;
+	--tp-wood: #8a6234;
+	--tp-wood-2: #6b4a26;
+	--tp-wood-edge: #3b2812;
+	--tp-stone: #6d6a68;
+	--tp-stone-2: #55524f;
+	--tp-cell: #5a4126;
+	--tp-cell-2: #3f2c18;
+	--tp-water: #3b5a74;
+	--tp-water-2: #243a4e;
+	--tp-paper: #f6ecd6;
+	--tp-ink: #2e1d12;
+	--tp-gold: #e0b43a;
+	--tp-gold-edge: #b8901f;
+	--tp-beer: #d98a1e;
+	--tp-beer-edge: #a8680f;
+	--tp-vp: #5a3a22;
+	--tp-go: #4f9a2a;
+	--tp-die: #fbf6ea;
+	--tp-pip: #1b130d;
+	--tp-brewer: #8fa6b8;
+	--tp-noble: #6b3fa0;
+	--tp-noble-2: #e6d9f2;
+	--tp-guest: #6b7f4a;
+	--tp-guest-2: #dfe5c9;
+	--tp-regular: #8a7a5a;
+	--tp-regular-2: #e7dcc0;
 
 	/* Dustreach's board: a landlocked red continent (flats, hills, outback, waste around it) and the Sleepers' violet. */
 	--dr-waste: #8a5a3c;

@@ -73,7 +73,8 @@ export const SLOTS: Record<GameId, SlotDef[]> = {
 	],
 	marchwall: [
 		{ id: 'board', scope: 'room', label: 'Landscapes', hint: 'The ground the tiles lie on' }
-	]
+	],
+	taproom: []
 };
 
 /** The custom properties each slot may set; anything else in a skin is ignored. */
@@ -123,7 +124,8 @@ export const SLOT_VARS: Record<GameId, Record<string, readonly string[]>> = {
 	},
 	marchwall: {
 		board: ['--mw-meadow', '--mw-meadow-2', '--mw-ground']
-	}
+	},
+	taproom: {}
 };
 
 const skin = (

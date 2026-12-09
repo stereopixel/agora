@@ -21,6 +21,8 @@ members = [
     "crates/games/driftwake/wasm",
     "crates/games/marchwall",
     "crates/games/marchwall/wasm",
+    "crates/games/taproom",
+    "crates/games/taproom/wasm",
 ]
 
 [workspace.package]
@@ -48,6 +50,7 @@ game_dustreach = { path = "crates/games/dustreach" }
 game_briarwood = { path = "crates/games/briarwood" }
 game_driftwake = { path = "crates/games/driftwake" }
 game_marchwall = { path = "crates/games/marchwall" }
+game_taproom = { path = "crates/games/taproom" }
 agora_wasm = { path = "crates/agora_wasm" }
 wasm-bindgen = "=0.2.130"
 
@@ -83,4 +86,7 @@ opt-level = 2
 opt-level = 2
 
 [profile.dev.package.game_marchwall]
+opt-level = 2
+
+[profile.dev.package.game_taproom]
 opt-level = 2

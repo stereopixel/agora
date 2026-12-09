@@ -1,0 +1,20 @@
+[package]
+name = "game_taproom"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+agora_core.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+agora_sim.workspace = true
+agora_protocol = { workspace = true, features = ["adversary"] }
+agora_crypto.workspace = true
+curve25519-dalek.workspace = true

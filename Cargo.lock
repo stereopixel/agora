@@ -394,6 +394,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "game_taproom"
+version = "0.1.0"
+dependencies = [
+ "agora_core",
+ "agora_crypto",
+ "agora_protocol",
+ "agora_sim",
+ "curve25519-dalek",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "hearts_wasm"
 version = "0.1.0"
 dependencies = [
@@ -613,6 +626,16 @@ dependencies = [
  "proc-macro2",
  "quote",
  "unicode-ident",
+]
+
+[[package]]
+name = "taproom_wasm"
+version = "0.1.0"
+dependencies = [
+ "agora_wasm",
+ "game_taproom",
+ "serde_json",
+ "wasm-bindgen",
 ]
 
 [[package]]

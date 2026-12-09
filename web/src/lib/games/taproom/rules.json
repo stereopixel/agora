@@ -1,0 +1,409 @@
+{
+  "guestBase": 8,
+  "guests": [
+    {
+      "bonus": {
+        "type": "none"
+      },
+      "copies": 8,
+      "cost": 3,
+      "die": 3,
+      "pay": 3,
+      "vp": 1
+    },
+    {
+      "bonus": {
+        "n": 1,
+        "type": "monk"
+      },
+      "copies": 2,
+      "cost": 4,
+      "die": 3,
+      "pay": 3,
+      "vp": 3
+    },
+    {
+      "bonus": {
+        "kind": "barback",
+        "type": "card"
+      },
+      "copies": 2,
+      "cost": 4,
+      "die": 3,
+      "pay": 3,
+      "vp": 2
+    },
+    {
+      "bonus": {
+        "type": "none"
+      },
+      "copies": 3,
+      "cost": 4,
+      "die": 4,
+      "pay": 4,
+      "vp": 2
+    },
+    {
+      "bonus": {
+        "kind": "dishwasher",
+        "type": "card"
+      },
+      "copies": 2,
+      "cost": 5,
+      "die": 3,
+      "pay": 3,
+      "vp": 2
+    },
+    {
+      "bonus": {
+        "n": 2,
+        "type": "monk"
+      },
+      "copies": 2,
+      "cost": 5,
+      "die": 4,
+      "pay": 4,
+      "vp": 1
+    },
+    {
+      "bonus": {
+        "kind": "barback",
+        "type": "card"
+      },
+      "copies": 2,
+      "cost": 5,
+      "die": 4,
+      "pay": 4,
+      "vp": 3
+    },
+    {
+      "bonus": {
+        "type": "none"
+      },
+      "copies": 2,
+      "cost": 5,
+      "die": 5,
+      "pay": 5,
+      "vp": 3
+    },
+    {
+      "bonus": {
+        "kind": "server",
+        "type": "card"
+      },
+      "copies": 2,
+      "cost": 6,
+      "die": 3,
+      "pay": 3,
+      "vp": 3
+    },
+    {
+      "bonus": {
+        "kind": "brewer",
+        "type": "card"
+      },
+      "copies": 2,
+      "cost": 6,
+      "die": 3,
+      "pay": 3,
+      "vp": 1
+    },
+    {
+      "bonus": {
+        "type": "serviceDenied"
+      },
+      "copies": 1,
+      "cost": 6,
+      "die": 3,
+      "pay": 3,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "n": 3,
+        "type": "thalers"
+      },
+      "copies": 1,
+      "cost": 6,
+      "die": 4,
+      "pay": 4,
+      "vp": 3
+    },
+    {
+      "bonus": {
+        "type": "none"
+      },
+      "copies": 1,
+      "cost": 6,
+      "die": 6,
+      "pay": 6,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "n": 4,
+        "type": "thalers"
+      },
+      "copies": 1,
+      "cost": 7,
+      "die": 4,
+      "pay": 4,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "kind": "table",
+        "type": "card"
+      },
+      "copies": 1,
+      "cost": 7,
+      "die": 4,
+      "pay": 4,
+      "vp": 1
+    },
+    {
+      "bonus": {
+        "kind": "dishwasher",
+        "type": "card"
+      },
+      "copies": 1,
+      "cost": 7,
+      "die": 5,
+      "pay": 5,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "n": 2,
+        "type": "monk"
+      },
+      "copies": 1,
+      "cost": 7,
+      "die": 6,
+      "pay": 6,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "kind": "brewer",
+        "type": "card"
+      },
+      "copies": 1,
+      "cost": 8,
+      "die": 4,
+      "pay": 4,
+      "vp": 1
+    },
+    {
+      "bonus": {
+        "n": 4,
+        "type": "thalers"
+      },
+      "copies": 1,
+      "cost": 8,
+      "die": 5,
+      "pay": 5,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "kind": "server",
+        "type": "card"
+      },
+      "copies": 1,
+      "cost": 8,
+      "die": 5,
+      "pay": 5,
+      "vp": 4
+    },
+    {
+      "bonus": {
+        "type": "serviceDenied"
+      },
+      "copies": 1,
+      "cost": 8,
+      "die": 5,
+      "pay": 5,
+      "vp": 4
+    }
+  ],
+  "monastery": [
+    {
+      "type": "none"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "kind": "barback",
+      "type": "card"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "type": "serviceDenied"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "kind": "dishwasher",
+      "type": "card"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "type": "noble"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "kind": "server",
+      "type": "card"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "kind": "brewer",
+      "type": "card"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "kind": "table",
+      "type": "card"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "type": "noble"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "n": 2,
+      "type": "thalers"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "n": 3,
+      "type": "thalers"
+    },
+    {
+      "type": "none"
+    },
+    {
+      "type": "noble"
+    }
+  ],
+  "monasteryLast": 22,
+  "noble": {
+    "die": 2,
+    "face": 5,
+    "pay": 2,
+    "vp": 10
+  },
+  "nobleCosts": [
+    9,
+    14,
+    18
+  ],
+  "regular1": 6,
+  "regular2": 7,
+  "tavern": [
+    {
+      "cost": 2,
+      "kind": "barback",
+      "vp": 0
+    },
+    {
+      "cost": 3,
+      "kind": "dishwasher",
+      "vp": 1
+    },
+    {
+      "cost": 4,
+      "kind": "server",
+      "vp": 1
+    },
+    {
+      "cost": 5,
+      "kind": "table",
+      "vp": 2
+    },
+    {
+      "cost": 6,
+      "kind": "brewer",
+      "vp": 2
+    }
+  ],
+  "tiles": [
+    {
+      "cost": 15,
+      "discount": {
+        "each": 5,
+        "kind": "table"
+      },
+      "tile": "tables"
+    },
+    {
+      "cost": 12,
+      "discount": {
+        "each": 4,
+        "kind": "server"
+      },
+      "tile": "server"
+    },
+    {
+      "cost": 10,
+      "discount": null,
+      "tile": "cashbox"
+    },
+    {
+      "cost": 12,
+      "discount": null,
+      "tile": "monk"
+    },
+    {
+      "cost": 9,
+      "discount": {
+        "each": 3,
+        "kind": "dishwasher"
+      },
+      "tile": "dishwasher"
+    },
+    {
+      "cost": 6,
+      "discount": null,
+      "tile": "safe"
+    },
+    {
+      "cost": 9,
+      "discount": null,
+      "tile": "barrel"
+    },
+    {
+      "cost": 18,
+      "discount": {
+        "each": 6,
+        "kind": "brewer"
+      },
+      "tile": "brewer"
+    },
+    {
+      "cost": 7,
+      "discount": null,
+      "tile": "storage"
+    }
+  ],
+  "turns": 8
+}

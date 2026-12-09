@@ -35,6 +35,7 @@
 		"e2e": "vite build && bun scripts/e2e.ts",
 		"e2e:quayside": "vite build && bun scripts/e2e.ts quayside",
 		"e2e:marchwall": "vite build && bun scripts/e2e.ts marchwall",
+		"e2e:taproom": "vite build && bun scripts/e2e.ts taproom",
 		"e2e:dustreach": "vite build && bun scripts/e2e.ts dustreach",
 		"e2e:briarwood": "vite build && bun scripts/e2e.ts briarwood",
 		"e2e:riverfolk": "vite build && bun scripts/e2e.ts riverfolk",

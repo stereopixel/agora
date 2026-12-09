@@ -977,6 +977,38 @@ export async function marchwallRoom(state: MarchwallState): Promise<RoomState> {
 	};
 }
 
+export type TaproomState = 'draft' | 'plan' | 'serve' | 'waiting' | 'finished';
+
+/**
+ * Seat 0 at moments of real three-player games (`taproom-views.json`, made by the engine:
+ * `DUMP_VIEWS=1 cargo test -p game_taproom --test sim design_views`).
+ */
+export async function taproomRoom(state: TaproomState): Promise<RoomState> {
+	const views = (await import('./taproom-views.json')).default as unknown as Record<
+		TaproomState,
+		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+	>;
+	const rs = await quaysideRoom('trading');
+	const v = views[state];
+	return {
+		...rs,
+		room: { ...rs.room!, game: 'taproom', seats: 3, config: {} },
+		players: rs.players.slice(0, 3),
+		snapshot: {
+			...rs.snapshot!,
+			stage:
+				state === 'finished'
+					? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+					: { kind: 'playing' },
+			activity: state === 'finished' ? 'done' : 'playing',
+			waitingOn: v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: v.legal
+		}
+	};
+}
+
 export type BriarwoodState =
 	| 'pick'
 	| 'keep'

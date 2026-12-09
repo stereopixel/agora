@@ -12,6 +12,7 @@
 //   emberholm: 3 browsers, the host leaves a few turns into the game.
 //   dustreach: 3 browsers, the host leaves once the Ports are down and some time has passed.
 //   marchwall: 3 browsers, the host leaves once twenty tiles are down.
+//   taproom: 3 browsers, the host leaves once the second evening has begun.
 //   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
 //   riverfolk: 5 browsers play Briarwood's Riverfolk Expansion (the Cult and the Company seated);
 //     the host leaves a few rounds in. riverfolk7: all seven seats, a second Vagabond among them.
@@ -34,7 +35,7 @@
 //   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
 //     have been brought home.
 //
-// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|taproom|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
 // Env: CHROME (browser binary), HEADFUL=1 to watch.
 import type { BrowserContext, Page } from 'puppeteer-core';
 import {
@@ -82,6 +83,13 @@ const PLAN = {
 		query: '&game=marchwall&seats=3',
 		midGame: (s: State) => (s.snapshot?.public?.board?.length ?? 0) >= 20,
 		what: 'twenty tiles in'
+	},
+	taproom: {
+		seats: 3,
+		code: 'E2ETP',
+		query: '&game=taproom&seats=3',
+		midGame: (s: State) => (s.snapshot?.public?.turn ?? 0) >= 2,
+		what: 'two evenings in'
 	},
 	briarwood: {
 		seats: 4,

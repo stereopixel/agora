@@ -575,6 +575,19 @@ const GAMES = {
 		describe: (c, seats) =>
 			`${seats ? `${seats} players, ` : ''}71 tiles${c.farmers === false ? '' : ', farmers'}`,
 		load: () => import('./games/marchwall.js').then((m) => m.marchwall)
+	},
+	taproom: {
+		id: 'taproom' as const,
+		name: 'Taproom',
+		blurb:
+			'Eight evenings running a tavern: draft your dice, put them to work and turn a few coins into a famous house. Two to four players.',
+		time: '35–50 min',
+		seats: [2, 4],
+		defaultSeats: 4,
+		defaultConfig: {},
+		options: [],
+		describe: (_c, seats) => `${seats ? `${seats} players, ` : ''}eight evenings`,
+		load: () => import('./games/taproom.js').then((m) => m.taproom)
 	}
 } satisfies Record<string, GameInfo>;
 

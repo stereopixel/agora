@@ -243,6 +243,27 @@ export const ACHIEVEMENTS: Achievement[] = [
 		icon: 'star'
 	},
 	{
+		id: 'taproom.win',
+		game: 'taproom',
+		name: 'House Favourite',
+		how: 'Win a game of Taproom.',
+		icon: 'trophy'
+	},
+	{
+		id: 'taproom.renovated',
+		game: 'taproom',
+		name: 'Fully Renovated',
+		how: 'Flip every tile of your tavern.',
+		icon: 'spark'
+	},
+	{
+		id: 'taproom.century',
+		game: 'taproom',
+		name: 'A Hundred Points',
+		how: 'Finish a game of Taproom with 100 or more points.',
+		icon: 'crown'
+	},
+	{
 		id: 'any.ten',
 		game: null,
 		name: 'Regular',

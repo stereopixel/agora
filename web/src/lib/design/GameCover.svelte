@@ -194,6 +194,77 @@
 			</g>
 			<circle cx="27" cy="35.5" r="3.4" fill="var(--seat-0)" stroke="white" stroke-width="1" />
 		</svg>
+	{:else if game === 'taproom'}
+		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
+			<!-- a bar top, a foaming mug, two dice and a few Thalers -->
+			<rect y="52" width="120" height="28" fill="var(--tp-wood-2)" />
+			<rect y="50" width="120" height="4" fill="var(--tp-wood)" />
+			<rect
+				x="44"
+				y="22"
+				width="22"
+				height="30"
+				rx="3"
+				fill="var(--tp-beer)"
+				stroke="var(--tp-beer-edge)"
+				stroke-width="1.5"
+			/>
+			<path
+				d="M66 28h6a5 5 0 0 1 0 14h-6"
+				fill="none"
+				stroke="var(--tp-beer-edge)"
+				stroke-width="2.5"
+			/>
+			<path d="M42 24a7 7 0 0 1 12-5 7 7 0 0 1 12 5z" fill="var(--tp-paper)" />
+			<rect
+				x="82"
+				y="38"
+				width="14"
+				height="14"
+				rx="2.5"
+				fill="var(--tp-die)"
+				stroke="var(--tp-wood-edge)"
+				stroke-width="0.8"
+			/>
+			<circle cx="86" cy="42" r="1.3" fill="var(--tp-pip)" /><circle
+				cx="92"
+				cy="48"
+				r="1.3"
+				fill="var(--tp-pip)"
+			/>
+			<rect
+				x="22"
+				y="40"
+				width="12"
+				height="12"
+				rx="2.2"
+				fill="var(--seat-0)"
+				stroke="var(--tp-wood-edge)"
+				stroke-width="0.8"
+			/>
+			<circle cx="26" cy="44" r="1.2" fill="white" /><circle
+				cx="30"
+				cy="48"
+				r="1.2"
+				fill="white"
+			/><circle cx="28" cy="46" r="1.2" fill="white" />
+			<circle
+				cx="100"
+				cy="50"
+				r="4.5"
+				fill="var(--tp-gold)"
+				stroke="var(--tp-gold-edge)"
+				stroke-width="1.2"
+			/>
+			<circle
+				cx="108"
+				cy="52"
+				r="4.5"
+				fill="var(--tp-gold)"
+				stroke="var(--tp-gold-edge)"
+				stroke-width="1.2"
+			/>
+		</svg>
 	{:else}
 		<svg viewBox="-6 -4.6 12 7.5" class="absolute inset-0 size-full">
 			<!-- a few hexes of the island, a settlement and a road, the robber alliance -->

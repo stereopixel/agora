@@ -1,0 +1,5 @@
+actions 486
+turns 8
+winners [2]
+scores [(2, 86), (1, 82), (0, 73)]
+state 8a9a5d9b18a345182c0587bb340beb7c41533d1dad9204a5f7de24785d533ad2

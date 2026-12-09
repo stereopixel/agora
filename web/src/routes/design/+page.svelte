@@ -19,6 +19,7 @@
 	import BriarwoodLookBoard from '#lib/games/briarwood/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
+	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import {
 		heartsRoom,
 		lobbySeats,
@@ -30,6 +31,8 @@
 		dustreachRoom,
 		marchwallRoom,
 		type MarchwallState,
+		taproomRoom,
+		type TaproomState,
 		briarwoodRoom,
 		driftwakeRoom,
 		driftwakeBeat,
@@ -130,6 +133,11 @@
 		{ id: 'mw-deploy', group: 'Marchwall', name: 'Send a follower, some spots taken' },
 		{ id: 'mw-waiting', group: 'Marchwall', name: 'Another turn, a large board' },
 		{ id: 'mw-finished', group: 'Marchwall', name: 'Results' },
+		{ id: 'tp-draft', group: 'Taproom', name: 'Your pick from the coaster' },
+		{ id: 'tp-plan', group: 'Taproom', name: 'Plan: dice to place' },
+		{ id: 'tp-serve', group: 'Taproom', name: 'Your turn to serve' },
+		{ id: 'tp-waiting', group: 'Taproom', name: 'Another seat serves' },
+		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
 		{ id: 'dr-ports', group: 'Dustreach', name: 'Placing your Port' },
 		{ id: 'dr-main', group: 'Dustreach', name: 'Your turn: rails, farms, units' },
 		{ id: 'dr-fight', group: 'Dustreach', name: 'A fight: cubes, sanity, withdraw' },
@@ -652,6 +660,16 @@
 		{:else if screen.id.startsWith('mw-')}
 			{#await marchwallRoom(screen.id.slice(3) as MarchwallState) then rs}
 				<MarchwallTable
+					{rs}
+					act={async () => toast('In the prototype, moves go nowhere')}
+					leave={() => goto('/design')}
+					voteStall={async () => toast('Vote cast (prototype)', 'good')}
+					home="/design"
+				/>
+			{/await}
+		{:else if screen.id.startsWith('tp-')}
+			{#await taproomRoom(screen.id.slice(3) as TaproomState) then rs}
+				<TaproomTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}
 					leave={() => goto('/design')}
