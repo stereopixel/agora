@@ -85,6 +85,25 @@ export const WALKS: Record<string, Walks> = {
 			long: []
 		}
 	},
+	marchwall: {
+		prefix: 'mw',
+		lists: {
+			s: 'svg [role=button][aria-label^="Place the tile"]',
+			p: 'svg [role=button][aria-label^="Send a"]',
+			t: '[aria-label="Turn your tile"]'
+		},
+		states: {
+			place: [['s0'], ['t0', 't0'], ['s0', 'c:Cancel'], ['s0', 't0'], ['s1', 'c:Next']],
+			closing: [['s0', 'c:Next', 'p0'], ['s0', 'c:Next', 'c:No follower']],
+			deploy: [
+				['s0', 'c:Next', 'p0'],
+				['s0', 'c:Next', 'p0', 'c:Pick another'],
+				['s0', 'c:Next', 'c:Move tile']
+			],
+			waiting: [],
+			finished: [['c:Look at the map']]
+		}
+	},
 	driftwake: {
 		prefix: 'dw',
 		lists: {

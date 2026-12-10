@@ -62,7 +62,9 @@ const PAIRS: [string, string][] = [
 	['bw-card', 'bw-card-ink'],
 	...['cats', 'eagles', 'hedgehogs', 'otter', 'lizards', 'otters', 'crows', 'moles'].map(
 		(c) => [`bw-${c}`, 'bw-on-cloth'] as [string, string]
-	)
+	),
+	// Marchwall
+	['mw-cloth', 'on-plate']
 ];
 
 describe('text contrast', () => {

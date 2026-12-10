@@ -101,12 +101,17 @@
 </div>
 
 <style>
+	/* only what the card draws takes taps; the board shows (and pans) round it */
 	.status {
+		pointer-events: none;
 		position: absolute;
 		top: 8px;
 		left: 50%;
 		z-index: 10;
 		max-width: calc(100% - 16px);
 		translate: -50% 0;
+	}
+	.status > :global(*) {
+		pointer-events: auto;
 	}
 </style>

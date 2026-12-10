@@ -49,6 +49,13 @@
 		aid?: Snippet;
 		/** Width of the rail on wide screens (default `w-80`). */
 		railClass?: string;
+		/**
+		 * `false`: no rail at any width, for a board that grows all game (Marchwall): the panels
+		 * open in a sheet from header buttons, as on phones, and the board takes the width.
+		 */
+		rail?: boolean;
+		/** The header button and tab for `aid` (default "Summary"). */
+		aidLabel?: string;
 		/** The expansions the table plays ("Ashfleet"), tagged next to the title. */
 		expansions?: string[];
 		/**
@@ -84,6 +91,8 @@
 		rules,
 		aid,
 		railClass = 'w-80',
+		rail = true,
+		aidLabel = 'Summary',
 		expansions = [],
 		side,
 		mine,
@@ -105,7 +114,7 @@
 
 	const AID = 'aid';
 	const panels = $derived<ShellPanel[]>(
-		aid ? [...own, { id: AID, label: 'Summary', icon: 'info' }] : own
+		aid ? [...own, { id: AID, label: aidLabel, icon: 'info' }] : own
 	);
 	/** Phones show one header button per panel, or one "more" button when that's too many. */
 	const many = $derived(panels.length > 2);
@@ -168,7 +177,7 @@
 		<nav class="ml-auto flex items-center" aria-label="Table">
 			{#each panels as p (p.id)}
 				<button
-					class="head-btn inline-flex lg:hidden {many ? 'max-sm:hidden' : ''}"
+					class="head-btn inline-flex {rail ? 'lg:hidden' : ''} {many ? 'max-sm:hidden' : ''}"
 					onclick={() => show(p.id)}
 					title={p.label}
 				>
@@ -211,11 +220,13 @@
 		<div
 			class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
 				? ''
-				: 'lg:ml-3'}"
+				: 'lg:ml-3'} {rail ? '' : 'lg:mr-3'}"
 		>
 			{@render children()}
 		</div>
-		{#if side}
+		{#if !rail}
+			<!-- no rail: the panels open in the sheet -->
+		{:else if side}
 			<!-- the other players' side of the table, then the panels, in one scroll -->
 			<aside
 				class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"

@@ -82,6 +82,39 @@ A board can be one painted scene with the pieces stood on it (Briarwood's standa
   are drawn at the scene's pixel size, and below one screen pixel per art pixel (`crispAt`) the
   whole scene is smoothed instead of dropping pixels.
 
+## A tile game: tiles in 3/4 view
+
+Marchwall's board is laid tile by tile, so each tile is its own pair of sprites (`art/marchwall/px/`,
+per layout per turn: `tile-<layout>-<rot>` the ground and `tile-<layout>-<rot>-up` what stands on
+it, 24 × 4 × 2).
+
+- **The view.** The ground is seen from above; what stands on it (walls, houses, the priory) shows
+  its south front and rises over the tile to the north. A sprite is `TILE` (160) wide and 1.5 ×
+  that tall: the ground square at the bottom, half a tile of room above. The table lays the ground
+  square on its 100-unit cell and draws tiles north to south (`TileArt.svelte`, `px.ts` `UNIT`).
+- **Two layers, so the lines between tiles show.** Players count tiles, so a thin dark line parts
+  them. It goes on the ground and under what stands: the board draws every ground, then the lines
+  (and the newest tile's ring in its placer's colour), then every standing layer north to south.
+  A line drawn over finished sprites would cut through walls that rise into the tile behind.
+- **Drawn per turn, not rotated.** The shapes (`shapes.json`, from `geometry.py`) are turned first,
+  then the buildings are drawn upright facing south, so a turned tile never shows a roof sideways.
+- **Edges join without a seam.** Ground texture is periodic noise with the tile's own period, so any
+  two tiles' textures meet; roads meet the middle of an edge square on; walls start at the corners;
+  nothing that stands crosses a side edge. The seam-check board is `/design?s=art-marchwall`.
+- **One scene per tile.** Everything standing is added with the y of its base and painted back to
+  front on its own canvas, outlined, then cast its shadow (down and right) before it goes over the
+  ground.
+- **Where pieces stand is picked from the drawing** (`stands.py` → `stands.json`), per turn, not
+  from the flat shapes: what stands hides different ground at each turn. A knight stands in the
+  middle of the town (the houses leave it a lane), a herder on field nothing hides (never on a wall),
+  a traveller on the open road, a monk at the church door, cloister or churchyard (the one farthest
+  from the road's spot). Spots are 24 units apart where the ground allows, never under 18 (58 px at
+  the zoom followers are sent at). Near a tile's south edge is avoided: a neighbour may rise over it.
+- **Ownership pops.** Followers are about 40 px tall (like Briarwood's pieces), in a more saturated
+  seat ramp with a second dark outline (`publish.py` `render_seated(chroma=…)`, `ink_ring`), and
+  the table draws a ring in the seat's colour under each.
+- **The surround** is a seamless `countryside` tile, darker than the board, repeated to every edge.
+
 ## Reviewing an asset
 
 - Build it, then make a contact sheet at 1× and 6× (`sheet.py`) on the colour it will sit on.

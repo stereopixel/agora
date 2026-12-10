@@ -46,11 +46,12 @@ export function locate(at: Anchor, px?: number): { x: number; y: number; px: num
 		const r = el.getBoundingClientRect();
 		if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
 		// an anchor can say how wide it is in art pixels, so the effect matches the art around it
+		// (never under one CSS pixel per art pixel: a zoomed-out board would lose it)
 		const art = Number(el.getAttribute('data-fx-art'));
 		return {
 			x: r.left + r.width / 2,
 			y: r.top + r.height / 2,
-			px: px ?? (art ? r.width / art : 2)
+			px: px ?? (art ? Math.max(1, r.width / art) : 2)
 		};
 	}
 	return null;

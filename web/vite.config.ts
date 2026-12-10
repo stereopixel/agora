@@ -64,6 +64,11 @@ export default defineConfig({
 	define: { __COMMIT__: JSON.stringify(commitHash()) },
 	server: { port: 5180, fs: { allow: ['src/lib/engine/pkg'] }, proxy: peerProxy() },
 	preview: { proxy: peerProxy() },
+	build: {
+		// fonts stay files: the CSP's `font-src 'self'` blocks a font inlined as a data: URL (the
+		// small pixel font would be, and every pixel heading would fall back to Inter)
+		assetsInlineLimit: (file) => (/\.(woff2?|ttf|otf)$/.test(file) ? false : undefined)
+	},
 	plugins: [
 		devConfig(),
 		tailwindcss(),

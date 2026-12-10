@@ -356,7 +356,7 @@ def layout(tile):
 
 
 def web(tile, s):
-    spot = lambda kind, n: rounded([s["spots"][kind, i] for i in range(n)])
+    """The shapes the table draws with; where followers stand is picked per turn by px/stands.py."""
     return {
         "towns": [rounded(p) for p in s["towns"]],
         "walls": [rounded(w) for w in s["walls"]],
@@ -364,12 +364,7 @@ def web(tile, s):
         "fields": [[rounded(r) for r in f] for f in s["fields"]],
         "village": s["village"],
         "banner": rounded([s["banner"]])[0] if s["banner"] else None,
-        "spots": {
-            "towns": spot("towns", len(s["towns"])),
-            "roads": spot("roads", len(s["roads"])),
-            "fields": spot("fields", len(s["fields"])),
-            "priory": rounded([s["spots"]["priory"]])[0] if tile["priory"] else None,
-        },
+        "priory": tile["priory"],
     }
 
 

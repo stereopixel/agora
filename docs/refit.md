@@ -118,6 +118,35 @@ Driftwake, Hearts, then the site itself) can be remade in one pass. The rules th
 - A review artifact with before/after, signed off; `plan.md` M16 row and this doc updated with
   anything new learned.
 
+## What Marchwall added
+
+- **A board that grows all game wants the width.** `GameShell rail={false}` drops the side rail:
+  the panels open in a sheet from header buttons at every width. Players float small over the
+  board's top corners (`Stage status` at full width takes taps only on what it draws), and the drawn
+  tile, whoever drew it, sits left of the turn bar, never in a player's panel.
+- **Tile games:** the 3/4-view recipe in `docs/art-direction.md` (per-turn sprites, seamless edges,
+  north-to-south drawing). Retune the camera so its usual zoom is a whole art scale (Marchwall:
+  `ZOOM_USUAL` 1.6 = one screen pixel per art pixel at 160 px a tile).
+- **Fonts must stay files.** Vite inlined the small pixel font as a `data:` URL, which the CSP
+  (`font-src 'self'`) blocks in a build; `vite.config.ts` keeps fonts out of `assetsInlineLimit`.
+  `e2e` logs it as a console error: read the console lines, not only PASS.
+- **Show the look test's open seams to the user** (round 1 had none); three look-test rounds were
+  needed before the art matched Briarwood, so budget for them.
+- **From the first review of the finished table** (each now a rule for tile games):
+  - Players count tiles: keep a thin line between them, on the ground under what stands (two
+    sprites a tile, `art-direction.md`).
+  - Mark who just played on the board itself: the newest tile wears its placer's colour.
+  - Place pieces from the drawing, not the flat shapes: a knight on the town's edge or a herder on
+    a wall reads wrong (`stands.py`).
+  - A choice of spots needs to tell its kinds apart at a glance: a symbol per kind on each glowing
+    spot, and the spots of a monk and a traveller well apart.
+  - Two different moves never share an effect: a tile `settle`s, a follower drops with a ripple.
+    Keep effects to the size of what moved.
+  - Beats short enough that scoring follows the move: 650 ms a tile, 750 ms a follower, 1.3 s
+    plus 0.7 s a scoring seat.
+  - At game over the board pulls back to show all of it for the final count.
+  - Tapping a player's panel picks out their pieces (`SeatPanel onshow`, shared).
+
 ## Open follow-ups from the Briarwood review
 
 - `TurnBar` repeats much of `Prompt`. Fold `phases` into `Prompt` and retire the fork before the
@@ -126,6 +155,5 @@ Driftwake, Hearts, then the site itself) can be remade in one pass. The rules th
   - the effects' material ramps (`fx/palettes.ts`) and `art/pixel/color.py`;
   - the suit ring colours (`--bw-ring-*`) and `map.py`.
     `just px` should emit one palette JSON that both sides read.
-- The effect gating (hurried beats, backlog) lives in each game's `Happenings`. A shared helper next
-  to `BeatQueue` would save the copy in each game.
+- ~~Shared effect gating~~: done in Marchwall (`beatFx`, `eventsFx` in `games/beats.ts`).
 - Briarwood's `Edict` has two layouts behind a flag; it should split into two components.

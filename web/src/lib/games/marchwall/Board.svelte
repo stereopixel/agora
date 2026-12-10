@@ -1,6 +1,7 @@
 <!--
 	The shared board on its countryside: every tile and follower, the spaces the drawn tile may
-	take with your draft on one, and the spots on the tile just placed. Drag to look around, pinch
+	take with your draft on one, and the spots on the tile just placed. Thin lines part the tiles,
+	and the newest tile wears its placer's colour. Drag to look around, pinch
 	or roll to zoom; a tap that lands just beside a space or spot still finds it.
 -->
 <script lang="ts">
@@ -19,6 +20,8 @@
 	import { useCamera } from './camera.svelte.js';
 	import { boardSpot } from './geometry.js';
 	import { gestures } from './gestures.js';
+	import { crispAt, setBoardPx } from '../pixel.js';
+	import { TILE, UNIT } from './px.js';
 	import type { Choice } from './table.logic.js';
 	import Floats from './Floats.svelte';
 	import Follower from './Follower.svelte';
@@ -41,6 +44,12 @@
 		/** What the draft would pay you. */
 		gain: number;
 		placed: number | null;
+		/** Who placed it: the tile wears their colour round it until the next is placed. */
+		placer: number | null;
+		/** A seat whose followers to pick out (their panel was tapped); the rest dim. */
+		spotlit: number | null;
+		/** The game is over: the board pulls back to show all of it for the final count. */
+		ended: boolean;
 		/** Your drafted tile while you choose its follower: spots and features lie on it. */
 		ghost: Placed | null;
 		/** The spots on the new tile, while you choose where to send a follower. */
@@ -76,7 +85,30 @@
 		p.board.map((t, i) => ({ t, i })).sort((a, b) => a.t.y - b.t.y || a.t.x - b.t.x)
 	);
 	const cam = $derived(camera.now);
+	/** The lines between tiles, each edge once, so players can count tiles at a glance. */
+	const seams = $derived.by(() => {
+		const edges = new Set<string>();
+		for (const { x, y } of p.board) {
+			const X = x * 100,
+				Y = y * 100;
+			edges.add(`M${X} ${Y}h100`);
+			edges.add(`M${X} ${Y}v100`);
+			edges.add(`M${X} ${Y + 100}h100`);
+			edges.add(`M${X + 100} ${Y}v100`);
+		}
+		return [...edges].join('');
+	});
+	/** The follower dropping in this beat: the beat draws it (`Floats`), so the board waits for it. */
+	const dropping = $derived(
+		p.beat?.beat.kind === 'send' && p.beat.beat.stays
+			? `${p.beat.beat.tile}:${pieceKey(p.beat.beat.piece)}`
+			: null
+	);
+	$effect(() => {
+		if (p.ended) camera.all();
+	});
 	const mid = $derived(middle(box));
+	setBoardPx(() => ({ unit: UNIT, crisp: crispAt(cam.z * UNIT) }));
 	const view = $derived.by(() => {
 		const [x, y] = toBoard(cam, box, 0, 0);
 		// a margin, so a glide never shows the edge of the drawing
@@ -130,24 +162,42 @@
 				style="transform: translate({mid[0] - cam.x * cam.z}px, {mid[1] -
 					cam.y * cam.z}px) scale({cam.z})"
 			>
-				<Surroundings {view} board={p.board} />
+				<Surroundings {view} />
 				{#each p.board as t (`${t.x},${t.y}`)}
 					<rect x={t.x * 100 + 3} y={t.y * 100 + 5} width="100" height="100" class="shadow" />
 				{/each}
-				{#each north as { t, i } (`${t.x},${t.y}`)}
+				<!-- every ground, then the lines between tiles and the newest tile's colour, then what
+				     stands, north to south: walls and houses stand over the lines -->
+				{#each north as { t } (`${t.x},${t.y}`)}
 					<g transform="translate({t.x * 100} {t.y * 100})">
-						<TileArt layout={t.tile} rot={t.rot} bleed={Math.min(2, 0.7 / cam.z)} />
-						{#if p.placed === i}
-							<rect x="1.5" y="1.5" width="97" height="97" class="newest" />
-						{/if}
+						<TileArt layout={t.tile} rot={t.rot} layer="ground" bleed={Math.min(2, 0.7 / cam.z)} />
 					</g>
 				{/each}
-				<!-- one thin line round every tile, so each can be told and counted -->
-				<g class="seams" aria-hidden="true">
-					{#each p.board as t (`${t.x},${t.y}`)}
-						<rect x={t.x * 100} y={t.y * 100} width="100" height="100" />
-					{/each}
-				</g>
+				<path d={seams} class="seams" />
+				{#if p.placed !== null && p.board[p.placed]}
+					{@const t = p.board[p.placed]}
+					<rect
+						x={t.x * 100 + 1}
+						y={t.y * 100 + 1}
+						width="98"
+						height="98"
+						class="newest"
+						style="--c: {p.placer === null ? 'var(--mw-legal)' : `var(--seat-${p.placer})`}"
+					/>
+				{/if}
+				{#each north as { t, i } (`${t.x},${t.y}`)}
+					<g transform="translate({t.x * 100} {t.y * 100})">
+						<TileArt layout={t.tile} rot={t.rot} layer="up" bleed={Math.min(2, 0.7 / cam.z)} />
+						<rect
+							width="100"
+							height="100"
+							fill="none"
+							data-fx-cell="{t.x},{t.y}"
+							data-fx-tile={i}
+							data-fx-art={TILE}
+						/>
+					</g>
+				{/each}
 				{#if p.lit}
 					<Highlight board={full} members={p.lit} />
 				{/if}
@@ -160,14 +210,37 @@
 					onpick={p.onspace}
 				/>
 				{#each p.followers as f (`${f.tile}:${pieceKey(f.piece)}`)}
+					{@const key = `${f.tile}:${pieceKey(f.piece)}`}
 					{@const at = boardSpot(p.board[f.tile], f.piece)}
-					<Follower
-						seat={f.seat}
-						x={at[0]}
-						y={at[1] + 5}
-						lying={typeof f.piece === 'object' && 'meadow' in f.piece}
-						scale={boost(cam.z)}
+					{@const dim = p.spotlit !== null && f.seat !== p.spotlit}
+					<circle
+						cx={at[0]}
+						cy={at[1]}
+						r="10"
+						fill="none"
+						data-fx-spot={key}
+						data-fx-art={20 / UNIT}
 					/>
+					{#if p.spotlit === f.seat}
+						<circle
+							cx={at[0]}
+							cy={at[1]}
+							r={16 * boost(cam.z)}
+							class="spotlit"
+							style="stroke: var(--seat-{f.seat})"
+						/>
+					{/if}
+					{#if key !== dropping}
+						<g class:dim>
+							<Follower
+								seat={f.seat}
+								x={at[0]}
+								y={at[1] + 4}
+								lying={typeof f.piece === 'object' && 'meadow' in f.piece}
+								scale={boost(cam.z)}
+							/>
+						</g>
+					{/if}
 				{/each}
 				{#if p.tally}
 					{#each p.followers as f (followerKey(f))}
@@ -250,8 +323,8 @@
 		transition: transform 0.45s ease;
 	}
 	.shadow {
-		fill: var(--mw-edge);
-		opacity: 0.45;
+		fill: black;
+		opacity: 0.35;
 	}
 	.chip text {
 		fill: var(--ink-soft);
@@ -263,20 +336,41 @@
 		stroke-linejoin: round;
 	}
 	.seams {
-		opacity: 0.7;
-		pointer-events: none;
-	}
-	.seams rect {
 		fill: none;
-		stroke: var(--mw-edge);
-		stroke-width: 1.25px;
+		stroke: black;
+		stroke-opacity: 0.4;
+		stroke-width: 1;
 		vector-effect: non-scaling-stroke;
+		pointer-events: none;
 	}
 	.newest {
 		fill: none;
-		stroke: var(--mw-legal);
+		stroke: var(--c);
 		stroke-width: 3;
+		vector-effect: non-scaling-stroke;
+		filter: drop-shadow(0 0 2px black);
 		pointer-events: none;
+	}
+	.dim {
+		opacity: 0.35;
+	}
+	.spotlit {
+		fill: none;
+		stroke-width: 3;
+		vector-effect: non-scaling-stroke;
+		filter: drop-shadow(0 0 2px black);
+		animation: spotlit 1.2s ease-in-out infinite alternate;
+		transform-box: fill-box;
+		transform-origin: center;
+		pointer-events: none;
+	}
+	@keyframes spotlit {
+		from {
+			transform: scale(0.85);
+		}
+		to {
+			transform: scale(1.1);
+		}
 	}
 	.controls {
 		position: absolute;
@@ -307,6 +401,9 @@
 	@media (prefers-reduced-motion: reduce) {
 		.glide {
 			transition: none;
+		}
+		.spotlit {
+			animation: none;
 		}
 	}
 </style>

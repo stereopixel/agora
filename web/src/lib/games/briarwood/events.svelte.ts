@@ -5,7 +5,7 @@
  */
 import type { Cue } from '#lib/audio/cue.js';
 import type { Event, Move, PublicView } from '#lib/engine/briarwood.js';
-import { BeatQueue, realClock, type Clock } from '../beats.js';
+import { BeatQueue, beatFx, eventsFx, realClock, type Clock } from '../beats.js';
 import type { FxCall } from '#lib/fx/fx.js';
 import { happened, type Beat, type Part, type Pop, type Trip } from './beats.js';
 import { fxFor, fxOfEvents } from './fx.js';
@@ -27,9 +27,6 @@ export const TIMING = {
 	flight: 1400,
 	stagger: 160
 };
-
-/** More new events than this at once (a catch-up): their effects are skipped, the beats still play. */
-export const FX_BACKLOG = 12;
 
 export type Gain = { id: number; delta: number; parts: Part[]; delay: number; hold: number };
 export type Flight = Trip & { id: number; delay: number };
@@ -78,7 +75,7 @@ export class Happenings {
 				this.beat = { id, beat, ms };
 				// effects start with the beat; a hurried beat goes without, and then sounds its own way
 				const effects =
-					speed >= 1 && (this.#onFx?.(fxFor(beat, this.#battleGlade), id * 31) ?? false);
+					beatFx(speed) && (this.#onFx?.(fxFor(beat, this.#battleGlade), id * 31) ?? false);
 				this.#onCues?.(beatCues(beat, this.#me, this.#seats, effects));
 				this.#q.after(ms, () => {
 					if (this.beat?.id === id) this.beat = null;
@@ -96,7 +93,7 @@ export class Happenings {
 		this.#seats = pub.seats;
 		const h = happened(pub.events, fresh.length, me);
 		this.#battleGlade = pub.battle?.glade ?? null;
-		if (fresh.length <= FX_BACKLOG) this.#onFx?.(fxOfEvents(fresh), pub.logged);
+		if (eventsFx(fresh.length)) this.#onFx?.(fxOfEvents(fresh), pub.logged);
 
 		for (const [seat, parts] of h.gains) {
 			const id = ++this.#id;

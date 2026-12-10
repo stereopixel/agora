@@ -34,6 +34,15 @@ export const realClock: Clock = {
 export const BEHIND = 3;
 export const FAR_BEHIND = 8;
 
+/**
+ * When pixel effects play with what happened (docs/fx.md), the same at every table: a beat's own
+ * effects only at full speed (a hurried beat goes without, and sounds its own way), and effects
+ * that come with events only when no more than `FX_BACKLOG` arrive at once (not on a catch-up).
+ */
+export const FX_BACKLOG = 12;
+export const beatFx = (speed: number) => speed >= 1;
+export const eventsFx = (fresh: number) => fresh <= FX_BACKLOG;
+
 export interface BeatOptions<B> {
 	/** Shows one beat (`speed` 1, or 0.5 while catching up); returns how long it stays, in ms. */
 	play: (beat: B, speed: number) => number;

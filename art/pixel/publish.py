@@ -22,17 +22,29 @@ def seat_colours():
     return {int(n): c for n, c in re.findall(r"--seat-(\d):\s*(#[0-9a-fA-F]{6})", css)}
 
 
-def seat_ramp(hexc):
-    """The cloth ramp for a seat colour: every seated sprite wears it the same way."""
-    return ramp(hexc, 7, lo=0.2, hi=0.92, shift=0.2)
+def seat_ramp(hexc, chroma=1.0):
+    """The cloth ramp for a seat colour: every seated sprite wears it the same way. A game whose pieces
+    stand on busy ground may ask for more `chroma`, so they carry further."""
+    return ramp(hexc, 7, lo=0.2, hi=0.92, shift=0.2, chroma=chroma)
 
 
-def render_seated(sprites, name, seat=None):
+def render_seated(sprites, name, seat=None, chroma=1.0):
     """A sprite from a module's `SPRITES` (canvas factories), its cloth in `seat`'s colour."""
     cv = sprites[name]()
     if seat:
-        cv.ramps["cloth"] = seat_ramp(seat)
+        cv.ramps["cloth"] = seat_ramp(seat, chroma)
     return cv.render(outline="outer", inner={"cloth"})
+
+
+def ink_ring(img, rgb=(20, 14, 20)):
+    """A second, dark line round a sprite's outline, so a piece stands off busy ground."""
+    out = np.pad(img, ((1, 1), (1, 1), (0, 0)))
+    a2 = out[..., 3] > 0
+    pad2 = np.pad(a2, 1)
+    ring = ~a2 & (pad2[:-2, 1:-1] | pad2[2:, 1:-1] | pad2[1:-1, :-2] | pad2[1:-1, 2:])
+    out[ring, :3] = rgb
+    out[ring, 3] = 255
+    return out
 
 
 def trim(img):

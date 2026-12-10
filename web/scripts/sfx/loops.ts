@@ -66,6 +66,37 @@ export const LOOPS: Record<string, Loop> = {
 		lufs: -23,
 		layers: [{ src: 'trex0n-fire/a-small-fire-will-do.ogg', from: 0 }]
 	},
+	'marchwall-amb': {
+		out: 'sfx/marchwall/amb',
+		length: 60,
+		xfade: 3,
+		lufs: -30,
+		layers: [
+			{ src: 'thimras-park/wind-100-165s.ogg', from: 20, lp: 2500 },
+			{ src: 'thimras-park/birds-100-165s.ogg', from: 30, gain: -5, hp: 400 }
+		]
+	},
+	'marchwall-minstrel': {
+		out: 'music/marchwall/minstrel',
+		length: 0,
+		xfade: 0,
+		lufs: -23,
+		layers: [{ src: 'randommind-minstrel/minstrel-dance-loop.ogg', from: 0 }]
+	},
+	'marchwall-explore': {
+		out: 'music/marchwall/explore',
+		length: 0,
+		xfade: 0,
+		lufs: -23,
+		layers: [{ src: 'randommind-exploration/exploration.mp3', from: 0 }]
+	},
+	'marchwall-chant': {
+		out: 'music/marchwall/chant',
+		length: 0,
+		xfade: 0,
+		lufs: -23,
+		layers: [{ src: 'christislord-chant/chant-instrumental.mp3', from: 0 }]
+	},
 	'briarwood-north': {
 		out: 'music/briarwood/north',
 		length: 0,

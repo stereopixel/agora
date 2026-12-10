@@ -3,12 +3,16 @@
 	looking at seams, the follower figures and where they stand (`/design`, art).
 -->
 <script lang="ts">
+	import { setBoardPx } from '../pixel.js';
 	import Follower from './Follower.svelte';
 	import { boardSpot, piecesOf } from './geometry.js';
 	import { randomBoard } from './lookboard.js';
 	import TileArt from './TileArt.svelte';
+	import { UNIT } from './px.js';
 
-	// seen from the south, a tile's height covers the one before it: north first
+	setBoardPx(() => ({ unit: UNIT, crisp: true }));
+
+	// in 3/4 view a tile's height covers the one before it: north first
 	const northFirst = <T extends { x: number; y: number }>(b: T[]) =>
 		b.toSorted((p, q) => p.y - q.y || p.x - q.x);
 	const boards = [1, 2, 3].map((seed) => northFirst(randomBoard(seed, 6, 6)));
@@ -17,7 +21,7 @@
 
 <div class="mx-auto flex max-w-5xl flex-col gap-6 overflow-y-auto p-4">
 	<figure>
-		<svg viewBox="0 -22 400 422" class="w-full" role="img" aria-label="Followers on every spot">
+		<svg viewBox="0 -50 400 450" class="w-full" role="img" aria-label="Followers on every spot">
 			{#each posed as p (`${p.x},${p.y}`)}
 				<g transform="translate({p.x * 100} {p.y * 100})">
 					<TileArt layout={p.tile} rot={p.rot} />
@@ -29,7 +33,7 @@
 					<Follower
 						seat={(i + n) % 5}
 						x={at[0]}
-						y={at[1] + 5}
+						y={at[1] + 4}
 						lying={typeof piece === 'object' && 'meadow' in piece}
 					/>
 				{/each}
@@ -40,7 +44,7 @@
 		</figcaption>
 	</figure>
 	{#each boards as board, i (i)}
-		<svg viewBox="0 -22 600 622" class="w-full" role="img" aria-label="Random board {i + 1}">
+		<svg viewBox="0 -50 600 650" class="w-full" role="img" aria-label="Random board {i + 1}">
 			{#each board as p (`${p.x},${p.y}`)}
 				<g transform="translate({p.x * 100} {p.y * 100})">
 					<TileArt layout={p.tile} rot={p.rot} />

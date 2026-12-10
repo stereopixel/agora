@@ -7,6 +7,7 @@ import {
 	pieceKey,
 	samePiece,
 	type Event,
+	type FeatureKind,
 	type Follower,
 	type Member,
 	type Piece,
@@ -26,6 +27,7 @@ export type Beat =
 	  }
 	| {
 			kind: 'score';
+			feature: FeatureKind;
 			seats: number[];
 			points: number;
 			members: Member[];
@@ -37,22 +39,23 @@ export type Beat =
 /** Whether the end-of-game count is among these, still to be shown (R10). */
 export const countsDown = (list: Beat[]) => list.filter((b) => b.kind === 'score' && b.last).length;
 
-/** How long a beat stays, in ms: slow enough to see which piece, and who gets what. */
+/** How long a beat stays, in ms: long enough to see which piece, and who gets what, and no longer, so
+ * a turn's scoring follows its tile and follower without a wait. */
 export function hold(b: Beat): number {
 	switch (b.kind) {
 		case 'land':
-			return 900;
+			return 650;
 		case 'send':
-			return 1200;
+			return 750;
 		case 'score':
-			return 2000 + SEAT_STEP * b.seats.length;
+			return 1300 + SEAT_STEP * b.seats.length;
 		case 'discard':
-			return 2400;
+			return 2000;
 	}
 }
 
 /** One scoring seat's turn within a scoring beat: its followers, then its points. */
-export const SEAT_STEP = 1000;
+export const SEAT_STEP = 700;
 
 /** Beats that must be played whole and in order: the end-of-game count. */
 export const paced = (b: Beat) => b.kind === 'score' && b.last;
@@ -75,6 +78,7 @@ export function beatOf(e: Event, next?: Event): Beat | null {
 		case 'scored':
 			return {
 				kind: 'score',
+				feature: e.feature,
 				seats: e.seats,
 				points: e.points,
 				members: e.members,

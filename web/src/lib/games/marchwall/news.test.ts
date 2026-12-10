@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import type { Event, Piece } from '#lib/engine/marchwall.js';
 import { anchor, beats, countsDown, finalPoints } from './beats.js';
-import { logLine, newsItem } from './news.js';
+import { lastDone, logLine, newsItem } from './news.js';
+import { MARCHWALL_SOUNDS } from './sound-ids.js';
 import { beatCue, endCue } from './sounds.js';
 
 const who = (seat: number) => `Seat ${seat}`;
@@ -34,6 +35,20 @@ describe('news and the log', () => {
 	});
 });
 
+describe('lastDone', () => {
+	const placed: Event = { kind: 'placed', seat: 1, x: 1, y: 0, tile: 0, rot: 0 };
+	const sent: Event = { kind: 'deployed', seat: 1, tile: 1, piece: 'priory' };
+	test('the latest thing a seat did, a scoring that paid them first', () => {
+		expect(lastDone([placed, sent, scored], 1)).toBe('Scored 4 for a town');
+		expect(lastDone([placed, sent], 1)).toBe('Sent a monk out');
+		expect(lastDone([placed], 1)).toBe('Laid a tile');
+	});
+	test("another seat's moves and scorings that paid others are not theirs", () => {
+		expect(lastDone([placed, { ...scored, seats: [0] }], 2)).toBeNull();
+		expect(lastDone([placed, { ...scored, seats: [0] }], 1)).toBe('Laid a tile');
+	});
+});
+
 describe('beats and sounds', () => {
 	test('events become beats in order; the final count is tracked', () => {
 		const list = beats([
@@ -55,13 +70,33 @@ describe('beats and sounds', () => {
 		expect(x).toBeLessThan(200);
 	});
 
-	test('yours is full volume, a scoring nobody takes is silent', () => {
+	test('yours is full and centred, a scoring sounds its feature, one nobody takes is silent', () => {
 		expect(beatCue({ kind: 'send', seat: 0, tile: 0, piece: 'priory', stays: true }, 0, 3)).toEqual(
-			{ id: 'piece.place' }
+			{ id: 'marchwall.follower', gain: 1, pan: 0 }
 		);
-		expect(
-			beatCue({ kind: 'score', seats: [], points: 4, members: [], returned: [], last: false }, 0, 3)
-		).toBeNull();
+		const score = { kind: 'score' as const, points: 4, members: [], returned: [], last: false };
+		expect(beatCue({ ...score, feature: 'town', seats: [2] }, 0, 3)?.id).toBe('marchwall.town');
+		expect(beatCue({ ...score, feature: 'town', seats: [2] }, 0, 3)?.gain).toBeLessThan(1);
+		expect(beatCue({ ...score, feature: 'field', seats: [] }, 0, 3)).toBeNull();
+	});
+
+	test('every beat sounds from the marchwall pack', () => {
+		const ids = new Set<string>(MARCHWALL_SOUNDS);
+		const all: Parameters<typeof beatCue>[0][] = [
+			{ kind: 'land', seat: 1, x: 0, y: 0 },
+			{ kind: 'send', seat: 1, tile: 0, piece: 'priory', stays: true },
+			{ kind: 'discard', seat: 1, tile: 0 },
+			...(['town', 'road', 'priory', 'field'] as const).map((feature) => ({
+				kind: 'score' as const,
+				feature,
+				seats: [1],
+				points: 1,
+				members: [],
+				returned: [],
+				last: false
+			}))
+		];
+		for (const b of all) expect(ids.has(beatCue(b, 0, 3)?.id ?? '')).toBe(true);
 		expect(endCue([{ seat: 0, score: 9, rank: 1 }], 0).id).toBe('ui.win');
 		expect(endCue([{ seat: 0, score: 9, rank: 2 }], 0).id).toBe('ui.lose');
 	});

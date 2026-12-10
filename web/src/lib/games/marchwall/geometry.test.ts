@@ -5,7 +5,7 @@ import {
 	piecesOf,
 	pieceName,
 	shapeOf,
-	spotOf,
+	standOf,
 	turnAttr,
 	turnPoint
 } from './geometry.js';
@@ -21,18 +21,21 @@ describe('tile frame', () => {
 			expect(s.fields.length).toBe(t.fields.length);
 			if (t.roads.length > 2) expect(s.village).toBe(true);
 			expect(!!s.banner).toBe(t.banner);
-			expect(!!s.spots.priory).toBe(t.priory);
+			expect(s.priory).toBe(t.priory);
 		}
 	});
 
-	test('follower spots are inside the tile and far enough apart to tap', () => {
+	test('every turn of every tile has a spot for each piece, inside it and apart enough to tap', () => {
 		for (const { layout, t } of all) {
-			const at = piecesOf(layout, true).map((p) => spotOf(layout, p));
-			for (const [i, [x, y]] of at.entries()) {
-				expect(Math.min(x, y)).toBeGreaterThan(0);
-				expect(Math.max(x, y)).toBeLessThan(100);
-				for (const [u, v] of at.slice(i + 1)) {
-					expect(Math.hypot(x - u, y - v), t.id).toBeGreaterThanOrEqual(23.9);
+			for (const rot of [0, 1, 2, 3]) {
+				const at = piecesOf(layout, true).map((p) => standOf(layout, rot, p));
+				for (const [i, [x, y]] of at.entries()) {
+					expect(Math.min(x, y)).toBeGreaterThan(0);
+					expect(Math.max(x, y)).toBeLessThan(100);
+					// 18 units is 58px at the zoom followers are sent at (`ZOOM_DEPLOY`)
+					for (const [u, v] of at.slice(i + 1)) {
+						expect(Math.hypot(x - u, y - v), `${t.id} turn ${rot}`).toBeGreaterThanOrEqual(18);
+					}
 				}
 			}
 		}
@@ -52,9 +55,9 @@ describe('tile frame', () => {
 		expect(turnPoint([50, 0], 3)).toEqual([0, 50]);
 		expect(turnPoint([10, 20], 4)).toEqual([10, 20]);
 		expect(turnAttr(5)).toBe('rotate(90 50 50)');
-		expect(boardSpot({ x: -1, y: 2, tile: 0, rot: 0 }, { town: 0 })).toEqual([
-			spotOf(0, { town: 0 })[0] - 100,
-			spotOf(0, { town: 0 })[1] + 200
+		expect(boardSpot({ x: -1, y: 2, tile: 0, rot: 3 }, { town: 0 })).toEqual([
+			standOf(0, 3, { town: 0 })[0] - 100,
+			standOf(0, 3, { town: 0 })[1] + 200
 		]);
 	});
 

@@ -13,6 +13,7 @@ export type FxId =
 	| 'spark'
 	| 'thud'
 	| 'landing'
+	| 'settle'
 	| 'poof'
 	| 'burst'
 	| 'beam'
@@ -78,6 +79,12 @@ export const FX: Record<FxId, FxDef> = {
 		src: 'impacts/heavy-landing',
 		use: 'something built',
 		opts: { palette: MATERIALS.earth, stone: '#8a6c4e' }
+	},
+	settle: {
+		src: 'settle',
+		use: 'a tile set down',
+		// the dust runs along the tile's edges: give it the tile's side in art pixels (`opts.w`)
+		opts: { palette: MATERIALS.earth }
 	},
 	poof: {
 		src: 'spawn/poof',

@@ -1,39 +1,50 @@
 <!--
-	One tile as a group in the board's coordinates (a cell is 100 wide): its Blender render for
-	this turn, or until that has loaded the same shapes drawn flat. The render is seen from the south,
-	tilted, so what stands on the tile shows its front: the ground square sits at the bottom of the
-	image, stretched to a square, and the rest rises above the tile. Draw tiles north to south, so a
-	tile's height covers the one before it.
+	One tile as a group in the board's coordinates (a cell is 100 wide): its pixel art for this turn
+	(`px.ts`). It is seen in 3/4 view: the ground square sits on the cell and what stands on it
+	(walls, houses, the priory) rises over the tile to the north. The two are separate sprites, so a
+	board draws every ground, then the lines between tiles, then what stands, north to south.
 -->
 <script lang="ts">
-	import { ART } from './art.js';
+	import { boardPx } from '../pixel.js';
 	import { tileRender } from './geometry.js';
-	import FlatTile from './FlatTile.svelte';
+	import { ART, UNIT } from './px.js';
 
 	interface Props {
 		layout: number;
 		rot?: number;
+		/** The ground, what stands on it, or both (a tile on its own). */
+		layer?: 'ground' | 'up' | 'both';
 		/** How far it overlaps its neighbours, in board units: about a screen pixel, so a scaled
 		 * board never shows a seam. */
 		bleed?: number;
 	}
-	let { layout, rot = 0, bleed = 0.25 }: Props = $props();
+	let { layout, rot = 0, layer = 'both', bleed = 0.25 }: Props = $props();
+	const board = boardPx();
 	const id = $derived(tileRender(layout, rot));
-	const art = $derived(ART.get(id));
-	/** The image's height as a multiple of its width, once the ground is square. */
-	const rise = $derived(art?.frame && art.ground ? art.frame / art.ground : 1);
-	const w = $derived(100 + 2 * bleed);
+	const ground = $derived(ART.get(id));
+	const up = $derived(ART.get(`${id}-up`));
+	/** Stretched by the bleed on every side, keeping the art's proportions. */
+	const k = $derived((100 + 2 * bleed) / 100);
+	const crisp = $derived(board?.().crisp === false ? '' : 'pixelated');
 </script>
 
-{#if art}
+{#if ground && layer !== 'up'}
 	<image
-		href="{ART.src(id)}@{Math.max(...art.sizes)}.webp"
+		href={ART.href(id)}
 		x={-bleed}
-		y={100 + bleed - w * rise}
-		width={w}
-		height={w * rise}
-		preserveAspectRatio="none"
+		y={-bleed}
+		width={ground.w * UNIT * k}
+		height={ground.h * UNIT * k}
+		class={crisp}
 	/>
-{:else}
-	<FlatTile {layout} {rot} />
+{/if}
+{#if up && layer !== 'ground'}
+	<image
+		href={ART.href(`${id}-up`)}
+		x={-bleed}
+		y={100 + bleed - up.h * UNIT * k}
+		width={up.w * UNIT * k}
+		height={up.h * UNIT * k}
+		class={crisp}
+	/>
 {/if}

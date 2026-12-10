@@ -19,10 +19,12 @@ import { BRIARWOOD_SOUNDS } from '../../src/lib/games/briarwood/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../../src/lib/games/driftwake/sound-ids.js';
 import type { Manifest } from '../../src/lib/audio/manifest.js';
 import { EMBERHOLM_SOUNDS } from '../../src/lib/games/emberholm/sound-ids.js';
+import { MARCHWALL_SOUNDS } from '../../src/lib/games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
 import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js';
 import { BRIARWOOD } from './recorded/briarwood.js';
 import { FX } from './recorded/fx.js';
+import { MARCHWALL } from './recorded/marchwall.js';
 import { UI } from './recorded/ui.js';
 import { DRIFTWAKE, EMBERHOLM, QUAYSIDE } from './recipes.js';
 import { RATE, type Samples } from './synth.js';
@@ -37,7 +39,12 @@ const PACKS: Record<string, Record<string, () => Samples>> = {
 	driftwake: DRIFTWAKE
 };
 /** Packs built from recordings: one recipe (maybe with variants) per sound. */
-const RECORDED: Record<string, Record<string, Recipe>> = { ui: UI, fx: FX, briarwood: BRIARWOOD };
+const RECORDED: Record<string, Record<string, Recipe>> = {
+	ui: UI,
+	fx: FX,
+	briarwood: BRIARWOOD,
+	marchwall: MARCHWALL
+};
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {
 	ui: UI_SOUNDS,
@@ -45,6 +52,7 @@ const IDS: Record<string, readonly string[]> = {
 	emberholm: EMBERHOLM_SOUNDS,
 	quayside: QUAYSIDE_SOUNDS,
 	briarwood: BRIARWOOD_SOUNDS,
+	marchwall: MARCHWALL_SOUNDS,
 	driftwake: DRIFTWAKE_SOUNDS
 };
 

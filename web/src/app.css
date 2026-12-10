@@ -228,9 +228,11 @@
 	--mw-road-edge: light-dark(#c4bf92, #8a8462);
 	--mw-priory: light-dark(#d8ccb8, #a89e8a);
 	--mw-priory-ink: light-dark(#3a342e, #1f1c19);
-	/* the board's colours are muted earth tones, never a seat colour (`art/marchwall/palette.py`
-	   checks the art against `--seat-N`): the banner is violet (no seat is), the highlight ivory-white */
+	/* the flat board colours (the cover, skins) are muted earth tones, never a seat colour: the
+	   banner is violet (no seat is), the highlight ivory-white (`palette.test.ts`) */
 	--mw-banner: #7b45c9;
+	/* the scoring card's header: town roof red, under `--on-plate` */
+	--mw-cloth: #7a2e1e;
 	--mw-edge: light-dark(#4a463d, #15140f);
 	--mw-legal: #fffaf0;
 	--mw-ghost: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25));

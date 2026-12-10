@@ -3,7 +3,8 @@
 	colour band, their name, the faction-name button (opens their reference card), the score in
 	big numerals with a bar to the goal, their key numbers in wells, then the game's own rows
 	(`children`: tracks, an Edict) and the last thing they did. `compact` is the version for the
-	rail of others: tighter rows so three opponents and the log fit a 900px-tall window.
+	rail of others: tighter rows so three opponents and the log fit a 900px-tall window. With
+	`onshow` the whole panel is a button that picks out the player's pieces on the board.
 -->
 <script lang="ts" module>
 	export interface SeatStat {
@@ -44,6 +45,9 @@
 		online?: boolean;
 		children?: Snippet;
 		class?: string;
+		/** Tapping the panel picks out this player's pieces on the board; `showing` while it does. */
+		onshow?: () => void;
+		showing?: boolean;
 	}
 	let {
 		seat,
@@ -63,7 +67,9 @@
 		bot = false,
 		online = true,
 		children,
-		class: klass = ''
+		class: klass = '',
+		onshow,
+		showing = false
 	}: Props = $props();
 	const colour = $derived(`var(--seat-${seat % 8})`);
 	const progress = $derived(goal ? Math.min(100, Math.max(0, (score / goal) * 100)) : 0);
@@ -73,9 +79,19 @@
 	class="seat plate {klass}"
 	class:compact
 	class:turn
+	class:showing
 	style="--colour: {colour}"
 	aria-label="{name}{you ? ' (you)' : ''}: {score}{goal ? ` of ${goal}` : ''} points"
 >
+	{#if onshow}
+		<!-- the whole panel is the button; the faction button and tips sit above it -->
+		<button
+			class="cover"
+			aria-pressed={showing}
+			aria-label={showing ? `Stop showing ${name}'s pieces` : `Show ${name}'s pieces on the board`}
+			onclick={onshow}
+		></button>
+	{/if}
 	<header>
 		<div class="portrait" style="background: {portraitBg}">
 			{#if portrait}<img src={portrait} alt="" class="pixelated" />{/if}
@@ -132,6 +148,31 @@
 </section>
 
 <style>
+	.cover {
+		position: absolute;
+		inset: 0;
+		z-index: 1;
+		border-radius: inherit;
+		background: none;
+		border: 0;
+		cursor: pointer;
+	}
+	.cover:focus-visible {
+		outline: 3px solid var(--accent);
+		outline-offset: 2px;
+	}
+	.seat:has(.cover) :is(.faction, :global(.tip)) {
+		position: relative;
+		z-index: 2;
+	}
+	.seat.showing::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: inset 0 0 0 3px var(--colour);
+		pointer-events: none;
+	}
 	.seat {
 		position: relative;
 		container-type: inline-size;

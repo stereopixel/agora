@@ -1,25 +1,27 @@
 /**
- * What Marchwall sounds like, from the public events only, so every seat hears the same table.
- * It uses the shared `ui` pack. Yours is full volume and centred; others' are quieter and panned.
+ * What Marchwall sounds like, from the public events only, so every seat hears the same table
+ * (docs/audio.md): its own `marchwall` pack, a sound per beat. Yours is full and centred, others'
+ * quieter and panned (`voiceOf`). A follower going home puffs in the `fx` pack, with its effect.
  */
-import { OTHERS, panFor, outcomeCue, type Cue } from '#lib/audio/cue.js';
+import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { Place } from '#lib/engine/marchwall.js';
 import type { Beat } from './beats.js';
 
+export const PACK = 'marchwall';
+
 /** The sound a beat makes, as it starts. */
 export function beatCue(b: Beat, me: number, seats: number): Cue | null {
-	const from = (seat: number) =>
-		seat === me ? {} : { gain: OTHERS, pan: panFor(seat, me, seats) };
+	const from = (seat: number) => voiceOf(seat, me, seats);
 	switch (b.kind) {
 		case 'land':
-			return { id: 'card.move', ...from(b.seat) };
+			return { id: 'marchwall.tile', ...from(b.seat) };
 		case 'send':
-			return { id: 'piece.place', ...from(b.seat) };
+			return { id: 'marchwall.follower', ...from(b.seat) };
 		case 'score':
 			if (!b.seats.length) return null;
-			return { id: 'coin', ...from(b.seats.includes(me) ? me : b.seats[0]) };
+			return { id: `marchwall.${b.feature}`, ...from(b.seats.includes(me) ? me : b.seats[0]) };
 		case 'discard':
-			return { id: 'ui.notice' };
+			return { id: 'marchwall.discard', ...from(b.seat) };
 	}
 }
 

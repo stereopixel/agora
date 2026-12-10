@@ -113,6 +113,10 @@ effect starts, panned and scaled for the seat that acted. So:
 
 ## Adopting it in a game
 
+Done: Briarwood, Marchwall (`recorded/marchwall.ts`: a tile set down and a follower stood up in
+three takes each, a bell for a town, steps for a road, a deep bell for a priory, sheep for a field;
+countryside wind and birds; four tracks, one shared with Briarwood).
+
 1. Move the game's pack to `recorded/<game>.ts`. Keep only its own moments; shared things come
    from `ui` and `fx`.
 2. Give every repeated sound (moves, placing, cards) 2–4 takes.

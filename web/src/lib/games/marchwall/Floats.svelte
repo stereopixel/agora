@@ -1,6 +1,7 @@
 <!--
-	The beat playing on the board: a ring where a tile or follower landed; or a scored feature lit
-	up, its points rising from it and its followers leaving for home.
+	The beat playing on the board: a follower dropping onto its spot with a ripple in its colour; or a
+	scored feature lit up, its points rising from it and its followers leaving for home. (A tile set
+	down settles in dust, a pixel effect, and keeps its placer's colour round it: `Board`.)
 -->
 <script lang="ts">
 	import {
@@ -25,7 +26,8 @@
 	}
 	let { board, followers, beat, zoom }: Props = $props();
 	const size = $derived(34 * boost(zoom, 2.5));
-	const lying = (f: Placement) => typeof f.piece === 'object' && 'meadow' in f.piece;
+	const lying = (f: { piece: Placement['piece'] }) =>
+		typeof f.piece === 'object' && 'meadow' in f.piece;
 
 	/** The followers on the scored feature, as the points reach them: seat by seat, in turn. */
 	const turns = $derived.by(() => {
@@ -46,23 +48,13 @@
 </script>
 
 <g aria-hidden="true" pointer-events="none">
-	{#if beat.kind === 'land'}
-		<rect class="land" x={beat.x * 100} y={beat.y * 100} width="100" height="100" rx="4" />
-	{:else if beat.kind === 'send' && board[beat.tile]}
-		{@const p = board[beat.tile]}
-		{@const s = boardSpot(p, beat.piece)}
-		<circle class="land slow" cx={p.x * 100 + 50} cy={p.y * 100 + 50} r="48" />
-		{#if beat.stays}
-			<g class="drop">
-				<Follower
-					seat={beat.seat}
-					x={s[0]}
-					y={s[1] + 5}
-					lying={typeof beat.piece === 'object' && 'meadow' in beat.piece}
-					scale={boost(zoom)}
-				/>
-			</g>
-		{/if}
+	{#if beat.kind === 'send' && beat.stays && board[beat.tile]}
+		<!-- a tile settles in dust (an effect); a follower drops in with a ripple in its colour -->
+		{@const s = boardSpot(board[beat.tile], beat.piece)}
+		<circle class="ripple" cx={s[0]} cy={s[1]} r="9" style="stroke: var(--seat-{beat.seat})" />
+		<g class="drop">
+			<Follower seat={beat.seat} x={s[0]} y={s[1] + 4} lying={lying(beat)} scale={boost(zoom)} />
+		</g>
 	{:else if beat.kind === 'score' && beat.members.every((m) => board[m.tile])}
 		<Highlight
 			{board}
@@ -93,16 +85,12 @@
 </g>
 
 <style>
-	.land {
+	.ripple {
 		fill: none;
-		stroke: var(--mw-legal);
-		stroke-width: 5;
-		animation: pulse 0.9s ease-out forwards;
+		stroke-width: 3;
+		animation: ripple 0.7s ease-out both;
 		transform-box: fill-box;
 		transform-origin: center;
-	}
-	.land.slow {
-		animation-duration: 1.2s;
 	}
 	text {
 		font-weight: 800;
@@ -126,15 +114,18 @@
 		animation: home 1s ease-in forwards;
 	}
 	.drop {
-		animation: drop 0.5s ease-out both;
+		animation: drop 0.45s cubic-bezier(0.3, 1.5, 0.6, 1) both;
 	}
-	@keyframes pulse {
+	@keyframes ripple {
 		from {
-			transform: scale(1.18);
+			transform: scale(0.4);
+			opacity: 0;
+		}
+		25% {
 			opacity: 1;
 		}
 		to {
-			transform: scale(1);
+			transform: scale(2.2);
 			opacity: 0;
 		}
 	}
@@ -153,7 +144,7 @@
 	}
 	@keyframes drop {
 		from {
-			transform: translateY(-14px);
+			transform: translateY(-22px);
 			opacity: 0;
 		}
 		to {
@@ -184,14 +175,15 @@
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.land,
+		.ripple,
 		.rise,
 		.ring,
 		.drop,
 		.home {
 			animation: none;
 		}
-		.ring {
+		.ring,
+		.ripple {
 			display: none;
 		}
 		.home {

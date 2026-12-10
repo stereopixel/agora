@@ -26,11 +26,12 @@ export interface Rect {
 }
 
 export const ZOOM_MIN = 0.22;
-export const ZOOM_MAX = 3;
-/** A tile 80px across: the usual view. */
-export const ZOOM_USUAL = 0.8;
-/** Close enough that spots 24 units apart are 44px targets. */
-export const ZOOM_DEPLOY = 1.9;
+/** Three screen pixels per art pixel (`px.ts`: a tile is 160 art pixels over 100 units). */
+export const ZOOM_MAX = 4.8;
+/** A tile 160px across, one screen pixel per art pixel: the usual view, at most. */
+export const ZOOM_USUAL = 1.6;
+/** Two screen pixels per art pixel: spots 24 units apart are well over 44px targets. */
+export const ZOOM_DEPLOY = 3.2;
 
 /** How much to enlarge what must stay readable (followers, numbers) when the board is small. */
 export const boost = (z: number, most = 1.6) => Math.min(most, Math.max(1, 0.55 / z));

@@ -1,0 +1,53 @@
+{
+	"pack": "marchwall",
+	"files": {
+		"ogg": "marchwall.ogg",
+		"mp3": "marchwall.mp3"
+	},
+	"sprites": {
+		"marchwall.tile#1": {
+			"start": 0.12,
+			"dur": 0.6725
+		},
+		"marchwall.tile#2": {
+			"start": 0.9125,
+			"dur": 0.6016
+		},
+		"marchwall.tile#3": {
+			"start": 1.6341,
+			"dur": 0.6235
+		},
+		"marchwall.follower#1": {
+			"start": 2.3776,
+			"dur": 0.4343
+		},
+		"marchwall.follower#2": {
+			"start": 2.932,
+			"dur": 0.424
+		},
+		"marchwall.follower#3": {
+			"start": 3.4759,
+			"dur": 0.4405
+		},
+		"marchwall.town": {
+			"start": 4.0365,
+			"dur": 1.2856
+		},
+		"marchwall.road": {
+			"start": 5.4421,
+			"dur": 0.6765
+		},
+		"marchwall.priory": {
+			"start": 6.2386,
+			"dur": 3.0127
+		},
+		"marchwall.field": {
+			"start": 9.3713,
+			"dur": 1.6957
+		},
+		"marchwall.discard": {
+			"start": 11.187,
+			"dur": 0.8167
+		}
+	}
+}

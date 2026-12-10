@@ -1,20 +1,24 @@
 <!--
-	A Marchwall table for one seat: the board fills the stage on its countryside, the seats float
-	along the top, and the drawn tile and the prompt lie along the bottom. Every answer is in the
+	A Marchwall table for one seat (M16): the board takes the whole width on its countryside, the
+	players float small over its top corners, and the drawn tile (whoever drew it) and the turn bar
+	lie along the bottom. Every answer is in the
 	prompt bar. Moves are drafted on the board (a tap picks a space or a spot, the bar sends it),
 	and everything shown comes from the engine snapshot.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
-	import Prompt from '#lib/design/Prompt.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
 	import PlayersPanel from '../PlayersPanel.svelte';
 	import StallNotice from '../StallNotice.svelte';
 	import { useSounds } from '../sounds.svelte.js';
+	import { voiceOf } from '#lib/audio/cue.js';
+	import FxLayer from '#lib/fx/FxLayer.svelte';
+	import { FxPlayer } from '#lib/fx/fx.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { GameTable } from '../table.svelte.js';
 	import { list, work } from '../watch.svelte.js';
@@ -37,11 +41,14 @@
 	import Log from './Log.svelte';
 	import Reference from './Reference.svelte';
 	import Scores from './Scores.svelte';
-	import Seats from './Seats.svelte';
+	import Players, { type Player } from './Players.svelte';
 	import TurnButtons from './TurnButtons.svelte';
 	import { useDraft } from './draft.svelte.js';
 	import { useKeptNews } from './kept.svelte.js';
-	import { endCue } from './sounds.js';
+	import { lastDone } from './news.js';
+	import { turnTrack } from './track.js';
+	import { PACK, endCue } from './sounds.js';
+	import { useBed } from '#lib/audio/beds.svelte.js';
 
 	type Props = TableProps<Action>;
 	let {
@@ -75,9 +82,14 @@
 		me: () => me,
 		who: (s) => name(s)
 	});
-	const beat = useBeats({ pub: () => pub, me: () => me });
+	/** The pixel effects over the board (docs/fx.md); `FxLayer` draws them. */
+	const fx = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
+	$effect(() => () => fx.clear());
+	const beat = useBeats({ pub: () => pub, me: () => me, fx: (c, seed) => fx.playAll(c, seed) });
+	// the countryside under it all, and the music dipping while a beat is up
+	useBed('marchwall', () => beat.now !== null);
 	useSounds<Event>({
-		packs: [],
+		packs: [PACK],
 		myTurn: () => watch.legal.length > 0,
 		view: () => pub,
 		// every other event is a beat, and sounds with it
@@ -160,8 +172,25 @@
 			awaited: (snap?.waitingOn ?? []).includes(s)
 		}))
 	);
+	const players = $derived<Player[]>(
+		seats.map((s, seat) => ({
+			seat,
+			name: s.name,
+			bot: s.bot,
+			online: s.online,
+			score: s.score,
+			supply: s.supply,
+			turn: pub?.phase === 'placing' && pub.turn === seat,
+			last: pub ? lastDone(pub.events, seat) : null
+		}))
+	);
+	const track = $derived(pub ? turnTrack(pub.phase, draft.move) : []);
 	/** The tile of this turn, shown beside the prompt once it is on the board. */
 	const justLaid = $derived(pub?.placed != null ? pub.board[pub.placed] : null);
+	/** Who laid the newest tile: it wears their colour on the board. */
+	const placer = $derived(pub?.events.findLast((e) => e.kind === 'placed')?.seat ?? null);
+	/** A player whose followers the board picks out (their panel was tapped). */
+	let spotlit = $state<number | null>(null);
 	const over = $derived(watch.over);
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'tampered with the deck'));
 	const shownDiscard = $derived(beat.now?.beat.kind === 'discard' ? beat.now.beat : null);
@@ -210,42 +239,52 @@
 {/snippet}
 
 {#snippet top()}
-	<Seats {seats} {me} pile={pub?.pile ?? 0} />
+	<Players
+		{players}
+		{me}
+		{spotlit}
+		onspotlight={(seat) => (spotlit = spotlit === seat ? null : seat)}
+	/>
 {/snippet}
 
 {#snippet bottom()}
-	<div class="flex items-stretch gap-2">
+	<div class="flex items-end gap-2">
 		<DrawnTile
 			layout={pub?.drawn ?? justLaid?.tile ?? null}
 			rot={pub?.drawn != null ? (draft.space?.rot ?? draft.turned) : (justLaid?.rot ?? 0)}
+			seat={pub?.turn ?? null}
 			onturn={draft.move === 'place' ? draft.turn : null}
+			left={pub?.pile ?? null}
 		/>
-		<div class="min-w-0 flex-1">
-			<Prompt
-				headline={status.text}
-				hint={status.hint}
-				tone={status.tone}
-				seats={status.tone === 'wait' ? watch.waiting : []}
-				big
-				answers
-				deciding={!!draft.move}
-				urgency={urgency({
-					tone: status.tone,
-					busy: rs.busy,
-					open: draft.move === 'place' && !draft.space
-				})}
-				action={draft.move || beat.counting || looking ? action : undefined}
-				notice={watch.notice ? notice : undefined}
-			/>
-		</div>
+		<TurnBar
+			class="min-w-0 flex-1"
+			headline={status.text}
+			hint={status.hint}
+			tone={status.tone}
+			seats={status.tone === 'wait' ? watch.waiting : []}
+			phases={track}
+			urgency={urgency({
+				tone: status.tone,
+				busy: rs.busy,
+				open: draft.move === 'place' && !draft.space
+			})}
+			action={draft.move || beat.counting || looking ? action : undefined}
+			notice={watch.notice ? notice : undefined}
+		/>
 	</div>
 {/snippet}
 
 {#snippet discarded()}
 	{#if shownDiscard}
 		<div class="flex h-full items-center justify-center">
-			<div class="flex items-center gap-3 rounded-2xl bg-surface p-3 text-ink shadow-float">
-				<div class="w-16"><DrawnTile layout={shownDiscard.tile} rot={0} onturn={null} /></div>
+			<div class="plate flex items-center gap-3 p-3">
+				<DrawnTile
+					layout={shownDiscard.tile}
+					rot={0}
+					seat={shownDiscard.seat}
+					onturn={null}
+					left={null}
+				/>
 				<p class="max-w-48 text-sm font-semibold">This tile fits nowhere: back in the box.</p>
 			</div>
 		</div>
@@ -253,7 +292,7 @@
 {/snippet}
 
 {#snippet aid()}
-	<Reference />
+	<Reference {track} />
 {/snippet}
 
 {#snippet rules()}
@@ -271,6 +310,9 @@
 	]}
 	{panel}
 	{aid}
+	aidLabel="Scoring"
+	tone="plate"
+	rail={false}
 	onLeave={leave}
 	{practice}
 	{over}
@@ -278,7 +320,7 @@
 	{rules}
 >
 	<div class="flex min-h-0 flex-1 flex-col">
-		<Stage {news} status={top} prompt={bottom} over={discarded}>
+		<Stage {news} status={top} statusWidth="100%" prompt={bottom} over={discarded}>
 			{#snippet children(room: StageRoom)}
 				<Board
 					{room}
@@ -289,6 +331,9 @@
 					drawn={pub?.drawn ?? null}
 					gain={draft.verdict?.gain ?? 0}
 					placed={pub?.placed ?? null}
+					{placer}
+					{spotlit}
+					ended={pub?.phase === 'finished'}
 					ghost={draft.ghost}
 					choices={draft.choices}
 					chosen={draft.choice?.piece ?? null}
@@ -317,4 +362,5 @@
 			look={{ label: 'Look at the map', onclick: () => (looking = true) }}
 		/>
 	{/if}
+	<FxLayer player={fx} />
 </GameShell>

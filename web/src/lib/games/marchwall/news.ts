@@ -60,3 +60,19 @@ export function newsItem(e: Event, c: NewsCtx): NewsItem | null {
 		}))
 	};
 }
+
+/** The last thing `seat` did, in a few words for its panel ("Scored 4 for a town"); null before. */
+export function lastDone(events: readonly Event[], seat: number): string | null {
+	for (let i = events.length - 1; i >= 0; i--) {
+		const e = events[i];
+		if (e.kind === 'scored' && e.seats.includes(seat)) {
+			const what = e.feature === 'priory' ? 'a priory' : `a ${KIND_NAME[e.feature]}`;
+			return `Scored ${e.points} for ${what}`;
+		}
+		if (!('seat' in e) || e.seat !== seat) continue;
+		if (e.kind === 'deployed') return `Sent a ${pieceName(e.piece)} out`;
+		if (e.kind === 'placed') return 'Laid a tile';
+		if (e.kind === 'discarded') return 'Drew a tile that fits nowhere';
+	}
+	return null;
+}

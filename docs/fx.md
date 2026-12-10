@@ -13,7 +13,7 @@ never carries anything else: no number, no word, no rule.
 | Piece             | What it does                                                                                                                                                                            |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `vendor/pixelfx/` | [pixelfx](https://github.com/patch-gg/pixelfx) (MIT): its core and only the effects we use, copied unchanged and pinned (`SOURCE.md`). Procedural pixel art, seeded, stepped at 120 Hz. |
-| `effects/`        | Our own effects, in pixelfx's contract: `dice.js` so far.                                                                                                                               |
+| `effects/`        | Our own effects, in pixelfx's contract: `dice.js`, `settle.js`.                                                                                                                         |
 | `fx.ts`           | The registry (`FX`): one `FxId` per effect, with its source, its fixed options, its tint, zoom and nudge. Pure. Also `FxCall`, `seedOf`, `fxScale`, `lifeOf`.                           |
 | `palettes.ts`     | Colours: `seatRamp(seat)` (from the `--seat-N` token) and `MATERIALS` (the art kit's ramps).                                                                                            |
 | `fx.svelte.ts`    | `FxPlayer`: plays calls on the canvas, skips everything under reduced motion or in a hidden tab, at most `MAX_LIVE` (6) at once.                                                        |
@@ -29,13 +29,14 @@ never carries anything else: no number, no word, no rule.
 | `flurry`  | melee/dagger-flurry              | an ambush, a surprise attack         | 0.95 s          |
 | `spark`   | impacts/hit-spark                | each hit or loss (staggered)         | 0.5 s           |
 | `thud`    | impacts/blunt-hit                | a building wrecked, an uprising      | 0.9 s           |
-| `landing` | impacts/heavy-landing (earth)    | something built or placed            | 1.6 s           |
+| `landing` | impacts/heavy-landing (earth)    | something heavy built (a building)   | 1.6 s           |
 | `poof`    | spawn/poof (woodsmoke)           | pieces gone                          | 1.6 s           |
 | `burst`   | pickups/collect-burst (gold)     | points scored, on the scorer's panel | 1.35 s          |
 | `beam`    | pickups/loot-beam (gold or seat) | a card crafted, a quest, dominance   | cut at 1.6 s    |
 | `chest`   | pickups/chest-open               | treasure: a ruin explored            | cut at 2.6 s    |
 | `blast`   | explosions/small-explosion       | a bomb                               | cut at 2.2 s    |
 | `dice`    | ours (`effects/dice.js`)         | a die thrown (`DiceRoll`)            | lands at 0.78 s |
+| `settle`  | ours (`effects/settle.js`)       | a tile set down (`opts.w`: its side) | 0.75 s          |
 
 Before adding a new one, use one of these: the same moment should look the same in every game.
 
@@ -49,11 +50,18 @@ they don't. Dice clack on every strike (`dice-cues.ts`). Rules: `docs/audio.md`.
 1. **Anchors.** Give what an effect lands on a `data-*` attribute the game's `fx.ts` can select
    (Briarwood: `data-fx-glade` on each glade; seats already have `data-mat-seat`). Add
    `data-fx-art="<width in art pixels>"` where the art has a pixel size, so effects match it.
+   Marchwall: `data-fx-cell="x,y"` and `data-fx-tile` on each tile, `data-fx-spot` on each follower,
+   `data-drawn` on the drawn tile. A tile set down `settle`s (dust along its own edges, not a
+   crater ring over the board); a follower sent has no pixel effect but drops in with a ripple in
+   its colour, so the two never look alike. An anchor never draws an effect under one CSS pixel per art pixel
+   (`locate`), so a zoomed-out board still shows it.
 2. **A pure `fx.ts`** next to the game's `beats.ts`: `fxFor(beat)` gives a beat's `FxCall[]`;
    `fxOfEvents(events)` gives the effects for events that have no beat. Test it (`fx.test.ts`):
    every beat kind is covered, only registry ids are used, and delays stay inside the beat.
-3. **Wire it** in the game's `Happenings` (`events.svelte.ts`): call `onFx(fxFor(beat), seed)` as a
-   beat starts (with its sound), and `onFx(fxOfEvents(fresh), seq)` as events arrive. The game's
+3. **Wire it** in the game's `Happenings` (`events.svelte.ts`) or beats (`beats.svelte.ts`): call
+   `onFx(fxFor(beat), seed)` as a beat starts (with its sound), and `onFx(fxOfEvents(fresh), seq)`
+   as events arrive. Gate both with `beatFx(speed)` and `eventsFx(fresh.length)` from
+   `games/beats.ts`, the same at every table. The game's
    feeds own one `FxPlayer`; the table mounts `<FxLayer player={feeds.fx} />` once.
 4. **Dice**: a roll in a beat card is `<DiceRoll dice={[{ value, seat }]} faces="d6" {still} />`
    (`still` from `BeatCard`). Never draw a die any other way.
