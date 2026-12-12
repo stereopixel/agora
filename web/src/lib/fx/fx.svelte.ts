@@ -27,9 +27,14 @@ interface Live {
 	img: ImageData;
 	off: HTMLCanvasElement;
 	offCtx: CanvasRenderingContext2D;
-	x: number;
-	y: number;
-	scale: number;
+	/** Map/DOM anchor: re-measured every frame so pan, zoom, and camera glides keep it pinned. */
+	at: Anchor;
+	/** Cached anchor element for selector anchors (re-queried if detached, e.g. ZoomPane toggle). */
+	el: Element | null;
+	/** Explicit px override from the call, if any; otherwise measured live from `data-fx-art`. */
+	px?: number;
+	/** Effect zoom multiplier (`FX[id].zoom ?? 1`). */
+	zoom: number;
 	/** Its origin in the frame (mirrored when flipped). */
 	ox: number;
 	/** Its nudge, in its own pixels (mirrored when flipped). */
@@ -39,22 +44,50 @@ interface Live {
 	age: number;
 }
 
-/** Where an anchor is on screen, and how many CSS pixels an art pixel is there. */
-export function locate(at: Anchor, px?: number): { x: number; y: number; px: number } | null {
+/** Measures an element's live screen centre and art-pixel scale, or null if hidden/off-screen. */
+function measure(el: Element, px?: number): { x: number; y: number; px: number } | null {
+	const r = el.getBoundingClientRect();
+	if (
+		!r.width ||
+		!r.height ||
+		r.bottom < 0 ||
+		r.top > innerHeight ||
+		r.right < 0 ||
+		r.left > innerWidth
+	)
+		return null;
+	// an anchor can say how wide it is in art pixels, so the effect matches the art around it
+	// (never under one CSS pixel per art pixel: a zoomed-out board would lose it)
+	const art = Number(el.getAttribute('data-fx-art'));
+	return {
+		x: r.left + r.width / 2,
+		y: r.top + r.height / 2,
+		px: px ?? (art ? Math.max(1, r.width / art) : 2)
+	};
+}
+
+/** Where an anchor is on screen right now, and how many CSS pixels an art pixel is there. */
+export function locate(
+	at: Anchor,
+	px?: number
+): { x: number; y: number; px: number; el?: Element } | null {
 	if (typeof at !== 'string') return { ...at, px: px ?? 2 };
 	for (const el of document.querySelectorAll(at)) {
-		const r = el.getBoundingClientRect();
-		if (!r.width || r.bottom < 0 || r.top > innerHeight) continue;
-		// an anchor can say how wide it is in art pixels, so the effect matches the art around it
-		// (never under one CSS pixel per art pixel: a zoomed-out board would lose it)
-		const art = Number(el.getAttribute('data-fx-art'));
-		return {
-			x: r.left + r.width / 2,
-			y: r.top + r.height / 2,
-			px: px ?? (art ? Math.max(1, r.width / art) : 2)
-		};
+		const m = measure(el, px);
+		if (m) return { ...m, el };
 	}
 	return null;
+}
+
+/** Resolves a live effect's current screen position & scale from its map/DOM anchor. */
+function resolveLive(l: Live): { x: number; y: number; px: number } | null {
+	if (typeof l.at !== 'string') return { ...l.at, px: l.px ?? 2 };
+	if (l.el?.isConnected) return measure(l.el, l.px);
+	l.el = null;
+	const found = locate(l.at, l.px);
+	if (!found) return null;
+	l.el = found.el ?? null;
+	return found;
 }
 
 export class FxPlayer {
@@ -118,8 +151,10 @@ export class FxPlayer {
 				}))
 			);
 		const where = locate(call.at, call.px);
-		// off screen: no picture, but the moment still sounds (the game counted on the effect for it)
-		if (!where) return void sound();
+		// If a selector anchor exists in the DOM but is currently off-screen (e.g. camera is gliding
+		// toward a newly placed tile), keep it alive so it appears as the camera brings it into view.
+		const el = where?.el ?? (typeof call.at === 'string' ? document.querySelector(call.at) : null);
+		if (!where && !el) return void sound();
 		const mod = await loadFx(call.id);
 		if (!this.#ctx) return;
 		const [w, h] = mod.meta.size;
@@ -139,16 +174,16 @@ export class FxPlayer {
 		const off = document.createElement('canvas');
 		off.width = w;
 		off.height = h;
-		const dpr = devicePixelRatio || 1;
 		this.#live.push({
 			fx,
 			frame: createFrame(w, h),
 			img: new ImageData(w, h),
 			off,
 			offCtx: off.getContext('2d')!,
-			x: where.x * dpr,
-			y: where.y * dpr,
-			scale: fxScale(where.px * (def.zoom ?? 1), dpr),
+			at: call.at,
+			el,
+			px: call.px,
+			zoom: def.zoom ?? 1,
 			ox: call.flip ? w - ox : ox,
 			nx: (def.nudge?.[0] ?? 0) * (call.flip ? -1 : 1),
 			ny: def.nudge?.[1] ?? 0,
@@ -204,17 +239,19 @@ export class FxPlayer {
 		else ctx.clearRect(0, 0, W, H);
 		ctx.imageSmoothingEnabled = false;
 		for (const l of this.#live) {
+			const where = resolveLive(l);
+			if (!where) continue;
 			const [, oy] = l.fx.meta.origin;
 			const ox = l.ox;
 			clearFrame(l.frame);
 			l.fx.draw(l.frame);
 			composite(l.frame, l.img.data, null);
 			l.offCtx.putImageData(l.img, 0, 0);
-			const s = l.scale;
+			const s = fxScale(where.px * l.zoom, dpr);
 			ctx.drawImage(
 				l.off,
-				Math.round(l.x + (l.nx - ox) * s),
-				Math.round(l.y + (l.ny - oy) * s),
+				Math.round(where.x * dpr + (l.nx - ox) * s),
+				Math.round(where.y * dpr + (l.ny - oy) * s),
 				l.frame.w * s,
 				l.frame.h * s
 			);

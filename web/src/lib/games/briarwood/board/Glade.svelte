@@ -99,7 +99,6 @@
 				y={plaque.y}
 				width={plaque.w}
 				height={plaque.h}
-				class="pixelated"
 			/>
 		{/if}
 	{/if}

@@ -230,12 +230,22 @@
 		},
 		{
 			name: 'A year pays',
-			note: 'The harbour bell, then coins as the income card shows (you earn the most).',
+			note: 'The harbour bell, then coins as a completed business pays out on the map.',
 			cues: () => [
 				...qsCues(qs(), qs({ year: 1 }), ME),
 				...qsBeatCues(
-					{ kind: 'payout', year: 0, paid: [7, 2, 0, 1].slice(0, SEATS), best: [] },
-					ME
+					{
+						kind: 'business',
+						year: 0,
+						owner: ME,
+						trade: 0,
+						lots: [0, 1, 2],
+						income: 60_000,
+						full: 3,
+						final: false
+					},
+					ME,
+					SEATS
 				).map((c) => ({
 					...c,
 					delay: (c.delay ?? 0) + 1.4

@@ -1,12 +1,12 @@
 <!--
-	A pixel-art sprite (M16 art standard, `docs/art-direction.md`) from a game's `PxArt`. Seat colours
-	are baked per seat at build time, so `seat` only picks the file.
+	A baked high-DPI SVG→WebP sprite from a game's `PxArt`. Seat colours are baked per seat at
+	build time, so `seat` only picks the file.
 
-	- Elsewhere it is an <img> at a whole multiple of its native size: `scale`, or `fit` (the largest
-	  whole scale inside a `fit`-pixel square). With `box` it is centred in a square of that many
-	  pixels, which keeps its room in a layout even if the sprite overhangs it.
-	- Inside an SVG board (`setBoardPx`), set `at`: an <image> with its feet at (x, y), sized in the
-	  board's units and crisp when the board says so, with a soft shadow under it when `shadow`.
+	- Outside a board it is an <img> at a whole multiple of its logical size: `scale`, or `fit`
+	  (the largest whole scale inside a `fit`-pixel square). With `box` it is centred in a square
+	  of that many pixels, keeping its room in a layout even if the sprite overhangs it.
+	- Inside an SVG board (`setBoardPx`), set `at`: an <image> with its feet at (x, y), sized in
+	  the board's units, with a soft shadow under it when `shadow`.
 
 	Purely visual unless `alt` is set.
 -->
@@ -57,15 +57,7 @@
 		{#if shadow}
 			<ellipse cx={2 * u} cy={-u} rx={w * 0.4} ry={3.5 * u} fill="black" opacity="0.28" />
 		{/if}
-		<image
-			{href}
-			x={-w / 2}
-			y={-h}
-			width={w}
-			height={h}
-			class={board().crisp ? 'pixelated' : ''}
-			aria-hidden={alt ? undefined : 'true'}
-		>
+		<image {href} x={-w / 2} y={-h} width={w} height={h} aria-hidden={alt ? undefined : 'true'}>
 			{#if alt}<title>{alt}</title>{/if}
 		</image>
 	</g>
@@ -78,7 +70,7 @@
 				{alt}
 				width={img.w}
 				height={img.h}
-				class="pixelated absolute top-1/2 left-1/2 max-w-none -translate-1/2 {klass}"
+				class="absolute top-1/2 left-1/2 max-w-none -translate-1/2 {klass}"
 				aria-hidden={alt ? undefined : 'true'}
 				draggable="false"
 			/>
@@ -89,7 +81,7 @@
 			{alt}
 			width={img.w}
 			height={img.h}
-			class="pixelated max-w-none {klass}"
+			class="max-w-none {klass}"
 			aria-hidden={alt ? undefined : 'true'}
 			draggable="false"
 		/>

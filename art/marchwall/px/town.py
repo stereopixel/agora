@@ -1,311 +1,639 @@
-"""Towns on a Marchwall tile: tall stone walls with merlons, towers and gates; timber-framed houses
-under one red-tile roof colour (so a city reads as one place); and the banner tower of a town that
-carries a shield. Everything is placed in a `Scene` by the y of its base, so it sorts back to front.
-"""
-import math
+"""Towns on a Marchwall tile: limestone ashlar walls with merlons, cylindrical towers and arched
+gatehouses; timber-framed medieval houses built directly from `art/assets/buildings/` components
+under a unified terracotta roof palette; and the heraldic banner keep tower.
 
+Everything is placed in a `Scene` by the y of its base, so it sorts cleanly back to front.
+"""
+
+from __future__ import annotations
+
+import math
 import numpy as np
 from scipy import ndimage
 
-from build import FRONT, ROOF_L, SIDE, courses, face, shingles
-from canvas import hash01
-from figure import part
+from assets_bridge import (
+    add_soft_outline,
+    composite_bottom_center,
+    composite_rgba,
+    ellipse_mask,
+    hash01,
+    line_mask,
+    poly_mask,
+    rect_mask,
+)
+from houses_lib import get_building_sprite
 
-# heights in tile units (a tile is 100 across): walls stand well over a house front
+from art.assets.buildings._common import PALETTES as BLD_PAL
+from art.assets.buildings.stone_wall import _LIME_OLIVE, _LIME_WARM
+
+# Heights in tile units (a tile is 100 across): walls stand well over a 1-storey house front
 HOUSE_FRONT = 9.0
 STOREY = 5.5
 WALL = 17.0
 WALL_THICK = 3.2
 
+_WARM_RAMP = np.array(_LIME_WARM, dtype=np.uint8)
+_OLIVE_RAMP = np.array(_LIME_OLIVE, dtype=np.uint8)
+_MORTAR = np.array([76, 63, 52], dtype=np.uint8)
+_OUTLINE = (38, 28, 22)
+_MOSS = np.array([72, 108, 52], dtype=np.uint8)
+_MOSS_HI = np.array([104, 142, 62], dtype=np.uint8)
 
-def dense_line(pts):
-    """`pts` resampled to about one point per pixel, with the distance along it."""
+
+def _paint_ashlar_into(
+    buf: np.ndarray,
+    mask: np.ndarray,
+    y_top_ref: np.ndarray | float,
+    seed: int,
+    cyl_cx: float | None = None,
+    cyl_r: float | None = None,
+    bh: int = 4,
+    bw: int = 7,
+    shade_bias: float = 0.0,
+) -> None:
+    """Paint weathered limestone ashlar masonry directly into RGBA `buf` where `mask` is True.
+
+    Uses the exact `_LIME_WARM` / `_LIME_OLIVE` limestone ramps from `art/assets/buildings/stone_wall.py`
+    with 1px soft warm olive-taupe mortar, top-left stone bevels, cylindrical/planar shading,
+    and warm plum-umber AO below `y_top_ref`.
+    """
+    ys, xs = np.nonzero(mask)
+    if len(ys) == 0:
+        return
+    row_idx = ys // bh
+    stagger = (row_idx % 2) * (bw // 2)
+    bx = (xs + stagger) // bw
+    ly = ys % bh
+    lx = (xs + stagger) % bw
+
+    is_mortar = (ly == bh - 1) | (lx == bw - 1)
+    h_blk = hash01(bx, row_idx, seed + 17)
+    h_px = hash01(xs, ys, seed + 31)
+
+    # Base stone tone 3..5 with slight per-block warmth variation
+    base = 4.2 + (h_blk - 0.5) * 1.4 + shade_bias
+    # Top-left sunlit bevel, bottom-right shaded edge
+    base = np.where((ly == 0) | (lx == 0), base + 0.9, base)
+    base = np.where((ly == bh - 2) | (lx == bw - 2), base - 0.85, base)
+    # Subtle micro-grain
+    base = np.where(h_px > 0.84, base + 0.6, np.where(h_px < 0.14, base - 0.6, base))
+
+    # Optional cylindrical lighting for round towers
+    if cyl_cx is not None and cyl_r is not None and cyl_r > 0:
+        nx = np.clip((xs - cyl_cx) / cyl_r, -1.0, 1.0)
+        # Light from top-left (-0.45)
+        lit = np.cos(np.clip((nx + 0.35) * 1.35, -1.5, 1.5))
+        base = base - 1.4 + 2.2 * lit
+
+    # Under-parapet / under-eave AO
+    if np.ndim(y_top_ref) == 0:
+        dy_top = ys - float(y_top_ref)
+    else:
+        dy_top = ys - y_top_ref[xs]
+    ao = np.clip(1.0 - dy_top / 5.0, 0.0, 1.0)
+    base -= ao * 1.65
+
+    tone = np.clip(np.round(base), 1, 7).astype(np.int32)
+    use_olive = h_blk > 0.58
+    rgb = np.where(use_olive[:, None], _OLIVE_RAMP[tone], _WARM_RAMP[tone])
+    rgb[is_mortar] = _MORTAR
+    buf[ys, xs, :3] = rgb
+    buf[ys, xs, 3] = 255
+
+
+def dense_line(pts: list[tuple[float, float]]) -> tuple[list[tuple[float, float]], np.ndarray]:
+    """Resample polyline to ~1 point per pixel, returning `(points, cumulative_distance)`."""
     out = []
     for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
         n = max(1, int(math.hypot(x1 - x0, y1 - y0)))
         out += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
     out.append(pts[-1])
-    along = np.concatenate([[0], np.cumsum([math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(out, out[1:])])])
+    along = np.concatenate([[0.0], np.cumsum([math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(out, out[1:])])])
     return out, along
 
 
-def wall_run(T, scene, line, seed, gates=()):
-    """A town wall along `line` (tile units). Its south face, a walkway, merlons with dark gaps, slits;
-    split into short pieces placed by their own base so houses sort round them. Round towers stand on
-    long runs (never at an end: the next tile's wall meets it there); `gates` are points on the line
-    where a road passes through, drawn as an arch between two towers."""
+def wall_run(T, scene, line, seed: int, gates=()) -> None:
+    """Curved limestone town wall along `line` (tile units): beveled ashlar face, sunlit walkway,
+    3D crenellated merlons, recessed arrow slits, mossy plinth, round towers, and arched gatehouses.
+
+    Split into short y-sorted segments so town houses sort cleanly around curved walls.
+    """
     k = T.k
     WH, TH = WALL * k, WALL_THICK * k
     dense, along = dense_line(T.line(line))
-    gate_px = [T.P(g) for g in gates]
-    step = max(3, int(3 * k))
+    gate_px = [(T.P(g), facing) for g, facing in gates]
+    step = max(3, int(3.0 * k))
+
     for i in range(0, len(dense) - 1, step):
         seg = dense[i : i + step + 1]
-        y = max(p[1] for p in seg)
-        if any(math.hypot(seg[0][0] - gx, seg[0][1] - gy) < 8 * k for gx, gy in gate_px):
+        y_sort = max(p[1] for p in seg)
+        if any(math.hypot(seg[0][0] - gx, seg[0][1] - gy) < (11.5 if _f in 'WE' else 8.5) * k for (gx, gy), _f in gate_px):
             continue
-        a0 = along[i]
+        a0 = float(along[i])
 
-        def draw(cv, seg=seg, a0=a0):
-            body = np.zeros((cv.h, cv.w), bool)
-            for (x0, y0), (x1, y1) in zip(seg, seg[1:]):
-                body |= cv.poly([(x0, y0 + TH * 0.5), (x1, y1 + TH * 0.5), (x1, y1 - WH), (x0, y0 - WH)])
-            body |= cv.line_mask(seg, TH * 0.5)
-            face(cv, body, "wall", FRONT, lo=2.0, hi=6.2, seed=seed, noise=0.55)
-            courses(cv, body, bw=max(4, int(3.4 * k)), bh=max(3, int(2.4 * k)), seed=seed)
-            # the walkway on top, lit, with a dark inner lip
-            top = [(x, y - WH) for x, y in seg]
-            walk = cv.line_mask(top, TH * 0.6)
-            cv.fill(walk, "wall", tone=7.0, new_obj=False)
-            cv.shift(cv.line_mask([(x, y + TH * 0.45) for x, y in top], 0.5) & walk, -2.0)
-            # merlons: blocks over the face's top edge, with dark crenel gaps between them
-            for j, (x, y) in enumerate(top):
-                d = (a0 + j) / (2.6 * k)
+        def draw_seg(dst: np.ndarray, seg=seg, a0=a0):
+            h, w = dst.shape[:2]
+            # Local bounding box for speed
+            xs_s = [p[0] for p in seg]
+            ys_s = [p[1] for p in seg]
+            x0 = max(0, int(min(xs_s) - TH - 4))
+            x1 = min(w, int(max(xs_s) + TH + 5))
+            y0 = max(0, int(min(ys_s) - WH - 6 * k - 4))
+            y1 = min(h, int(max(ys_s) + TH + 4))
+            lw, lh = x1 - x0, y1 - y0
+            if lw <= 0 or lh <= 0:
+                return
+
+            loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+            lseg = [(px - x0, py - y0) for px, py in seg]
+
+            # 1. Wall body mask
+            body = np.zeros((lh, lw), dtype=bool)
+            for (ax, ay), (bx, by) in zip(lseg, lseg[1:]):
+                body |= poly_mask(lw, lh, [(ax, ay + TH * 0.5), (bx, by + TH * 0.5), (bx, by - WH), (ax, ay - WH)])
+            body |= line_mask(lw, lh, lseg, TH * 0.5)
+
+            # Reference top-y per column for under-parapet AO
+            top_y = np.full(lw, float(min(p[1] for p in lseg) - WH), dtype=np.float32)
+            for px, py in lseg:
+                ix = int(np.clip(round(px), 0, lw - 1))
+                top_y[ix] = py - WH
+
+            _paint_ashlar_into(loc, body, top_y, seed=seed, bh=4, bw=7)
+
+            # Dark plinth line + subtle moss at wall foot
+            base_pts = [(px, py + TH * 0.5) for px, py in lseg]
+            base_m = line_mask(lw, lh, base_pts, 0.9) & body
+            loc[base_m, :3] = _WARM_RAMP[1]
+            yy_l, xx_l = np.mgrid[0:lh, 0:lw]
+            moss_m = body & (yy_l > max(p[1] for p in lseg) - 2.6 * k) & (hash01(xx_l + x0, yy_l + y0, seed + 9) < 0.20)
+            loc[moss_m, :3] = _MOSS
+
+            # 2. Sunlit stone walkway on top with shaded inner lip
+            top_pts = [(px, py - WH) for px, py in lseg]
+            walk = line_mask(lw, lh, top_pts, TH * 0.62)
+            loc[walk, :3] = _WARM_RAMP[6]
+            loc[walk, 3] = 255
+            lip = line_mask(lw, lh, [(px, py + TH * 0.45) for px, py in top_pts], 0.7) & walk
+            loc[lip, :3] = _WARM_RAMP[3]
+            top_hi = line_mask(lw, lh, [(px, py - TH * 0.42) for px, py in top_pts], 0.55) & walk
+            loc[top_hi, :3] = _WARM_RAMP[7]
+
+            # 3. 3D crenellated merlons along top edge
+            for j, (px, py) in enumerate(top_pts):
+                d = (a0 + j) / (2.7 * k)
                 if int(d) % 2 == 0:
-                    m = cv.rect(x - 0.5, y - 2.8 * k, x + 0.5, y + TH * 0.3)
-                    cv.fill(m, "wall", tone=5.6 if (d % 1) > 0.5 else 6.6, new_obj=False)
-                    cv.put(int(x), int(y - 2.8 * k), "wall", 7.6)
-            # arrow slits now and then, and a dark plinth line where the wall meets the ground
-            for j, (x, y) in enumerate(seg):
-                if int(a0 + j) % int(14 * k) == int(7 * k):
-                    cv.fill(cv.rect(x - 0.5, y - WH * 0.62, x + 0.5, y - WH * 0.62 + 3 * k), "ink", tone=1, new_obj=False)
-            base = cv.line_mask([(x, y + TH * 0.5) for x, y in seg], 0.7)
-            cv.shift(base & body, -1.6)
-            moss = body & (cv.yy > np.max([p[1] for p in seg]) - 3 * k) & (hash01(cv.xx.astype(int), cv.yy.astype(int), seed + 9) < 0.18)
-            cv.fill(moss, "moss", tone=3, new_obj=False)
+                    m = rect_mask(lw, lh, px - 0.6, py - 2.9 * k, px + 0.6, py + TH * 0.35)
+                    col = _WARM_RAMP[5] if (d % 1.0) > 0.55 else _WARM_RAMP[6]
+                    loc[m, :3] = col
+                    loc[m, 3] = 255
+                    # Bright top coping pixel
+                    cy = int(round(py - 2.9 * k))
+                    cx = int(round(px))
+                    if 0 <= cy < lh and 0 <= cx < lw:
+                        loc[cy, cx, :3] = _WARM_RAMP[7]
+                        loc[cy, cx, 3] = 255
 
-        scene.add(y, draw)
-    total = along[-1]
-    for g in gate_px:
-        j = int(np.argmin([math.hypot(x - g[0], y - g[1]) for x, y in dense]))
-        scene.add(dense[j][1] + 1, lambda cv, g=g, j=j: gatehouse(cv, T, g[0], g[1], dense, j, seed))
-    if total > 44 * k:
-        n = int(total // (38 * k))
+            # 4. Recessed arrow slits
+            for j, (px, py) in enumerate(lseg):
+                if int(a0 + j) % max(8, int(14 * k)) == int(7 * k):
+                    slit = rect_mask(lw, lh, px - 0.55, py - WH * 0.64, px + 0.55, py - WH * 0.64 + 3.2 * k) & body
+                    loc[slit, :3] = (32, 24, 20)
+                    # Lit left chamfer beside slit
+                    sx_l = int(round(px - 1.3))
+                    for sy in range(int(py - WH * 0.64), int(py - WH * 0.64 + 3.2 * k)):
+                        if 0 <= sy < lh and 0 <= sx_l < lw and body[sy, sx_l]:
+                            loc[sy, sx_l, :3] = _WARM_RAMP[6]
+
+            # Selective warm outer outline on top & bottom edges (never breaking east/west wall continuity)
+            a_m = loc[..., 3] > 0
+            pad = np.pad(a_m, 1, constant_values=False)
+            tb_edge = ~a_m & (pad[:-2, 1:-1] | pad[2:, 1:-1])
+            loc[tb_edge, :3] = _OUTLINE
+            loc[tb_edge, 3] = 255
+
+            composite_rgba(dst, loc, x0, y0)
+
+        scene.add(y_sort, draw_seg)
+
+    # Directional gatehouses where roads pierce the wall (facing the incoming road!)
+    for (gx, gy), facing in gate_px:
+        add_gatehouse(T, scene, gx, gy, facing, seed)
+
+    # Round watchtowers along long wall runs (never at tile edges)
+    total = float(along[-1])
+    if total > 44.0 * k:
+        n = int(total // (38.0 * k))
         for t in range(1, n + 1):
             j = int(np.searchsorted(along, total * t / (n + 1)))
-            x, y = dense[min(j, len(dense) - 1)]
-            if not (8 * k < x < T.S - 8 * k) or any(math.hypot(x - gx, y - gy) < 16 * k for gx, gy in gate_px):
+            tx, ty = dense[min(j, len(dense) - 1)]
+            if not (8.5 * k < tx < T.S - 8.5 * k):
                 continue
-            scene.add(y + 0.5, lambda cv, x=x, y=y, t=t: tower(cv, T, x, y, seed + t))
-
-
-def tower(cv, T, x, y, seed, r=5.4, h=WALL + 8):
-    """A round tower: courses wrapped round a lit cylinder, a crenellated cap, slits."""
-    k = T.k
-    r, h = r * k, h * k
-    body = cv.rect(x - r, y - h, x + r, y + 1) | cv.ellipse(x, y, r, r * 0.42)
-    part(cv, body, "wall", lo=1.4, hi=6.6, light=cv.cylinder(body, x, r), dither=0.3)
-    courses(cv, body, bw=max(4, int(3.4 * k)), bh=max(3, int(2.4 * k)), seed=seed)
-    cap = cv.ellipse(x, y - h, r + 1, r * 0.5)
-    cv.fill(cap, "wall", tone=7.1, new_obj=False)
-    cv.fill(cv.ellipse(x, y - h + 0.6, r - 1.4, r * 0.3), "wall", tone=3.2, new_obj=False)
-    for dx in np.linspace(-r * 0.8, r * 0.8, 4):
-        m = cv.rect(x + dx - 0.9 * k, y - h - 3 * k, x + dx + 0.9 * k, y - h + r * 0.15)
-        cv.fill(m, "wall", tone=6.2 if dx < 0 else 4.6, new_obj=False)
-    for sy in (0.4, 0.68):
-        cv.fill(cv.rect(x - 0.6, y - h * sy, x + 0.7, y - h * sy + 3.4 * k), "ink", tone=1, new_obj=False)
-    base = cv.ellipse(x, y, r, r * 0.42) & ~cv.ellipse(x, y - 1.2, r, r * 0.42)
-    cv.shift(base, -1.5)
-
-
-def gatehouse(cv, T, x, y, dense, j, seed):
-    """Where a road runs into a town: an arched gate in the wall between two squat towers."""
-    k = T.k
-    w = 7 * k
-    h = WALL * k + 3 * k
-    block = cv.rect(x - w, y - h, x + w, y + 1)
-    face(cv, block, "wall", FRONT, lo=2.2, hi=6.4, seed=seed + 31, noise=0.5)
-    courses(cv, block, bw=max(4, int(3.4 * k)), bh=max(3, int(2.4 * k)), seed=seed + 31)
-    arch = cv.rect(x - 3.6 * k, y - 9 * k, x + 3.6 * k, y + 1) | cv.ellipse(x, y - 9 * k, 3.6 * k, 3.6 * k)
-    cv.fill(arch, "ink", tone=1.2, new_obj=False)
-    grate = arch & ((cv.xx.astype(int) % 3 == 0) | (cv.yy.astype(int) % 3 == 0)) & (cv.yy < y - 4 * k)
-    cv.fill(grate, "iron", tone=2.6, new_obj=False)
-    cv.fill(arch & ~cv.rect(0, 0, cv.w, y - 4 * k), "road", tone=2.2, new_obj=False)
-    ring = cv.ellipse(x, y - 9 * k, 4.6 * k, 4.6 * k) & ~cv.ellipse(x, y - 9 * k, 3.6 * k, 3.6 * k) & (cv.yy < y - 9 * k)
-    cv.fill(ring, "wall", tone=6.8, new_obj=False)
-    for dx in (-w, w):
-        tower(cv, T, x + dx, y + 0.5, seed + 33 + int(dx), r=4.0, h=WALL + 9)
-
-
-def house(cv, T, x, y, w, d, seed, storeys=1, gable=False):
-    """A town house whose south front stands on (x..x+w, y): plaster between dark timbers, a jetty on
-    two-storey houses, a planked door on a step, windows with shutters and sills, and a red-tile roof
-    running back by `d` with a ridge, eaves shadow and a chimney trailing smoke."""
-    k = T.k
-    fh = (HOUSE_FRONT + STOREY * (storeys - 1)) * k
-    rh = d
-    hsh = hash01(int(x), int(y), seed)
-    front = cv.rect(x, y - fh, x + w, y)
-    face(cv, front, "plaster", FRONT, lo=2.4, hi=5.6, seed=seed, noise=0.35)
-    # stone footing
-    foot = cv.rect(x, y - 2 * k, x + w, y)
-    face(cv, foot, "wall", FRONT, lo=2.0, hi=5.0, seed=seed + 1)
-    courses(cv, foot, bw=4, bh=2, seed=seed)
-    # timbers: posts, rails, braces
-    for px in (x, x + w - 1.2):
-        cv.fill(cv.rect(px, y - fh, px + 1.2, y - 2 * k), "timber", tone=2.2, new_obj=False)
-    cv.fill(cv.rect(x, y - fh, x + w, y - fh + 1.2), "timber", tone=2.0, new_obj=False)
-    if storeys > 1:
-        jy = y - HOUSE_FRONT * k + 1
-        cv.fill(cv.rect(x - 0.8, jy, x + w + 0.8, jy + 1.4), "timber", tone=2.6, new_obj=False)
-        cv.shift(cv.rect(x, jy + 1.4, x + w, jy + 2.4), -1.2)
-        for bx in np.arange(x + 4 * k, x + w - 3 * k, 6 * k):
-            cv.fill(cv.line_mask([(bx, jy - 0.5), (bx + 2.6 * k, y - fh + 1.5)], 0.55), "timber", tone=2.2, new_obj=False)
-    # door: planks, lintel, a step and a handle
-    dw = max(4, round(3.4 * k))
-    dx = int(x + 3 + (w - dw - 6) * (0.15 + 0.7 * hsh))
-    dh = 6.2 * k
-    door = cv.rect(dx, y - dh, dx + dw, y)
-    cv.fill(door, "wood", light=cv.plane(door, FRONT), lo=1.2, hi=2.8, new_obj=False)
-    cv.shift(door & ((cv.xx.astype(int) - dx) % 2 == 1), -0.7)
-    cv.fill(cv.rect(dx - 1, y - dh - 1.2, dx + dw + 1, y - dh), "timber", tone=2.6, new_obj=False)
-    cv.put(dx + dw - 2, int(y - dh * 0.45), "gold", 5)
-    cv.fill(cv.rect(dx - 1, y - 0.5, dx + dw + 1, y + 1.2), "wall", tone=5.4, new_obj=False)
-    # windows: dark or lamplit glass, wooden shutters folded open, a sill, sometimes a flower box
-    ww, wh = round(2.6 * k), round(3 * k)
-    rows = [y - 6.2 * k] if storeys == 1 else [y - 6.2 * k, y - (HOUSE_FRONT + 4.2) * k]
-    for r, wy in enumerate(rows):
-        for wx in np.arange(x + 3.2 * k, x + w - ww - 2.6 * k, 6.4 * k):
-            if r == 0 and abs(wx + ww / 2 - (dx + dw / 2)) < dw / 2 + ww / 2 + 2.5 * k:
+            if any(math.hypot(tx - gx, ty - gy) < 16.5 * k for (gx, gy), _ in gate_px):
                 continue
-            hh = hash01(int(wx), int(wy), seed + 2)
-            win = cv.rect(wx, wy, wx + ww, wy + wh)
-            if hh < 0.45:
-                glow = np.clip(1 - np.hypot(cv.xx - wx - ww * 0.3, cv.yy - wy - wh * 0.7) / (ww * 1.3), 0, 1)
-                cv.fill(win, "gold", light=glow, lo=2.6, hi=5.8, dither=0.5, new_obj=False)
-            else:
-                cv.fill(win, "slate", light=cv.plane(win, FRONT), lo=0.8, hi=2.0, new_obj=False)
-                cv.put(int(wx), int(wy), "sky", 5)
-            cv.fill(cv.rect(wx + ww / 2 - 0.4, wy, wx + ww / 2 + 0.4, wy + wh), "timber", tone=1.6, new_obj=False)
-            for sx in (wx - 1.6 * k, wx + ww):
-                sh_m = cv.rect(sx, wy - 0.3, sx + 1.6 * k, wy + wh + 0.3)
-                cv.fill(sh_m, "shutter", light=cv.plane(sh_m, FRONT), lo=1.8, hi=4.6, new_obj=False)
-                cv.shift(sh_m & (cv.yy.astype(int) % 2 == 0), -0.5)
-            cv.fill(cv.rect(wx - 0.8, wy + wh, wx + ww + 0.8, wy + wh + 1.2), "timber", tone=3.2, new_obj=False)
-            if hh > 0.72:
-                for fx in range(int(wx - 0.5), int(wx + ww + 1)):
-                    cv.put(fx, int(wy + wh + 1.4), "flower_red" if (fx * 7 + int(wy)) % 3 else "leaf", 3 + (fx % 2))
-    # roof: red tile, all houses of the town alike
-    top = y - fh
-    if gable:
-        peak = top - rh * 0.6
-        left = cv.poly([(x - 1.5, top + 1), (x + w / 2, peak), (x + w / 2, peak - rh * 0.42), (x - 1.5, top - rh * 0.42)])
-        right = cv.poly([(x + w + 1.5, top + 1), (x + w / 2, peak), (x + w / 2, peak - rh * 0.42), (x + w + 1.5, top - rh * 0.42)])
-        face(cv, left, "roof", ROOF_L, lo=2.6, hi=6.0, seed=seed + 3)
-        face(cv, right, "roof", SIDE, lo=1.4, hi=3.8, seed=seed + 4)
-        for m in (left, right):
-            shingles(cv, m, w=max(3, int(2.4 * k)), h=max(2, int(1.8 * k)), seed=seed)
-        tri = cv.poly([(x, top + 0.5), (x + w / 2, peak + 1.5), (x + w, top + 0.5)])
-        face(cv, tri, "plaster", FRONT, lo=2.8, hi=5.8, seed=seed + 5)
-        cv.fill(cv.line_mask([(x, top), (x + w / 2, peak + 1.5), (x + w, top)], 0.7), "timber", tone=2, new_obj=False)
-        cv.fill(cv.line_mask([(x + w / 2, peak + 2), (x + w / 2, top)], 0.55), "timber", tone=2.2, new_obj=False)
-        hw = round(2 * k)
-        cv.fill(cv.rect(x + w / 2 - hw / 2, top - 4.5 * k, x + w / 2 + hw / 2, top - 4.5 * k + 2.4 * k), "slate", tone=1.2, new_obj=False)
+            scene.add(ty + 0.6, lambda dst, tx=tx, ty=ty, t=t: tower(dst, T, tx, ty, seed + t))
+
+
+def tower(dst: np.ndarray, T, x: float, y: float, seed: int, r: float = 5.4, h: float = WALL + 8.0) -> None:
+    """Cylindrical limestone watchtower with beveled ashlar courses, overhanging crenellated
+    parapet, recessed arrow slits, and subtle mossy plinth."""
+    k = T.k
+    rp, hp = r * k, h * k
+    lw = int(math.ceil(rp * 2 + 10))
+    lh = int(math.ceil(hp + rp + 10 * k))
+    cx = lw / 2.0
+    cy = lh - rp * 0.55 - 2.0
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+
+    body = rect_mask(lw, lh, cx - rp, cy - hp, cx + rp, cy + 1.0) | ellipse_mask(lw, lh, cx, cy, rp, rp * 0.44)
+    _paint_ashlar_into(loc, body, cy - hp + 2.0, seed=seed, cyl_cx=cx, cyl_r=rp, bh=4, bw=6)
+
+    # Plinth shadow + moss
+    base_rim = ellipse_mask(lw, lh, cx, cy, rp, rp * 0.44) & ~ellipse_mask(lw, lh, cx, cy - 1.5, rp, rp * 0.44)
+    loc[base_rim, :3] = _WARM_RAMP[1]
+    yy_l, xx_l = np.mgrid[0:lh, 0:lw]
+    moss = body & (yy_l > cy - 3.0 * k) & (hash01(xx_l, yy_l, seed + 5) < 0.22)
+    loc[moss, :3] = _MOSS
+
+    # Overhanging parapet ring
+    cap_outer = ellipse_mask(lw, lh, cx, cy - hp, rp + 1.4, rp * 0.52)
+    cap_inner = ellipse_mask(lw, lh, cx, cy - hp + 0.5, max(1.0, rp - 1.6), rp * 0.30)
+    loc[cap_outer, :3] = _WARM_RAMP[6]
+    loc[cap_outer, 3] = 255
+    loc[cap_inner, :3] = _WARM_RAMP[2]
+
+    # Crenellated merlons around parapet
+    for dx in np.linspace(-rp * 0.82, rp * 0.82, 4):
+        m = rect_mask(lw, lh, cx + dx - 1.0 * k, cy - hp - 3.0 * k, cx + dx + 1.0 * k, cy - hp + rp * 0.16)
+        loc[m, :3] = _WARM_RAMP[6] if dx < 0 else _WARM_RAMP[4]
+        loc[m, 3] = 255
+        m_top = rect_mask(lw, lh, cx + dx - 1.0 * k, cy - hp - 3.0 * k, cx + dx + 1.0 * k, cy - hp - 2.3 * k)
+        loc[m_top, :3] = _WARM_RAMP[7]
+
+    # Arrow slits
+    for sy in (0.38, 0.68):
+        slit = rect_mask(lw, lh, cx - 0.6, cy - hp * sy, cx + 0.7, cy - hp * sy + 3.4 * k) & body
+        loc[slit, :3] = (30, 22, 18)
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    ox = int(round(x - cx))
+    oy = int(round(y - cy))
+    composite_rgba(dst, loc, ox, oy, clip_x=(1, T.S - 1))
+
+
+def _gatehouse_ns(dst: np.ndarray, T, x: float, y: float, seed: int) -> None:
+    """South/North-facing limestone gatehouse straddling a N-S road between West & East towers."""
+    k = T.k
+    w = 8.4 * k
+    h = (WALL + 3.4) * k
+    lw = int(math.ceil(w * 2 + 12))
+    lh = int(math.ceil(h + 14))
+    cx = lw / 2.0
+    cy = lh - 3.0
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+
+    block = rect_mask(lw, lh, cx - w, cy - h, cx + w, cy + 1.0)
+    _paint_ashlar_into(loc, block, cy - h + 2.0, seed=seed + 31, bh=4, bw=6)
+
+    parapet = rect_mask(lw, lh, cx - w, cy - h - 1.0, cx + w, cy - h + 1.6)
+    loc[parapet, :3] = _WARM_RAMP[6]
+    loc[parapet, 3] = 255
+    for dx in np.linspace(-w * 0.72, w * 0.72, 3):
+        m = rect_mask(lw, lh, cx + dx - 1.2 * k, cy - h - 2.9 * k, cx + dx + 1.2 * k, cy - h)
+        loc[m, :3] = _WARM_RAMP[6]
+        loc[m, 3] = 255
+
+    ar = 4.6 * k
+    arch_y = cy - 8.2 * k
+    yy_l, xx_l = np.mgrid[0:lh, 0:lw]
+    arch = rect_mask(lw, lh, cx - ar, arch_y, cx + ar, cy + 1.5) | ellipse_mask(lw, lh, cx, arch_y, ar, ar)
+    ring = (
+        ellipse_mask(lw, lh, cx, arch_y, ar + 1.6 * k, ar + 1.6 * k)
+        & ~ellipse_mask(lw, lh, cx, arch_y, ar, ar)
+        & (yy_l <= arch_y + 1.5)
+    )
+    loc[ring, :3] = _WARM_RAMP[7]
+    loc[ring, 3] = 255
+    loc[arch, :3] = (22, 16, 14)
+    loc[arch, 3] = 255
+
+    grate = arch & (yy_l < cy - 5.0 * k) & ((xx_l % 3 == 0) | (yy_l % 3 == 0))
+    loc[grate, :3] = BLD_PAL["iron"][2]
+
+    road_in = arch & (yy_l >= cy - 3.0 * k)
+    loc[road_in, :3] = (146, 116, 80)
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    composite_rgba(dst, loc, int(round(x - cx)), int(round(y - cy)), clip_x=(1, T.S - 1))
+
+
+def _paint_ashlar_uv(buf, mask, U, V, seed, shade_bias=0.0, bh=4, bw=6):
+    """Ashlar masonry laid in a face's own (U along, V up) coordinates, so courses follow a
+    foreshortened side face instead of the screen's rows."""
+    ys, xs = np.nonzero(mask)
+    if len(ys) == 0:
+        return
+    u = U[ys, xs]
+    v = V[ys, xs]
+    row = np.floor(v / bh).astype(np.int64)
+    uu = u + (row % 2) * (bw / 2.0)
+    col = np.floor(uu / bw).astype(np.int64)
+    lv = v - row * bh
+    lu = uu - col * bw
+    mortar = (lv < 1.0) | (lu < 1.0)
+    hb = hash01(col, row, seed + 17)
+    hp = hash01(xs, ys, seed + 31)
+    t = 4.2 + (hb - 0.5) * 1.4 + shade_bias
+    t = np.where(lv >= bh - 1.0, t + 0.9, t)   # lit top edge of each course
+    t = np.where(lu < 2.0, t - 0.6, t)
+    t = np.where(hp > 0.85, t + 0.5, np.where(hp < 0.13, t - 0.5, t))
+    tone = np.clip(np.round(t), 1, 7).astype(np.int32)
+    rgb = np.where((hb > 0.58)[:, None], _OLIVE_RAMP[tone], _WARM_RAMP[tone])
+    rgb[mortar] = _MORTAR
+    buf[ys, xs, :3] = rgb
+    buf[ys, xs, 3] = 255
+
+
+def _gate_frame(T, facing: str):
+    """Oblique frame of an E/W gatehouse: (L along the wall, t thick, h tall, n north step)."""
+    k = T.k
+    L, t, h = 22.0 * k, 7.0 * k, (WALL + 4.0) * k
+    # The north axis is drawn leaning toward the road's side so the face the road meets shows
+    n = (0.42 if facing == "W" else -0.42, -0.62)
+    return L, t, h, n
+
+
+def _gatehouse_ew(dst: np.ndarray, T, x: float, y: float, facing: str, seed: int) -> None:
+    """A gatehouse astride a road that comes in from the west or east, drawn so the face the road
+    meets is seen: that face carries the arch, portcullis and the road running in under it; the
+    south end and the crenellated top show beside it."""
+    k = T.k
+    L, t, h, (nx, ny) = _gate_frame(T, facing)
+    pad = 6
+    lw = int(math.ceil(t + abs(nx) * L + pad * 2))
+    lh = int(math.ceil(h + abs(ny) * L + 4.0 * k + pad * 2))
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+    yy, xx = np.mgrid[0:lh, 0:lw].astype(np.float32)
+
+    # footprint: the face the road meets runs north from its south corner F0 along n
+    fx = -t / 2.0 if facing == "W" else t / 2.0       # road-side x offset from centre
+    cxl = lw / 2.0
+    cyl = lh - pad - abs(ny) * L / 2.0
+    F0 = (cxl + fx - nx * L / 2.0, cyl - ny * L / 2.0)             # south corner, road side
+    B0 = (cxl - fx - nx * L / 2.0, cyl - ny * L / 2.0)             # south corner, town side
+
+    def para(p0, a, b):
+        return poly_mask(lw, lh, [p0, (p0[0] + a[0], p0[1] + a[1]),
+                                   (p0[0] + a[0] + b[0], p0[1] + a[1] + b[1]), (p0[0] + b[0], p0[1] + b[1])])
+
+    along = (nx * L, ny * L)
+    up = (0.0, -h)
+    side = para(F0, along, up)                       # face the road meets
+    s_lo = (min(F0[0], B0[0]), F0[1])
+    south = para(s_lo, (t, 0.0), up)                 # south end
+    top = para((s_lo[0], s_lo[1] - h), (t, 0.0), along)
+
+    # face coordinates: U along the wall (0 at south), V height above the foot
+    U = (xx - F0[0]) / nx
+    V = (F0[1] + U * ny) - yy
+    _paint_ashlar_uv(loc, side, U, V, seed + 37, shade_bias=0.3 if facing == "W" else -1.1)
+    Us = (xx - s_lo[0])
+    Vs = s_lo[1] - yy
+    _paint_ashlar_uv(loc, south & ~side, Us, Vs, seed + 41, shade_bias=-0.2 if facing == "W" else 0.4)
+    loc[top, :3] = _WARM_RAMP[6]
+    loc[top, 3] = 255
+    inner = para((s_lo[0] + 1.6 * k, s_lo[1] - h + ny * 1.6 * k), (t - 3.2 * k, 0.0), (nx * (L - 3.2 * k), ny * (L - 3.2 * k)))
+    loc[inner, :3] = _WARM_RAMP[3]
+
+    # merlons along the road-side parapet, stepping with the face
+    for i in range(5):
+        u0 = (i + 0.15) * L / 5.0
+        m = para((F0[0] + nx * u0, F0[1] + ny * u0 - h), (nx * L / 10.0, ny * L / 10.0), (0.0, -3.0 * k))
+        loc[m, :3] = _WARM_RAMP[7] if facing == "W" else _WARM_RAMP[5]
+        loc[m, 3] = 255
+    for sx in (s_lo[0], s_lo[0] + t - 2.0 * k):
+        m = rect_mask(lw, lh, sx, s_lo[1] - h - 3.0 * k, sx + 2.0 * k, s_lo[1] - h)
+        loc[m, :3] = _WARM_RAMP[6]
+        loc[m, 3] = 255
+
+    # the arch on the road face, centred where the road meets it, in face coordinates
+    au, aw, ah = L / 2.0, 5.2 * k, 7.6 * k
+    arch = side & (np.abs(U - au) <= aw) & ((V <= ah) | (((U - au) / aw) ** 2 + ((V - ah) / (aw * 0.9)) ** 2 <= 1.0))
+    ring = side & ~arch & (np.abs(U - au) <= aw + 1.6 * k) & (V > ah - 1.0) & (
+        ((U - au) / (aw + 1.6 * k)) ** 2 + ((V - ah) / (aw * 0.9 + 1.6 * k)) ** 2 <= 1.0)
+    loc[ring, :3] = _WARM_RAMP[7]
+    loc[arch, :3] = (20, 14, 12)
+    grate = arch & (V > 3.2 * k) & (((U - au) % 2.6 < 1.0) | (V % 3.0 < 1.0))
+    loc[grate, :3] = BLD_PAL["iron"][2]
+    loc[arch & (V <= 2.2 * k), :3] = (146, 116, 80)    # the road running in under the arch
+    # plinth line along the foot of both faces
+    foot = (side & (V < 1.0)) | (south & ~side & (Vs < 1.0))
+    loc[foot & ~arch, :3] = _WARM_RAMP[1]
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    composite_rgba(dst, loc, int(round(x - cxl)), int(round(y - cyl)), clip_x=(1, T.S - 1))
+
+
+def add_gatehouse(T, scene, x: float, y: float, facing: str, seed: int) -> None:
+    """A gatehouse where a road passes the wall, opening toward the road ('N'|'S'|'E'|'W'), with a
+    round tower at each end."""
+    k = T.k
+    if facing in ("W", "E"):
+        L, t, h, (nx, ny) = _gate_frame(T, facing)
+        north = (x + nx * L / 2.0, y + ny * L / 2.0)
+        scene.add(north[1], lambda dst: tower(dst, T, north[0], north[1], seed + 33, r=3.6, h=WALL + 9))
+        # The gatehouse juts out toward its road, so it stands in front of the wall's next pieces
+        # to the south (no tower there: it would hide the arch from the board's southern view).
+        scene.add(y - ny * L / 2.0 + h * 0.6, lambda dst, f=facing: _gatehouse_ew(dst, T, x, y, f, seed))
     else:
-        mid = top - rh * 0.6
-        near = cv.poly([(x - 1.5, top + 1), (x + w + 1.5, top + 1), (x + w + 0.8, mid), (x - 0.8, mid)])
-        far = cv.poly([(x - 0.8, mid), (x + w + 0.8, mid), (x + w, top - rh), (x, top - rh)])
-        face(cv, near, "roof", FRONT, lo=2.0, hi=5.0, seed=seed + 3)
-        face(cv, far, "roof", ROOF_L, lo=3.6, hi=5.8, seed=seed + 4)
-        shingles(cv, near, w=max(3, int(2.4 * k)), h=max(2, int(1.8 * k)), seed=seed)
-        shingles(cv, far, w=max(3, int(2.4 * k)), h=max(2, int(1.4 * k)), seed=seed + 1)
-        cv.fill(cv.line_mask([(x - 0.5, mid), (x + w + 0.5, mid)], 0.8), "roof", tone=6.4, new_obj=False)
-        cv.shift(cv.line_mask([(x - 1.5, top + 1.2), (x + w + 1.5, top + 1.2)], 0.6), -1.6)
-        if storeys == 1 and w > 20 * k and hsh > 0.4:
-            # a dormer window on the near slope
-            ox = x + w * (0.55 if hsh > 0.7 else 0.3)
-            dm = cv.rect(ox, top - rh * 0.48, ox + 4.6 * k, top - 0.5)
-            face(cv, dm, "plaster", FRONT, lo=2.8, hi=5.6, seed=seed + 7)
-            cv.fill(cv.rect(ox + 1.3 * k, top - rh * 0.36, ox + 3.3 * k, top - 1.5), "slate", tone=1.2, new_obj=False)
-            cap = cv.poly([(ox - 1, top - rh * 0.46), (ox + 2.3 * k, top - rh * 0.68), (ox + 4.6 * k + 1, top - rh * 0.46)])
-            face(cv, cap, "roof", ROOF_L, lo=3, hi=5.6, seed=seed + 8)
-    if hsh > 0.35:
-        smoke = hsh > 0.78
-        cx = x + w * (0.2 + 0.6 * hash01(int(x), 7, seed))
-        cyb = top - rh * (0.62 if not gable else 0.5)
-        ch = cv.rect(cx, cyb - 4.4 * k, cx + 2.4 * k, cyb + 1.5 * k)
-        face(cv, ch, "wall", FRONT, lo=2.0, hi=5.6, seed=seed + 6)
-        cv.fill(cv.rect(cx - 0.6, cyb - 4.4 * k, cx + 2.4 * k + 0.6, cyb - 3.4 * k), "wall", tone=6.4, new_obj=False)
-        for i, (sx, sy, rr) in enumerate([(1.2, -6, 1.3), (2.6, -8.6, 1.7), (1.8, -11.6, 2.0)] if smoke else []):
-            puff = cv.circle(cx + sx * k, cyb + sy * k, rr * k)
-            cv.fill(puff, "smoke", light=cv.dome(puff), lo=3.0 - i * 0.3, hi=5.6, dither=0.6, new_obj=False)
+        w = 8.8 * k
+        scene.add(y + 0.5, lambda dst: _gatehouse_ns(dst, T, x, y, seed))
+        scene.add(y + 1.0, lambda dst: tower(dst, T, x - w, y + 0.5, seed + 33, r=3.5, h=WALL + 8.5))
+        scene.add(y + 1.0, lambda dst: tower(dst, T, x + w, y + 0.5, seed + 35, r=3.5, h=WALL + 8.5))
 
 
-def town_houses(T, scene, town, wall_px, seed, avoid=()):
-    """Fill a town with houses in rows behind lanes: big ones first, smaller ones into the gaps, the odd
-    yard left open, all kept inside the walls, off the tile's side edges and out of the `avoid` boxes
-    (x0, y0, x1, y1 in pixels: the banner tower, and a lane where a knight stands)."""
+def town_houses(T, scene, town_full: np.ndarray, wall_px: np.ndarray, seed: int, avoid=()) -> None:
+    """Fill a town interior with high-craft `@SEVVLEAVES` medieval houses (`houses_lib`) under a
+    unifying terracotta roof palette, keeping strictly inside walls, off side edges, and clear of
+    follower spots & banner towers."""
     k = T.k
     S = T.S
     rng = np.random.default_rng(seed)
-    dist = ndimage.distance_transform_edt(town)
-    away = ndimage.distance_transform_edt(~wall_px) if wall_px.any() else np.full(town.shape, 1e9)
-    taken = np.zeros_like(town)
-    for x0, y0, x1, y1 in avoid:  # boxes no house may stand in
+    dist = ndimage.distance_transform_edt(town_full)
+    away = ndimage.distance_transform_edt(~wall_px) if wall_px.any() else np.full(town_full.shape, 1e9)
+    taken = np.zeros_like(town_full)
+    for x0, y0, x1, y1 in avoid:
         taken[max(0, int(y0)) : int(y1) + 1, max(0, int(x0)) : int(x1) + 1] = True
-    row_h = 15.5 * k
-    y = T.HEAD + row_h * 0.85
+
+    row_h = 17.5 * k
+    y = T.HEAD + row_h * 0.88
     row = 0
-    widths = [round(v * k) for v in (24, 21, 18, 15, 12)]
-    while y < T.HEAD + S + row_h:
-        x = (rng.uniform(0, 4) + (row % 2) * 6) * k
-        yb = int(min(y, T.HEAD + S - 1))
+    # Slightly denser packing with compact cottage widths tucked into snug wall-side nooks
+    widths = [round(v * k) for v in (28, 25, 22, 19, 16, 14)]
+
+    while y < T.HEAD + S + row_h * 0.55:
+        x = (rng.uniform(1.0, 3.8) + (row % 2) * 5.0) * k
+        yb = int(min(y, T.HEAD + S - 2))
         while x < S:
             w = widths[int(rng.integers(0, 3))]
-            d = rng.uniform(10.5, 13) * k
+            d = int(round(rng.uniform(10.5, 13.0) * k))
             x0 = int(x)
             placed = False
-            if rng.random() > 0.12:
+            if rng.random() > 0.06:
                 for w2 in widths[widths.index(w) :]:
                     if x0 < 2 or x0 + w2 > S - 2:
                         continue
-                    foot = np.zeros_like(town)
-                    foot[int(yb - d * 0.55) : yb + 1, x0 : x0 + w2] = True
-                    if town[foot].all() and dist[foot].min() > 1 and away[foot].min() > 3.4 * k and not (taken & foot).any():
+                    foot = np.zeros_like(town_full)
+                    foot[max(0, int(yb - d * 0.52)) : yb + 1, x0 : x0 + w2] = True
+                    if town_full[foot].all() and dist[foot].min() > 1.2 and away[foot].min() > 2.8 * k and not (taken & foot).any():
                         w, placed = w2, True
                         break
             if placed:
                 taken |= foot
-                storeys = 2 if rng.random() < 0.4 else 1
-                gable = rng.random() < 0.3
-                s = int(rng.integers(0, 1 << 20))
-                scene.add(yb, lambda cv, x0=x0, yb=yb, w=w, d=d, s=s, storeys=storeys, gable=gable: house(cv, T, x0, yb, w, d, s, storeys, gable))
-                x += w + rng.uniform(1, 3) * k
+                r_pick = rng.random()
+                if w >= round(24 * k):
+                    arch = "house_a" if r_pick < 0.58 else "house_b"
+                elif r_pick < 0.42:
+                    arch = "gable"
+                elif r_pick < 0.78:
+                    arch = "cottage"
+                else:
+                    arch = "house_a"
+                # Cohesive terracotta city palette with occasional warm ochre accent
+                pal = "roof_ochre" if rng.random() < 0.18 else "roof_terracotta"
+                var = int(rng.integers(0, 4))
+                flip = bool(rng.random() < 0.5)
+                smoke = bool(rng.random() < 0.25)
+                spr = get_building_sprite(arch, target_w=w, roof_palette=pal, variant=var, flip=flip, smoke=smoke)
+                cx_h = x0 + w / 2.0
+                scene.add(yb, lambda dst, spr=spr, cx_h=cx_h, yb=yb: composite_bottom_center(dst, spr, cx_h, yb + 2, clip_x=(1, S - 1)))
+                x += w + rng.uniform(0.8, 2.2) * k
             else:
-                x += 3 * k
+                x += 2.5 * k
         y += row_h
         row += 1
 
 
-def banner_tower(cv, T, x, y, seed):
-    """A town's banner: a square stone tower over the roofs, a big blue shield with a gold chevron on its
-    face, and a long pennant streaming from its top."""
+def banner_tower(dst: np.ndarray, T, x: float, y: float, seed: int) -> None:
+    """Square limestone keep tower rising above town roofs, bearing a pixel-centered royal-blue
+    heraldic shield with a gold chevron and a centered flowing pennant."""
     k = T.k
-    w, h = 12 * k, 40 * k
-    x0 = x - w / 2
-    body = cv.rect(x0, y - h, x0 + w, y)
-    face(cv, body, "wall", FRONT, lo=2.2, hi=6.4, seed=seed, noise=0.5)
-    courses(cv, body, bw=max(4, int(3.4 * k)), bh=max(3, int(2.4 * k)), seed=seed)
-    side = cv.poly([(x0 + w, y), (x0 + w, y - h), (x0 + w + 3 * k, y - h - 2 * k), (x0 + w + 3 * k, y - 2 * k)])
-    face(cv, side, "wall", SIDE, lo=1.0, hi=3.2, seed=seed + 1)
-    for dx in np.arange(x0, x0 + w + 3 * k, 2.6 * k):
-        if int((dx - x0) / (2.6 * k)) % 2 == 0:
-            cv.fill(cv.rect(dx, y - h - 3 * k, dx + 1.8 * k, y - h), "wall", tone=6.4, new_obj=False)
-    cv.fill(cv.rect(x0, y - h, x0 + w + 3 * k, y - h + 1), "wall", tone=7, new_obj=False)
-    # the shield on the face
-    sw, sh = 10 * k, 12.5 * k
-    top = y - h + 6 * k
-    shield = cv.poly([(x - sw / 2, top), (x + sw / 2, top), (x + sw / 2, top + sh * 0.55), (x, top + sh), (x - sw / 2, top + sh * 0.55)])
-    part(cv, shield, "banner", lo=1.6, hi=5.8, radius=sw * 0.5)
-    chev = cv.line_mask([(x - sw / 2 + 0.8, top + sh * 0.66), (x, top + sh * 0.3), (x + sw / 2 - 0.8, top + sh * 0.66)], 0.9 * k) & shield
-    cv.fill(chev, "gold", light=cv.plane(chev, FRONT), lo=3.4, hi=6.0, new_obj=False)
-    rimm = shield & ~cv.poly([(x - sw / 2 + 1, top + 1), (x + sw / 2 - 1, top + 1), (x + sw / 2 - 1, top + sh * 0.55), (x, top + sh - 1.5), (x - sw / 2 + 1, top + sh * 0.55)])
-    cv.fill(rimm, "gold", tone=3.4, new_obj=False)
-    # pole and pennant
-    px = x0 + w * 0.5
-    cv.fill(cv.rect(px - 0.5, y - h - 16 * k, px + 0.6, y - h - 2 * k), "wood", tone=2.2, new_obj=False)
-    cv.put(int(px), int(y - h - 16 * k - 1), "gold", 6)
-    fy = y - h - 15.5 * k
-    flag = cv.poly([(px + 0.6, fy), (px + 13 * k, fy + 2 * k), (px + 10 * k, fy + 3.4 * k), (px + 14 * k, fy + 5 * k), (px + 0.6, fy + 5.6 * k)])
-    part(cv, flag, "banner", lo=1.8, hi=5.8, radius=2 * k, line=False)
-    cv.fill(flag & cv.rect(0, fy + 2.4 * k, cv.w, fy + 3.2 * k), "gold", tone=4.8, new_obj=False)
+    w = int(round(14.0 * k))
+    h = int(round(38.0 * k))
+    side_w = max(3, int(round(2.6 * k)))
+    lw = w + side_w + int(round(18 * k))
+    lh = h + int(round(22 * k))
+    x0 = 4
+    base_y = lh - 3
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+
+    # Front limestone masonry face matching the exact small-course ashlar of town walls
+    front_m = rect_mask(lw, lh, x0, base_y - h, x0 + w - 1, base_y - 1)
+    _paint_ashlar_into(loc, front_m, base_y - h + 2.0, seed=seed + 61, bh=4, bw=6)
+    for qy in range(base_y - h + 2, base_y - 2, 8):
+        ql = rect_mask(lw, lh, x0, qy, x0 + 2, qy + 3) & front_m
+        qr = rect_mask(lw, lh, x0 + w - 3, qy + 4, x0 + w - 1, qy + 7) & front_m
+        loc[ql, :3] = _WARM_RAMP[6]
+        loc[qr, :3] = _WARM_RAMP[4]
+
+    # Clearly darker shaded east side wall (3/4 depth) with a crisp 1px vertical corner edge
+    side_m = poly_mask(
+        lw,
+        lh,
+        [(x0 + w, base_y), (x0 + w, base_y - h), (x0 + w + side_w, base_y - h - 2 * k), (x0 + w + side_w, base_y - 2 * k)],
+    )
+    _paint_ashlar_into(loc, side_m, base_y - h, seed=seed + 63, bh=4, bw=5, shade_bias=-2.8)
+    corner_edge = rect_mask(lw, lh, x0 + w, base_y - h, x0 + w, base_y - 1)
+    loc[corner_edge, :3] = _OUTLINE
+    loc[corner_edge, 3] = 255
+
+    # Crenellated limestone top parapet
+    top_bar = rect_mask(lw, lh, x0, base_y - h - 1, x0 + w + side_w, base_y - h + 1)
+    loc[top_bar, :3] = _WARM_RAMP[7]
+    loc[top_bar, 3] = 255
+    for dx in np.arange(0, w + side_w, 2.7 * k):
+        if int(dx / (2.7 * k)) % 2 == 0:
+            m = rect_mask(lw, lh, x0 + dx, base_y - h - 3.2 * k, x0 + dx + 1.8 * k, base_y - h)
+            loc[m, :3] = _WARM_RAMP[6] if dx < w else _WARM_RAMP[2]
+            loc[m, 3] = 255
+
+    # Heraldic blue & gold chevron shield — exact integer pixel symmetry on the front face!
+    cx_s = x0 + (w - 1) / 2.0
+    sw = max(10, int(round(w * 0.64)))
+    if (w - sw) % 2 != 0:
+        sw -= 1
+    sx0 = x0 + (w - sw) // 2
+    sx1 = sx0 + sw - 1
+    sh = int(round(12.2 * k))
+    st = int(round(base_y - h + 6.0 * k))
+    shield_sh = poly_mask(
+        lw,
+        lh,
+        [
+            (sx0 + 1, st + 1),
+            (sx1 + 1, st + 1),
+            (sx1 + 1, st + sh * 0.56 + 1),
+            (cx_s + 1, st + sh + 1),
+            (sx0 + 1, st + sh * 0.56 + 1),
+        ],
+    ) & front_m
+    loc[shield_sh, :3] = (loc[shield_sh, :3].astype(np.float32) * 0.58).astype(np.uint8)
+    shield = poly_mask(
+        lw,
+        lh,
+        [(sx0, st), (sx1, st), (sx1, st + sh * 0.56), (cx_s, st + sh), (sx0, st + sh * 0.56)],
+    )
+    inner = poly_mask(
+        lw,
+        lh,
+        [
+            (sx0 + 1.4, st + 1.4),
+            (sx1 - 1.4, st + 1.4),
+            (sx1 - 1.4, st + sh * 0.56),
+            (cx_s, st + sh - 1.8),
+            (sx0 + 1.4, st + sh * 0.56),
+        ],
+    )
+    loc[shield, :3] = (214, 174, 62)
+    loc[shield, 3] = 255
+    loc[inner, :3] = (42, 76, 152)
+    yy_l, xx_l = np.mgrid[0:lh, 0:lw]
+    loc[inner & (xx_l < cx_s), :3] = (58, 98, 184)
+    chev = line_mask(
+        lw,
+        lh,
+        [(sx0 + 1.6, st + sh * 0.66), (cx_s, st + sh * 0.30), (sx1 - 1.6, st + sh * 0.66)],
+        1.05 * k,
+    ) & inner
+    loc[chev, :3] = (242, 204, 86)
+
+    # Centered flagpole & streaming pennant
+    px = cx_s
+    pole = rect_mask(lw, lh, px - 0.7, base_y - h - 16.5 * k, px + 0.7, base_y - h - 2.0 * k)
+    loc[pole, :3] = BLD_PAL["timber"][2]
+    loc[pole, 3] = 255
+    finial = ellipse_mask(lw, lh, px, base_y - h - 17.0 * k, 1.2, 1.2)
+    loc[finial, :3] = (242, 204, 86)
+    loc[finial, 3] = 255
+
+    fy = base_y - h - 15.8 * k
+    flag = poly_mask(
+        lw,
+        lh,
+        [
+            (px + 0.8, fy),
+            (px + 13.0 * k, fy + 1.8 * k),
+            (px + 10.2 * k, fy + 3.4 * k),
+            (px + 13.8 * k, fy + 5.0 * k),
+            (px + 0.8, fy + 5.8 * k),
+        ],
+    )
+    loc[flag, :3] = (52, 92, 176)
+    loc[flag, 3] = 255
+    stripe = flag & (yy_l >= fy + 2.4 * k) & (yy_l <= fy + 3.4 * k)
+    loc[stripe, :3] = (242, 204, 86)
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    ox = int(round(x - cx_s))
+    oy = int(round(y - base_y))
+    composite_rgba(dst, loc, ox, oy, clip_x=(1, T.S - 1))

@@ -1,160 +1,114 @@
-"""A hamlet where three or four roads meet: thatched cottages tucked into the corners between the roads,
-each with a fenced kitchen garden, and a haystack or a cart in a spare corner. The roads stay clear; the
-crossing itself is a flagstone square with a small stone cross."""
-import math
+"""A hamlet where three or four roads meet: golden-thatch cottages (`roof_thatch`) and a two-storey
+chestnut-roofed inn (`roof_ochre`) built from `art/assets/buildings/` components, dressed with
+barrels (`props.draw_barrel`), nature fences/bushes (`art/assets/nature/`), a hand cart, and a
+haystack around the packed-earth crossroads square.
+"""
+
+from __future__ import annotations
 
 import numpy as np
 
-from build import FRONT, ROOF_L, SIDE, courses, face, planks, shingles
-from canvas import hash01
-from figure import part
+from assets_bridge import (
+    add_soft_outline,
+    composite_bottom_center,
+    composite_rgba,
+    ellipse_mask,
+    get_nature_sprite,
+    hash01,
+    line_mask,
+    rect_mask,
+    resize_nearest,
+)
+from houses_lib import get_building_sprite
+from town import _OUTLINE
 
-CORNERS = {"nw": (27, 30), "ne": (73, 30), "sw": (27, 76), "se": (73, 76)}
+from art.assets.buildings._common import PALETTES as BLD_PAL
+from art.assets.buildings.props import draw_barrel
+
+SEATS = {"nw": (29, 36), "ne": (71, 36), "sw": (29, 88), "se": (71, 88)}
 
 
-def cottage(cv, T, x, y, seed, flip=False):
-    """A low cottage: whitewashed walls, a deep thatched roof, a door and a window, a chimney."""
+def haystack(dst: np.ndarray, T, x: float, y: float, seed: int) -> None:
+    """Golden thatched haystack with leaning wooden pitchfork."""
     k = T.k
-    w, fh, rh = 19 * k, 7.5 * k, 12 * k
-    x0 = x - w / 2
-    front = cv.rect(x0, y - fh, x0 + w, y)
-    face(cv, front, "plaster", FRONT, lo=2.8, hi=6.0, seed=seed, noise=0.4)
-    foot = cv.rect(x0, y - 1.6 * k, x0 + w, y)
-    face(cv, foot, "wall", FRONT, lo=2.0, hi=5.0, seed=seed + 1)
-    courses(cv, foot, bw=4, bh=2, seed=seed)
-    for px in (x0, x0 + w - 1.2):
-        cv.fill(cv.rect(px, y - fh, px + 1.2, y), "timber", tone=2.2, new_obj=False)
-    dx = x0 + (w * 0.62 if flip else w * 0.2)
-    door = cv.rect(dx, y - 5.6 * k, dx + 3.4 * k, y)
-    cv.fill(door, "wood", light=cv.plane(door, FRONT), lo=1.4, hi=3.2, new_obj=False)
-    cv.shift(door & (cv.xx.astype(int) % 2 == 0), -0.6)
-    cv.put(int(dx + 2.6 * k), int(y - 2.8 * k), "gold", 5)
-    wx = x0 + (w * 0.2 if flip else w * 0.6)
-    win = cv.rect(wx, y - 5.4 * k, wx + 3 * k, y - 2.4 * k)
-    glow = np.clip(1 - np.hypot(cv.xx - wx - k, cv.yy - y + 3 * k) / (3 * k), 0, 1)
-    cv.fill(win, "gold", light=glow, lo=2.6, hi=5.8, dither=0.5, new_obj=False)
-    cv.fill(cv.rect(wx + 1.5 * k - 0.4, y - 5.4 * k, wx + 1.5 * k + 0.4, y - 2.4 * k), "timber", tone=1.6, new_obj=False)
-    cv.fill(cv.rect(wx - 0.8, y - 2.4 * k, wx + 3 * k + 0.8, y - 2.4 * k + 1.2), "timber", tone=3, new_obj=False)
-    # deep thatch: a rounded near slope overhanging the walls, a lit far slope
-    top = y - fh
-    near = cv.poly([(x0 - 2.4 * k, top + 1.6 * k), (x0 + w + 2.4 * k, top + 1.6 * k), (x0 + w + 1.4 * k, top - rh * 0.58), (x0 - 1.4 * k, top - rh * 0.58)])
-    near |= cv.ellipse(x0 - 1.4 * k, top - rh * 0.2, 1.6 * k, rh * 0.42) | cv.ellipse(x0 + w + 1.4 * k, top - rh * 0.2, 1.6 * k, rh * 0.42)
-    far = cv.poly([(x0 - 1.4 * k, top - rh * 0.58), (x0 + w + 1.4 * k, top - rh * 0.58), (x0 + w, top - rh), (x0, top - rh)])
-    part(cv, near, "thatch", lo=1.6, hi=5.2, light=cv.plane(near, FRONT) * 0.7 + cv.dome(near, radius=4 * k) * 0.3)
-    face(cv, far, "thatch", ROOF_L, lo=3.6, hi=6.2, seed=seed + 2)
-    straw = (near | far) & (hash01(cv.xx.astype(int), cv.yy.astype(int) // 2, seed) < 0.3)
-    cv.shift(straw, -0.9)
-    cv.fill(cv.line_mask([(x0 - 1.4 * k, top - rh * 0.58), (x0 + w + 1.4 * k, top - rh * 0.58)], 0.9 * k), "thatch", tone=6.2, new_obj=False)
-    cv.shift(cv.line_mask([(x0 - 2.4 * k, top + 1.8 * k), (x0 + w + 2.4 * k, top + 1.8 * k)], 0.6), -1.8)
-    cx = x0 + (w * 0.25 if flip else w * 0.72)
-    ch = cv.rect(cx, top - rh * 0.9, cx + 2.6 * k, top - rh * 0.5)
-    face(cv, ch, "wall", FRONT, lo=2.0, hi=5.6, seed=seed + 3)
-    smoke = hash01(int(x), int(y), seed + 11) > 0.45
-    for i, (sx, sy, rr) in enumerate([(1.3, -2.4, 1.2), (2.4, -4.8, 1.6), (1.6, -7.4, 1.9)] if smoke else []):
-        puff = cv.circle(cx + sx * k, top - rh * 0.9 + sy * k, rr * k)
-        cv.fill(puff, "smoke", light=cv.dome(puff), lo=3.0 - i * 0.3, hi=5.6, dither=0.6, new_obj=False)
+    th = BLD_PAL["roof_thatch"]
+    r = 5.4 * k
+    lw = int(round(r * 2.6 + 6))
+    lh = int(round(r * 2.4 + 6))
+    cx = lw * 0.48
+    cy = lh - 3.0
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+
+    m = ellipse_mask(lw, lh, cx, cy - 4.2 * k, r, 4.8 * k) | rect_mask(lw, lh, cx - r, cy - 4.2 * k, cx + r, cy)
+    yy, xx = np.mgrid[0:lh, 0:lw]
+    lit = np.clip(0.55 - (xx - cx) / (r * 2.2) - (yy - (cy - 4.2 * k)) / (r * 2.6), 0.0, 1.0)
+    idx = np.clip(np.round(1 + lit * 4.5), 1, 6).astype(np.int32)
+    straw = hash01(xx, yy // 2, seed) < 0.28
+    idx = np.where(straw, np.maximum(1, idx - 1), idx)
+    for t in range(1, 7):
+        loc[m & (idx == t), :3] = th[t]
+    loc[m, 3] = 255
+    # Binding rope across waist
+    rope = line_mask(lw, lh, [(cx - r, cy - 4.0 * k), (cx + r, cy - 4.0 * k)], 0.6) & m
+    loc[rope, :3] = th[1]
+    # Pitchfork handle
+    fork = line_mask(lw, lh, [(cx + r * 1.08, cy), (cx + r * 0.62, cy - 8.8 * k)], 0.65)
+    loc[fork, :3] = BLD_PAL["timber"][3]
+    loc[fork, 3] = 255
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    composite_rgba(dst, loc, int(round(x - cx)), int(round(y - cy)), clip_x=(1, T.S - 1))
 
 
-def garden(cv, T, x0, y0, x1, y1, seed):
-    """A kitchen garden: rows of greens on dug earth behind a wattle fence (posts and rails)."""
+def cart(dst: np.ndarray, T, x: float, y: float, seed: int) -> None:
+    """Rustic wooden hand cart with bright oak planks, flour sacks, golden straw, shorter shafts,
+    and a dark iron-rimmed wheel that separates cleanly from the dirt square."""
     k = T.k
-    bed = cv.rect(x0, y0, x1, y1)
-    cv.fill(bed, "earth", tone=2.4, dither=0.3)
-    rows = bed & (cv.yy.astype(int) % 3 == 1)
-    cv.fill(rows & (hash01(cv.xx.astype(int), cv.yy.astype(int), seed) < 0.8), "leaf", tone=4.2, new_obj=False)
-    cv.fill(rows & (hash01(cv.xx.astype(int), cv.yy.astype(int), seed + 3) < 0.08), "flower_red", tone=3, new_obj=False)
-    fence(cv, T, [(x0, y1), (x1, y1)])
+    tim = BLD_PAL["timber"]
+    lw = int(round(19 * k))
+    lh = int(round(15 * k))
+    cx = lw * 0.48
+    cy = lh - 2.0
+    loc = np.zeros((lh, lw, 4), dtype=np.uint8)
+    yy, xx = np.mgrid[0:lh, 0:lw]
+
+    # Bright sunlit oak cart bed (separates cleanly from darker brown plaza earth)
+    bed = rect_mask(lw, lh, cx - 5.8 * k, cy - 6.4 * k, cx + 4.0 * k, cy - 2.8 * k)
+    loc[bed, :3] = tim[4]
+    loc[bed & (yy % 2 == 0), :3] = tim[3]
+    loc[bed & (yy <= cy - 5.6 * k), :3] = tim[5]
+    loc[bed, 3] = 255
+
+    # Cream flour sacks & golden hay bales piled in cart
+    sack = ellipse_mask(lw, lh, cx - 2.6 * k, cy - 7.8 * k, 2.8 * k, 2.2 * k)
+    loc[sack, :3] = BLD_PAL["plaster"][5]
+    loc[sack & (xx > cx - 2.2 * k), :3] = BLD_PAL["plaster"][3]
+    loc[sack, 3] = 255
+
+    hay = ellipse_mask(lw, lh, cx + 1.4 * k, cy - 7.6 * k, 2.4 * k, 2.0 * k)
+    loc[hay, :3] = BLD_PAL["roof_thatch"][5]
+    loc[hay & (xx > cx + 1.8 * k), :3] = BLD_PAL["roof_thatch"][3]
+    loc[hay, 3] = 255
+
+    # Shorter, sturdier pulling shafts
+    shaft = line_mask(lw, lh, [(cx + 3.8 * k, cy - 4.4 * k), (cx + 7.6 * k, cy - 1.6 * k)], 0.85)
+    loc[shaft, :3] = tim[5]
+    loc[shaft, 3] = 255
+
+    # High-contrast spoked wheel with iron rim & hub
+    wh = ellipse_mask(lw, lh, cx - 2.8 * k, cy - 2.8 * k, 3.0 * k, 3.0 * k)
+    wh_in = ellipse_mask(lw, lh, cx - 2.8 * k, cy - 2.8 * k, 1.8 * k, 1.8 * k)
+    hub = ellipse_mask(lw, lh, cx - 2.8 * k, cy - 2.8 * k, 0.8 * k, 0.8 * k)
+    loc[wh, :3] = tim[1]
+    loc[wh, 3] = 255
+    loc[wh_in, :3] = tim[3]
+    loc[hub, :3] = BLD_PAL["iron"][3]
+
+    loc = add_soft_outline(loc, _OUTLINE)
+    composite_rgba(dst, loc, int(round(x - cx)), int(round(y - cy)), clip_x=(1, T.S - 1))
 
 
-def fence(cv, T, pts):
-    k = T.k
-    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
-        n = max(1, int(math.hypot(bx - ax, by - ay) / (3.4 * k)))
-        for i in range(n + 1):
-            px, py = ax + (bx - ax) * i / n, ay + (by - ay) * i / n
-            cv.fill(cv.rect(px - 0.5, py - 3.6 * k, px + 0.6, py + 0.5), "wood", tone=2.6, new_obj=False)
-        for h in (1.2, 2.8):
-            cv.fill(cv.line_mask([(ax, ay - h * k), (bx, by - h * k)], 0.5), "wood", tone=4.2, new_obj=False)
-
-
-def haystack(cv, T, x, y, seed):
-    k = T.k
-    m = cv.ellipse(x, y - 4.4 * k, 5.4 * k, 5.0 * k) | cv.rect(x - 5.4 * k, y - 4.4 * k, x + 5.4 * k, y)
-    part(cv, m, "thatch", lo=1.6, hi=6.2, radius=4 * k)
-    cv.shift(m & (hash01(cv.xx.astype(int), cv.yy.astype(int) // 2, seed) < 0.3), -0.9)
-    cv.fill(cv.line_mask([(x - 5.4 * k, y - 4.4 * k), (x + 5.4 * k, y - 4.4 * k)], 0.5), "thatch", tone=2, new_obj=False)
-    cv.fill(cv.line_mask([(x + 6 * k, y), (x + 3.4 * k, y - 9 * k)], 0.5), "wood", tone=3.2, new_obj=False)
-
-
-def cart(cv, T, x, y, seed):
-    """A hand cart, its shafts on the ground, a barrel and sacks in it."""
-    k = T.k
-    part(cv, cv.ellipse(x + 3 * k, y - 3 * k, 1.6 * k, 1.3 * k), "wood", lo=1.6, hi=4.6)
-    bed = cv.rect(x - 6 * k, y - 6.4 * k, x + 4 * k, y - 3 * k)
-    face(cv, bed, "wood", FRONT, lo=2.2, hi=5.0, seed=seed)
-    planks(cv, bed, every=2, horizontal=True, seed=seed)
-    sack = cv.ellipse(x - 2.4 * k, y - 8 * k, 2.6 * k, 2.2 * k)
-    part(cv, sack, "cream", lo=1.4, hi=5.0, radius=2 * k)
-    barrel = cv.rect(x + 0.4 * k, y - 10 * k, x + 3.4 * k, y - 6 * k)
-    part(cv, barrel, "wood", lo=1.6, hi=5.4, light=cv.cylinder(barrel, x + 1.9 * k, 1.6 * k))
-    cv.fill(barrel & (cv.yy.astype(int) % int(2 * k) == 0), "iron", tone=2.4, new_obj=False)
-    cv.fill(cv.line_mask([(x + 4 * k, y - 4.4 * k), (x + 11 * k, y - 0.5)], 0.6), "wood", tone=3.4, new_obj=False)
-    wheel = cv.circle(x - 3 * k, y - 2.6 * k, 2.8 * k)
-    part(cv, wheel, "wood", lo=1.4, hi=4.6, radius=2 * k)
-    cv.fill(cv.circle(x - 3 * k, y - 2.6 * k, 1.6 * k), "wood", tone=1.2, new_obj=False)
-    cv.fill(cv.circle(x - 3 * k, y - 2.6 * k, 0.6 * k), "iron", tone=4, new_obj=False)
-
-
-def market_cross(cv, T, x, y):
-    """At the crossing: a stone shaft on two steps, a small cross on top."""
-    k = T.k
-    for i, r in enumerate((4.2, 3.0)):
-        st = cv.rect(x - r * k, y - (i + 1) * 1.6 * k, x + r * k, y - i * 1.6 * k)
-        cv.fill(st, "wall", light=cv.plane(st, FRONT), lo=3.2 + i, hi=6 + i * 0.5, new_obj=False)
-        cv.fill(cv.rect(x - r * k, y - (i + 1) * 1.6 * k, x + r * k, y - (i + 1) * 1.6 * k + 1), "wall", tone=7.2, new_obj=False)
-    shaft = cv.rect(x - 0.9 * k, y - 11 * k, x + 0.9 * k, y - 3.2 * k)
-    part(cv, shaft, "wall", lo=2.2, hi=6.6, light=cv.cylinder(shaft, x, 0.9 * k))
-    cv.fill(cv.rect(x - 2.4 * k, y - 10.4 * k, x + 2.4 * k, y - 9.4 * k), "wall", tone=6.6, new_obj=False)
-    cv.fill(cv.rect(x - 0.9 * k, y - 13 * k, x + 0.9 * k, y - 11 * k), "wall", tone=6.8, new_obj=False)
-
-
-def plaza_mask(T, cv, seed):
-    """The village's open ground: a worn dirt round at the tile's centre, its edge wobbling so it is no
-    perfect circle. The roads stop where they reach it."""
-    k = T.k
-    cx, cy = T.P((50, 50))
-    rng = np.random.default_rng(seed + 17)
-    ang = np.linspace(0, 2 * np.pi, 48, endpoint=False)
-    wob = np.zeros_like(ang)
-    for f, a in ((2, 1.1), (3, 0.9), (5, 0.6), (7, 0.35)):
-        wob += a * np.sin(f * ang + rng.uniform(0, 2 * np.pi))
-    r = (19.5 + wob) * k
-    pts = [(cx + np.cos(t) * rr, cy + np.sin(t) * rr * 0.92) for t, rr in zip(ang, r)]
-    return cv.poly(pts)
-
-
-def paint_plaza(T, cv, m, fine, seed):
-    """Packed earth, paler where feet wear it in the middle, darker and rutted towards the rim, pebbles
-    and the odd tuft; a dark verge where the grass starts."""
-    k = T.k
-    cx, cy = T.P((50, 50))
-    d = np.hypot(cv.xx - cx, cv.yy - cy) / (19.5 * k)
-    cv.fill(m, "road", light=0.72 - 0.25 * d + 0.12 * fine, lo=1.6, hi=6.2, dither=0.5)
-    xx, yy = cv.xx.astype(int), cv.yy.astype(int)
-    rim = m & ~np.roll(np.roll(m, 2, 0), 0, 1) | m & ~np.roll(m, -2, 0) | m & ~np.roll(m, 2, 1) | m & ~np.roll(m, -2, 1)
-    cv.shift(rim, -0.9, dither=0.4)
-    cv.shift(m & (hash01(xx, yy, seed + 4) < 0.03), 1.4)
-    cv.shift(m & (hash01(xx, yy, seed + 5) < 0.02), -1.2)
-    tufts = m & (d > 0.55) & (hash01(xx // 2, yy // 2, seed + 6) < 0.05)
-    cv.fill(tufts, "meadow", tone=3.6, new_obj=False)
-    near = np.zeros_like(m)
-    for dy in (-2, -1, 1, 2):
-        for dx in (-2, -1, 1, 2):
-            near |= np.roll(np.roll(m, dy, 0), dx, 1)
-    cv.shift(near & ~m & (cv.rid == cv.ramp_id("meadow")), -1.0, dither=0.4)
-
-
-def road_sides(sh):
+def road_sides(sh: dict) -> set[str]:
     sides = set()
     for road in sh["roads"]:
         for x, y in road:
@@ -169,54 +123,59 @@ def road_sides(sh):
     return sides
 
 
-# where each corner's cottage stands round the square: (x, front's y) in tile units
-SEATS = {"nw": (30, 36), "ne": (70, 36), "sw": (30, 88), "se": (70, 88)}
-
-
-def hamlet(T, scene, sh, seed):
-    """Cottages gathered close round the square, one in each corner the roads leave; where a side has no
-    road, a two-storey inn closes the square there, unless a town's wall already does. A cart, barrels and a haystack about the place."""
-    import town as towns
-
+def hamlet(T, scene, sh: dict, seed: int) -> None:
+    """Populate a crossroads hamlet with thatched cottages, an inn (on any roadless side without a
+    town), barrels (`props.draw_barrel`), nature fences/bushes, a hand cart, and a haystack."""
     k = T.k
+    S = T.S
     rng = np.random.default_rng(seed)
     sides = road_sides(sh)
     missing = ({"n", "e", "s", "w"} - sides) or set()
+
+    # 1. Thatched cottages tucked into corners between roads (high-craft 2x `cottage` with `roof_thatch`)
     for c, (cx, cy) in SEATS.items():
         if c[0] in missing or c[1] in missing:
-            continue  # the inn stands there
+            continue
         x, y = T.P((cx, cy))
         s = int(rng.integers(0, 1 << 20))
-        scene.add(y, lambda cv, x=x, y=y, s=s, c=c: cottage(cv, T, x, y, s, flip=c[1] == "e"))
+        cot = get_building_sprite("cottage", target_w=round(23.0 * k), roof_palette="roof_thatch", variant=s % 3, flip=(c[1] == "e"), smoke=(s % 2 == 0))
+        scene.add(y, lambda dst, cot=cot, x=x, y=y: composite_bottom_center(dst, cot, x, y + 2, clip_x=(1, S - 1)))
+        # Nature fence or berry bush beside cottage
         ox = -1 if c[1] == "w" else 1
-        if hash01(int(x), int(y), seed) > 0.4:
-            fx = x + ox * 13 * k
-            scene.add(y + 1, lambda cv, fx=fx, y=y: fence(cv, T, [(fx - 3.5 * k, y), (fx + 3.5 * k, y)]))
-    # where a town takes the side, its wall closes the square: no inn to crowd it
+        if hash01(int(x), int(y), seed) > 0.35:
+            fx = x + ox * 14.5 * k
+            fn_name = "fence_post_double" if hash01(int(x), int(y), seed + 2) > 0.5 else "bush_berry"
+            spr = get_nature_sprite(fn_name, height=max(9, round(8.5 * k)), variant=s % 3)
+            scene.add(y + 1.0, lambda dst, spr=spr, fx=fx, y=y: composite_bottom_center(dst, spr, fx, y + 1, clip_x=(1, S - 1)))
+
+    # 2. Two-storey village inn closing any roadless side (high-craft `house_a`/`house_b` with `roof_ochre`)
     for side in () if sh["towns"] else missing:
         if side == "n":
-            x, y = T.P((50, 33))
-            scene.add(y, lambda cv, x=x, y=y: towns.house(cv, T, x - 15 * k, y, round(30 * k), 13 * k, seed + 3, storeys=2, gable=False))
+            x, y = T.P((50, 35))
+            inn = get_building_sprite("house_a", target_w=round(34 * k), roof_palette="roof_ochre", variant=seed % 3, smoke=True)
+            scene.add(y, lambda dst, inn=inn, x=x, y=y: composite_bottom_center(dst, inn, x, y + 2, clip_x=(1, S - 1)))
         elif side == "s":
             x, y = T.P((50, 93))
-            scene.add(y, lambda cv, x=x, y=y: towns.house(cv, T, x - 15 * k, y, round(30 * k), 13 * k, seed + 3, storeys=2, gable=False))
+            inn = get_building_sprite("house_a", target_w=round(34 * k), roof_palette="roof_ochre", variant=seed % 3, smoke=True)
+            scene.add(y, lambda dst, inn=inn, x=x, y=y: composite_bottom_center(dst, inn, x, y + 2, clip_x=(1, S - 1)))
         else:
             ex = 79 if side == "e" else 21
-            x, y = T.P((ex, 66))
-            scene.add(y, lambda cv, x=x, y=y: towns.house(cv, T, x - 12 * k, y, round(24 * k), 13 * k, seed + 3, storeys=2, gable=True))
-    # about the square: a cart at its edge, barrels by a door, a haystack out behind
+            x, y = T.P((ex, 67))
+            inn = get_building_sprite("house_b", target_w=round(30 * k), roof_palette="roof_ochre", variant=seed % 3, flip=(side == "e"), smoke=True)
+            scene.add(y, lambda dst, inn=inn, x=x, y=y: composite_bottom_center(dst, inn, x, y + 2, clip_x=(1, S - 1)))
+
+    # 3. Hand cart, clustered oak barrels (`props.draw_barrel`), and golden haystack
     x, y = T.P((44, 60))
-    scene.add(y, lambda cv: cart(cv, T, x, y, seed))
+    scene.add(y, lambda dst, x=x, y=y: cart(dst, T, x, y, seed))
+
     bx, by = T.P((40, 41))
-    for i, (dx, dy) in enumerate(((0, 0), (2.8, 0.6), (1.2, 2.2))):
-        scene.add(by + dy * k, lambda cv, X=bx + dx * k, Y=by + dy * k, i=i: barrel(cv, T, X, Y))
-    hx, hy = T.P((88, 94) if "e" not in missing else (12, 94))
-    scene.add(hy, lambda cv: haystack(cv, T, hx, hy, seed))
+    bar_spr = resize_nearest(draw_barrel(38, 28, seed=seed + 9), max(5, round(3.8 * k)), max(6, round(4.4 * k)))
+    bar_spr = add_soft_outline(bar_spr, _OUTLINE)
+    for dx, dy in ((0.0, 0.0), (3.0, 0.7), (1.4, 2.3)):
+        scene.add(
+            by + dy * k,
+            lambda dst, X=bx + dx * k, Y=by + dy * k, bar_spr=bar_spr: composite_bottom_center(dst, bar_spr, X, Y, clip_x=(1, S - 1)),
+        )
 
-
-def barrel(cv, T, x, y):
-    k = T.k
-    b = cv.rect(x - 1.4 * k, y - 3.4 * k, x + 1.4 * k, y)
-    part(cv, b, "wood", lo=1.6, hi=5.4, light=cv.cylinder(b, x, 1.4 * k))
-    cv.fill(b & (np.abs(cv.yy - (y - 1)) < 0.5) | b & (np.abs(cv.yy - (y - 2.6 * k)) < 0.5), "iron", tone=2.4, new_obj=False)
-    cv.fill(cv.ellipse(x, y - 3.4 * k, 1.4 * k, 0.6 * k), "wood", tone=4.6, new_obj=False)
+    hx, hy = T.P((87, 94) if "e" not in missing else (13, 94))
+    scene.add(hy, lambda dst, hx=hx, hy=hy: haystack(dst, T, hx, hy, seed))

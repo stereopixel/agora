@@ -78,9 +78,13 @@ they don't. Dice clack on every strike (`dice-cues.ts`). Rules: `docs/audio.md`.
 - **Size.** Effects draw in whole device pixels (`fxScale`), never smoothed, never under one.
   On the board, one effect pixel is one art pixel (`data-fx-art`) times the effect's `zoom`;
   on a panel, one CSS pixel. Keep an effect inside what it lands on, plus a little.
-- **Placement.** pixelfx puts an effect's origin where it starts (an attacker's feet, the ground):
-  use `nudge` so what matters sits on the anchor. `flip` mirrors an effect (and its nudge), so a
-  swipe comes from the attacker's side.
+- **Placement (map-referenced, never camera-referenced).** Every board effect or animation must
+  track its map/world anchor live (re-measuring its DOM anchor's rect and art scale every frame, or
+  rendering inside the board's transformed coordinate group). Never snapshot screen/camera
+  coordinates once at start time, or panning, zooming, or camera glides will detach the effect from
+  its tile or glade. pixelfx puts an effect's origin where it starts (an attacker's feet, the
+  ground): use `nudge` so what matters sits on the anchor. `flip` mirrors an effect (and its nudge),
+  so a swipe comes from the attacker's side.
 - **Colours.** Only `seatRamp` (a seat's own colour, through the effect's `tint` option) and the
   `MATERIALS` ramps. Never raw colours in a game; a new material goes in `palettes.ts`, from
   `art/pixel/color.py`.

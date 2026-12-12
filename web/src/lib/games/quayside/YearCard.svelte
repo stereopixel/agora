@@ -1,24 +1,19 @@
-<!-- The year, on a card that floats over the board: the years passed, this one, and your colour. -->
+<!--
+	The year, as a slim M16 `plate` pill centred along the top of the town stage:
+	clears the entire left side of the board and keeps vertical keep-out minimal.
+-->
 <script lang="ts">
-	import SeatMark from '#lib/design/SeatMark.svelte';
-
 	interface Props {
 		/** 0-based. */
 		year: number;
 		years: number;
-		me: number;
-		/** On one line, where height is dear (a phone). */
-		row?: boolean;
 	}
-	let { year, years, me, row = false }: Props = $props();
+	let { year, years }: Props = $props();
 </script>
 
-<div class="card" class:row>
-	<span class="head">
-		<span>Year</span>
-		<span class="lots">Your lots <SeatMark seat={me} size={11} /></span>
-	</span>
-	<ol class="years" aria-label="Year {year + 1} of {years}">
+<div class="year-pill plate" aria-label="Year {year + 1} of {years}">
+	<span class="label">Year</span>
+	<ol class="years">
 		{#each { length: years }, i (i)}
 			<li
 				class:past={i < year}
@@ -32,89 +27,50 @@
 </div>
 
 <style>
-	.card {
+	.year-pill {
 		display: inline-flex;
-		flex-direction: column;
+		align-items: center;
 		gap: 0.5rem;
-		border-radius: 0.9rem;
-		background: var(--surface);
-		padding: 0.7rem 0.85rem 0.85rem;
-		color: var(--ink);
-		box-shadow: var(--shadow-float);
+		padding: 0.3rem 0.65rem;
+		border-radius: 999px;
 	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: 1rem;
-		font-size: 1rem;
-		font-weight: 700;
-		color: var(--ink-soft);
-	}
-	.lots {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		margin-left: auto;
+	.label {
+		font-family: var(--font-pixel);
 		font-size: 0.85rem;
-		font-weight: 500;
-	}
-	/* on one line: "Year", the years, your colour */
-	.card.row {
-		display: flex;
-		width: 100%;
-		flex-direction: row;
-		align-items: center;
-		gap: 0.5rem;
-		padding: 0.45rem 0.6rem;
-	}
-	.row .head {
-		display: contents;
-	}
-	.row .head > span {
-		font-size: 0.8rem;
 		font-weight: 700;
-		color: var(--ink-soft);
-	}
-	.row .years {
-		order: 1;
-	}
-	.row .lots {
-		order: 2;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--on-plate-soft);
 	}
 	.years {
 		display: flex;
 		align-items: center;
-		gap: 0.35rem;
-	}
-	.row .years {
-		gap: 0.2rem;
+		gap: 0.25rem;
 	}
 	.years li {
 		display: grid;
-		width: 2.4rem;
-		height: 2.4rem;
+		width: 1.55rem;
+		height: 1.55rem;
 		place-items: center;
 		border-radius: 999px;
-		border: 1.5px solid var(--line-strong);
-		color: var(--ink-soft);
-		font-size: 1.05rem;
-		font-weight: 600;
+		border: 1.5px solid var(--plate-line);
+		background: var(--plate-sunk);
+		color: var(--on-plate-soft);
+		font-size: 0.82rem;
+		font-weight: 650;
 		font-variant-numeric: tabular-nums;
-	}
-	.row .years li {
-		width: 1.85rem;
-		height: 1.85rem;
-		font-size: 0.9rem;
+		line-height: 1;
 	}
 	.years li.past {
 		border-color: transparent;
-		background: var(--line-strong);
-		color: var(--ink);
+		background: var(--plate-2);
+		color: var(--on-plate-soft);
+		opacity: 0.72;
 	}
 	.years li.now {
-		border: 3px solid var(--ink);
-		background: var(--surface-2);
-		color: var(--ink);
+		border: 2px solid var(--on-plate-hot);
+		background: var(--on-plate-hot);
+		color: var(--plate);
 		font-weight: 800;
 	}
 </style>

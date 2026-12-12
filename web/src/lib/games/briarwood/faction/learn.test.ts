@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import index from '../../../../../static/art/briarwood/px/index.json';
+import index from '../../../../../static/art/briarwood/svg/index.json';
 import { WARRIORS } from '../data.js';
 import { LEARN } from './learn.js';
 

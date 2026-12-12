@@ -7,8 +7,7 @@
 	import FlipCard from '#lib/design/FlipCard.svelte';
 	import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 	import { LAYOUTS } from '#lib/engine/marchwall.js';
-	import { tileRender } from './geometry.js';
-	import { ART } from './px.js';
+	import TileArt from './TileArt.svelte';
 
 	interface Props {
 		/** Where the turn is (`turnTrack`); empty outside play. */
@@ -27,14 +26,17 @@
 		['Field', 'never', '3 per finished town it touches']
 	];
 	const total = LAYOUTS.reduce((n, t) => n + t.copies, 0);
-	const tiles = LAYOUTS.map((t, i) => ({ id: tileRender(i, 0), copies: t.copies, name: t.id }));
+	const tiles = LAYOUTS.map((t, layout) => ({ layout, copies: t.copies, name: t.id }));
+	const crestLayout = Math.max(
+		0,
+		LAYOUTS.findIndex((t) => t.id === 'town-four-banner')
+	);
 </script>
 
-{#snippet thumb(id: string, size: string)}
-	<span class="thumb" style:--s={size}>
-		<img src={ART.href(id)} alt="" class="pixelated" />
-		<img src={ART.href(`${id}-up`)} alt="" class="pixelated" />
-	</span>
+{#snippet thumb(layout: number, size: string)}
+	<svg class="thumb" style:--s={size} viewBox="0 0 100 100" aria-hidden="true">
+		<TileArt {layout} rot={0} bleed={0} />
+	</svg>
 {/snippet}
 
 <FlipCard
@@ -42,7 +44,7 @@
 	subtitle="Lay a tile, send a follower, score what you finish"
 	cloth="var(--mw-cloth)"
 >
-	{#snippet crest()}{@render thumb('tile-town-four-banner-0', '4.25rem')}{/snippet}
+	{#snippet crest()}{@render thumb(crestLayout, '4.25rem')}{/snippet}
 	{#snippet front()}
 		<div class="face">
 			<section>
@@ -95,9 +97,9 @@
 			<section>
 				<h3>The {total} tiles</h3>
 				<ul class="tiles">
-					{#each tiles as t (t.id)}
+					{#each tiles as t (t.layout)}
 						<li title={t.name.replaceAll('-', ' ')}>
-							{@render thumb(t.id, '3.5rem')}<span>×{t.copies}</span>
+							{@render thumb(t.layout, '3.5rem')}<span>×{t.copies}</span>
 						</li>
 					{/each}
 				</ul>
@@ -191,12 +193,5 @@
 		border: 2px solid var(--plate-edge);
 		border-radius: 4px;
 		position: relative;
-	}
-	.thumb img {
-		position: absolute;
-		bottom: 0;
-		left: 0;
-		width: 100%;
-		max-width: none;
 	}
 </style>

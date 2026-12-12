@@ -32,7 +32,7 @@
 			: 'The tile drawn'}{left === null ? '' : `. ${left} ${left === 1 ? 'tile' : 'tiles'} left`}"
 >
 	{#if layout !== null}
-		<svg viewBox="0 -24 100 124" aria-hidden="true"><TileArt {layout} {rot} /></svg>
+		<svg viewBox="0 -34 100 134" aria-hidden="true"><TileArt {layout} {rot} /></svg>
 		{#if onturn}
 			<span class="turn" aria-hidden="true">⟳</span>
 		{/if}

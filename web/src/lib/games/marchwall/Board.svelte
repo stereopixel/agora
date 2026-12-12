@@ -20,7 +20,6 @@
 	import { useCamera } from './camera.svelte.js';
 	import { boardSpot } from './geometry.js';
 	import { gestures } from './gestures.js';
-	import { crispAt, setBoardPx } from '../pixel.js';
 	import { TILE, UNIT } from './px.js';
 	import type { Choice } from './table.logic.js';
 	import Floats from './Floats.svelte';
@@ -108,7 +107,6 @@
 		if (p.ended) camera.all();
 	});
 	const mid = $derived(middle(box));
-	setBoardPx(() => ({ unit: UNIT, crisp: crispAt(cam.z * UNIT) }));
 	const view = $derived.by(() => {
 		const [x, y] = toBoard(cam, box, 0, 0);
 		// a margin, so a glide never shows the edge of the drawing
@@ -318,6 +316,7 @@
 	}
 	.world {
 		transform-origin: 0 0;
+		will-change: transform;
 	}
 	.glide {
 		transition: transform 0.45s ease;

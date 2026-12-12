@@ -34,7 +34,8 @@ export function scoreTip(mat: Mat): string | undefined {
 export function panelOf(mat: Mat, hide?: ReadonlySet<string>) {
 	return {
 		seat: mat.seat,
-		score: typeof mat.score === 'number' ? mat.score : 0,
+		score: mat.score,
+		scoreLabel: mat.scoreLabel,
 		goal: mat.goal,
 		stats: panelStats(mat, hide),
 		scoreTip: scoreTip(mat)

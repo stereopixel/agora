@@ -1,0 +1,292 @@
+{
+	"burrow": {
+		"w": 150,
+		"h": 110,
+		"seats": false
+	},
+	"card-bird": {
+		"w": 64,
+		"h": 32,
+		"seats": false
+	},
+	"card-fox": {
+		"w": 64,
+		"h": 32,
+		"seats": false
+	},
+	"card-mouse": {
+		"w": 64,
+		"h": 32,
+		"seats": false
+	},
+	"card-rabbit": {
+		"w": 64,
+		"h": 32,
+		"seats": false
+	},
+	"cat": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"citadel": {
+		"w": 48,
+		"h": 52,
+		"seats": true
+	},
+	"crow": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"dam": {
+		"w": 30,
+		"h": 24,
+		"seats": true
+	},
+	"den": {
+		"w": 48,
+		"h": 40,
+		"seats": true
+	},
+	"eagle": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"emblem-ambush": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"emblem-dominance": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"emblem-keep": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"emblem-wrath": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"ferry": {
+		"w": 40,
+		"h": 24,
+		"seats": false
+	},
+	"garden": {
+		"w": 50,
+		"h": 40,
+		"seats": true
+	},
+	"head-cat": {
+		"w": 38,
+		"h": 26,
+		"seats": false
+	},
+	"head-crow": {
+		"w": 28,
+		"h": 26,
+		"seats": false
+	},
+	"head-eagle": {
+		"w": 33,
+		"h": 26,
+		"seats": false
+	},
+	"head-hedgehog": {
+		"w": 36,
+		"h": 26,
+		"seats": false
+	},
+	"head-lizard": {
+		"w": 32,
+		"h": 26,
+		"seats": false
+	},
+	"head-mole": {
+		"w": 37,
+		"h": 26,
+		"seats": false
+	},
+	"head-otter": {
+		"w": 37,
+		"h": 26,
+		"seats": false
+	},
+	"head-trader": {
+		"w": 36,
+		"h": 26,
+		"seats": false
+	},
+	"hedgehog": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"item-bag": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-boots": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-coins": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-crossbow": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-hammer": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-kettle": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-sword": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"item-torch": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"lizard": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"lodge": {
+		"w": 52,
+		"h": 50,
+		"seats": true
+	},
+	"market": {
+		"w": 50,
+		"h": 46,
+		"seats": true
+	},
+	"mole": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"otter": {
+		"w": 46,
+		"h": 50,
+		"seats": true
+	},
+	"plaque-fox": {
+		"w": 24,
+		"h": 28,
+		"seats": false
+	},
+	"plaque-mouse": {
+		"w": 24,
+		"h": 28,
+		"seats": false
+	},
+	"plaque-rabbit": {
+		"w": 24,
+		"h": 28,
+		"seats": false
+	},
+	"plot": {
+		"w": 24,
+		"h": 18,
+		"seats": true
+	},
+	"roost": {
+		"w": 50,
+		"h": 56,
+		"seats": true
+	},
+	"rubble": {
+		"w": 66,
+		"h": 42,
+		"seats": false
+	},
+	"ruin": {
+		"w": 56,
+		"h": 46,
+		"seats": false
+	},
+	"sawmill": {
+		"w": 56,
+		"h": 52,
+		"seats": true
+	},
+	"suit-bird": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"suit-fox": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"suit-mouse": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"suit-rabbit": {
+		"w": 16,
+		"h": 16,
+		"seats": false
+	},
+	"timber": {
+		"w": 22,
+		"h": 17,
+		"seats": false
+	},
+	"tower": {
+		"w": 34,
+		"h": 58,
+		"seats": false
+	},
+	"trade": {
+		"w": 48,
+		"h": 44,
+		"seats": true
+	},
+	"trader": {
+		"w": 44,
+		"h": 48,
+		"seats": true
+	},
+	"tunnel": {
+		"w": 28,
+		"h": 22,
+		"seats": true
+	},
+	"unrest": {
+		"w": 14,
+		"h": 26,
+		"seats": true
+	},
+	"workshop": {
+		"w": 52,
+		"h": 48,
+		"seats": true
+	}
+}

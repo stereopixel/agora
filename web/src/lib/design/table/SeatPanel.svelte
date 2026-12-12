@@ -27,8 +27,10 @@
 		/** The faction or role ("Eyrie Dynasties"): a button when `onfaction` is set. */
 		faction?: string;
 		onfaction?: () => void;
-		score: number;
+		score: number | string;
 		goal?: number;
+		/** Short unit/caption beside the score when there is no numeric goal (e.g. "+40k a year"). */
+		scoreLabel?: string;
 		/** Where the points come from, shown when the score is asked about. */
 		scoreTip?: string;
 		stats?: SeatStat[];
@@ -56,6 +58,7 @@
 		onfaction,
 		score,
 		goal,
+		scoreLabel,
 		scoreTip,
 		stats = [],
 		portrait = null,
@@ -72,7 +75,9 @@
 		showing = false
 	}: Props = $props();
 	const colour = $derived(`var(--seat-${seat % 8})`);
-	const progress = $derived(goal ? Math.min(100, Math.max(0, (score / goal) * 100)) : 0);
+	const progress = $derived(
+		goal && typeof score === 'number' ? Math.min(100, Math.max(0, (score / goal) * 100)) : 0
+	);
 </script>
 
 <section
@@ -81,7 +86,9 @@
 	class:turn
 	class:showing
 	style="--colour: {colour}"
-	aria-label="{name}{you ? ' (you)' : ''}: {score}{goal ? ` of ${goal}` : ''} points"
+	aria-label="{name}{you ? ' (you)' : ''}: {score}{goal ? ` of ${goal}` : ''}{scoreLabel
+		? ` ${scoreLabel}`
+		: ' points'}"
 >
 	{#if onshow}
 		<!-- the whole panel is the button; the faction button and tips sit above it -->
@@ -94,7 +101,7 @@
 	{/if}
 	<header>
 		<div class="portrait" style="background: {portraitBg}">
-			{#if portrait}<img src={portrait} alt="" class="pixelated" />{/if}
+			{#if portrait}<img src={portrait} alt="" />{/if}
 			{#if !online}<span class="away" title="Not connected">away</span>{/if}
 		</div>
 		<div class="who">
@@ -115,7 +122,7 @@
 		</div>
 		{#snippet points()}
 			<span class="score" aria-hidden={scoreTip ? undefined : 'true'}>
-				<b class="num">{score}</b>{#if goal}{' '}<small>of {goal}</small>{/if}
+				<b class="num">{score}</b>{#if goal}{' '}<small>of {goal}</small>{:else if scoreLabel}{' '}<small>{scoreLabel}</small>{/if}
 			</span>
 		{/snippet}
 		{#if scoreTip}<Tip text={scoreTip}>{@render points()}</Tip>{:else}{@render points()}{/if}

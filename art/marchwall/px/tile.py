@@ -1,14 +1,19 @@
-"""One Marchwall tile in pixel art, seen in 3/4: the ground from above, and what stands on it (walls,
-houses, the priory, trees) with its south face showing, rising over the tile to its north.
+"""One Marchwall tile in pixel art, seen in 3/4: seamless periodic ground from above, and what
+stands on it (limestone walls, timber-framed houses, the priory, thatched hamlets, and rich
+`art/assets/nature/` trees, bushes, rocks, and flora) rising over the tile to its north.
 
 The tile's ground is an S x S square at the bottom of the image; HEAD rows above it hold what rises
 past the tile's north edge. The board draws tiles north to south, so a tile covers the one behind.
 
-The join contract (geometry.py) makes edges meet: a town side is town corner to corner, a road meets
-its edge in the middle at a fixed width, the rest is meadow. On top of that every ground texture is
-periodic with period S and drawn in board orientation (after the tile is turned), so any two tiles
-that may touch share the same pixels across their edge. Nothing standing is drawn across a side edge.
+The join contract (geometry.py) makes edges meet:
+- a town side is town corner to corner; its wall starts at the corners;
+- a road meets its edge in the middle at a fixed width;
+- everything else on an edge is meadow;
+- every ground texture is periodic with period S in board orientation (zero seam across any edge);
+- nothing standing crosses east, west, or south edges.
 """
+
+from __future__ import annotations
 
 import json
 import math
@@ -16,39 +21,44 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "..", "..", "pixel"))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
 
 import numpy as np
-
-np.seterr(over="ignore")
 from scipy import ndimage
 
-from build import FRONT, ROOF_L, SIDE, courses, face, shingles
-from canvas import Canvas, hash01
-from color import ramp
-from figure import part
-from nature import canopy, trunk
-
+from assets_bridge import (
+    apply_cast_shadow,
+    composite_bottom_center,
+    get_nature_sprite,
+    line_mask,
+    periodic_noise,
+    poly_mask,
+    rect_mask,
+)
 import church
+import ground_tex
 import hamlet
 import town as towns
 
 SHAPES = os.path.join(HERE, "..", "..", "..", "web", "src", "lib", "games", "marchwall", "shapes.json")
 
-RAMPS = {
-    "meadow": ramp("#6aa040", 8, lo=0.22, hi=0.9, shift=0.3),
-    "road": ramp("#b08a58", 8, lo=0.2, hi=0.93, shift=0.28),
-    "cobble": ramp("#a49a88", 8, lo=0.2, hi=0.93, shift=0.3, chroma=1.2),
-    "wall": ramp("#c2b291", 9, lo=0.14, hi=0.95, shift=0.32, chroma=1.2),
-    "plaster": ramp("#e4d2a8", 7, lo=0.3, hi=0.97, shift=0.25),
-    "timber": ramp("#5a3a24", 7, lo=0.12, hi=0.62, shift=0.3),
-    "slate": ramp("#5d6a7e", 8, lo=0.14, hi=0.86, shift=0.25),
-    "banner": ramp("#2c4c98", 7, lo=0.16, hi=0.88, shift=0.2),
-    "hedge": ramp("#3f7a34", 8, lo=0.12, hi=0.86, shift=0.32),
-    "roof": ramp("#b8552c", 8, lo=0.16, hi=0.9, shift=0.3),
-    "shutter": ramp("#3f6a5a", 7, lo=0.16, hi=0.8, shift=0.25),
-    "smoke": ramp("#c8c4c0", 6, lo=0.5, hi=0.97, shift=0.15),
-}
+# Curated `art/assets/nature/` pools for temperate medieval meadow dressing (proper miniature scale)
+_TREES = ("oak_tree", "forest_tree", "pine_tree", "autumn_tree", "apple_tree", "blossom_tree", "willow_tree")
+_BUSHES = ("bush_leafy", "bush_pink_flowers", "bush_white_flowers", "bush_berry", "bush_daisy", "bush_marigold", "low_shrub")
+_FLORA_ROCKS = (
+    "rock_small",
+    "rock_tall",
+    "rock_mound_moss",
+    "rock_cluster_low",
+    "pebbles_cluster",
+    "tree_stump",
+    "fallen_log",
+    "clover_patch",
+    "wildflowers_mixed",
+    "lavender_tuft",
+    "meadow_tuft",
+)
 
 
 def shapes():
@@ -76,25 +86,8 @@ def turned(shape, rot):
     }
 
 
-def periodic_noise(S, cell, seed, octaves=3):
-    """Smooth noise in -1..1 with period S on both axes, so it runs on across any tile edge."""
-    rng = np.random.default_rng(seed)
-    yy, xx = np.mgrid[0:S, 0:S].astype(np.float32)
-    out = np.zeros((S, S), np.float32)
-    amp = total = 0.0
-    amp = 1.0
-    n = max(2, round(S / cell))
-    for _ in range(octaves):
-        g = rng.uniform(-1, 1, (n, n)).astype(np.float32)
-        out += amp * ndimage.map_coordinates(g, [yy * n / S, xx * n / S], order=3, mode="grid-wrap")
-        total += amp
-        amp *= 0.5
-        n *= 2
-    return np.clip(out / total * 1.6, -1, 1)
-
-
 class Tile:
-    def __init__(self, S):
+    def __init__(self, S: int):
         self.S = S
         self.k = S / 100.0
         self.HEAD = round(S * 0.5)
@@ -107,165 +100,112 @@ class Tile:
         return [self.P(p) for p in pts]
 
 
-# ------------------------------------------------------------------ ground
-
-
-def ground(T, sh, seed):
-    """Meadow, roads and town cobbles: periodic textures in board orientation."""
-    S, HEAD = T.S, T.HEAD
-    cv = Canvas(S, T.H, RAMPS)
-    g = np.zeros((T.H, S), bool)
-    g[HEAD:, :] = True
-    pad = lambda a: np.pad(a, ((HEAD, 0), (0, 0)))
-    xx = cv.xx.astype(int) % S
-    yy = (cv.yy.astype(int) - HEAD) % S
-    big = pad(periodic_noise(S, S / 3, 11))
-    fine = pad(periodic_noise(S, S / 12, 12, octaves=2))
-    # meadow: broad light patches, mown stripes of tone, blades and the odd flower
-    light = 0.56 + 0.2 * big + 0.06 * fine
-    cv.fill(g, "meadow", light=light, lo=1.6, hi=6.0, dither=0.3)
-    # blades: short upright strokes, lit tip over a dark foot, thicker in the lush patches
-    blade = g & (hash01(xx // 1, yy // 2, 3) < 0.035 + 0.03 * (big > 0.1))
-    cv.shift(blade & ((yy % 2) == 0), 0.9)
-    cv.shift(blade & ((yy % 2) == 1), -0.7)
-    inner = g.copy()
-    inner[: HEAD + 2], inner[-2:], inner[:, :2], inner[:, -2:] = False, False, False, False
-    for name, rate, h in (("flower_yel", 0.0016, 5), ("flower_vio", 0.001, 6), ("cream", 0.0013, 7)):
-        f = inner & (hash01(xx, yy, h) < rate)
-        for y, x in zip(*np.nonzero(f)):
-            for dx, dy, t in ((0, 0, 3), (1, 0, 2), (0, 1, 1)):
-                if inner[min(y + dy, T.H - 1), min(x + dx, S - 1)]:
-                    cv.put(x + dx, y + dy, name, t + (2 if name == "cream" else 0))
-    # town ground: cobbles, a little darker towards the walls
-    town = np.zeros_like(g)
-    for poly in sh["towns"]:
-        town |= cv.poly(T.line(poly))
-    town &= g
-    if town.any():
-        cv.fill(town, "cobble", light=0.55 + 0.12 * fine, lo=1.5, hi=5.5, dither=0.3)
-        bh = 4 if S % 4 == 0 else 3
-        courses(cv, town, bw=bh + 1 if S % (bh + 1) == 0 else bh * 2, bh=bh, seed=seed)
-    # a village's square: roads stop at it
-    plaza = hamlet.plaza_mask(T, cv, seed) if sh["village"] else np.zeros_like(g)
-    # roads: verge, packed earth, two ruts and a grassy crown, all concentric with the centre line
-    r = 6.4 * T.k
-    for road in sh["roads"]:
-        pts = T.line(road)
-        verge = cv.line_mask(pts, r + 1.3) & g & ~town & ~plaza
-        cv.shift(verge & ~cv.line_mask(pts, r), -1.1, dither=0.4)
-        bed = cv.line_mask(pts, r) & g & ~town & ~plaza
-        cv.fill(bed, "road", light=0.55 + 0.15 * fine, lo=1.6, hi=6.0, dither=0.5)
-        ruts = cv.line_mask(pts, r * 0.6) & ~cv.line_mask(pts, r * 0.42) & bed
-        cv.shift(ruts, -0.8, dither=0.3)
-        edge = bed & ~cv.line_mask(pts, r - 1)
-        cv.shift(edge, -0.6)
-        crown = cv.line_mask(pts, r * 0.12) & bed & (hash01(xx, yy // 2, 22) < 0.45)
-        cv.fill(crown, "meadow", light=0.5 + 0.2 * fine, lo=2.0, hi=4.5, new_obj=False)
-        pebble = bed & (hash01(xx, yy, 21) < 0.03)
-        cv.shift(pebble, 1.4)
-    if sh["village"]:
-        hamlet.paint_plaza(T, cv, plaza, fine, seed)
-    return cv
-
-
-# ------------------------------------------------------------------ standing things
-
 class Scene:
-    """What stands on the tile, painted back to front by the y of its base."""
+    """What stands on the tile, painted back to front by the y of its base into an RGBA buffer."""
 
-    def __init__(self, T):
+    def __init__(self, T: Tile):
         self.T = T
         self.items = []
 
-    def add(self, y, fn):
-        self.items.append((y, len(self.items), fn))
+    def add(self, y: float, fn) -> None:
+        self.items.append((float(y), len(self.items), fn))
 
-    def paint(self, cv):
+    def paint(self, dst: np.ndarray) -> None:
         for _, _, fn in sorted(self.items):
-            fn(cv)
+            fn(dst)
 
 
-def meadow_dressing(T, scene, sh, blocked, seed):
-    """A few bushes, trees and stones on open meadow, kept off roads, towns, spots and the edges."""
+def meadow_dressing(T: Tile, scene: Scene, sh: dict, blocked: np.ndarray, seed: int) -> None:
+    """Populate open meadow with rich `art/assets/nature/` trees, flowering bushes, rocks, stumps,
+    and wildflowers, strictly clear of roads, towns, follower spots, and tile side edges."""
     k = T.k
     S = T.S
     rng = np.random.default_rng(seed + 99)
-    placed = []
-    for _ in range(40):
-        x = rng.uniform(9, 91)
-        y = rng.uniform(12, 92)
-        px, py = T.P((x, y))
-        if blocked[int(py), int(px)]:
-            continue
-        if any(math.hypot(x - sx, y - sy) < 13 for sx, sy in sh["spots"]):
-            continue
-        if any(math.hypot(x - a, y - b) < 15 for a, b in placed):
-            continue
-        placed.append((x, y))
+    placed: list[tuple[float, float]] = []
+
+    for _ in range(55):
         kind = rng.random()
-        s = int(rng.integers(0, 1 << 20))
-        if kind < 0.35:
-            scene.add(py, lambda cv, px=px, py=py, s=s: tree(cv, T, px, py, s))
-        elif kind < 0.8:
-            scene.add(py, lambda cv, px=px, py=py, s=s: bush(cv, T, px, py, s))
+        if kind < 0.34:
+            name = _TREES[int(rng.integers(0, len(_TREES)))]
+            h_px = max(18, int(round(rng.uniform(16.5, 21.5) * k)))
+            edge_x = 13.0
+        elif kind < 0.72:
+            name = _BUSHES[int(rng.integers(0, len(_BUSHES)))]
+            h_px = max(10, int(round(rng.uniform(8.0, 11.5) * k)))
+            edge_x = 9.0
         else:
-            scene.add(py, lambda cv, px=px, py=py, s=s: rock(cv, T, px, py, s))
-        if len(placed) >= 3:
+            name = _FLORA_ROCKS[int(rng.integers(0, len(_FLORA_ROCKS)))]
+            h_px = max(8, int(round(rng.uniform(6.5, 9.8) * k)))
+            edge_x = 8.0
+
+        x = float(rng.uniform(edge_x, 100.0 - edge_x))
+        y = float(rng.uniform(11.0, 93.0))
+        px, py = T.P((x, y))
+        iy = int(np.clip(py, 0, T.H - 1))
+        ix = int(np.clip(px, 0, S - 1))
+        if blocked[iy, ix]:
+            continue
+        if any(math.hypot(x - sx, y - sy) < 13.5 for sx, sy in sh["spots"]):
+            continue
+        if any(math.hypot(x - a, y - b) < 14.5 for a, b in placed):
+            continue
+
+        variant = int(rng.integers(0, 3))
+        flip = bool(rng.random() < 0.5)
+        spr = get_nature_sprite(name, height=h_px, variant=variant, flip=flip)
+        half_w = spr.shape[1] / 2.0
+        if px - half_w < 2.0 or px + half_w > S - 2.0:
+            continue
+
+        placed.append((x, y))
+        scene.add(py, lambda dst, spr=spr, px=px, py=py: composite_bottom_center(dst, spr, px, py + 1.0, clip_x=(1, S - 1)))
+        if len(placed) >= 5:
             break
 
 
-def tree(cv, T, x, y, seed):
-    k = T.k
-    trunk(cv, x, y - 7 * k, y, 1.0 * k, 1.4 * k, seed, roots=2, moss=0.2)
-    canopy(cv, x, y - 11 * k, 6.5 * k, 5.5 * k, seed, ramp="leaf", leaf=1.8 * k)
-
-
-def bush(cv, T, x, y, seed):
-    k = T.k
-    canopy(cv, x, y - 2.6 * k, 4.2 * k, 3.0 * k, seed, ramp="hedge", leaf=1.5 * k)
-
-
-def rock(cv, T, x, y, seed):
-    k = T.k
-    m = cv.ellipse(x, y - 1.4 * k, 3.2 * k, 2.2 * k)
-    part(cv, m, "stone", lo=1.4, hi=6.6, radius=2 * k)
-
-
-# ------------------------------------------------------------------ the tile
-
-
-def gates(sh):
-    """Where roads cross a town wall: the point on the wall nearest each road, if the road reaches it."""
+def gates(sh: dict) -> list[tuple[tuple[float, float], str]]:
+    """Where roads cross a town wall: `((wx, wy), facing)`, `facing` ('N'|'S'|'E'|'W') pointing
+    toward the tile edge the road comes in from, so the gatehouse opens onto the road."""
     out = []
+    on_edge = lambda p: min(p[0], p[1], 100 - p[0], 100 - p[1]) <= 0.5
     for road in sh["roads"]:
+        ends = [p for p in (road[0], road[-1]) if on_edge(p)] or [road[0]]
         for line in sh["walls"]:
             best = min(((math.hypot(rx - wx, ry - wy), (wx, wy)) for rx, ry in road for wx, wy in line), default=None)
             if best and best[0] < 3.0:
-                out.append(best[1])
+                wx, wy = best[1]
+                rx0, ry0 = min(ends, key=lambda p: math.hypot(p[0] - wx, p[1] - wy))
+                dx, dy = rx0 - wx, ry0 - wy
+                facing = ("W" if dx < 0 else "E") if abs(dx) > abs(dy) else ("N" if dy < 0 else "S")
+                out.append(((wx, wy), facing))
     return out
 
 
-def seed_of(layout, rot):
+def seed_of(layout: str, rot: int) -> int:
     return (sum(map(ord, layout)) * 7 + rot) % 9973
 
 
-def fixed(T, scene, sh, gcv, seed):
-    """What stands wherever the followers go (walls, the banner tower, the priory, the hamlet), into
-    `scene`; returns the towns' and the walls' pixel masks and the banner's clearing."""
-    town = np.zeros((T.H, T.S), bool)
+def fixed(T: Tile, scene: Scene, sh: dict, seed: int):
+    """Add all fixed standing landmarks (walls, gates, towers, banner tower, priory, hamlet) into
+    `scene`; returns `(town_full_mask, wall_px_mask, avoid_boxes)` in full `(T.H, T.S)` coordinates."""
+    town = np.zeros((T.H, T.S), dtype=bool)
     for poly in sh["towns"]:
-        town |= gcv.poly(T.line(poly))
+        town |= poly_mask(T.S, T.H, T.line(poly))
+    town[: T.HEAD, :] = False
+
     wall_px = np.zeros_like(town)
     gate_pts = gates(sh)
     for line in sh["walls"]:
-        wall_px |= gcv.line_mask(T.line(line), 1.0)
-        towns.wall_run(T, scene, line, seed, [g for g in gate_pts if g in [tuple(p) for p in line]])
+        wall_px |= line_mask(T.S, T.H, T.line(line), 1.0)
+        line_set = [tuple(p) for p in line]
+        towns.wall_run(T, scene, line, seed, [(g, f) for g, f in gate_pts if g in line_set])
+
     avoid = []
     if sh["banner"]:
         bx, by = T.P(sh["banner"])
-        by = min(by + 8 * T.k, T.HEAD + T.S - 2)
-        scene.add(by, lambda cv: towns.banner_tower(cv, T, bx, by, seed))
-        r = 9 * T.k
+        by = min(by + 8.0 * T.k, T.HEAD + T.S - 2.0)
+        scene.add(by, lambda dst, bx=bx, by=by: towns.banner_tower(dst, T, bx, by, seed))
+        r = 9.5 * T.k
         avoid.append((bx - r, by - r, bx + r, by + r))
     if sh["priory"]:
         church.priory(T, scene, seed)
@@ -274,8 +214,8 @@ def fixed(T, scene, sh, gcv, seed):
     return town, wall_px, avoid
 
 
-def draw(layout, rot=0, S=160, shape=None):
-    """RGBA of one layout at one turn: S x S ground at the bottom, HEAD rows above for what rises."""
+def draw(layout: str, rot: int = 0, S: int = 160, shape=None) -> np.ndarray:
+    """Composite RGBA of one layout at one turn: S x S ground at the bottom, HEAD rows above."""
     ground_px, up = layers(layout, rot, S, shape)
     out = up.copy()
     rows = out[-S:]
@@ -284,14 +224,12 @@ def draw(layout, rot=0, S=160, shape=None):
     return out
 
 
-_LAST = {}
+_LAST: dict = {}
 
 
-def layers(layout, rot=0, S=160, shape=None):
-    """(ground, standing) of one layout at one turn: the S x S ground with its cast shadows, and what
-    stands on it, S wide by S + HEAD tall with the ground's rows at the bottom. The board draws every
-    ground, then the lines between tiles, then what stands, north to south. The last pair is kept, so
-    the two sprites of a tile cost one drawing."""
+def layers(layout: str, rot: int = 0, S: int = 160, shape=None) -> tuple[np.ndarray, np.ndarray]:
+    """`(ground, standing)` of one layout at one turn: `S x S` ground with cast shadows, and
+    `(S + HEAD) x S` standing layer with ground rows at the bottom."""
     key = (layout, rot, S)
     if key not in _LAST:
         _LAST.clear()
@@ -299,43 +237,49 @@ def layers(layout, rot=0, S=160, shape=None):
     return _LAST[key]
 
 
-def _layers(layout, rot, S, shape):
-    from stands import stands  # noqa: E402 (stands reads this module)
+def _layers(layout: str, rot: int, S: int, shape) -> tuple[np.ndarray, np.ndarray]:
+    from stands import stands  # noqa: E402
 
     sh = turned(shape or shapes()[layout], rot)
     T = Tile(S)
     seed = seed_of(layout, rot)
-    # where the followers stand on this turn of the tile: houses and dressing keep off them
+
     st = stands(layout, rot, S, shape)
     sh["spots"] = [p for k in ("towns", "roads", "fields") for p in st[k]] + (
         [st["priory"]] if st["priory"] else []
     )
-    gcv = ground(T, sh, seed)
+
+    ground_rgba, _town_g = ground_tex.paint_ground(T, sh, seed)
     scene = Scene(T)
-    town, wall_px, avoid = fixed(T, scene, sh, gcv, seed)
+    town, wall_px, avoid = fixed(T, scene, sh, seed)
+
     for p in st["towns"]:
-        # a knight's lane: nothing stands on its feet, nor south of it close enough to rise over them
         x, y = T.P(p)
-        avoid.append((x - 8 * T.k, y - 5 * T.k, x + 8 * T.k, y + 26 * T.k))
+        avoid.append((x - 8.5 * T.k, y - 5.5 * T.k, x + 8.5 * T.k, y + 26.0 * T.k))
     towns.town_houses(T, scene, town, wall_px, seed, avoid)
+
     road = np.zeros_like(town)
     for line in sh["roads"]:
-        road |= gcv.line_mask(T.line(line), 9 * T.k)
-    blocked = ndimage.binary_dilation(town | wall_px, iterations=int(6 * T.k)) | road
+        road |= line_mask(T.S, T.H, T.line(line), 9.5 * T.k)
+    blocked = ndimage.binary_dilation(town | wall_px, iterations=int(6.5 * T.k)) | road
     if sh["priory"]:
-        blocked |= gcv.rect(*T.P((8, 18)), *T.P((92, 72)))
+        blocked |= rect_mask(T.S, T.H, *T.P((8, 18)), *T.P((92, 72)))
     if sh["village"]:
         blocked[:] = True
     meadow_dressing(T, scene, sh, blocked, seed)
 
-    ocv = Canvas(S, T.H, RAMPS)
-    scene.paint(ocv)
-    things = ocv.render(outline="outer")
-    # cast shadows: what stands throws its shape down and to the right onto the ground
-    a = things[..., 3] > 0
-    sx, sy = max(1, round(2.2 * T.k)), max(1, round(1.0 * T.k))
-    sh_m = np.zeros_like(a)
-    sh_m[sy:, sx:] = a[:-sy, :-sx]
-    gcv.shift(sh_m & ~a & (gcv.rid >= 0), -1.6, dither=0.3)
-    out = gcv.render(outline=None, cleanup=False)
-    return np.ascontiguousarray(out[T.HEAD :]), things
+    standing = np.zeros((T.H, S, 4), dtype=np.uint8)
+    scene.paint(standing)
+
+    # Project soft directional cast shadows down-right onto the ground layer
+    apply_cast_shadow(
+        ground_rgba,
+        standing[..., 3],
+        head=T.HEAD,
+        dx=max(2, round(2.3 * T.k)),
+        dy=max(1, round(1.1 * T.k)),
+        strength=0.28,
+        tint=(26, 22, 34),
+    )
+
+    return np.ascontiguousarray(ground_rgba), np.ascontiguousarray(standing)

@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test';
 import type { Offer } from '#lib/engine/quayside.js';
-import { beats, COIN_LEAD, dealFlights, incomeFlights } from './beats.svelte.js';
+import {
+	beats,
+	beatFlights,
+	COIN_LEAD,
+	dealFlights,
+	type BusinessBeat,
+	type SinglesBeat
+} from './beats.svelte.js';
 
 const view = (history: number[][]) => ({
 	seats: 3,
@@ -17,20 +24,38 @@ describe('quayside beats', () => {
 		expect(beats(null, view([[1, 2, 3]]))).toEqual([]);
 	});
 
-	test('a year paid: one payout, with each seat’s biggest business', () => {
+	test('a year paid: one beat per multi-lot business (biggest first) and a wave for single shops', () => {
 		const out = beats(
 			view([[1, 2, 3]]),
 			view([
 				[1, 2, 3],
-				[70000, 10000, 0]
+				[60000, 10000, 0]
 			])
 		);
-		expect(out).toHaveLength(1);
-		expect(out[0].year).toBe(1);
-		expect(out[0].paid).toEqual([70000, 10000, 0]);
-		// seat 0: its best paying business; seat 1: a single shop isn't named; seat 2: none
-		expect(out[0].best[0]).toMatch(/ 3\/4$/);
-		expect(out[0].best.slice(1)).toEqual([null, null]);
+		expect(out).toHaveLength(3);
+		expect(out[0]).toMatchObject({
+			kind: 'business',
+			year: 1,
+			owner: 0,
+			trade: 3,
+			lots: [1, 2, 3],
+			income: 40000
+		});
+		expect(out[1]).toMatchObject({
+			kind: 'business',
+			year: 1,
+			owner: 0,
+			trade: 0,
+			lots: [9, 10],
+			income: 20000
+		});
+		expect(out[2]).toMatchObject({
+			kind: 'singles',
+			year: 1,
+			owner: 1,
+			items: [{ lot: 20, income: 10000 }],
+			total: 10000
+		});
 	});
 
 	test('nothing new, or the game went back: no beat', () => {
@@ -41,32 +66,40 @@ describe('quayside beats', () => {
 });
 
 describe('quayside flights', () => {
-	const biz = (owner: number, income: number, lot: number) => ({
-		owner,
-		trade: 0,
-		lots: [lot],
-		income
+	test('a business beat flies a coin from its anchor lot to its owner', () => {
+		const beat: BusinessBeat = {
+			kind: 'business',
+			year: 1,
+			owner: 2,
+			trade: 3,
+			lots: [4, 5],
+			income: 20000,
+			full: 4,
+			final: false
+		};
+		expect(beatFlights(beat)).toEqual([
+			{ kind: 'coin', from: { lot: 4 }, to: 2, color: 2, delay: COIN_LEAD }
+		]);
 	});
 
-	test('income: a coin from each paying business to its owner, biggest first, at most three', () => {
-		const out = incomeFlights(
-			[10, 0, 5],
-			[
-				biz(0, 1, 1),
-				biz(0, 9, 2),
-				biz(0, 5, 3),
-				biz(0, 3, 4),
-				biz(0, 2, 5),
-				biz(1, 8, 6),
-				biz(2, 4, 7)
-			]
-		);
-		expect(out.filter((f) => f.to === 0).map((f) => 'lot' in f.from && f.from.lot)).toEqual([
-			2, 3, 4
-		]);
-		// a seat paid nothing sends nothing
-		expect(out.some((f) => f.to === 1)).toBe(false);
-		expect(out.every((f) => f.kind === 'coin' && f.delay >= COIN_LEAD)).toBe(true);
+	test('a singles wave flies at most three coins from its shops to its owner', () => {
+		const beat: SinglesBeat = {
+			kind: 'singles',
+			year: 2,
+			owner: 0,
+			items: [
+				{ lot: 1, income: 10000 },
+				{ lot: 2, income: 10000 },
+				{ lot: 3, income: 10000 },
+				{ lot: 4, income: 10000 }
+			],
+			total: 40000,
+			final: false
+		};
+		const out = beatFlights(beat);
+		expect(out).toHaveLength(3);
+		expect(out.map((f) => 'lot' in f.from && f.from.lot)).toEqual([1, 2, 3]);
+		expect(out.every((f) => f.kind === 'coin' && f.to === 0 && f.delay >= COIN_LEAD)).toBe(true);
 	});
 
 	const bundle = (o: Partial<Offer['give']> = {}) => ({

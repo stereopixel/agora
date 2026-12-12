@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Offer } from '#lib/engine/quayside.js';
-import type { Payout } from './beats.svelte.js';
+import type { BusinessBeat, SinglesBeat } from './beats.svelte.js';
 import { beatCues, cuesFor, type Heard } from './sounds.js';
 
 const lots = (owners: (number | null)[]) => owners.map((owner) => ({ owner, shop: null }));
@@ -65,12 +65,29 @@ describe('cuesFor', () => {
 });
 
 describe('beatCues', () => {
-	const payout = (paid: number[]): Payout => ({ kind: 'payout', year: 1, paid, best: [] });
+	const biz = (owner: number, size: number, full: number): BusinessBeat => ({
+		kind: 'business',
+		year: 1,
+		owner,
+		trade: 0,
+		lots: Array.from({ length: size }, (_, i) => i),
+		income: 40_000,
+		full,
+		final: false
+	});
+	const singles = (owner: number, n: number): SinglesBeat => ({
+		kind: 'singles',
+		year: 1,
+		owner,
+		items: Array.from({ length: n }, (_, i) => ({ lot: i, income: 10_000 })),
+		total: n * 10_000,
+		final: false
+	});
 
-	test('coins land with the card: the top earner hears two, others one quieter', () => {
-		expect(beatCues(payout([5, 1, 0]), 0)).toHaveLength(2);
-		expect(beatCues(payout([5, 1, 0]), 1)).toHaveLength(1);
-		expect(beatCues(payout([0, 0, 0]), 1)).toEqual([]);
-		expect(beatCues(payout([5, 0, 0]), 1)[0].gain).toBeLessThan(1);
+	test('a completed business rings twice; partial or single shops ring once, panned for others', () => {
+		expect(beatCues(biz(0, 3, 3), 0, 3)).toHaveLength(2);
+		expect(beatCues(biz(0, 2, 3), 0, 3)).toHaveLength(1);
+		expect(beatCues(singles(1, 2), 0, 3)[0].gain).toBeLessThan(1);
+		expect(beatCues(singles(0, 0), 0, 3)).toEqual([]);
 	});
 });

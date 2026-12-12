@@ -650,11 +650,6 @@
 	font-variant-numeric: tabular-nums;
 	letter-spacing: -0.02em;
 }
-/* A pixel-art image: crisp at any integer scale. */
-@utility pixelated {
-	image-rendering: pixelated;
-}
-
 /* A text link inside prose. */
 @utility link {
 	@apply font-medium text-accent hover:underline;

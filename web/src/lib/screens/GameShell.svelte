@@ -156,7 +156,7 @@
 <div
 	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate' ? 'plate-ink text-ink' : ''}"
 >
-	<header class="flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3">
+	<header class="shell-head flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3">
 		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
 			<Icon name="back" size={22} />
 		</button>
@@ -215,7 +215,7 @@
 	<div class="flex min-h-0 flex-1">
 		{#if mine}
 			<!-- your side of the table, left of the board -->
-			<div class="{mineClass} hidden shrink-0 flex-col px-3 lg:flex">{@render mine()}</div>
+			<div class="{mineClass} flex shrink-0 flex-col px-2 lg:px-3">{@render mine()}</div>
 		{/if}
 		<div
 			class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
@@ -308,5 +308,14 @@
 	.head-btn:focus-visible {
 		outline: 2px solid var(--accent);
 		outline-offset: 1px;
+	}
+	@media (max-height: 540px) {
+		.shell-head {
+			height: 2.5rem;
+		}
+		.head-btn {
+			min-width: 2.25rem;
+			height: 2.25rem;
+		}
 	}
 </style>

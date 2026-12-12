@@ -43,6 +43,14 @@ export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 			{ id: 'bard', title: "The Bard's Tale", src: '/music/briarwood/bard' },
 			{ id: 'chant', title: 'Chant', src: '/music/marchwall/chant' }
 		]
+	},
+	quayside: {
+		amb: '/sfx/quayside/amb',
+		music: [
+			{ id: 'explore', title: 'Exploration', src: '/music/marchwall/explore' },
+			{ id: 'north', title: 'Northumberland', src: '/music/briarwood/north' },
+			{ id: 'fire', title: 'A Small Fire Will Do', src: '/music/briarwood/fire' }
+		]
 	}
 };
 

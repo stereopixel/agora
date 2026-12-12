@@ -76,6 +76,16 @@ export const LOOPS: Record<string, Loop> = {
 			{ src: 'thimras-park/birds-100-165s.ogg', from: 30, gain: -5, hp: 400 }
 		]
 	},
+	'quayside-amb': {
+		out: 'sfx/quayside/amb',
+		length: 60,
+		xfade: 3,
+		lufs: -30,
+		layers: [
+			{ src: 'thimras-park/wind-100-165s.ogg', from: 10, lp: 2200 },
+			{ src: 'thimras-park/birds-100-165s.ogg', from: 15, gain: -8, hp: 500 }
+		]
+	},
 	'marchwall-minstrel': {
 		out: 'music/marchwall/minstrel',
 		length: 0,

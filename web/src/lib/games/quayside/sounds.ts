@@ -1,11 +1,11 @@
 /**
  * What Quayside sounds like, from public information only, so every seat hears the same table.
  * Quayside's view has no event list, so the cues come from what changed between two views
- * (`cuesFor`), and the year's income sounds with its beat (`beatCues`). Pure: the table plays what
- * these return. Your own doings are full volume and centred; others' are quieter and panned.
- * Nobody's money is ever named: a payout is the same coins whoever was paid.
+ * (`cuesFor`), and each business's year-end income sounds with its beat (`beatCues`). Pure: the
+ * table plays what these return. Your own doings are full volume and centred; others' are quieter
+ * and panned.
  */
-import { OTHERS, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
+import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { PublicView } from '#lib/engine/quayside.js';
 import type { Beat } from './beats.svelte.js';
 
@@ -20,17 +20,17 @@ export type Heard = Pick<
 	'seats' | 'year' | 'lots' | 'shops' | 'offers' | 'deals' | 'outcome'
 >;
 
-/** The income card: coins as it appears (yours louder, and a second for a bigger year). */
-export function beatCues(beat: Beat, me: number): Cue[] {
-	const mine = beat.paid[me] ?? 0;
-	if (mine > 0) {
-		const top = Math.max(...beat.paid);
+/** Each scoring business or single-shop wave: a crisp coin cue (double chime for a completed business). */
+export function beatCues(beat: Beat, me: number, seats = 4): Cue[] {
+	const v = who(beat.owner, me, seats);
+	if (beat.kind === 'business') {
+		const complete = beat.lots.length >= beat.full;
 		return [
-			{ id: 'coin', delay: 0.35 },
-			...(mine === top ? [{ id: 'coin', rate: 1.25, delay: 0.5 }] : [])
+			{ id: 'coin', ...v, delay: 0.08 },
+			...(complete ? [{ id: 'coin', ...v, rate: 1.22, delay: 0.22 }] : [])
 		];
 	}
-	return beat.paid.some((p) => p > 0) ? [{ id: 'coin', gain: OTHERS, delay: 0.35 }] : [];
+	return beat.items.length ? [{ id: 'coin', ...v, delay: 0.08 }] : [];
 }
 
 /**

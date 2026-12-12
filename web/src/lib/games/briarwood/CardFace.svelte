@@ -6,7 +6,7 @@
 <script lang="ts">
 	import { ITEM_NAME, SUIT_NAME, cardOf } from './data.js';
 	import SuitGlyph from './SuitGlyph.svelte';
-	import { PX } from './px.js';
+	import { ART } from './px.js';
 
 	interface Props {
 		face: number | null;
@@ -74,8 +74,8 @@
 				</span>
 			</div>
 			<div class="art" aria-hidden="true">
-				<img src="{PX}/card-{d.suit}.png" alt="" class="view pixelated" draggable="false" />
-				<img src="{PX}/{emblem}.png" alt="" class="emblem pixelated" draggable="false" />
+				<img src={ART.href(`card-${d.suit}`)} alt="" class="view" draggable="false" />
+				<img src={ART.href(emblem)} alt="" class="emblem" draggable="false" />
 			</div>
 			<p class="name px-[7%] pt-[6%] leading-tight font-semibold">{d.name}</p>
 			<p class="kind mt-auto px-[7%] pb-[8%]">{kind}</p>
@@ -96,7 +96,6 @@
 	.sizer {
 		container-type: inline-size;
 	}
-	/* pixel art at whole-pixel scales only: the view is cropped, never stretched */
 	.art {
 		position: relative;
 		flex: none;
@@ -112,11 +111,13 @@
 	}
 	.view {
 		bottom: 0;
-		width: round(up, 100cqw, 64px);
+		width: 100%;
+		min-height: 100%;
+		object-fit: cover;
 	}
 	.emblem {
 		bottom: 8%;
-		width: max(16px, round(down, 36cqw, 16px));
+		width: clamp(18px, 38cqw, 44px);
 		filter: drop-shadow(1px 2px 0 rgb(0 0 0 / 0.35));
 	}
 	.name {

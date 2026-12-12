@@ -13,8 +13,9 @@
 	import Sheet from '#lib/design/Sheet.svelte';
 	import Flights from '#lib/design/table/Flights.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
-	import ZoomPane from '#lib/design/table/ZoomPane.svelte';
-	import { earlySideMat } from '#lib/design/table/placement.svelte.js';
+	import PanZoom from '#lib/design/table/PanZoom.svelte';
+	import { compactLandscape, tableSideMat } from '#lib/design/table/placement.svelte.js';
+	import type { View } from '#lib/games/fit.js';
 	import GameShell, { type ShellPanel } from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
 	import { prefs } from '#lib/prefs.svelte.js';
@@ -126,7 +127,9 @@
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'played a card they didn’t hold'));
 	/** R12.1: a claim about a hidden card that turned out false. */
 	const forfeit = $derived(pub?.events.find((e) => e.type === 'forfeit'));
-	const sideMode = $derived(earlySideMat.current);
+	const sideMode = $derived(tableSideMat.current);
+	const noRailSide = $derived(sideMode && !wide.current);
+	const shortSide = $derived(compactLandscape.current && !wide.current);
 
 	/**
 	 * Beside the board the others' mats already show their sides, and the column is narrow: the
@@ -196,11 +199,12 @@
 		{/key}
 	{/if}
 {/snippet}
-{#snippet woods(sea: StageRoom & { left?: number })}
+{#snippet woods(sea: StageRoom & { left?: number }, transformView?: (base: View) => View)}
 	{#if pub}
 		<Board
 			{pub}
 			{sea}
+			{transformView}
 			targets={p.targets}
 			picked={p.from ?? (p.draft ? null : p.mill)}
 			marks={p.move?.marks ?? noMarks()}
@@ -225,7 +229,7 @@
 		mat={feeds.myMat(pub ? matFor(pub, p.me) : undefined)}
 		{name}
 		avatar={avatar(p.me)}
-		prompt={placement === 'bottom' ? inMat : p.crowded ? inColumn : undefined}
+		prompt={placement === 'bottom' ? inMat : p.crowded || shortSide ? inColumn : undefined}
 		onfaction={() => (visiting = p.me)}
 	/>
 {/snippet}
@@ -242,7 +246,7 @@
 	{side}
 	tone="plate"
 	mine={sideMode ? matSide : undefined}
-	mineClass="w-[clamp(16rem,24vw,25rem)]"
+	mineClass={noRailSide ? 'w-[clamp(14rem,34vw,18rem)]' : 'w-[clamp(16rem,24vw,25rem)]'}
 	railClass={sideMode ? 'w-[clamp(16rem,24vw,25rem)]' : 'w-96 xl:w-[26rem]'}
 	onLeave={leave}
 	{practice}
@@ -251,7 +255,7 @@
 >
 	<div class="flex min-h-0 flex-1 flex-col">
 		<Flights flights={feeds.flights} />
-		{#if !wide.current && pub}
+		{#if !wide.current && !noRailSide && pub}
 			<div class="flex items-center gap-2 pr-2">
 				<div class="min-w-0 flex-1">
 					<Rivals {watch} {p} variant="strip" pulse={feeds.pulse} onvisit={(s) => (visiting = s)} />
@@ -263,32 +267,29 @@
 		<Stage
 			class="bw-stage"
 			news={feeds.news}
-			prompt={sideMode ? underBoard : undefined}
+			prompt={sideMode && !shortSide ? underBoard : undefined}
 			over={beats}
 		>
 			{#snippet children(room)}
 				{#if pub}
 					{@const stack =
 						wide.current && room.h >= PILES.tall && room.w >= PILES.wide ? PILES.w : 0}
-					{@const chip = wide.current && !stack}
-					{#if wide.current}
+					{@const chip = (wide.current || noRailSide) && !stack}
+					{#if wide.current || noRailSide}
 						<div class="absolute top-2 left-2 z-10">
 							<Piles {pub} compact={chip} onopen={(tab) => (p.pileTab = tab)} />
 						</div>
 					{/if}
-					{#if wide.current}
-						{@render woods({
-							...room,
-							left: stack,
-							keep: stack
-								? [...room.keep, { x: 0, y: 0, w: stack, h: room.h }]
-								: chip
-									? [...room.keep, PILES.chip]
-									: room.keep
-						})}
-					{:else}
-						<ZoomPane {room} of="the woods" children={woods} />
-					{/if}
+					{@const stageRoom = {
+						...room,
+						left: stack,
+						keep: stack
+							? [...room.keep, { x: 0, y: 0, w: stack, h: room.h }]
+							: chip
+								? [...room.keep, PILES.chip]
+								: room.keep
+					}}
+					<PanZoom room={stageRoom} of="the woods" children={woods} />
 				{/if}
 			{/snippet}
 		</Stage>

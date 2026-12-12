@@ -104,6 +104,24 @@ export const WALKS: Record<string, Walks> = {
 			finished: [['c:Look at the map']]
 		}
 	},
+	quayside: {
+		prefix: 'qs',
+		lists: {
+			d: '[aria-label="Your deeds"] button',
+			t: '[aria-label="Your tiles"] button',
+			l: 'svg [role=button]',
+			o: '[aria-label="Make an offer"] button'
+		},
+		states: {
+			keeping: [['d0'], ['d0', 'd1'], ['d0', 'd0']],
+			trading: [['c:Accept'], ['c:Decline'], ['c:Make an offer'], ['c:Done'], ['l0']],
+			open: [['c:Make an offer', 'o1'], ['c:Done']],
+			building: [['t0'], ['t0', 'l0'], ['l0'], ['c:Build nothing']],
+			payout: [],
+			news: [],
+			finished: []
+		}
+	},
 	driftwake: {
 		prefix: 'dw',
 		lists: {

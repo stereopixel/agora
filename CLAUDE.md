@@ -10,6 +10,7 @@ Peer-to-peer board game site. The plan and milestones are in `docs/plan.md`; kee
   - Colours are tokens in `web/src/app.css` (`bg-surface`, `text-ink`, `bg-accent`, `table-surface`, `--seat-N`…). Never use raw hex in components.
   - Check new screens at phone width (390px) and on desktop.
   - Respect `prefers-reduced-motion`.
+  - **Map-referenced animations:** Every board animation, effect, or flight (`FxLayer`/`FxPlayer`, `Flights`, SVG floats) must be anchored in map/world coordinates (inside the transformed board group, or re-measured live from its map DOM anchor every frame) — never snapshotted once in camera/viewport coordinates, so panning, zooming, or camera glides never detach an animation from its tile or glade.
 - Engines must be deterministic. They must never branch on a hidden card's value, only on public knowledge.
 - Bump `PROTOCOL_VERSION` (`crates/agora_protocol`) on any wire-format change. Nothing keeps old formats working: no serde `default`/`skip_serializing_if` for compatibility, every field always sent.
 - Game ids come from `GAMES` in `web/src/lib/engine/index.ts` (`GameId`); `games/registry.ts` is keyed by it, so a game without a table is a type error. Engines share `agora_core`'s `rule_error`, `RuleError::wrong_phase`, `distinct` and `Standings::ranked_by` instead of local copies.

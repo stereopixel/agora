@@ -60,7 +60,7 @@
 </script>
 
 <section
-	class="dock relative z-10 flex shrink-0 flex-col items-center px-2 pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] {klass}"
+	class="dock relative z-10 flex max-h-[54dvh] shrink-0 flex-col items-center overflow-y-auto px-2 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] {klass}"
 >
 	{#if float && floating}
 		<div
@@ -78,7 +78,7 @@
 		style:min-height={tallest ? `${tallest}px` : undefined}
 	>
 		<!-- measured: the content's own height, which the box above never lets shrink -->
-		<div bind:this={el} class="flex w-full flex-col items-center gap-2.5">
+		<div bind:this={el} class="flex w-full flex-col items-center gap-1.5 sm:gap-2.5">
 			{@render prompt()}
 			{@render children?.()}
 		</div>

@@ -6,8 +6,7 @@
 -->
 <script lang="ts">
 	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
-	import PixelSprite from '../PixelSprite.svelte';
-	import { ART } from './px.js';
+	import { followerHref } from './px.js';
 
 	export interface Player {
 		seat: number;
@@ -39,7 +38,7 @@
 	<span class="pips" role="img" aria-label="{p.supply} of {FOLLOWERS} followers at home">
 		{#each { length: FOLLOWERS } as _, i (i)}
 			<span class:gone={i >= p.supply}>
-				<PixelSprite art={ART} id="follower" seat={p.seat} />
+				<img src={followerHref(p.seat)} alt="" aria-hidden="true" draggable="false" />
 			</span>
 		{/each}
 	</span>
@@ -50,7 +49,7 @@
 		seat={p.seat}
 		name={p.seat === me ? 'You' : p.name}
 		score={p.score}
-		portrait={ART.href('follower', p.seat)}
+		portrait={followerHref(p.seat)}
 		you={p.seat === me}
 		turn={p.turn}
 		last={p.seat === me ? null : p.last}
@@ -84,7 +83,7 @@
 					: p.name}: {p.score} points, {p.supply} at home. Show their followers"
 				onclick={() => onspotlight(p.seat)}
 			>
-				<PixelSprite art={ART} id="follower" seat={p.seat} />
+				<img src={followerHref(p.seat)} alt="" aria-hidden="true" draggable="false" />
 				<b class="num">{p.score}</b>
 				<span class="who">
 					<span class="truncate">{p.seat === me ? 'You' : p.name}</span>

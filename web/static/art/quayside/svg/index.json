@@ -1,0 +1,67 @@
+{
+	"tile-chandler": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-sailmaker": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-lanterns": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-fishmonger": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-bakery": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-cooper": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-ropewalk": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-smokehouse": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-tavern": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-shipyard": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-warehouse": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"tile-brewery": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	},
+	"stake": {
+		"w": 96,
+		"h": 96,
+		"seats": true
+	}
+}

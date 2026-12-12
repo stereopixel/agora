@@ -25,8 +25,9 @@ import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js'
 import { BRIARWOOD } from './recorded/briarwood.js';
 import { FX } from './recorded/fx.js';
 import { MARCHWALL } from './recorded/marchwall.js';
+import { QUAYSIDE } from './recorded/quayside.js';
 import { UI } from './recorded/ui.js';
-import { DRIFTWAKE, EMBERHOLM, QUAYSIDE } from './recipes.js';
+import { DRIFTWAKE, EMBERHOLM } from './recipes.js';
 import { RATE, type Samples } from './synth.js';
 
 /** Silence between sounds in the sprite, so encoder padding never bleeds into a neighbour. */
@@ -35,7 +36,6 @@ const PAD = 0.12;
 /** Synthesised packs: one function per sound. */
 const PACKS: Record<string, Record<string, () => Samples>> = {
 	emberholm: EMBERHOLM,
-	quayside: QUAYSIDE,
 	driftwake: DRIFTWAKE
 };
 /** Packs built from recordings: one recipe (maybe with variants) per sound. */
@@ -43,7 +43,8 @@ const RECORDED: Record<string, Record<string, Recipe>> = {
 	ui: UI,
 	fx: FX,
 	briarwood: BRIARWOOD,
-	marchwall: MARCHWALL
+	marchwall: MARCHWALL,
+	quayside: QUAYSIDE
 };
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {

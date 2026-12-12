@@ -1,11 +1,9 @@
 <!--
 	The countryside nobody has mapped yet, running to every edge and moving with the board: the
-	painted `countryside` tile repeated (it wraps without a seam), at the board's art scale.
+	composable SVG `countryside` tile repeated (it wraps without a seam).
 -->
 <script lang="ts">
-	import { boardPx } from '../pixel.js';
 	import type { Rect } from './camera.js';
-	import { ART, UNIT } from './px.js';
 
 	interface Props {
 		/** The part of the board in view, in board units. */
@@ -13,19 +11,12 @@
 	}
 	let { view }: Props = $props();
 	const id = $props.id();
-	const board = boardPx();
-	const s = ART.get('countryside');
-	const size = (s?.w ?? 256) * UNIT;
+	const size = 200;
 </script>
 
 <defs>
 	<pattern id="land-{id}" width={size} height={size} patternUnits="userSpaceOnUse">
-		<image
-			href={ART.href('countryside')}
-			width={size}
-			height={size}
-			class={board?.().crisp === false ? '' : 'pixelated'}
-		/>
+		<image href="/art/marchwall/svg/countryside.webp" width={size} height={size} />
 	</pattern>
 </defs>
 

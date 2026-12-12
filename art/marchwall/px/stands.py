@@ -27,8 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
 import geometry  # noqa: E402
-from canvas import Canvas  # noqa: E402
-from tile import RAMPS, Scene, Tile, fixed, seed_of, shapes, turn, turned  # noqa: E402
+from tile import Scene, Tile, fixed, seed_of, shapes, turn, turned  # noqa: E402
 
 APART = 24.0
 CLOSE = 18.0
@@ -72,10 +71,10 @@ def covered(layout, rot, S, shape):
     sh = turned(shape, rot)
     T = Tile(S)
     scene = Scene(T)
-    fixed(T, scene, sh, Canvas(S, T.H, RAMPS), seed_of(layout, rot))
-    cv = Canvas(S, T.H, RAMPS)
-    scene.paint(cv)
-    px = cv.render()[..., 3] > 0
+    fixed(T, scene, sh, seed_of(layout, rot))
+    buf = np.zeros((T.H, S, 4), dtype=np.uint8)
+    scene.paint(buf)
+    px = buf[..., 3] > 0
     c = (np.arange(100) + 0.5) * T.k
     return px[np.ix_((T.HEAD + c).astype(int), c.astype(int))]
 

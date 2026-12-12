@@ -65,6 +65,14 @@ describe('fitView', () => {
 		expect(inside(square, v)).toBe(true);
 	});
 
+	test('a wide short box with a centred top pill stays horizontally centred', () => {
+		const keep = [{ x: 340, y: 0, w: 220, h: 44 }];
+		const v = fitView(square, { w: 900, h: 200 }, keep);
+		expect(v.x + v.w / 2).toBeCloseTo(4);
+		expect(covered(square, v, 900, keep)).toBe(false);
+		expect(inside(square, v)).toBe(true);
+	});
+
 	test('an unmeasured box falls back to the drawing’s own', () => {
 		expect(fitView(square, { w: 0, h: 0 }, [])).toEqual({ x: -1, y: -1, w: 10, h: 10 });
 	});

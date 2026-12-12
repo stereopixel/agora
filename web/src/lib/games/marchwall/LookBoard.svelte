@@ -3,14 +3,10 @@
 	looking at seams, the follower figures and where they stand (`/design`, art).
 -->
 <script lang="ts">
-	import { setBoardPx } from '../pixel.js';
 	import Follower from './Follower.svelte';
 	import { boardSpot, piecesOf } from './geometry.js';
 	import { randomBoard } from './lookboard.js';
 	import TileArt from './TileArt.svelte';
-	import { UNIT } from './px.js';
-
-	setBoardPx(() => ({ unit: UNIT, crisp: true }));
 
 	// in 3/4 view a tile's height covers the one before it: north first
 	const northFirst = <T extends { x: number; y: number }>(b: T[]) =>

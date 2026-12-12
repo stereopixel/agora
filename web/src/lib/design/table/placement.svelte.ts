@@ -18,3 +18,18 @@ export const sideMat = new MediaQuery(SIDE_MAT_QUERY);
  * and a rail that can go narrow. Pair it with narrower columns below 1280px.
  */
 export const earlySideMat = new MediaQuery('(min-width: 1024px) and (min-aspect-ratio: 5/4)');
+
+/**
+ * Phone landscape (`844×390`, `667×375`) and short desktop windows (`900×500`): never enough height
+ * to stack a bottom dock under the board, so the player's mat moves into a scrollable side column.
+ */
+export const compactLandscape = new MediaQuery('(max-height: 540px) and (min-aspect-ratio: 4/3)');
+
+/**
+ * Combined side-column mat trigger: landscape tablets/desktops (`≥ 768px`, aspect ≥ 5/4) OR
+ * compact landscape (`≤ 540px` tall, aspect ≥ 4/3). Eliminates resize cliffs and makes phone
+ * landscape and medium resized windows playable.
+ */
+export const tableSideMat = new MediaQuery(
+	'(min-width: 768px) and (min-aspect-ratio: 5/4), (max-height: 540px) and (min-aspect-ratio: 4/3)'
+);

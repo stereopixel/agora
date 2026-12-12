@@ -36,6 +36,12 @@ Briarwood set the bar (signed off 2026-12-09); the other games follow when their
 2. **Sizes (Briarwood's, the reference):** a character about 40 px tall (44×48 canvas), a
    building about 50 px, a clearing 70 px radius, a suit icon 13–15 px, a card 64×90 with a
    30 px art window, a portrait 26 px tall (a figure's head).
+   **Every game draws at this density**, whatever its board size: a piece or a tile's icon
+   40–56 px, a board cell (a lot, a tile, a space) 96–160 px (Marchwall 160 a tile, Quayside 96
+   a lot). Never lower the density so a big board fits a screen at 1×; draw it at full density,
+   let it show smoothed when fitted (`crispAt`), and give the board zoom and pan so the pixels
+   show crisp. A look test below this density isn't worth showing: Quayside's first round at 48
+   px a lot was turned down for it.
 3. **Ramps, not colours.** Every surface is a ramp of 6–9 steps; a sprite uses a few ramps
    (aim for at most ~24 colours). Light comes from the upper left: a lit rim on top-left edges,
    core shadow and a cast shadow on the ground at the lower right.

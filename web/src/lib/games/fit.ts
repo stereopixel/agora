@@ -54,7 +54,9 @@ export function fitView(spots: Spot[], size: { w: number; h: number }, keep: Kee
 				return Math.hypot(dx, dy) >= p.r * s;
 			});
 		});
-	const at = (s: number) => PLACES.map((p) => view(s, p)).find((v) => clear(s, v));
+	const symmetric = keep.every((k) => Math.abs(k.x + k.w / 2 - size.w / 2) <= 4);
+	const places = symmetric ? PLACES.filter(([lx]) => lx === 0.5) : PLACES;
+	const at = (s: number) => places.map((p) => view(s, p)).find((v) => clear(s, v));
 	const most = Math.min(size.w / w, size.h / h);
 	const whole = at(most);
 	if (whole) return whole;
@@ -70,4 +72,23 @@ export function fitView(spots: Spot[], size: { w: number; h: number }, keep: Kee
 		} else hi = mid;
 	}
 	return best;
+}
+
+/**
+ * Usable stage aspect ratio (`width / usableHeight`) after subtracting top and bottom `KeepOut`
+ * overlays, so responsive SVG boards can pick topology and proportions to fill the stage cleanly.
+ */
+export function usableAspect(
+	sea: { w: number; h: number; keep: KeepOut[] } | null | undefined,
+	fallback = 1.42
+): number {
+	if (!sea || sea.w <= 0 || sea.h <= 0) return fallback;
+	let top = 0;
+	let bottom = sea.h;
+	for (const k of sea.keep) {
+		if (k.y + k.h < sea.h * 0.4) top = Math.max(top, k.y + k.h);
+		else if (k.y > sea.h * 0.6) bottom = Math.min(bottom, k.y);
+	}
+	const uh = Math.max(120, bottom - top);
+	return sea.w / uh;
 }

@@ -147,6 +147,20 @@ Driftwake, Hearts, then the site itself) can be remade in one pass. The rules th
   - At game over the board pulls back to show all of it for the final count.
   - Tapping a player's panel picks out their pieces (`SeatPanel onshow`, shared).
 
+## What Quayside added
+
+- **Secret-score games in `SeatPanel`:** `SeatPanel` and `panelOf` now accept `score: number | string`
+  plus `scoreLabel` (so your panel shows your purse while opponents show their public yearly income).
+- **Split coastal surround tiles:** coastal boards pair two seamless `<pattern>` tiles
+  (`surround-town` north of the quay, `surround-sea` south of it) with an extended promenade strip
+  so the waterfront stays unbroken on ultrawide stages.
+- **Fast large-scene Python rendering:** small standing props render on local canvases and composite
+  onto the rendered RGBA scene (`render_local_prop`), avoiding full-map `distance_transform_edt`
+  bottlenecks at `L = 96`.
+- **Map-referenced effects everywhere (`CLAUDE.md`, `docs/fx.md`):** board effects and flights always
+  resolve live DOM/map anchors (`data-fx-lot`, `data-mat-seat`, `data-fx-art`) rather than
+  viewport-snapshotted positions, so pan and zoom never detach animations.
+
 ## Open follow-ups from the Briarwood review
 
 - `TurnBar` repeats much of `Prompt`. Fold `phases` into `Prompt` and retire the fork before the

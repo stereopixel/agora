@@ -14,12 +14,22 @@
 	import { takeLapsed } from '#lib/engine/trade.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
-	import Prompt, { type PromptStep } from '#lib/design/Prompt.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import PlayerMat from '#lib/design/table/PlayerMat.svelte';
-	import { sideMat } from '#lib/design/table/placement.svelte.js';
+	import { compactLandscape, tableSideMat } from '#lib/design/table/placement.svelte.js';
 	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
+	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import { panelOf } from '#lib/design/table/panel.js';
+	import type { Mat } from '#lib/design/table/mat.js';
+	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import FxLayer from '#lib/fx/FxLayer.svelte';
+	import { FxPlayer } from '#lib/fx/fx.svelte.js';
+	import { useBed } from '#lib/audio/beds.svelte.js';
 	import { LOT, matFor, SHOP } from './mat.js';
+	import { ART } from './px.js';
+	import { yearTrack } from './track.js';
+	import { fxForBeat, fxForDiff } from './fx.js';
 	import type { Change } from '#lib/design/table/ChangePip.svelte';
 	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
 	import { Pulses, Transient, watchChange } from '../changes.svelte.js';
@@ -37,12 +47,10 @@
 		validOffer,
 		urgency
 	} from './table.logic.js';
-	import SeatChip from '#lib/design/SeatChip.svelte';
 	import ActionBar, { type ActionItem } from '#lib/design/ActionBar.svelte';
 	import { actionsFor } from './actions.js';
 	import { tileCounts } from './tiles.js';
 	import StagedActions from '#lib/design/StagedActions.svelte';
-	import SeatMark from '#lib/design/SeatMark.svelte';
 	import { toast } from '#lib/design/toast.svelte.js';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import {
@@ -59,14 +67,13 @@
 	} from '#lib/engine/quayside.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results, { type BreakdownRow } from '#lib/screens/Results.svelte';
-	import PlayersPanel from '../PlayersPanel.svelte';
 	import Reference from './Reference.svelte';
 	import { toggle } from '../staged.js';
 	import { Staged } from '../staged.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { turn, wait, work, type Status } from '../watch.svelte.js';
-	import Board, { boardSize } from './Board.svelte';
+	import Board from './Board.svelte';
 	import Offer from './Offer.svelte';
 	import HowToPlay from './HowToPlay.svelte';
 	import OfferForm, { draftAction, emptyBundle, type Draft } from './OfferForm.svelte';
@@ -75,17 +82,13 @@
 	import YearCard from './YearCard.svelte';
 	import { newsBetween, COIN } from './news.js';
 	import { News } from '../news.svelte.js';
-	import type { KeepOut } from '../fit.js';
-	import NewsSlot from '#lib/design/table/NewsSlot.svelte';
-	import UnderBoard from '#lib/design/table/UnderBoard.svelte';
-	import PayoutCard from './PayoutCard.svelte';
 	import Flights, { type FlightView } from '#lib/design/table/Flights.svelte';
 	import { pointOf, seatPoint } from '#lib/design/table/flights.js';
 	import { FLIGHT_MS, YearBeats } from './beats.svelte.js';
 	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { throttle } from '#lib/audio/cue.js';
+	import { throttle, voiceOf } from '#lib/audio/cue.js';
 	import { useSounds } from '../sounds.svelte.js';
-	import { beatCues, cuesFor, PACK, type Heard } from './sounds.js';
+	import { beatCues, cuesFor, PACK } from './sounds.js';
 	import TradeTile from './TradeTile.svelte';
 
 	type Props = TableProps<Action>;
@@ -157,8 +160,18 @@
 		}
 	);
 
-	/** A year's income, over the town when it is paid (`beats.svelte.ts`). */
-	const yearBeats = new YearBeats(undefined, (beat) => sfx().playAll(throttle(beatCues(beat, me))));
+	/** Pixel effects over the town (`docs/fx.md`); `FxLayer` draws them in map coordinates. */
+	const fx = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
+	$effect(() => () => fx.clear());
+	let fxSeed = 1;
+
+	/** A year's income, business by business on the map when a year ends (`beats.svelte.ts`). */
+	const yearBeats = new YearBeats(undefined, (beat) => {
+		sfx().playAll(throttle(beatCues(beat, me, pub?.seats ?? 4)));
+		if (motion) fx.playAll(fxForBeat(beat), ++fxSeed);
+	});
+	// Harbour breeze & music under the table, dipping while year-end scoring plays.
+	useBed('quayside', () => yearBeats.counting);
 	$effect(() => {
 		const p = pub;
 		if (p) untrack(() => yearBeats.feed(p));
@@ -263,17 +276,8 @@
 	 * your mat when that is a column, else in the rail); smaller ones compose in a sheet.
 	 */
 	const wide = new MediaQuery('(min-width: 1024px)');
-	let boardWidth = $state(1000);
-	let boardHeight = $state(700);
-	/** Phones: the town stands upright, a comfortable tap wide, and the board area scrolls. */
-	const scrolls = $derived(!wide.current && boardWidth < 640);
-	/** How big a lot is drawn, in px, with the town turned that way in the board's box. */
-	function lotPx(upright: boolean) {
-		const b = boardSize(upright);
-		return Math.min((boardWidth - 32) / b.width, (boardHeight - 16) / b.height);
-	}
-	/** Upright on phones, and wherever it draws the lots bigger (a tall box beside your mat). */
-	const portrait = $derived(scrolls || lotPx(true) > lotPx(false));
+	/** Tap a seat's panel (including your own) to highlight its lots & businesses on the board. */
+	let shown = $state<number | null>(null);
 
 	// ---- deeds (sealed choice) ------------------------------------------------------------------
 
@@ -336,20 +340,13 @@
 		await send(draftAction(d));
 	}
 
-	/** Your mat as a column left of the board (wide landscape windows). */
-	const sideMode = $derived(sideMat.current);
+	/** Your mat as a column left of the board (landscape tablets/desktops and phone landscape). */
+	const sideMode = $derived(tableSideMat.current);
+	/** Side-column mode without a right rail (`< 1024px` wide): opponents move into the left column. */
+	const noRailSide = $derived(sideMode && !wide.current);
+	/** Short landscape (`≤ 540px` tall): prompt moves into the left column so the board keeps full height. */
+	const shortSide = $derived(compactLandscape.current && !wide.current);
 
-	/** What floats around the playable town, kept clear of it. */
-	let yearW = $state(0);
-	let yearH = $state(0);
-	let newsW = $state(0);
-	let newsH = $state(0);
-	const keepOut = $derived<KeepOut[]>([
-		...(yearW ? [{ x: 8, y: 8, w: yearW, h: yearH }] : []),
-		...(prefs.keepNews && newsH
-			? [{ x: (boardWidth - newsW) / 2, y: boardHeight - newsH - 8, w: newsW, h: newsH }]
-			: [])
-	]);
 	const composing = $derived(offering && wide.current && phase === 'trading' && !rs.busy);
 	$effect(() => {
 		if (phase !== 'trading') offering = false;
@@ -436,9 +433,14 @@
 	const needsMe = $derived(phase === 'keeping' ? canKeep : phase === 'building' ? canBuild : false);
 	useSounds<never>({ packs: [PACK], myTurn: () => needsMe, view: () => null, map: () => [] });
 	watchChange(
-		(): Heard | null => pub ?? null,
+		(): PublicView | null => pub ?? null,
 		(prev, now) => {
-			if (now) sfx().playAll(throttle(cuesFor(prev, now, me)));
+			if (!now) return;
+			sfx().playAll(throttle(cuesFor(prev, now, me)));
+			if (motion) {
+				const calls = fxForDiff(prev, now);
+				if (calls.length) fx.playAll(calls, ++fxSeed);
+			}
 		}
 	);
 	const plan = new Staged<{ lot: number; trade: number }>(Infinity, (a, b) => a.lot === b.lot);
@@ -551,6 +553,18 @@
 
 	const waitNames = $derived(watch.waiting.map(name));
 	const status = $derived.by((): Status => {
+		if (yearBeats.now) {
+			const b = yearBeats.now.beat;
+			const whoOwn = b.owner === me ? 'Your' : `${name(b.owner)}’s`;
+			if (b.kind === 'business') {
+				return wait(
+					`Year ${b.year + 1}: ${whoOwn} ${TRADES[b.trade].name} +${marksShort(b.income)}`
+				);
+			}
+			const label = b.items.length === 1 ? 'single shop' : `${b.items.length} single shops`;
+			return wait(`Year ${b.year + 1}: ${whoOwn} ${label} +${marksShort(b.total)}`);
+		}
+		if (yearBeats.counting) return wait('Counting the year’s income');
 		const shared = watch.activityStatus(!!pub, {
 			shuffling: phase === 'dealing' ? 'Shuffling the deeds' : 'Shuffling',
 			revealing:
@@ -592,6 +606,14 @@
 	// ---- how to do it ---------------------------------------------------------------------------
 
 	const hint = $derived.by((): string => {
+		if (yearBeats.now) {
+			const b = yearBeats.now.beat;
+			if (b.kind === 'business') {
+				return `${b.lots.length}/${b.full} shops${b.lots.length >= b.full ? ' — complete business' : ''}.`;
+			}
+			return `Each single shop pays ${marksShort(10_000)}.`;
+		}
+		if (yearBeats.counting) return 'Each business pays out on the map.';
 		if (!pub || rs.busy) return '';
 		if (phase === 'keeping')
 			return canKeep
@@ -612,15 +634,7 @@
 		}
 		return '';
 	});
-	const steps = $derived.by((): PromptStep[] => {
-		if (!pub || phase === 'finished') return [];
-		const at = ['dealing', 'keeping'].includes(phase) ? 0 : phase === 'building' ? 2 : 1;
-		return ['Keep deeds', 'Trade', 'Build'].map((label, i) => ({
-			label,
-			now: i === at,
-			done: i < at
-		}));
-	});
+	const phases = $derived(pub ? yearTrack(phase, yearBeats.counting) : []);
 
 	/** The turn's three moves, shown all game (`actions.ts` says what each reads; this adds the tap). */
 	const actionItems = $derived.by((): ActionItem[] => {
@@ -749,35 +763,40 @@
 			</div>
 		{/if}
 		{#each others as s (s)}
-			<OpponentMat
-				mat={mats[s]}
-				pulse={gains.get(s)}
-				name={name(s)}
-				avatar={avatar(s)}
-				bot={isBot(s)}
-				online={isBot(s) || online(s)}
-				turn={waitingOnlyOn(s)}
-				over={phase === 'finished'}
-				status={seatStatus(s)}
-				onclick={canOffer(s) ? () => openOffer({ to: s }) : undefined}
-				action="Make an offer to {name(s)}"
-				notes={offersOf(s).length}
-			>
-				{#snippet contents()}{@render tilesOf(s)}{/snippet}
-				{@render seatOffers(s)}
-			</OpponentMat>
+			{@const statusNote = seatStatus(s)}
+			<div data-mat-seat={s}>
+				<SeatPanel
+					compact
+					{...panelOf(mats[s])}
+					name={name(s)}
+					portrait={ART.href('stake', s)}
+					bot={isBot(s)}
+					online={isBot(s) || online(s)}
+					turn={waitingOnlyOn(s)}
+					last={statusNote}
+					onshow={() => (shown = shown === s ? null : s)}
+					showing={shown === s}
+				>
+					<div class="relative z-[2] flex flex-col gap-2">
+						{@render tilesOf(s)}
+						{@render seatOffers(s)}
+						{#if canOffer(s)}
+							<button
+								class="btn-ghost h-9 w-full justify-center text-xs"
+								onclick={() => openOffer({ to: s })}
+							>
+								<Icon name="swap" size={14} /> Offer to {name(s)}
+							</button>
+						{/if}
+					</div>
+				</SeatPanel>
+			</div>
 		{/each}
 		{#each openOffers as o (o.id)}{@render offerCard(o)}{/each}
 		{#if phase === 'trading' && !composing}
 			<button class="btn-accent h-11" disabled={rs.busy} onclick={() => openOffer()}>
 				<Icon name="swap" size={16} /> Make an offer
 			</button>
-		{/if}
-		{#if mats[me] && hasBusinesses && !sideMode}
-			<section class="rounded-2xl border border-line bg-surface p-3">
-				<h3 class="mb-1.5 text-sm font-semibold">Your businesses</h3>
-				<MyBusinesses {pub} {me} />
-			</section>
 		{/if}
 	{/if}
 {/snippet}
@@ -803,7 +822,7 @@
 {/snippet}
 
 {#snippet aid()}
-	<Reference players={pub?.seats ?? seats.length} year={pub?.year ?? 0} {built} />
+	<Reference players={pub?.seats ?? seats.length} year={pub?.year ?? 0} {phase} {built} />
 {/snippet}
 
 {#snippet rules()}
@@ -815,7 +834,12 @@
 {/snippet}
 
 {#snippet promptAction()}
-	{#if phase === 'keeping' && canKeep}
+	{#if yearBeats.counting}
+		<PromptAction
+			label={ending ? 'Show results' : 'Skip'}
+			onclick={() => yearBeats.skip()}
+		/>
+	{:else if phase === 'keeping' && canKeep}
 		<StagedActions
 			label={`Keep ${keeping.size}/${pub?.keep}`}
 			disabled={keeping.size !== pub?.keep || rs.busy}
@@ -834,25 +858,55 @@
 	{/if}
 {/snippet}
 
-<!-- what happens now: in your mat, or under the board when your mat is a column -->
+<!-- what happens now: in your mat, or floating over the harbour water when your mat is a column -->
 {#snippet whatNow()}
-	<Prompt
+	<TurnBar
 		headline={status.text}
 		{hint}
 		tone={status.tone}
-		seats={status.tone === 'wait' ? watch.waiting : []}
-		{steps}
-		big
-		urgency={urgency({
-			tone: status.tone,
-			phase,
-			offerWaiting: !composing && (book.toMe.length > 0 || book.toPick.length > 0),
-			lastOne: watch.waiting.length === 1 && watch.waiting[0] === me,
-			busy: rs.busy
-		})}
-		action={settled || rs.busy ? promptAction : undefined}
+		seats={!yearBeats.counting && status.tone === 'wait' ? watch.waiting : []}
+		{phases}
+		urgency={yearBeats.counting
+			? undefined
+			: urgency({
+					tone: status.tone,
+					phase,
+					offerWaiting: !composing && (book.toMe.length > 0 || book.toPick.length > 0),
+					lastOne: watch.waiting.length === 1 && watch.waiting[0] === me,
+					busy: rs.busy
+				})}
+		action={yearBeats.counting || settled || rs.busy ? promptAction : undefined}
 		notice={watch.notice ? notice : undefined}
 	/>
+{/snippet}
+
+{#snippet myHead(m: Mat)}
+	<div data-mat-seat={me}>
+		<SeatPanel
+			{...panelOf(m)}
+			name="You"
+			you
+			portrait={ART.href('stake', me)}
+			turn={needsMe}
+			last={seatStatus(me)}
+			onshow={() => (shown = shown === me ? null : me)}
+			showing={shown === me}
+		/>
+	</div>
+{/snippet}
+
+{#snippet myLocate()}
+	<button
+		class="locate-btn"
+		class:on={shown === me}
+		style="--colour: var(--seat-{me % 8})"
+		aria-pressed={shown === me}
+		aria-label={shown === me ? 'Stop highlighting your lots' : 'Highlight your lots on the board'}
+		onclick={() => (shown = shown === me ? null : me)}
+	>
+		<img src={ART.href('stake', me)} alt="" class="h-4 w-4" />
+		<span>{shown === me ? 'Showing' : 'My lots'}</span>
+	</button>
 {/snippet}
 
 <!-- your side of the table: what happens now, and what you hold -->
@@ -861,11 +915,13 @@
 	<PlayerMat
 		{placement}
 		floatIn="mat"
-		prompt={side ? undefined : whatNow}
+		prompt={!side || shortSide ? whatNow : undefined}
+		head={side ? myHead : undefined}
+		extra={!side ? myLocate : undefined}
 		mat={mats[me] ?? null}
 		name={name(me)}
 		avatar={avatar(me)}
-		aside={side && hasBusinesses ? businesses : undefined}
+		aside={hasBusinesses || noRailSide ? businesses : undefined}
 		floating={side
 			? composing
 			: !!pub &&
@@ -875,7 +931,7 @@
 	>
 		{#snippet float()}
 			{#if side}
-				<div class="composer" in:fade={{ duration: 120 * motion }}>
+				<div class="composer plate" in:fade={{ duration: 120 * motion }}>
 					<OfferForm
 						bind:draft
 						pub={pub!}
@@ -916,7 +972,7 @@
 				{side}
 				bind:width={trayWidth}
 				showDeeds={phase === 'keeping' && dealt.length > 0 && canKeep}
-				showTiles={!!pub && (phase === 'trading' || phase === 'building' || phase === 'drawing')}
+				showTiles={!!pub && phase !== 'dealing' && phase !== 'finished'}
 				{dealt}
 				isKept={(card) => keeping.has(card)}
 				tiles={myTiles}
@@ -942,15 +998,67 @@
 {/snippet}
 
 {#snippet businesses()}
-	<h3 class="mb-1.5 text-sm font-semibold">Your businesses</h3>
-	<MyBusinesses {pub} {me} />
+	<div class="flex flex-col gap-2">
+		{#if hasBusinesses}
+			<section class="biz-card plate">
+				<h3 class="biz-head">Your businesses</h3>
+				<MyBusinesses {pub} {me} />
+			</section>
+		{/if}
+		{#if noRailSide && pub}
+			<section class="biz-card plate">
+				<h3 class="biz-head">Other players</h3>
+				<ul class="flex flex-col gap-1.5" aria-label="The other players">
+					{#each others as s (s)}
+						<li data-mat-seat={s}>
+							<OpponentMat
+								variant="mini"
+								mat={mats[s]}
+								pulse={gains.get(s)}
+								name={name(s)}
+								avatar={avatar(s)}
+								bot={isBot(s)}
+								online={isBot(s) || online(s)}
+								over={phase === 'finished'}
+								status={seatStatus(s)}
+								notes={offersOf(s).length}
+								onclick={() => (peek = s)}
+							/>
+						</li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+	</div>
 {/snippet}
 
-{#snippet year(row: boolean)}
-	<YearCard year={pub?.year ?? 0} years={pub?.years ?? YEARS} {me} {row} />
+{#snippet yearStrip()}
+	<YearCard year={pub?.year ?? 0} years={pub?.years ?? YEARS} />
+{/snippet}
+
+{#snippet townBoard(room: StageRoom)}
+	{#if pub}
+		<Board
+			{seatSkin}
+			lots={pub.lots}
+			businesses={pub.businesses}
+			{marked}
+			{picked}
+			{planned}
+			{fresh}
+			{tappable}
+			{onlot}
+			{describe}
+			highlightSeat={shown}
+			beat={yearBeats.now}
+			sea={room}
+			class="h-full w-full"
+		/>
+	{/if}
 {/snippet}
 
 <GameShell
+	tone="plate"
 	title="Quayside"
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
@@ -960,19 +1068,20 @@
 	{rules}
 	{side}
 	mine={sideMode ? mine : undefined}
-	mineClass="w-[19rem] 2xl:w-[22rem]"
-	railClass={sideMode ? 'w-80 2xl:w-96' : 'w-96 xl:w-[28rem] 2xl:w-[32rem]'}
+	mineClass={noRailSide ? 'w-[clamp(14rem,34vw,18rem)]' : 'w-[clamp(15.5rem,21vw,21rem)]'}
+	railClass={sideMode ? 'w-[clamp(15.5rem,21vw,22rem)]' : 'w-80 xl:w-96'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
 	{home}
 >
 	<div class="qs-stage flex min-h-0 flex-1 flex-col">
-		<!-- on phones the other players' side of the table, as a strip -->
-		{#if !wide.current && pub}
+		<Flights {flights} />
+		<!-- on phones (portrait) the other players' side of the table, as a strip -->
+		{#if !wide.current && !noRailSide && pub}
 			<ul class="strip swipe flex gap-2 px-2 pt-2 pb-1" aria-label="The other players">
 				{#each others as s (s)}
-					<li>
+					<li data-mat-seat={s}>
 						<OpponentMat
 							variant="mini"
 							mat={mats[s]}
@@ -990,64 +1099,13 @@
 				{/each}
 			</ul>
 		{/if}
-		<!-- on a scrolling phone the year has a row of its own; else it floats over the board -->
-		{#if scrolls}<div class="px-2 pt-1.5">{@render year(true)}</div>{/if}
 
-		<div class="relative flex min-h-0 flex-1 flex-col">
-			<!-- the town, which fills the stage -->
-			<div
-				data-board
-				class="relative min-h-0 flex-1 {scrolls
-					? 'flex flex-col items-center overflow-y-auto px-2 py-2'
-					: 'overflow-hidden'}"
-				style:padding-bottom={scrolls && prefs.keepNews ? `${newsH + 14}px` : null}
-				bind:clientWidth={boardWidth}
-				bind:clientHeight={boardHeight}
-			>
-				{#if pub}
-					<Board
-						{seatSkin}
-						lots={pub.lots}
-						businesses={pub.businesses}
-						{marked}
-						{picked}
-						{planned}
-						{fresh}
-						{tappable}
-						{onlot}
-						{describe}
-						{portrait}
-						sea={scrolls ? null : { w: boardWidth, h: boardHeight, keep: keepOut }}
-						class={scrolls
-							? 'mx-auto w-full max-w-[26rem] shrink-0'
-							: 'absolute inset-0 h-full w-full'}
-					/>
-				{/if}
-			</div>
-			{#if !scrolls}
-				<div class="absolute top-2 left-2 z-10" bind:offsetWidth={yearW} bind:offsetHeight={yearH}>
-					{@render year(false)}
-				</div>
-			{/if}
-			{#if pub}
-				<!-- the card stays clear of the updates you keep -->
-				<div
-					class="pointer-events-none absolute inset-x-0 top-0"
-					style:bottom="{prefs.keepNews ? newsH + 14 : 0}px"
-				>
-					<PayoutCard payout={yearBeats.payout} {me} {name} />
-				</div>
-				<Flights {flights} />
-			{/if}
-			{#if prefs.keepNews}
-				<NewsSlot {news} bind:width={newsW} bind:height={newsH} />
-			{/if}
-		</div>
-
-		{#if sideMode}
-			<!-- under a town with a harbour, the water carries on behind the prompt -->
-			<div class:harbour={!portrait}><UnderBoard>{@render whatNow()}</UnderBoard></div>
-		{/if}
+		<!-- the painted 1970s harbour town, filling the stage clear of the top year pill & bottom TurnBar -->
+		<Stage {news} status={yearStrip} prompt={sideMode && !shortSide ? whatNow : undefined}>
+			{#snippet children(room: StageRoom)}
+				{@render townBoard(room)}
+			{/snippet}
+		</Stage>
 
 		<!-- your side of the table, below the board (beside it on wide landscape windows) -->
 		{#if !sideMode}{@render myMat('bottom')}{/if}
@@ -1070,17 +1128,28 @@
 				{#snippet contents()}{@render tilesOf(s)}{/snippet}
 				{@render seatOffers(s)}
 			</OpponentMat>
-			{#if canOffer(s)}
+			<div class="mt-3 flex gap-2">
 				<button
-					class="btn-accent mt-3 h-11 w-full"
+					class="btn-ghost h-11 flex-1 justify-center"
 					onclick={() => {
+						shown = shown === s ? null : s;
 						peek = null;
-						openOffer({ to: s });
 					}}
 				>
-					<Icon name="swap" size={16} /> Make an offer to {name(s)}
+					{shown === s ? 'Clear highlight' : 'Show on map'}
 				</button>
-			{/if}
+				{#if canOffer(s)}
+					<button
+						class="btn-accent h-11 flex-1 justify-center"
+						onclick={() => {
+							peek = null;
+							openOffer({ to: s });
+						}}
+					>
+						<Icon name="swap" size={16} /> Offer
+					</button>
+				{/if}
+			</div>
 		</Sheet>
 	{/if}
 
@@ -1095,7 +1164,7 @@
 		/>
 	{/if}
 
-	{#if ending}
+	{#if ending && !yearBeats.counting}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
@@ -1109,6 +1178,7 @@
 			{again}
 		/>
 	{/if}
+	<FxLayer player={fx} />
 </GameShell>
 
 <style>
@@ -1121,9 +1191,6 @@
 		background: var(--qs-street);
 		color: var(--ink);
 	}
-	.harbour {
-		background: var(--qs-water);
-	}
 	.swipe {
 		overflow-x: auto;
 		overflow-y: hidden;
@@ -1133,9 +1200,36 @@
 		display: none;
 	}
 	.composer {
-		border-radius: 1rem;
-		border: 1.5px solid var(--accent);
-		background: var(--surface);
 		padding: 0.75rem;
+		border-color: var(--on-plate-hot);
+	}
+	.biz-card {
+		padding: 0.65rem 0.75rem;
+	}
+	.biz-head {
+		margin-bottom: 0.45rem;
+		font-family: var(--font-pixel);
+		font-size: 0.85rem;
+		font-weight: 700;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		color: var(--on-plate-soft);
+	}
+	.locate-btn {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		border-radius: 999px;
+		border: 1.5px solid var(--line-strong);
+		background: var(--surface-2);
+		padding: 0.2rem 0.55rem;
+		font-size: 0.72rem;
+		font-weight: 650;
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.locate-btn.on {
+		border-color: var(--colour);
+		box-shadow: 0 0 0 1.5px var(--colour);
 	}
 </style>
