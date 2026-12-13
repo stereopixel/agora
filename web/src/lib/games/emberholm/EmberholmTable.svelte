@@ -582,8 +582,11 @@
 		if (!canTrade) trading = false;
 	});
 	$effect(() => {
-		if (partner !== null && !partners.includes(partner)) partner = null;
-		if (partner === null && partners.length === 1) partner = partners[0];
+		const list = partners;
+		untrack(() => {
+			if (partner !== null && !list.includes(partner)) partner = null;
+			if (partner === null && list.length === 1) partner = list[0];
+		});
 	});
 	function startTrade(to: number | null = null, w: Counts = [...ZERO], g: Counts = [...ZERO]) {
 		partner = to ?? (partners.length === 1 ? partners[0] : null);

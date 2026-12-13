@@ -238,7 +238,7 @@
 		max-width: 100%;
 		align-items: center;
 		gap: 0.4rem;
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 1.15rem;
 		font-weight: 600;
 		line-height: 1.1;

@@ -3,6 +3,7 @@
  * lets players plan: `new Staged<Shop>()` for a year's building, `new Staged<Spot>(1)` for a
  * tap-then-confirm move.
  */
+import { untrack } from 'svelte';
 import { add, toggle, undo, type Same } from './staged.js';
 
 export class Staged<T> {
@@ -42,6 +43,8 @@ export class Staged<T> {
 		this.items = undo(this.items);
 	}
 	clear() {
-		if (this.items.length) this.items = [];
+		untrack(() => {
+			if (this.items.length) this.items = [];
+		});
 	}
 }

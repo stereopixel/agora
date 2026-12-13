@@ -32,11 +32,10 @@ export function clampPan(base: View, cam: PanZoomState): PanZoomState {
 	const h = base.h / scale;
 	const maxX = (base.w - w) / 2 + base.w * EDGE_SLACK;
 	const maxY = (base.h - h) / 2 + base.h * EDGE_SLACK;
-	return {
-		scale,
-		tx: Math.max(-maxX, Math.min(maxX, cam.tx)),
-		ty: Math.max(-maxY, Math.min(maxY, cam.ty))
-	};
+	const tx = Math.max(-maxX, Math.min(maxX, cam.tx));
+	const ty = Math.max(-maxY, Math.min(maxY, cam.ty));
+	if (scale === cam.scale && tx === cam.tx && ty === cam.ty) return cam;
+	return { scale, tx, ty };
 }
 
 /** Applies the camera to the fitted `base` view, returning the active SVG `viewBox`. */

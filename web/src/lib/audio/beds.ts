@@ -6,7 +6,7 @@
 import type { GameId } from '../engine/index.js';
 import type { Bus } from './cue.js';
 
-/** A music track a player can pick in Settings. */
+/** A loop (music track or ambience) a player can pick in Settings. */
 export interface Track {
 	/** Stored as the player's choice, so keep it once shipped. */
 	id: string;
@@ -16,9 +16,19 @@ export interface Track {
 	src: string;
 }
 
+/** Shared ambience loops available to pick in Settings. */
+export const AMBIENCES: readonly Track[] = [
+	{ id: 'woodland', title: 'Woodland Birds', src: '/sfx/briarwood/amb' },
+	{ id: 'countryside', title: 'Open Countryside', src: '/sfx/marchwall/amb' },
+	{ id: 'harbour', title: 'Harbour Breeze', src: '/sfx/quayside/amb' }
+];
+
+/** The stored choice meaning "use this game's default ambience". */
+export const DEFAULT_AMBIENCE = 'default';
+
 /** A game's loops, served from `static/` (`/sfx/<pack>/amb.*`, `/music/<game>/*`). */
 export interface Bed {
-	/** The ambience loop, without its extension. */
+	/** The game's default ambience id (from `AMBIENCES`). */
 	amb?: string;
 	/** The game's music: by default all of it, in turn; a player may keep to one (`playlist`). */
 	music?: readonly Track[];
@@ -27,7 +37,7 @@ export interface Bed {
 /** Each game's bed. A game not listed is silent between its sounds. */
 export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 	briarwood: {
-		amb: '/sfx/briarwood/amb',
+		amb: 'woodland',
 		music: [
 			{ id: 'glade', title: 'Beautiful Forest', src: '/music/briarwood/glade' },
 			{ id: 'bard', title: "The Bard's Tale", src: '/music/briarwood/bard' },
@@ -36,7 +46,7 @@ export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 		]
 	},
 	marchwall: {
-		amb: '/sfx/marchwall/amb',
+		amb: 'countryside',
 		music: [
 			{ id: 'minstrel', title: 'Minstrel Dance', src: '/music/marchwall/minstrel' },
 			{ id: 'explore', title: 'Exploration', src: '/music/marchwall/explore' },
@@ -45,7 +55,7 @@ export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 		]
 	},
 	quayside: {
-		amb: '/sfx/quayside/amb',
+		amb: 'harbour',
 		music: [
 			{ id: 'explore', title: 'Exploration', src: '/music/marchwall/explore' },
 			{ id: 'north', title: 'Northumberland', src: '/music/briarwood/north' },
@@ -56,6 +66,22 @@ export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 
 /** The stored choice meaning "every track in turn" (also what any unknown choice falls back to). */
 export const ALL_TRACKS = 'all';
+
+/**
+ * Which ambience file to loop: the player's pick if it exists, otherwise the game's default
+ * ambience (`defaultId`), or `null` if neither resolves.
+ */
+export function resolveAmbience(
+	ambiences: readonly Track[],
+	defaultId: string | undefined,
+	choice: string | undefined
+): string | null {
+	const picked = choice && choice !== DEFAULT_AMBIENCE
+		? ambiences.find((a) => a.id === choice)
+		: undefined;
+	if (picked) return picked.src;
+	return defaultId ? (ambiences.find((a) => a.id === defaultId)?.src ?? null) : null;
+}
 
 /**
  * What to play, in order, round and round: the chosen track alone, or every track starting from

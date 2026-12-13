@@ -3,7 +3,7 @@
  * the page still works (with defaults) when it isn't. The theme is also applied before first paint by `static/theme.js`.
  */
 import type { Bus } from './audio/cue.js';
-import { ALL_TRACKS } from './audio/beds.js';
+import { ALL_TRACKS, DEFAULT_AMBIENCE } from './audio/beds.js';
 import { DEFAULT_MIX, parseChoices, parseMix } from './audio/mix.js';
 import { readStored, writeStored } from './storage.js';
 export type Theme = 'system' | 'light' | 'dark';
@@ -19,6 +19,7 @@ const SOUND = 'agora.sound';
 const VOLUME = 'agora.volume';
 const MIX = 'agora.mix';
 const MUSIC = 'agora.music';
+const AMBIENCE = 'agora.ambience';
 const NEWS = 'agora.keepNews';
 const NUMBERS = 'agora.hexNumbers';
 
@@ -60,7 +61,9 @@ export const prefs = $state({
 	/** Each channel's loudness under the master volume: game, interface, ambience, music. */
 	mix: parseMix(typeof window === 'undefined' ? null : readStored(MIX)),
 	/** The music track kept per game (`beds.ts` track ids); a game not listed plays all in turn. */
-	music: parseChoices(typeof window === 'undefined' ? null : readStored(MUSIC))
+	music: parseChoices(typeof window === 'undefined' ? null : readStored(MUSIC)),
+	/** The ambience loop kept per game (`beds.ts` ambience ids); a game not listed uses its default. */
+	ambience: parseChoices(typeof window === 'undefined' ? null : readStored(AMBIENCE))
 });
 
 export function setSound(on: boolean) {
@@ -84,6 +87,13 @@ export function setMusic(game: string, track: string) {
 	if (track === ALL_TRACKS) delete prefs.music[game];
 	else prefs.music[game] = track;
 	writeStored(MUSIC, Object.keys(prefs.music).length ? JSON.stringify(prefs.music) : null);
+}
+
+/** Pick a game's ambience loop, or (`DEFAULT_AMBIENCE`) use its default. */
+export function setAmbience(game: string, track: string) {
+	if (track === DEFAULT_AMBIENCE) delete prefs.ambience[game];
+	else prefs.ambience[game] = track;
+	writeStored(AMBIENCE, Object.keys(prefs.ambience).length ? JSON.stringify(prefs.ambience) : null);
 }
 
 export function setKeepNews(on: boolean) {

@@ -46,7 +46,7 @@
 		<div class="flex flex-col gap-5 text-sm">
 			{#if phases.length}
 				<section>
-					<h3 class="font-pixel text-xs font-semibold uppercase tracking-wide">A year, in order</h3>
+					<h3 class="font-display text-xs font-semibold uppercase tracking-wide">A year, in order</h3>
 					<div class="mt-2">
 						<PhaseTrack {phases} />
 					</div>
@@ -54,7 +54,7 @@
 			{/if}
 
 			<section>
-				<h3 class="font-pixel text-xs font-semibold uppercase tracking-wide">
+				<h3 class="font-display text-xs font-semibold uppercase tracking-wide">
 					Deeds &amp; tiles ({players} players)
 				</h3>
 				<table class="ref-table mt-2">
@@ -91,7 +91,7 @@
 			</section>
 
 			<section>
-				<h3 class="font-pixel text-xs font-semibold uppercase tracking-wide">Income per business</h3>
+				<h3 class="font-display text-xs font-semibold uppercase tracking-wide">Income per business</h3>
 				<table class="ref-table mt-2">
 					<thead>
 						<tr>
@@ -122,7 +122,7 @@
 			</section>
 
 			<section>
-				<h3 class="font-pixel text-xs font-semibold uppercase tracking-wide">
+				<h3 class="font-display text-xs font-semibold uppercase tracking-wide">
 					Trades, by size when full
 				</h3>
 				<ul class="mt-2 grid grid-cols-1 gap-y-1.5 sm:grid-cols-2 sm:gap-x-4">

@@ -8,7 +8,7 @@
 	the viewport changes size or `reset` changes (a game's setup vs its play).
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
 
@@ -46,7 +46,9 @@
 				height = window.innerHeight;
 				tallest = 0;
 			}
-			tallest = Math.max(tallest, node.offsetHeight);
+			const prev = untrack(() => tallest);
+			const next = Math.max(prev, node.offsetHeight);
+			if (next !== prev) tallest = next;
 		};
 		const ro = new ResizeObserver(measure);
 		ro.observe(node);

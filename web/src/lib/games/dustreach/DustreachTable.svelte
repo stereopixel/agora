@@ -96,8 +96,12 @@
 		forces = [];
 	}
 	$effect(() => {
-		if (!myTurn) clear();
-		else if (pub?.guards[0]?.[0] === me && mode === null) mode = 'attack'; // R7.4
+		const turn = myTurn;
+		const guarding = pub?.guards[0]?.[0] === me;
+		untrack(() => {
+			if (!turn) clear();
+			else if (guarding && mode === null) mode = 'attack'; // R7.4
+		});
 	});
 
 	const targets = $derived.by((): Set<number> => {

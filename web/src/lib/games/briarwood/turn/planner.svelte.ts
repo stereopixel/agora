@@ -39,15 +39,20 @@ export class Planner extends Holder {
 			const next = this.pub ? `${this.pub.seq}` : '';
 			if (next === key) return;
 			key = next;
-			this.clear();
-			this.#setDefaultMode();
-			if (next && rehearse) untrack(() => rehearse(this));
+			untrack(() => {
+				this.clear();
+				this.#setDefaultMode();
+				if (next && rehearse) rehearse(this);
+			});
 		});
 		// Allies take at least as many hits as the items can't.
 		$effect(() => {
 			const options = this.allyOptions;
-			if (this.itemMode === 'damage' && options.length && !options.includes(this.allyHits))
-				this.allyHits = options[0];
+			const mode = this.itemMode;
+			untrack(() => {
+				if (mode === 'damage' && options.length && !options.includes(this.allyHits))
+					this.allyHits = options[0];
+			});
 		});
 	}
 

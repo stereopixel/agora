@@ -5,7 +5,17 @@
  */
 import { prefs } from '../prefs.svelte.js';
 import type { GameId } from '../engine/index.js';
-import { ALL_TRACKS, BEDS, FADE, bedGains, playlist, type Track } from './beds.js';
+import {
+	ALL_TRACKS,
+	AMBIENCES,
+	BEDS,
+	DEFAULT_AMBIENCE,
+	FADE,
+	bedGains,
+	playlist,
+	resolveAmbience,
+	type Track
+} from './beds.js';
 import { audio, sfx } from './browser.svelte.js';
 import { audioContext, audioFormat, output } from './graph.js';
 
@@ -86,8 +96,10 @@ async function decode(url: string): Promise<AudioBuffer> {
 	return audioContext().decodeAudioData(await res.arrayBuffer());
 }
 
-/** The ambience: fetched and decoded once, looped without a seam. */
-const bufferLoop = (url: string) => async (into: GainNode) => {
+/** The ambience: fetched and decoded once per URL, looped without a seam (`pick` read when it starts). */
+const bufferLoop = (pick: () => string | null) => async (into: GainNode) => {
+	const url = pick();
+	if (!url) return () => {};
 	const c = audioContext();
 	let p = decoded.get(url);
 	if (!p) {
@@ -133,10 +145,17 @@ const streamLoop = (playing: () => readonly string[]) => async (into: GainNode) 
 	};
 };
 
-/** The game whose bed is playing and its tracks, so Settings can offer the choice of music. */
-export const bedNow = $state<{ game: string | null; tracks: readonly Track[] }>({
+/** The game whose bed is playing and its tracks/ambiences, so Settings can offer both choices. */
+export const bedNow = $state<{
+	game: string | null;
+	tracks: readonly Track[];
+	ambiences: readonly Track[];
+	defaultAmb: string | null;
+}>({
 	game: null,
-	tracks: []
+	tracks: [],
+	ambiences: [],
+	defaultAmb: null
 });
 
 /**
@@ -149,7 +168,16 @@ export function useBed(game: GameId, ducked: () => boolean = () => false) {
 	sfx(); // registers the unlock on the first tap
 	let hidden = $state(document.hidden);
 	const onVisible = () => (hidden = document.hidden);
-	const amb = bed.amb ? new Voice(bufferLoop(bed.amb)) : null;
+	const ambChoice = () => prefs.ambience[game] ?? DEFAULT_AMBIENCE;
+	const amb = bed.amb
+		? new Voice(bufferLoop(() => resolveAmbience(AMBIENCES, bed.amb, ambChoice())))
+		: null;
+	let chosenAmb = ambChoice();
+	$effect(() => {
+		if (ambChoice() === chosenAmb) return;
+		chosenAmb = ambChoice();
+		amb?.restart();
+	});
 	const tracks = bed.music ?? [];
 	const start = Math.floor(Math.random() * tracks.length);
 	const choice = () => prefs.music[game] ?? ALL_TRACKS;
@@ -179,10 +207,14 @@ export function useBed(game: GameId, ducked: () => boolean = () => false) {
 		document.addEventListener('visibilitychange', onVisible);
 		bedNow.game = game;
 		bedNow.tracks = tracks;
+		bedNow.ambiences = bed.amb ? AMBIENCES : [];
+		bedNow.defaultAmb = bed.amb ?? null;
 		return () => {
 			if (bedNow.game === game) {
 				bedNow.game = null;
 				bedNow.tracks = [];
+				bedNow.ambiences = [];
+				bedNow.defaultAmb = null;
 			}
 			document.removeEventListener('visibilitychange', onVisible);
 			amb?.dispose();

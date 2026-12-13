@@ -8,7 +8,7 @@
 	  preserving keyboard focus, screen readers, tooltips, and `snap()` hit-testing.
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import type { View } from '#lib/games/fit.js';
 	import Icon from '../Icon.svelte';
 	import type { StageRoom } from './Stage.svelte';
@@ -49,15 +49,18 @@
 	$effect(() => {
 		const { w, h } = room;
 		if (!w || !h) return;
-		if (lastSize.w && lastSize.h) {
-			const flipped = (w > h) !== (lastSize.w > lastSize.h);
-			const bigChange =
-				Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
-				Math.abs(h - lastSize.h) / lastSize.h > 0.25;
-			if (flipped || bigChange) cam = IDENTITY;
-			else if (cam.scale > MIN_SCALE) cam = clampPan(lastBase, cam);
-		}
-		lastSize = { w, h };
+		if (w === lastSize.w && h === lastSize.h) return;
+		untrack(() => {
+			if (lastSize.w && lastSize.h) {
+				const flipped = (w > h) !== (lastSize.w > lastSize.h);
+				const bigChange =
+					Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
+					Math.abs(h - lastSize.h) / lastSize.h > 0.25;
+				if (flipped || bigChange) cam = IDENTITY;
+				else if (cam.scale > MIN_SCALE) cam = clampPan(lastBase, cam);
+			}
+			lastSize = { w, h };
+		});
 	});
 
 	function stepZoom(factor: number) {

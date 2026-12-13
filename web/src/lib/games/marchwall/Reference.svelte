@@ -123,7 +123,7 @@
 	}
 	h3 {
 		margin-bottom: 0.35rem;
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 1.15rem;
 		font-weight: 600;
 	}

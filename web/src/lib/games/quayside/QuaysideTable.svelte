@@ -1208,7 +1208,7 @@
 	}
 	.biz-head {
 		margin-bottom: 0.45rem;
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 0.85rem;
 		font-weight: 700;
 		letter-spacing: 0.04em;

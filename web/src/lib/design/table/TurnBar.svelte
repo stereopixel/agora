@@ -126,7 +126,7 @@
 	}
 	.headline {
 		overflow: hidden;
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 1.2rem;
 		font-weight: 600;
 		line-height: 1.2;

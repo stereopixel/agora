@@ -140,7 +140,7 @@
 		flex: 1 1 12rem;
 	}
 	.title {
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 1.45rem;
 		font-weight: 600;
 		line-height: 1.1;

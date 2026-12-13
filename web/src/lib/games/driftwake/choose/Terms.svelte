@@ -5,6 +5,7 @@
 	up. Propose and Cancel are in the prompt bar.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import type { Share } from '#lib/engine/driftwake.js';
 	import Glyph from '../Glyph.svelte';
@@ -41,8 +42,10 @@
 	/** Each ally's part; the Mission Leader's is what is left. A proposer who isn't Mission Leader comes along. */
 	let allies = $state<Record<number, Record<Part, number>>>({});
 	$effect(() => {
-		if (me !== missionLeader && !allies[me])
-			allies[me] = { prestige: 0, credits: 0, bonus: 0, dice: 0 };
+		if (me === missionLeader) return;
+		untrack(() => {
+			if (!allies[me]) allies[me] = { prestige: 0, credits: 0, bonus: 0, dice: 0 };
+		});
 	});
 	const given = (p: Part) => Object.values(allies).reduce((a, s) => a + s[p], 0);
 	const rest = $derived(

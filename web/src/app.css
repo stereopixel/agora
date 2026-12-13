@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource/pixelify-sans/600.css';
+@import '@fontsource-variable/fraunces';
 
 /*
  * Design tokens ("walnut"). The frame around a game is cream paper and walnut wood; colour is
@@ -434,8 +434,8 @@
 @theme inline {
 	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
-	/* names and headings on tables only; numbers stay in the sans (pixel 1 and 7 look alike) */
-	--font-pixel: 'Pixelify Sans', 'Inter Variable', ui-sans-serif, sans-serif;
+	/* Table headings, faction titles, and player names; numbers stay in the sans. */
+	--font-display: 'Fraunces Variable', Georgia, ui-serif, serif;
 	--color-plate: var(--plate);
 	--color-plate-2: var(--plate-2);
 	--color-plate-sunk: var(--plate-sunk);
@@ -643,7 +643,7 @@
 	border: 1px solid rgb(255 255 255 / 0.07);
 	border-radius: 4px;
 }
-/* A number on a table: big, bold, tabular, never the pixel font. */
+/* A number on a table: big, bold, tabular, never the display serif. */
 @utility num {
 	font-family: var(--font-sans);
 	font-weight: 800;

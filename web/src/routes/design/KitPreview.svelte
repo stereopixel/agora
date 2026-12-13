@@ -170,21 +170,21 @@
 	>
 		{#snippet crest()}<PixelSprite art={ART} id="head-eagle" scale={2} />{/snippet}
 		{#snippet front()}
-			<h3 class="font-pixel text-lg">Abilities</h3>
+			<h3 class="font-display text-lg">Abilities</h3>
 			<p><b>Old right.</b> You rule a glade where you tie for most warriors and buildings.</p>
 			<p><b>Scorn for coin.</b> Crafting an item scores 1 point, whatever the card says.</p>
-			<h3 class="mt-2 font-pixel text-lg">Day</h3>
+			<h3 class="mt-2 font-display text-lg">Day</h3>
 			<ol class="list-decimal pl-5">
 				<li>Craft cards using eyries in matching glades.</li>
 				<li><b>Carry out the Edict</b>, left column first.</li>
 			</ol>
 		{/snippet}
 		{#snippet back()}
-			<h3 class="font-pixel text-lg">Playing the Eyrie</h3>
+			<h3 class="font-display text-lg">Playing the Eyrie</h3>
 			<p class="text-on-paper-soft">
 				Build eyries to score each Dusk. Each turn adds to the Edict, and failing it costs you.
 			</p>
-			<h3 class="mt-2 font-pixel text-lg">Setup</h3>
+			<h3 class="mt-2 font-display text-lg">Setup</h3>
 			<ol class="list-decimal pl-5">
 				<li>An eyrie and six warriors in the corner opposite the Marquise’s keep.</li>
 				<li>Choose a leader; tuck their two Vizier cards into the Edict.</li>

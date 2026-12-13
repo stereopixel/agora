@@ -35,7 +35,7 @@
 		border-radius: 999px;
 	}
 	.label {
-		font-family: var(--font-pixel);
+		font-family: var(--font-display);
 		font-size: 0.85rem;
 		font-weight: 700;
 		letter-spacing: 0.04em;

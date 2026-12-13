@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import { DEFAULT_MIX, parseChoices, parseMix } from './mix.js';
-import { ALL_TRACKS, BEDS, DUCK, bedGains, playlist, type BedState } from './beds.js';
+import {
+	ALL_TRACKS,
+	AMBIENCES,
+	BEDS,
+	DEFAULT_AMBIENCE,
+	DUCK,
+	bedGains,
+	playlist,
+	resolveAmbience,
+	type BedState
+} from './beds.js';
 
 const base: BedState = {
 	sound: true,
@@ -24,12 +34,33 @@ describe('beds', () => {
 		expect(bedGains({ ...base, mix: { ...base.mix, music: 0 } }).music).toBe(0);
 	});
 
-	test('every bed names files that exist', () => {
+	test('every bed and ambience names files that exist', () => {
 		const root = `${import.meta.dir}/../../../static`;
-		for (const bed of Object.values(BEDS))
-			for (const p of [bed.amb, ...(bed.music ?? []).map((t) => t.src)].filter(Boolean))
+		for (const a of AMBIENCES)
+			for (const ext of ['ogg', 'mp3'])
+				expect(Bun.file(`${root}${a.src}.${ext}`).size).toBeGreaterThan(0);
+		for (const bed of Object.values(BEDS)) {
+			if (bed.amb) expect(resolveAmbience(AMBIENCES, bed.amb, undefined)).not.toBeNull();
+			for (const p of (bed.music ?? []).map((t) => t.src))
 				for (const ext of ['ogg', 'mp3'])
 					expect(Bun.file(`${root}${p}.${ext}`).size).toBeGreaterThan(0);
+		}
+	});
+});
+
+describe('ambience tracks', () => {
+	test('ambience ids are unique and none is the default sentinel', () => {
+		const ids = AMBIENCES.map((a) => a.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(ids).not.toContain(DEFAULT_AMBIENCE);
+	});
+
+	test('an explicit pick plays that ambience; otherwise the game default', () => {
+		expect(resolveAmbience(AMBIENCES, 'woodland', 'harbour')).toBe('/sfx/quayside/amb');
+		expect(resolveAmbience(AMBIENCES, 'woodland', DEFAULT_AMBIENCE)).toBe('/sfx/briarwood/amb');
+		expect(resolveAmbience(AMBIENCES, 'woodland', undefined)).toBe('/sfx/briarwood/amb');
+		expect(resolveAmbience(AMBIENCES, 'woodland', 'gone')).toBe('/sfx/briarwood/amb');
+		expect(resolveAmbience(AMBIENCES, undefined, undefined)).toBeNull();
 	});
 });
 
