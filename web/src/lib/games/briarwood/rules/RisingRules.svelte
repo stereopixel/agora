@@ -1,10 +1,12 @@
 <!-- The Woodland Alliance, for players (RULES.md R8). Part of `HowToPlay`. -->
 <script lang="ts">
+	import Rule from '#lib/design/rulebook/Rule.svelte';
+	import Portrait from './Portrait.svelte';
 	import { RULES, SUPPORTERS, UNREST } from '../data.js';
 </script>
 
-<section>
-	<h3>The Woodland Alliance</h3>
+<Rule title="The Woodland Alliance">
+	{#snippet art()}<Portrait faction="alliance" />{/snippet}
 	<p>
 		Starts with nothing on the board, only face-down <b>supporters</b>: cards spent for their suit.
 		It starts slowly and grows.
@@ -38,4 +40,4 @@
 		a card matching that glade, or shows their hand. Defending, you deal the
 		<b>higher</b> die.
 	</p>
-</section>
+</Rule>

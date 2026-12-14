@@ -84,6 +84,8 @@
 		p.board.map((t, i) => ({ t, i })).sort((a, b) => a.t.y - b.t.y || a.t.x - b.t.x)
 	);
 	const cam = $derived(camera.now);
+	/** The 2x tile art once a tile is drawn wider than the 1x file (512 px) on the screen. */
+	const hd = $derived(cam.z * 100 * (globalThis.devicePixelRatio ?? 1) > 560);
 	/** The lines between tiles, each edge once, so players can count tiles at a glance. */
 	const seams = $derived.by(() => {
 		const edges = new Set<string>();
@@ -168,7 +170,13 @@
 				     stands, north to south: walls and houses stand over the lines -->
 				{#each north as { t } (`${t.x},${t.y}`)}
 					<g transform="translate({t.x * 100} {t.y * 100})">
-						<TileArt layout={t.tile} rot={t.rot} layer="ground" bleed={Math.min(2, 0.7 / cam.z)} />
+						<TileArt
+							layout={t.tile}
+							rot={t.rot}
+							layer="ground"
+							bleed={Math.min(2, 0.7 / cam.z)}
+							{hd}
+						/>
 					</g>
 				{/each}
 				<path d={seams} class="seams" />
@@ -185,7 +193,7 @@
 				{/if}
 				{#each north as { t, i } (`${t.x},${t.y}`)}
 					<g transform="translate({t.x * 100} {t.y * 100})">
-						<TileArt layout={t.tile} rot={t.rot} layer="up" bleed={Math.min(2, 0.7 / cam.z)} />
+						<TileArt layout={t.tile} rot={t.rot} layer="up" bleed={Math.min(2, 0.7 / cam.z)} {hd} />
 						<rect
 							width="100"
 							height="100"

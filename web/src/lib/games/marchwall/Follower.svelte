@@ -1,6 +1,6 @@
 <!--
 	A follower on the board with its feet at (x, y), in its seat's colours, on a ring of that colour
-	so it is found at a glance; a herder lies in its field. `scale` grows it when the board is small.
+	so it is found at a glance; a herder is the same figure laid on its side in its field. `scale` grows it when the board is small.
 -->
 <script lang="ts">
 	import { prefs } from '#lib/prefs.svelte.js';
@@ -16,15 +16,28 @@
 		scale?: number;
 	}
 	let { seat, x, y, lying = false, opacity = 1, scale = 1 }: Props = $props();
-	const w = $derived(lying ? 31.875 : 19.375);
-	const h = $derived(lying ? 19.375 : 31.875);
-	const footY = $derived(lying ? 3 : 2);
-	const href = $derived(followerHref(seat, lying));
+	// the kit sprite's proportions: a standing figure 544 x 862; a herder is it turned on its side
+	const w = 19.5;
+	const h = 30.9;
+	const href = $derived(followerHref(seat));
 </script>
 
 <g transform="translate({x} {y}) scale({scale})" {opacity} pointer-events="none">
 	<ellipse rx={lying ? 17 : 12} ry={lying ? 7 : 5} class="ring" style:stroke="var(--seat-{seat})" />
-	<image {href} x={-w / 2} y={footY - h} width={w} height={h} aria-hidden="true" />
+	{#if lying}
+		<!-- on its side, head to the left, its back on the ground -->
+		<image
+			{href}
+			x={-w / 2}
+			y={-h / 2}
+			width={w}
+			height={h}
+			transform="translate(0 {-w / 2 + 2}) rotate(-90)"
+			aria-hidden="true"
+		/>
+	{:else}
+		<image {href} x={-w / 2} y={2 - h} width={w} height={h} aria-hidden="true" />
+	{/if}
 	{#if prefs.seatShapes}
 		<g transform="translate(-5 4)" style="color: var(--surface)">
 			<SeatMark {seat} size={10} />

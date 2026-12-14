@@ -145,7 +145,7 @@
 	--bw-fox: #8e4a2a;
 	--bw-rabbit: #4f8a2b;
 	--bw-mouse: #7d4fa6;
-	/* the suit rings painted round clearings (art/briarwood/px/map.py SUIT_HEX), for maps whose suits
+	/* the suit rings painted round clearings (the colours the map was painted with), for maps whose suits
 	   are dealt each game and so are drawn by the table */
 	--bw-ring-fox: #d2552e;
 	--bw-ring-rabbit: #e6b93a;

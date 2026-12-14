@@ -1,0 +1,115 @@
+/*
+ * The rules' type inside a Rulebook (`.rb-body`): every game's HowToPlay renders one `.rules`
+ * block of `section`s (written with `Rule`, or by hand), each with an `h3`. Colours are tokens.
+ */
+/* `Rule`, `Example` and `Callout` lay their pictures out by the page's width */
+.rb-body {
+	container: rb / inline-size;
+}
+.rb-body .rules {
+	display: grid;
+	gap: 1.6em;
+	max-width: 42em;
+	font-size: var(--rules-size);
+	line-height: 1.62;
+}
+.rb-body .rules > section {
+	scroll-margin-top: 1rem;
+}
+.rb-body .rules > section + section {
+	border-top: 1px solid var(--line);
+	padding-top: 1.4em;
+}
+.rb-body .rules h3 {
+	display: flex;
+	align-items: center;
+	gap: 0.55em;
+	margin: 0 0 0.5em;
+	font-family: var(--font-display);
+	font-size: 1.4em;
+	font-weight: 650;
+	letter-spacing: -0.015em;
+	line-height: 1.15;
+	scroll-margin-top: 1rem;
+}
+.rb-body .rules h3[data-n]::before {
+	content: attr(data-n);
+	display: grid;
+	flex-shrink: 0;
+	place-items: center;
+	width: 1.45em;
+	height: 1.45em;
+	border-radius: 0.3em;
+	background: var(--accent-soft);
+	font-family: var(--font-sans);
+	font-size: 0.68em;
+	color: var(--accent);
+}
+.rb-body .rules h4 {
+	margin: 1em 0 0.3em;
+	font-size: 1.05em;
+	font-weight: 650;
+}
+.rb-body .rules p + p,
+.rb-body .rules :is(ul, ol) + p,
+.rb-body .rules p + :is(ul, ol) {
+	margin-top: 0.65em;
+}
+.rb-body .rules :is(ol, ul) {
+	display: grid;
+	gap: 0.45em;
+	padding-left: 1.3em;
+}
+.rb-body .rules ol {
+	list-style: decimal;
+}
+.rb-body .rules ul {
+	list-style: disc;
+}
+.rb-body .rules :is(ol, ul).plain {
+	list-style: none;
+	padding-left: 0;
+}
+.rb-body .rules :is(b, strong) {
+	font-weight: 650;
+}
+.rb-body .rules table {
+	width: 100%;
+	margin-top: 0.75em;
+	border: 1px solid var(--line);
+	border-collapse: separate;
+	border-radius: 0.75rem;
+	border-spacing: 0;
+	overflow: hidden;
+	font-size: 0.92em;
+	font-variant-numeric: tabular-nums;
+}
+.rb-body .rules :is(th, td) {
+	border-top: 1px solid var(--line);
+	padding: 0.45em 0.7em;
+	text-align: right;
+	vertical-align: top;
+}
+.rb-body .rules :is(th, td):first-child,
+.rb-body .rules :is(th, td).text {
+	text-align: left;
+}
+.rb-body .rules thead th {
+	border-top: none;
+	background: var(--surface-2);
+	font-weight: 500;
+	color: var(--ink-soft);
+}
+/* a hand-written example (`<p class="example">`); the `Example` component draws its own */
+.rb-body .rules p.example {
+	margin-top: 0.85em;
+	border-left: 3px solid var(--accent);
+	border-radius: 0 0.5rem 0.5rem 0;
+	background: var(--surface-2);
+	padding: 0.75em 1em;
+	font-size: 0.94em;
+}
+::highlight(rulebook-hit) {
+	background-color: var(--warn-soft);
+	color: var(--ink);
+}

@@ -1,0 +1,151 @@
+"""The art kit: turns generated asset sheets into clean sprites and tileable textures.
+
+A sheet is one image of several objects on flat magenta (#FF00FF), drawn as the brief asks
+(`art/kit/BRIEF.md`). `cut` keys the magenta out with soft edges, removes the pink spill on the
+edges, splits the sheet into its objects left to right and finds each one's foot point. `seamless`
+makes a top-down texture tile. Pure functions over numpy arrays; `load`/`save` do the files.
+"""
+
+from __future__ import annotations
+
+import os
+import pathlib
+
+import numpy as np
+from PIL import Image
+from scipy import ndimage
+
+
+def workers(jobs: int) -> int:
+    """How many processes a parallel build uses: one per job, leaving two cores free for the rest
+    of the machine, and always at least one."""
+    return max(1, min(jobs, (os.cpu_count() or 1) - 2))
+
+
+def load(path: pathlib.Path) -> np.ndarray:
+    """An image as float RGB(A) in 0..1."""
+    return np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32) / 255.0
+
+
+def save(img: np.ndarray, path: pathlib.Path, quality: int | None = None) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    out = Image.fromarray((np.clip(img, 0, 1) * 255 + 0.5).astype(np.uint8))
+    if path.suffix == ".webp":
+        out.save(path, "WEBP", quality=quality or 88, method=6, exact=True)
+    else:
+        out.save(path, optimize=True)
+
+
+# How magenta a pixel is: 0 for anything with as much green as red or blue, 1 for #FF00FF.
+def _magenta(rgb: np.ndarray) -> np.ndarray:
+    return np.clip(np.minimum(rgb[..., 0], rgb[..., 2]) - rgb[..., 1], 0, 1)
+
+
+def key(img: np.ndarray, lo: float = 0.42, hi: float = 0.82) -> np.ndarray:
+    """RGBA with the magenta background made transparent and the spill on edges removed.
+
+    A pixel at least `hi` magenta is background; at most `lo` is solid; between is an edge, whose
+    colour is unmixed from the magenta so no pink fringe is left."""
+    rgb = img[..., :3]
+    m = _magenta(rgb)
+    a = np.clip((hi - m) / (hi - lo), 0, 1)
+    # a cast shadow painted on the background is darkened magenta (red and blue well over green): background too, since the board draws its own shadows (its core can lean purple)
+    lo_rb = np.minimum(rgb[..., 0], rgb[..., 2])
+    shade = (m > 0.15) & (rgb[..., 1] < 0.7 * lo_rb)
+    a = np.where(shade, 0, a)
+    # anything not joined to solid art (JPEG specks in the background) goes
+    solid = a > 0.5
+    lab, n = ndimage.label(solid)
+    if n:
+        sizes = ndimage.sum(solid, lab, range(1, n + 1))
+        keep = np.isin(lab, 1 + np.flatnonzero(sizes >= 40))
+        near = ndimage.binary_dilation(keep, iterations=3)
+        a = np.where(near, a, 0)
+    # unmix: observed = a * colour + (1 - a) * magenta
+    bg = np.array([1.0, 0.0, 1.0], np.float32)
+    safe = np.maximum(a, 1e-3)[..., None]
+    col = np.clip((rgb - (1 - a)[..., None] * bg) / safe, 0, 1)
+    # and on the outer rim of solid art, pull any pink cast back to neutral
+    rim = ndimage.binary_dilation(a < 0.98, iterations=3) & (a > 0)
+    pink = np.clip(np.minimum(col[..., 0], col[..., 2]) - col[..., 1] - 0.02, 0, 1)
+    col[..., 0] -= np.where(rim, pink, 0)
+    col[..., 2] -= np.where(rim, pink, 0)
+    return np.dstack([col, a])
+
+
+def cut(rgba: np.ndarray, count: int, pad: int = 6) -> list[dict]:
+    """The sheet's `count` objects, left to right: each `{img, foot: (x, y)}` trimmed to itself.
+
+    The biggest `count` pieces of art are the objects; a smaller piece (a loose leaf, a sign on
+    a bracket) joins the object whose span it falls in. The foot is the middle of the lowest
+    solid row, where the object meets the ground."""
+    a = rgba[..., 3]
+    lab, n = ndimage.label(ndimage.binary_dilation(a > 0.05, iterations=2))
+    if n < count:
+        raise ValueError(f"found {n} pieces of art, expected {count}")
+    sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
+    main = list(1 + np.argsort(sizes)[::-1][:count])
+    boxes = ndimage.find_objects(lab)
+    main.sort(key=lambda i: boxes[i - 1][1].start)
+    owner = {i: k for k, i in enumerate(main)}
+    for i in range(1, n + 1):
+        if i in owner:
+            continue
+        cx = (boxes[i - 1][1].start + boxes[i - 1][1].stop) / 2
+        spans = [(abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), k) for k, m in enumerate(main)]
+        owner[i] = min(spans)[1]
+    out = []
+    for k in range(count):
+        mask = np.isin(lab, [i for i, o in owner.items() if o == k])
+        part = rgba.copy()
+        part[..., 3] = np.where(mask, part[..., 3], 0)
+        ys, xs = np.nonzero(part[..., 3] > 0.02)
+        y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
+        img = np.zeros((y1 - y0 + 2 * pad, x1 - x0 + 2 * pad, 4), np.float32)
+        img[pad:-pad, pad:-pad] = part[y0:y1, x0:x1]
+        solid = img[..., 3] > 0.5
+        rows = np.flatnonzero(solid.any(axis=1))
+        foot_y = rows[-1]
+        # x: the middle of the art in its lowest eighth (a building's base, a tree's roots)
+        band = solid[max(0, foot_y - len(rows) // 8) : foot_y + 1]
+        xs = np.nonzero(band)[1]
+        out.append({"img": img, "foot": (float(round(xs.mean(), 1)), float(foot_y))})
+    return out
+
+
+def resize(img: np.ndarray, w: int, h: int) -> np.ndarray:
+    """Premultiplied, so transparent edges don't darken."""
+    rgba = img if img.shape[2] == 4 else np.dstack([img, np.ones(img.shape[:2], np.float32)])
+    pre = np.dstack([rgba[..., :3] * rgba[..., 3:4], rgba[..., 3:4]])
+    chans = [
+        np.asarray(Image.fromarray(pre[..., c]).resize((w, h), Image.Resampling.LANCZOS))
+        for c in range(4)
+    ]
+    out = np.clip(np.dstack(chans), 0, 1)
+    a = out[..., 3:4]
+    out[..., :3] = np.where(a > 1e-4, out[..., :3] / np.maximum(a, 1e-4), 0)
+    return np.clip(out, 0, 1)
+
+
+def seamless(tex: np.ndarray, size: int, axes: str = "xy") -> np.ndarray:
+    """A top-down texture made to tile along `axes`, at `size` square.
+
+    Along each axis it is blended with itself shifted by half: the weight is 0 at its own edges
+    (where the copy, whose middle that is, shows) and 1 at the copy's seam in the middle, so no
+    seam is left either way."""
+    rgb = tex[..., :3]
+    h, w = rgb.shape[:2]
+    s = min(h, w)
+    rgb = rgb[(h - s) // 2 : (h - s) // 2 + s, (w - s) // 2 : (w - s) // 2 + s]
+    i = np.arange(s, dtype=np.float32) + 0.5
+    to_edge = np.minimum(i, s - i)
+    to_mid = np.abs(i - s / 2)
+    wgt = to_edge / (to_edge + to_mid)
+    wgt = wgt * wgt * (3 - 2 * wgt)
+    for ax in (0, 1):
+        if "yx"[ax] not in axes:
+            continue
+        shifted = np.roll(rgb, s // 2, axis=ax)
+        w1 = wgt[:, None, None] if ax == 0 else wgt[None, :, None]
+        rgb = rgb * w1 + shifted * (1 - w1)
+    return resize(rgb, size, size)[..., :3]

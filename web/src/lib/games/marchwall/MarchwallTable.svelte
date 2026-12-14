@@ -23,6 +23,7 @@
 	import { GameTable } from '../table.svelte.js';
 	import { list, work } from '../watch.svelte.js';
 	import {
+		LAYOUTS,
 		type Action,
 		type Follower,
 		type Feature,
@@ -40,6 +41,7 @@
 	import HowToPlay from './HowToPlay.svelte';
 	import Log from './Log.svelte';
 	import Reference from './Reference.svelte';
+	import TileThumb from './TileThumb.svelte';
 	import Scores from './Scores.svelte';
 	import Players, { type Player } from './Players.svelte';
 	import TurnButtons from './TurnButtons.svelte';
@@ -185,6 +187,11 @@
 		}))
 	);
 	const track = $derived(pub ? turnTrack(pub.phase, draft.move) : []);
+	/** The rulebook's crest: the walled town with a banner. */
+	const CREST = Math.max(
+		0,
+		LAYOUTS.findIndex((t) => t.id === 'town-four-banner')
+	);
 	/** The tile of this turn, shown beside the prompt once it is on the board. */
 	const justLaid = $derived(pub?.placed != null ? pub.board[pub.placed] : null);
 	/** Who laid the newest tile: it wears their colour on the board. */
@@ -291,8 +298,12 @@
 	{/if}
 {/snippet}
 
-{#snippet aid()}
+{#snippet reference()}
 	<Reference {track} />
+{/snippet}
+
+{#snippet crest()}
+	<TileThumb layout={CREST} size="3rem" />
 {/snippet}
 
 {#snippet rules()}
@@ -309,8 +320,8 @@
 		{ id: 'players', label: 'Players', icon: 'people' }
 	]}
 	{panel}
-	{aid}
-	aidLabel="Scoring"
+	{reference}
+	{crest}
 	tone="plate"
 	rail={false}
 	onLeave={leave}

@@ -86,8 +86,7 @@ they don't. Dice clack on every strike (`dice-cues.ts`). Rules: `docs/audio.md`.
   ground): use `nudge` so what matters sits on the anchor. `flip` mirrors an effect (and its nudge),
   so a swipe comes from the attacker's side.
 - **Colours.** Only `seatRamp` (a seat's own colour, through the effect's `tint` option) and the
-  `MATERIALS` ramps. Never raw colours in a game; a new material goes in `palettes.ts`, from
-  `art/pixel/color.py`.
+  `MATERIALS` ramps. Never raw colours in a game; a new material goes in `palettes.ts`.
 - **Determinism.** A seed from the event (`seedOf`, a beat's id or `seq`), so a replay looks the
   same. Effects never use `Math.random`.
 - **Budget.** At most 6 live; each under 2 ms a frame (`fx.test.ts` checks every effect draws, is

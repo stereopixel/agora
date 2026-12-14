@@ -243,6 +243,7 @@
 	{panel}
 	{aid}
 	{rules}
+	rulebook
 	{side}
 	tone="plate"
 	mine={sideMode ? matSide : undefined}

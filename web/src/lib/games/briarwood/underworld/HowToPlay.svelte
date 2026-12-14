@@ -3,19 +3,23 @@
 	crates/games/briarwood/UNDERWORLD.md). Like a printed expansion's rulebook it covers only what
 	changes: everything else is the base game's rules.
 -->
+<script lang="ts">
+	import Rule from '#lib/design/rulebook/Rule.svelte';
+	import Portrait from '../rules/Portrait.svelte';
+</script>
+
 <div class="rules">
-	<section>
-		<h3>What changes</h3>
+	<Rule title="What changes">
 		<p>
 			Two factions dig and plot their way in, the <b>Underground Duchy</b> and the
 			<b>Corvid Conspiracy</b>, and two new maps join the standard and frost boards: the
 			<b>Lake</b> and the <b>Mountain</b>. With the Riverfolk too there are nine factions, but a
 			table seats at most eight, so one always sits out. Everything the base rules say still holds.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Underground Duchy</h3>
+	<Rule title="The Underground Duchy">
+		{#snippet art()}<Portrait faction="duchy" />{/snippet}
 		<p>
 			Moles with nine <b>ministers</b>. They always rule the <b>Burrow</b>, a glade beside the map
 			that only they may enter, from any glade with a <b>tunnel</b>. At Dawn one warrior joins the
@@ -40,10 +44,10 @@
 			goes home, its crown with it, and they discard a card at random. A fourth tunnel takes one off
 			the map. Revealed Birds are discarded at Dusk; the rest return to hand.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Corvid Conspiracy</h3>
+	<Rule title="The Corvid Conspiracy">
+		{#snippet art()}<Portrait faction="corvid" />{/snippet}
 		<p>
 			Crows with eight <b>plot tokens</b>, two each of bomb, snare, extortion and raid, face down.
 			Only the Corvids know which is which. They move whoever rules (<b>Nimble</b>), and as
@@ -67,10 +71,9 @@
 			matching the glade and name the plot. Right: it is removed and you score a point. Wrong: the
 			Corvids take the card.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Lake and the Mountain</h3>
+	<Rule title="The Lake and the Mountain">
 		<p>
 			On the <b>Lake</b>, the shore glades touch the lake, and the <b>Ferry</b> starts in one. Once a
 			turn, a move from the Ferry's glade may go to any other shore glade, and the Ferry goes with it;
@@ -81,5 +84,5 @@
 			divide forests. Once a Day, with a piece at either end, spend a card to open one for good and
 			score a point. Whoever rules the <b>Pass</b> at the end of their turn scores a point.
 		</p>
-	</section>
+	</Rule>
 </div>

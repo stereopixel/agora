@@ -109,6 +109,6 @@ check: wasm
 art game only="":
     blender -b art/{{game}}/{{game}}.blend -P art/render.py -- {{ if only != "" { "--only " + only } else { "" } }}
 
-# Build a game's pixel art (art/<game>/px/make.py → web/static/art/<game>/px/). `just px briarwood cat roost`
-px game *ids:
-    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy])' -c python3 art/{{game}}/px/make.py {{ids}}
+# Build Marchwall's painted art from the kit (art/kit/README.md): clean the sheets, bake followers, compose every tile.
+art-marchwall:
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides.py && python3 art/kit/marchwall.py clean && python3 art/kit/followers_marchwall.py && python3 art/kit/compose_marchwall.py --web'

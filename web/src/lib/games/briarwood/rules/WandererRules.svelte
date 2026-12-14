@@ -1,5 +1,7 @@
 <!-- The Vagabond, for players (RULES.md R9). Part of `HowToPlay`. -->
 <script lang="ts">
+	import Rule from '#lib/design/rulebook/Rule.svelte';
+	import Portrait from './Portrait.svelte';
 	import ItemGlyph from '../ItemGlyph.svelte';
 	import { CHARACTER, CHARACTERS, ITEM_NAME, RULES, TRACK } from '../data.js';
 	import type { Item } from '#lib/engine/briarwood.js';
@@ -16,8 +18,8 @@
 	];
 </script>
 
-<section>
-	<h3>The Vagabond</h3>
+<Rule title="The Vagabond">
+	{#snippet art()}<Portrait faction="vagabond" />{/snippet}
 	<p>
 		A single pawn and a pack of <b>items</b>. Using an item turns it face down (<b>used</b>); each
 		Dawn some turn face up again. A hit <b>damages</b> an item instead of removing your pawn; repair it,
@@ -62,4 +64,4 @@
 		With four players, instead of a dominance goal of its own it may play a dominance card (with {RULES.dominancePoints}
 		points) to join the player with the fewest points in a <b>coalition</b> and share their win.
 	</p>
-</section>
+</Rule>

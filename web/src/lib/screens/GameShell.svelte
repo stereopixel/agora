@@ -22,6 +22,7 @@
 	import Settings from '#lib/design/Settings.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import RulesReader from '#lib/design/RulesReader.svelte';
+	import Rulebook from '#lib/design/Rulebook.svelte';
 	import ModeTag from '#lib/design/ModeTag.svelte';
 
 	interface Props {
@@ -42,6 +43,15 @@
 		home?: string;
 		/** How to play: a header button opens it in a sheet. */
 		rules?: Snippet;
+		/**
+		 * The game's quick reference (the turn, what scores): with it the header's one button opens
+		 * the `Rulebook` on two pages, Play (this) and Learn (`rules`), and there is no `aid`.
+		 */
+		reference?: Snippet;
+		/** Open `rules` in the `Rulebook` frame (search, pictures) rather than the plain reader. */
+		rulebook?: boolean;
+		/** The game's picture beside the rulebook's title. */
+		crest?: Snippet;
 		/**
 		 * The game's player aid (costs, income tables): a Summary panel after the game's own,
 		 * so nobody has to open the rules for a number.
@@ -89,6 +99,9 @@
 		over = false,
 		home = '/',
 		rules,
+		reference,
+		rulebook = false,
+		crest,
 		aid,
 		railClass = 'w-80',
 		rail = true,
@@ -111,6 +124,8 @@
 	}
 	let settings = $state(false);
 	let reading = $state(false);
+	let bookPage = $state('play');
+	const bookTitle = $derived(expansions.length ? `${title} · ${expansions.join(' + ')}` : title);
 
 	const AID = 'aid';
 	const panels = $derived<ShellPanel[]>(
@@ -195,7 +210,16 @@
 					<span>Details</span>
 				</button>
 			{/if}
-			{#if rules}
+			{#if rules && reference}
+				<button
+					class="head-btn inline-flex"
+					onclick={() => (reading = true)}
+					title="The quick reference and the rules"
+				>
+					<Icon name="book" size={20} />
+					<span class="max-md:sr-only">Play · Learn</span>
+				</button>
+			{:else if rules}
 				<button class="head-btn inline-flex" onclick={() => (reading = true)} title="How to play">
 					<Icon name="book" size={20} />
 					<span class="max-xl:sr-only">Rules</span>
@@ -257,11 +281,22 @@
 
 <Settings bind:open={settings} />
 
-{#if rules}
-	<RulesReader
+{#if rules && reference}
+	<Rulebook
 		bind:open={reading}
-		game={expansions.length ? `${title} · ${expansions.join(' + ')}` : title}
-	>
+		bind:page={bookPage}
+		game={bookTitle}
+		kicker="Play · Learn"
+		{crest}
+		pages={[
+			{ id: 'play', label: 'Play', body: reference },
+			{ id: 'learn', label: 'Learn', body: rules }
+		]}
+	/>
+{:else if rules && rulebook}
+	<Rulebook bind:open={reading} game={bookTitle} {crest}>{@render rules()}</Rulebook>
+{:else if rules}
+	<RulesReader bind:open={reading} game={bookTitle}>
 		{@render rules()}
 	</RulesReader>
 {/if}

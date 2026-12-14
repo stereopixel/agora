@@ -15,6 +15,8 @@
 	import GameCover from '#lib/design/GameCover.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import RulesReader from '#lib/design/RulesReader.svelte';
+	import Rulebook from '#lib/design/Rulebook.svelte';
+	import { ON_RULEBOOK } from '#lib/games/rules.js';
 	import SiteFooter from '#lib/design/SiteFooter.svelte';
 
 	interface Props {
@@ -101,9 +103,14 @@
 		</div>
 	{/if}
 	<div class="mt-6">
-		<RulesReader inline game={expansion?.name ?? game.name}>
+		{#snippet body()}
 			{#if RulesBody}<RulesBody />{:else}<p class="text-ink-soft">Loading…</p>{/if}
-		</RulesReader>
+		{/snippet}
+		{#if ON_RULEBOOK.has(game.id)}
+			<Rulebook inline game={expansion?.name ?? game.name}>{@render body()}</Rulebook>
+		{:else}
+			<RulesReader inline game={expansion?.name ?? game.name}>{@render body()}</RulesReader>
+		{/if}
 	</div>
 </main>
 <footer class="mx-auto w-full max-w-5xl px-4 sm:px-8">

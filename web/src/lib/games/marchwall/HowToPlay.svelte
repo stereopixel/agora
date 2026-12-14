@@ -1,4 +1,11 @@
 <!-- Marchwall for players, in plain words (the spec is crates/games/marchwall/RULES.md). -->
+<script lang="ts">
+	import { LAYOUTS } from '#lib/engine/marchwall.js';
+	import TileThumb from './TileThumb.svelte';
+
+	const total = LAYOUTS.reduce((n, t) => n + t.copies, 0);
+</script>
+
 <div class="rules">
 	<section>
 		<h3>The goal</h3>
@@ -57,29 +64,29 @@
 			tiles around it. Each field scores 3 for every completed town beside it. The most points wins.
 		</p>
 	</section>
+
+	<section>
+		<h3>The {total} tiles</h3>
+		<p>Every tile in the box, and how many of each there are.</p>
+		<ul class="plain tiles">
+			{#each LAYOUTS as t, layout (layout)}
+				<li title={t.id.replaceAll('-', ' ')}>
+					<TileThumb {layout} /><span>×{t.copies}</span>
+				</li>
+			{/each}
+		</ul>
+	</section>
 </div>
 
 <style>
-	.rules {
-		color: var(--ink);
+	.tiles {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(4.25rem, 1fr));
+		gap: 0.5rem;
 	}
-	.rules section + section {
-		margin-top: 1.25rem;
-	}
-	.rules h3 {
-		font-weight: 600;
-		margin-bottom: 0.35rem;
-	}
-	.rules ol,
-	.rules ul {
-		padding-left: 1.25rem;
-		list-style: revert;
-	}
-	.rules li + li {
-		margin-top: 0.35rem;
-	}
-	.example {
-		margin-top: 0.5rem;
-		color: var(--ink-soft);
+	.tiles li {
+		display: grid;
+		justify-items: center;
+		font-weight: 700;
 	}
 </style>

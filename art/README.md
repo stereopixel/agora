@@ -64,17 +64,16 @@ from its render; anything else falls back to the board's own SVG glyphs.
 
 ## Marchwall
 
-Pixel art, drawn by code (`art/marchwall/px/`, `just px marchwall`): see `docs/art-direction.md`
-(the 3/4-view tile recipe). `art/marchwall/geometry.py` is still the one source of every tile's
+Painted art from the generated kit (`art/kit/`, `just art-marchwall`): see `art/kit/README.md`. `art/marchwall/geometry.py` is still the one source of every tile's
 shapes: it checks that each layout's meadow patches match the engine's fields, and writes
 `web/src/lib/games/marchwall/shapes.json` (outlines and follower spots;
-`python3 art/marchwall/geometry.py`), which the pixel tiles and the web both read. The Blender
-renders it had before M16 were removed once the pixel tiles covered every layout.
+`python3 art/marchwall/geometry.py`), which the tile composer and the web both read. The Blender
+renders it had before M16 were removed once the painted tiles covered every layout.
 
 ## Briarwood
 
-Pixel art, drawn by code (`art/briarwood/px/`, `just px briarwood`): see `docs/art-direction.md`.
-The Blender renders it had before M16 were removed once the painted map covered every board.
+Committed images in `web/static/art/briarwood/svg/` (Quayside's in `.../quayside/svg/`); the code that drew
+them was removed. Both games get new art from the generated kit (`art/kit/`, `docs/refit.md`).
 
 ## Rendering on another machine
 

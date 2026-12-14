@@ -821,8 +821,12 @@
 	/>
 {/snippet}
 
-{#snippet aid()}
+{#snippet reference()}
 	<Reference players={pub?.seats ?? seats.length} year={pub?.year ?? 0} {phase} {built} />
+{/snippet}
+
+{#snippet crest()}
+	<TradeTile trade={0} size="md" />
 {/snippet}
 
 {#snippet rules()}
@@ -1064,7 +1068,8 @@
 	code={!practice}
 	panels={[{ id: 'table', label: 'Talk & log', icon: 'list' }]}
 	{panel}
-	{aid}
+	{reference}
+	{crest}
 	{rules}
 	{side}
 	mine={sideMode ? mine : undefined}

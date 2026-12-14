@@ -2,7 +2,7 @@
  * Colours for effects. An effect takes ramps (dark to bright); ours come from two places only:
  * a seat's token (`--seat-N`, read from the page so the canvas matches the CSS), turned into a ramp
  * the way the art kit shades (cool in shadow, warm in light), or the named material ramps below,
- * which are the art kit's own (art/pixel/color.py). A game never passes raw colours.
+ * taken from the painted art. A game never passes raw colours.
  */
 
 type Rgb = [number, number, number];

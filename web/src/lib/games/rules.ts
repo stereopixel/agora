@@ -37,6 +37,16 @@ export const EXPANSION_RULES: Partial<Record<GameId, Record<string, () => Promis
 	}
 };
 
+/**
+ * Games whose rules sit in the shared `Rulebook` frame (search, pictures, Play and Learn), on the
+ * `/rules` page as in the game. The rest still use `RulesReader` until they move over.
+ */
+export const ON_RULEBOOK: ReadonlySet<GameId> = new Set<GameId>([
+	'briarwood',
+	'marchwall',
+	'quayside'
+]);
+
 /** The rules page for `expansion` (or combo) of `game`, or the base game's. */
 export function rulesFor(game: GameId, expansion?: string | null): () => Promise<Rules> {
 	return (expansion && EXPANSION_RULES[game]?.[expansion]) || GAME_RULES[game];

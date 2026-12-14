@@ -1,5 +1,5 @@
 {
-	"about": "Where things stand in a glade on the painted map (art pixels from its centre, y down): building slots, warriors' feet, tokens. Read by art/briarwood/px/map.py (slot pads are painted there) and by the table (board/px.ts), so they always agree.",
+	"about": "Where things stand in a glade on the painted map (art pixels from its centre, y down): building slots, warriors' feet, tokens. Read by the table (board/px.ts); the painted map's slot pads were drawn there, so they agree.",
 	"rPx": 70,
 	"spread": 1.55,
 	"marginPx": 120,

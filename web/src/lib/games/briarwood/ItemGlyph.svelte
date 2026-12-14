@@ -1,5 +1,5 @@
 <!--
-	One of the Vagabond's items, or a crafted one: its 16 px pixel icon (M16, `art/briarwood/px/items.py`)
+	One of the Vagabond's items, or a crafted one: its 16 px pixel icon (M16, `/art/briarwood/svg/`)
 	at a whole-pixel scale, centred in a `size` box so layouts keep their room. Falls back to the
 	one-stroke drawing for an item without an icon.
 -->

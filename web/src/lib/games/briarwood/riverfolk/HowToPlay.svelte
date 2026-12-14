@@ -3,19 +3,23 @@
 	crates/games/briarwood/RIVERFOLK.md). Like a printed expansion's rulebook it covers only what
 	changes: everything else is the base game's rules.
 -->
+<script lang="ts">
+	import Rule from '#lib/design/rulebook/Rule.svelte';
+	import Portrait from '../rules/Portrait.svelte';
+</script>
+
 <div class="rules">
-	<section>
-		<h3>What changes</h3>
+	<Rule title="What changes">
 		<p>
 			Two factions join the woods, the <b>Lizard Cult</b> and the <b>Riverfolk Company</b>, a second
 			<b>Vagabond</b> may sit, and a machine, the <b>Mechanical Marquise</b>, can play the Marquise.
 			Tables take two to seven seats, and each faction sits once. Everything the base rules say
 			still holds.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Lizard Cult</h3>
+	<Rule title="The Lizard Cult">
+		{#snippet art()}<Portrait faction="cult" />{/snippet}
 		<p>
 			Every card spent or discarded goes face up into the <b>Lost Souls</b>. At Dawn its commonest
 			suit (Birds don't count) becomes the <b>Outcast</b>; if it already was, it turns
@@ -37,10 +41,10 @@
 			lost defending becomes an acolyte; a garden lost costs a card at random. Bird cards are never
 			wild for the Cult.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Riverfolk Company</h3>
+	<Rule title="The Riverfolk Company">
+		{#snippet art()}<Portrait faction="company" />{/snippet}
 		<p>
 			Otters who trade. Their warriors move through rivers as if they were paths, and their hand is
 			<b>face up</b>. At Dawn, if any trade post is out, they score a point for every two
@@ -57,10 +61,10 @@
 			takes a card from their hand, <b>Riverboats</b> make rivers paths for you this turn, and
 			<b>Mercenaries</b> make their warriors fight as yours, except against them.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>A second Vagabond</h3>
+	<Rule title="A second Vagabond">
+		{#snippet art()}<Portrait faction="vagabond2" />{/snippet}
 		<p>
 			Both wander the same quests; each ruin holds two items, and a Vagabond may take only what the
 			other has not. Three new characters join: the <b>Vagrant</b> instigates a battle between two
@@ -68,10 +72,10 @@
 			defender in his glade, to take their hits as his items and allies; the <b>Scoundrel</b> burns a
 			glade, so nothing is placed or moves in, and may never return to it.
 		</p>
-	</section>
+	</Rule>
 
-	<section>
-		<h3>The Mechanical Marquise</h3>
+	<Rule title="The Mechanical Marquise">
+		{#snippet art()}<Portrait faction="marquise" />{/snippet}
 		<p>
 			A machine plays the Marquise, as a rival or <b>cooperatively</b>: players win together at 30
 			points each, or all lose if it reaches 30 first. Its turn is a face-down
@@ -79,5 +83,5 @@
 			its suit says, and builds nothing. Nobody sees what is coming. Dominance cards are replaced by
 			spy cards, which do nothing here.
 		</p>
-	</section>
+	</Rule>
 </div>

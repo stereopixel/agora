@@ -1,7 +1,7 @@
 /**
  * Where things are on a tile, from `shapes.json` (made by `art/marchwall/geometry.py`, the shapes the
  * pixel tiles are drawn from) and `stands.json` (where followers stand on each turn of a tile, picked
- * from the drawing by `art/marchwall/px/stands.py`). A tile is a 100 × 100 square, sides clockwise
+ * from the tile composer, `art/kit/compose_marchwall.py`). A tile is a 100 × 100 square, sides clockwise
  * from north, turned by `rot` quarter-turns clockwise about its centre; on the board a cell is 100.
  * Pure.
  */
