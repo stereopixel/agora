@@ -72,6 +72,7 @@ cd server && bun run keygen          # ENTITLEMENT_KID, ENTITLEMENT_KEY, ENTITLE
 | Variable | Default | |
 |---|---|---|
 | `STORE` | `false` | sales; see [`opening-sales.md`](opening-sales.md). `demo`: the shop runs in each browser with free demo coins and nothing charged, no API or database needed (`just up-demo` locally; `compose.prod.yml` accepts it too) |
+| `SKINS_OPEN` | `true` | `true`: every skin is free to use for everyone, owned or not (before launch, and in the demo shop). `false`: paid skins need their item; set it when sales open |
 | `RELAY_ONLY` | `false` | `true` routes every player through the relay, so nobody ever sees another's address (slower, more relay traffic). Otherwise each player chooses in Settings. |
 | `SIGNALING` | `self` | `cloud` uses the PeerJS public broker instead of `peer` |
 | `TURN` | `api` | `none` turns the relay off (players behind strict networks then can't connect, and nobody can hide their address) |

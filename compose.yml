@@ -165,6 +165,7 @@ services:
       TURN: ${TURN:-api}
       ENTITLEMENT_KEYS: ${ENTITLEMENT_KEYS:-[]}
       STORE: ${STORE:-false}
+      SKINS_OPEN: ${SKINS_OPEN:-true}
       RELAY_ONLY: ${RELAY_ONLY:-false}
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}

@@ -130,7 +130,9 @@ await run(
 			turn: 'api',
 			relayOnly: true,
 			entitlementKeys: KEYS,
-			store: !CLOSED
+			store: !CLOSED,
+			// the paid rules, as after launch
+			skinsOpen: false
 		};
 		async function open(ctx: BrowserContext, url: string, look?: unknown): Promise<Page> {
 			const page = await newPage(ctx, config);

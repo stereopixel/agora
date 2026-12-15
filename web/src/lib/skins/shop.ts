@@ -5,6 +5,7 @@
  */
 import type { GameId } from '#lib/engine/index.js';
 import { PACKS, SKINS, SLOTS, held, skinById, type Pack, type Skin } from '#lib/skins/catalog.js';
+import { owns } from '#lib/skins/resolve.js';
 
 export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
@@ -66,13 +67,13 @@ export function ownsItem(item: ShopItem, owned: readonly string[]): boolean {
 	return held(item.id, owned);
 }
 
-/** What a style takes, for its card: free, owned, its price in coins, or nothing known. */
+/** What a style takes, for its card: free (also while every skin is open), owned, its price in coins, or nothing known. */
 export const skinTag = (
 	s: Skin,
 	owned: readonly string[],
 	coins: Readonly<Record<string, number>>
 ): 'free' | 'owned' | number | null =>
-	s.free ? 'free' : held(s.id, owned) ? 'owned' : (coins[s.id] ?? null);
+	s.free ? 'free' : held(s.id, owned) ? 'owned' : owns(s, owned) ? 'free' : (coins[s.id] ?? null);
 
 /** A pack's skins, as the catalog knows them. */
 export const packSkins = (p: Pack): Skin[] => p.skins.map(skinById).filter((s): s is Skin => !!s);

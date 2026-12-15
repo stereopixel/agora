@@ -15,6 +15,8 @@ export interface RuntimeConfig {
 	store: boolean;
 	/** The store is the in-browser demo (`STORE=demo`): no API, nothing charged. Implies `store`. */
 	storeDemo: boolean;
+	/** Every skin is free to use for everyone, owned or not (before launch). `false`: paid skins need their item. */
+	skinsOpen: boolean;
 	/** Only relayed routes (hides players' addresses from each other; needs a TURN relay). */
 	relayOnly: boolean;
 	/** Who runs this site, for the imprint and privacy pages (from the deployment's settings). */
@@ -35,6 +37,7 @@ const DEFAULTS: RuntimeConfig = {
 	entitlementKeys: [],
 	store: false,
 	storeDemo: false,
+	skinsOpen: true,
 	relayOnly: false,
 	operator: { name: '', email: '', address: '' }
 };
@@ -59,6 +62,7 @@ export function runtimeConfig(): RuntimeConfig {
 			: DEFAULTS.entitlementKeys,
 		store: raw?.store === true || raw?.store === 'demo',
 		storeDemo: raw?.store === 'demo',
+		skinsOpen: raw?.skinsOpen !== false,
 		relayOnly: raw?.relayOnly === true,
 		operator: {
 			name: text(raw?.operator?.name, 200),

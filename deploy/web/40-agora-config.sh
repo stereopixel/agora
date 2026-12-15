@@ -10,6 +10,8 @@ TURN="${TURN:-api}"                       # api = short-lived relay credentials 
 ENTITLEMENT_KEYS="${ENTITLEMENT_KEYS:-[]}" # JSON [{kid, pk}]: server keys peers trust for badges
 STORE="${STORE:-false}"                   # true opens sales: store, accounts, sign-in; demo: the shop
                                           # runs in the browser, no API or payments (for showing it)
+SKINS_OPEN="${SKINS_OPEN:-true}"          # true: every skin is free to use for everyone (before launch);
+                                          # false: paid skins need their item
 RELAY_ONLY="${RELAY_ONLY:-false}"         # true: every player connects through the relay
 OPERATOR_NAME="${OPERATOR_NAME:-}"        # who runs the site (imprint and privacy pages)
 OPERATOR_EMAIL="${OPERATOR_EMAIL:-}"
@@ -30,6 +32,10 @@ case "$STORE" in
   demo) STORE_JS="'demo'" ;;
   *) echo "agora: STORE must be true, false or demo, got '$STORE'" >&2; exit 1 ;;
 esac
+case "$SKINS_OPEN" in
+  true|false) ;;
+  *) echo "agora: SKINS_OPEN must be true or false, got '$SKINS_OPEN'" >&2; exit 1 ;;
+esac
 case "$RELAY_ONLY" in
   true|false) ;;
   *) echo "agora: RELAY_ONLY must be true or false, got '$RELAY_ONLY'" >&2; exit 1 ;;
@@ -45,7 +51,7 @@ json_str() {
 }
 
 cat > "$HTML/config.js" <<JS
-window.__AGORA_CONFIG = { signaling: '$SIGNALING', iceServers: ${ICE_SERVERS:-[]}, turn: '$TURN', entitlementKeys: $ENTITLEMENT_KEYS, store: $STORE_JS, relayOnly: $RELAY_ONLY, operator: { name: $(json_str "$OPERATOR_NAME"), email: $(json_str "$OPERATOR_EMAIL"), address: $(json_str "$OPERATOR_ADDRESS") } };
+window.__AGORA_CONFIG = { signaling: '$SIGNALING', iceServers: ${ICE_SERVERS:-[]}, turn: '$TURN', entitlementKeys: $ENTITLEMENT_KEYS, store: $STORE_JS, skinsOpen: $SKINS_OPEN, relayOnly: $RELAY_ONLY, operator: { name: $(json_str "$OPERATOR_NAME"), email: $(json_str "$OPERATOR_EMAIL"), address: $(json_str "$OPERATOR_ADDRESS") } };
 JS
 
 if [ "$STORE" = true ]; then GATE='# sales are open'; else GATE='return 404;'; fi

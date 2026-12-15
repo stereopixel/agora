@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'bun:test';
-import { PACKS } from '#lib/skins/catalog.js';
+import { PACKS, SKINS } from '#lib/skins/catalog.js';
+import { forcePaidRules } from '#lib/skins/resolve.js';
 import {
 	clock,
 	featured,
 	packSaving,
 	rarity,
 	shopItems,
+	skinTag,
 	today,
 	untilRefresh,
 	utcDay
@@ -68,5 +70,25 @@ describe('shop', () => {
 		const club = PACKS.find((p) => p.id === 'hearts-pack-club')!;
 		const apart = club.skins.reduce((n, id) => n + ((COINS as Record<string, number>)[id] ?? 0), 0);
 		expect(packSaving(club, COINS)).toBe(Math.max(0, apart - 400));
+	});
+});
+
+describe('skinTag', () => {
+	const paid = SKINS.find((s) => !s.free)!;
+	const prices = { [paid.id]: 400 };
+
+	test('while every skin is open, a paid skin reads Free', () => {
+		expect(skinTag(paid, [], prices)).toBe('free');
+	});
+
+	test('with the paid rules: its price, then Owned once held', () => {
+		forcePaidRules(true);
+		try {
+			expect(skinTag(paid, [], prices)).toBe(400);
+			expect(skinTag(paid, [paid.id], prices)).toBe('owned');
+			expect(skinTag(paid, [], {})).toBeNull();
+		} finally {
+			forcePaidRules(null);
+		}
 	});
 });

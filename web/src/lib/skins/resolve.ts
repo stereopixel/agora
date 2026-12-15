@@ -25,16 +25,12 @@ export interface Skins {
 }
 
 /**
- * Paid skins need their item only where sales are real (`STORE=true`). Before launch, and in the
- * demo shop (`STORE=demo`), every skin is open to everyone, so turning sales on is the whole
- * switch (`e2e:store` / `e2e:looks` cover that path).
+ * Paid skins need their item only when the deployment says so (`SKINS_OPEN=false`, for after
+ * launch). Until then every skin is open to everyone (`e2e:store` / `e2e:looks` run with it off).
  */
-const salesLive = () => {
-	const c = runtimeConfig();
-	return c.store && !c.storeDemo;
-};
+const paidRules = () => !runtimeConfig().skinsOpen;
 
-/** Tests only: act as if sales are (`true`) or are not (`false`) live; `null` follows the config. */
+/** Tests only: act as if paid skins need their item (`true`) or not (`false`); `null` follows the config. */
 let forced: boolean | null = null;
 export function forcePaidRules(on: boolean | null) {
 	forced = on;
@@ -42,7 +38,7 @@ export function forcePaidRules(on: boolean | null) {
 
 /** Whether `items` (a seat's verified badge items) let it show `skin`. */
 export function owns(skin: Skin, items: readonly string[]): boolean {
-	return !(forced ?? salesLive()) || skin.free || held(skin.id, items);
+	return !(forced ?? paidRules()) || skin.free || held(skin.id, items);
 }
 
 /** The skin a look picks for one slot, if the seat may show it; else the default. */
