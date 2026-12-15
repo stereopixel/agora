@@ -1,5 +1,6 @@
 import type { Kysely } from "kysely";
 import type { SessionUser } from "./auth";
+import type { PriceList } from "./billing/prices";
 import type { Shop } from "./billing/shop";
 import type { Database } from "./db/types";
 import type { TokenSigner } from "./lib/entitlements";
@@ -18,6 +19,8 @@ export interface AppDeps {
    */
   store: boolean;
   shop: Shop;
+  /** Coin bundles and item prices in coins (`store-prices.json`). */
+  prices: PriceList;
   /** Null when no entitlement key is configured: no tokens. */
   signer: TokenSigner | null;
   turn: TurnConfig;

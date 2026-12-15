@@ -7,6 +7,7 @@
 <script lang="ts">
 	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
 	import { followerHref } from './px.js';
+	import { useArt } from '#lib/skins/art.js';
 
 	export interface Player {
 		seat: number;
@@ -28,6 +29,7 @@
 		onspotlight: (seat: number) => void;
 	}
 	let { players, me, spotlit, onspotlight }: Props = $props();
+	const art = useArt('marchwall');
 	/** Followers each player has (R1.2). */
 	const FOLLOWERS = 7;
 	const you = $derived(players.find((p) => p.seat === me));
@@ -38,7 +40,7 @@
 	<span class="pips" role="img" aria-label="{p.supply} of {FOLLOWERS} followers at home">
 		{#each { length: FOLLOWERS } as _, i (i)}
 			<span class:gone={i >= p.supply}>
-				<img src={followerHref(p.seat)} alt="" aria-hidden="true" draggable="false" />
+				<img src={followerHref(art(), p.seat)} alt="" aria-hidden="true" draggable="false" />
 			</span>
 		{/each}
 	</span>
@@ -49,7 +51,7 @@
 		seat={p.seat}
 		name={p.seat === me ? 'You' : p.name}
 		score={p.score}
-		portrait={followerHref(p.seat)}
+		portrait={followerHref(art(), p.seat)}
 		you={p.seat === me}
 		turn={p.turn}
 		last={p.seat === me ? null : p.last}
@@ -83,7 +85,7 @@
 					: p.name}: {p.score} points, {p.supply} at home. Show their followers"
 				onclick={() => onspotlight(p.seat)}
 			>
-				<img src={followerHref(p.seat)} alt="" aria-hidden="true" draggable="false" />
+				<img src={followerHref(art(), p.seat)} alt="" aria-hidden="true" draggable="false" />
 				<b class="num">{p.score}</b>
 				<span class="who">
 					<span class="truncate">{p.seat === me ? 'You' : p.name}</span>
@@ -167,7 +169,7 @@
 			position: absolute;
 			inset: 0 auto 0 0;
 			width: 4px;
-			border-radius: 4px 0 0 4px;
+			border-radius: var(--plate-radius) 0 0 var(--plate-radius);
 			background: var(--colour);
 		}
 		.chip.turn {

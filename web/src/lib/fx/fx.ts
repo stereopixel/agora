@@ -149,13 +149,22 @@ export function seedOf(seq: number, i = 0): number {
 	return ((seq * 2654435761 + i * 40503) >>> 0) % 100000 || 1;
 }
 
+/** The smallest an effect shrinks to, in device pixels per art pixel. */
+export const FX_MIN_SCALE = 0.35;
+
 /**
- * The scale an effect draws at: whole device pixels per art pixel, never under 1, so it stays crisp.
+ * The scale an effect draws at: whole device pixels per art pixel, so it stays crisp. Where the art
+ * around it is smaller than one device pixel per art pixel (a board zoomed far out), the effect
+ * shrinks with it (drawn smoothed, `fxSmooth`) instead of swamping the tile it plays on.
  * `px` is CSS pixels per art pixel where it lands; `dpr` the screen's device pixel ratio.
  */
 export function fxScale(px: number, dpr = 1): number {
-	return Math.max(1, Math.round(px * dpr));
+	const d = px * dpr;
+	return d >= 0.75 ? Math.max(1, Math.round(d)) : Math.max(FX_MIN_SCALE, d);
 }
+
+/** Whether a scale is under a whole pixel, so drawn smoothed rather than dropping pixels. */
+export const fxSmooth = (scale: number) => scale < 1;
 
 /** How long an effect stays alive, in ms: its own length, or its cut. */
 export function lifeOf(id: FxId, mod: Pick<FxModule, 'meta'>): number {

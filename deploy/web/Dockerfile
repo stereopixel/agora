@@ -17,6 +17,8 @@ WORKDIR /app
 COPY web/package.json web/bun.lock ./
 RUN bun install --frozen-lockfile
 COPY web ./
+# the demo shop (STORE=demo) prices from the server's list, imported as ../server/…
+COPY server/store-prices.json /server/store-prices.json
 COPY --from=engine /out ./src/lib/engine/pkg
 ARG COMMIT_SHA=""
 ENV COMMIT_SHA=$COMMIT_SHA

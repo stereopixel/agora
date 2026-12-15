@@ -1,7 +1,7 @@
 """The art kit: turns generated asset sheets into clean sprites and tileable textures.
 
 A sheet is one image of several objects on flat magenta (#FF00FF), drawn as the brief asks
-(`art/kit/BRIEF.md`). `cut` keys the magenta out with soft edges, removes the pink spill on the
+(`art/kit/brief/<game>-<skin>.md`). `cut` keys the magenta out with soft edges, removes the pink spill on the
 edges, splits the sheet into its objects left to right and finds each one's foot point. `seamless`
 makes a top-down texture tile. Pure functions over numpy arrays; `load`/`save` do the files.
 """
@@ -10,10 +10,79 @@ from __future__ import annotations
 
 import os
 import pathlib
+import sys
+from dataclasses import dataclass
 
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+
+HERE = pathlib.Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+
+# A skin is one art set for a game: the same sheets painted in another style (`brief.py`).
+DEFAULT_SKIN = "storybook"
+
+# What a style needs changed in the clean step; anything not named keeps its default:
+# `lo`/`hi` for `key`, `wall_tolerance` (how far a painted wall may be off its guide's size
+# before it is reported) and `wall_thick` (how thick its walls are painted, in tile units: what
+# stands keeps clear of half of it). Low poly paints towers chunkier than the guides whatever the prompt
+# says (twice regenerated): its walls are fitted to the guides, the upright caps squeezed most.
+SKIN_TUNING: dict[str, dict[str, float]] = {
+    "lowpoly": {"wall_tolerance": 0.4, "wall_thick": 12.0},
+    # tall steaming houses, a showy clockwork tree and near-black iron paving
+    "steampunk": {"house_gap": 1.3, "apple_tree_share": 0.35, "tex-paving_gain": 1.35},
+}
+
+# While a skin's sheets are still being painted, the clean step fills every asset it lacks from
+# another skin, colour-shifted by `tint` (an RGB multiplier) so it sits closer to the new style,
+# and marks it `placeholder` in kit.json and in its output. A painted sheet replaces it on the
+# next clean.
+PLACEHOLDER: dict[str, tuple[str, tuple[float, float, float]]] = {
+    "steampunk": ("storybook", (1.06, 0.84, 0.74)),  # grey stone warmed toward brick
+}
+
+
+def skin() -> str:
+    """The skin being built: `--skin <id>` on the command line, else the default. The choice is
+    kept in the environment so the worker processes of a parallel build see it too."""
+    if "--skin" in sys.argv:
+        os.environ["KIT_SKIN"] = sys.argv[sys.argv.index("--skin") + 1]
+    return os.environ.get("KIT_SKIN", DEFAULT_SKIN)
+
+
+@dataclass(frozen=True)
+class Paths:
+    src: pathlib.Path  # the generated sheets
+    clean: pathlib.Path  # cut and keyed assets, `kit.json` (rebuilt, not in git)
+    web: pathlib.Path  # what the game loads, `/art/<game>/<skin>/`
+
+
+def paths(game: str, name: str | None = None) -> Paths:
+    s = name or skin()
+    return Paths(
+        HERE / "src" / game / s,
+        HERE / "clean" / game / s,
+        ROOT / "web/static/art" / game / s,
+    )
+
+
+def args(argv: list[str], valued: tuple[str, ...] = ("--skin",)) -> list[str]:
+    """The positional arguments: flags, and the values of `valued` flags, left out."""
+    return [
+        a
+        for i, a in enumerate(argv)
+        if not a.startswith("--") and (i == 0 or argv[i - 1] not in valued)
+    ]
+
+
+def tune(name: str, default: float) -> float:
+    return SKIN_TUNING.get(skin(), {}).get(name, default)
+
+
+def key_args() -> dict[str, float]:
+    """This skin's `key` thresholds, if it changes them."""
+    return {k: v for k, v in SKIN_TUNING.get(skin(), {}).items() if k in ("lo", "hi")}
 
 
 def workers(jobs: int) -> int:
@@ -92,7 +161,10 @@ def cut(rgba: np.ndarray, count: int, pad: int = 6) -> list[dict]:
         if i in owner:
             continue
         cx = (boxes[i - 1][1].start + boxes[i - 1][1].stop) / 2
-        spans = [(abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), k) for k, m in enumerate(main)]
+        spans = [
+            (abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), k)
+            for k, m in enumerate(main)
+        ]
         owner[i] = min(spans)[1]
     out = []
     for k in range(count):
@@ -115,10 +187,16 @@ def cut(rgba: np.ndarray, count: int, pad: int = 6) -> list[dict]:
 
 def resize(img: np.ndarray, w: int, h: int) -> np.ndarray:
     """Premultiplied, so transparent edges don't darken."""
-    rgba = img if img.shape[2] == 4 else np.dstack([img, np.ones(img.shape[:2], np.float32)])
+    rgba = (
+        img
+        if img.shape[2] == 4
+        else np.dstack([img, np.ones(img.shape[:2], np.float32)])
+    )
     pre = np.dstack([rgba[..., :3] * rgba[..., 3:4], rgba[..., 3:4]])
     chans = [
-        np.asarray(Image.fromarray(pre[..., c]).resize((w, h), Image.Resampling.LANCZOS))
+        np.asarray(
+            Image.fromarray(pre[..., c]).resize((w, h), Image.Resampling.LANCZOS)
+        )
         for c in range(4)
     ]
     out = np.clip(np.dstack(chans), 0, 1)

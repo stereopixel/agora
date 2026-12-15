@@ -15,6 +15,8 @@
 
 <script lang="ts">
 	import { beforeNavigate } from '$app/navigation';
+	import { page } from '$app/state';
+	import { themeById, themeStyle, type TableTheme } from '#lib/design/themes.js';
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import type { LeaveMode } from '#lib/games/registry.js';
@@ -86,6 +88,11 @@
 		 * sheet and button in it reads on it).
 		 */
 		tone?: 'plate';
+		/**
+		 * The table theme on a `plate` table (`design/themes.ts`); Smoke by default. `?theme=<id>`
+		 * in the address previews another.
+		 */
+		theme?: TableTheme;
 	}
 	let {
 		title,
@@ -110,8 +117,18 @@
 		side,
 		mine,
 		mineClass = 'w-[22rem]',
-		tone
+		tone,
+		theme
 	}: Props = $props();
+	const themed = $derived(
+		tone === 'plate'
+			? themeStyle(
+					page.url.searchParams.has('theme')
+						? themeById(page.url.searchParams.get('theme'))
+						: (theme ?? themeById(null))
+				)
+			: ''
+	);
 
 	let sheet = $state(false);
 	let tab = $state('');
@@ -170,8 +187,11 @@
 
 <div
 	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate' ? 'plate-ink text-ink' : ''}"
+	style={themed || undefined}
 >
-	<header class="shell-head flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3">
+	<header
+		class="shell-head flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3"
+	>
 		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
 			<Icon name="back" size={22} />
 		</button>
@@ -281,25 +301,28 @@
 
 <Settings bind:open={settings} />
 
-{#if rules && reference}
-	<Rulebook
-		bind:open={reading}
-		bind:page={bookPage}
-		game={bookTitle}
-		kicker="Play · Learn"
-		{crest}
-		pages={[
-			{ id: 'play', label: 'Play', body: reference },
-			{ id: 'learn', label: 'Learn', body: rules }
-		]}
-	/>
-{:else if rules && rulebook}
-	<Rulebook bind:open={reading} game={bookTitle} {crest}>{@render rules()}</Rulebook>
-{:else if rules}
-	<RulesReader bind:open={reading} game={bookTitle}>
-		{@render rules()}
-	</RulesReader>
-{/if}
+<!-- the rulebook sits outside the table's box: give it the table's theme (its `--rule-*` page) -->
+<div class="contents" style={themed || undefined}>
+	{#if rules && reference}
+		<Rulebook
+			bind:open={reading}
+			bind:page={bookPage}
+			game={bookTitle}
+			kicker="How to play"
+			{crest}
+			pages={[
+				{ id: 'play', label: 'Play', body: reference },
+				{ id: 'learn', label: 'Learn', body: rules }
+			]}
+		/>
+	{:else if rules && rulebook}
+		<Rulebook bind:open={reading} game={bookTitle} {crest}>{@render rules()}</Rulebook>
+	{:else if rules}
+		<RulesReader bind:open={reading} game={bookTitle}>
+			{@render rules()}
+		</RulesReader>
+	{/if}
+</div>
 
 <Sheet
 	bind:open={leaving}

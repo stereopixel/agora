@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { FX, fxScale, lifeOf, seedOf, type FxId } from './fx.js';
+import { FX, FX_MIN_SCALE, fxScale, fxSmooth, lifeOf, seedOf, type FxId } from './fx.js';
 import { MATERIALS, ramp } from './palettes.js';
 import { clearFrame, createFrame, createFx, type FxModule } from './vendor/pixelfx/core/index.js';
 
@@ -83,10 +83,15 @@ describe('helpers', () => {
 		for (let i = 0; i < 50; i++) expect(seedOf(i)).toBeGreaterThan(0);
 	});
 
-	test('whole device pixels, never under one', () => {
-		expect(fxScale(0.3)).toBe(1);
+	test('whole device pixels, shrinking with the art only when it is under one', () => {
+		expect(fxScale(0.8)).toBe(1);
 		expect(fxScale(1.2, 2)).toBe(2);
 		expect(fxScale(1.5, 3)).toBe(5);
+		// a board zoomed far out: the effect shrinks with its tile, down to a floor
+		expect(fxScale(0.5)).toBe(0.5);
+		expect(fxScale(0.1)).toBe(FX_MIN_SCALE);
+		expect(fxSmooth(fxScale(0.5))).toBe(true);
+		expect(fxSmooth(fxScale(2))).toBe(false);
 	});
 
 	test('a loop lives as long as its cut', async () => {

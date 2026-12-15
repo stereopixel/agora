@@ -1,0 +1,33 @@
+<!--
+	An item's picture on a tile: a skin's own swatch (a painted set shows its preview), or a pack's
+	skins fanned out like a hand of cards.
+-->
+<script lang="ts">
+	import SkinSwatch from '../SkinSwatch.svelte';
+	import { packSkins, type ShopItem } from '#lib/skins/shop.js';
+
+	let { item, class: klass = '' }: { item: ShopItem; class?: string } = $props();
+	const fan = $derived(item.pack ? packSkins(item.pack).slice(0, 3) : []);
+</script>
+
+{#if item.skin}
+	<SkinSwatch skin={item.skin} class="rounded-2xl {item.skin.art ? '' : 'art'} {klass}" />
+{:else}
+	<div class="relative {klass}" aria-hidden="true">
+		{#each fan as s, i (s.id)}
+			{@const off = i - (fan.length - 1) / 2}
+			<span
+				class="absolute inset-[10%]"
+				style="transform: translateX({off * 22}%) rotate({off * 9}deg); z-index: {i}"
+			>
+				<SkinSwatch skin={s} seat={i} class="art size-full rounded-2xl" />
+			</span>
+		{/each}
+	</div>
+{/if}
+
+<style>
+	:global(.art) {
+		box-shadow: 0 10px 24px color-mix(in srgb, var(--night) 40%, transparent);
+	}
+</style>

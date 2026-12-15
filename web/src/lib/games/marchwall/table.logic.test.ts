@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { Action, Feature, PublicView } from '#lib/engine/marchwall.js';
+import type { Action, Feature, Preview } from '#lib/engine/marchwall.js';
 import { LAYOUTS } from '#lib/engine/marchwall.js';
 import { turnButtons } from './bar.js';
 import {
@@ -68,25 +68,25 @@ describe('deploying', () => {
 			members: [{ tile: 1, piece: 'priory' }],
 			holders: [1]
 		};
-		const pub = {
-			previews: [
-				{
-					x: 1,
-					y: 0,
-					rot: 2,
-					closes: [],
-					spots: [
-						{ piece: { road: 0 }, open: true, feature: road },
-						{ piece: 'priory', open: false, feature: priory }
-					]
-				}
-			]
-		} as unknown as PublicView;
-		expect(spotChoices(pub, { x: 1, y: 0, rot: 2 }).map((c) => [c.feature.kind, c.open])).toEqual([
+		const previews = [
+			{
+				x: 1,
+				y: 0,
+				rot: 2,
+				closes: [],
+				spots: [
+					{ piece: { road: 0 }, open: true, feature: road },
+					{ piece: 'priory', open: false, feature: priory }
+				]
+			}
+		] as Preview[];
+		expect(
+			spotChoices(previews, { x: 1, y: 0, rot: 2 }).map((c) => [c.feature.kind, c.open])
+		).toEqual([
 			['road', true],
 			['priory', false]
 		]);
-		expect(spotChoices(pub, { x: 1, y: 0, rot: 0 })).toEqual([]);
+		expect(spotChoices(previews, { x: 1, y: 0, rot: 0 })).toEqual([]);
 	});
 
 	test('says why a spot is taken', () => {

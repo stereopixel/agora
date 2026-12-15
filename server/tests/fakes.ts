@@ -1,13 +1,22 @@
 import type { Kysely } from "kysely";
 import type { AppDeps } from "../src/app";
+import type { PriceList } from "../src/billing/prices";
 import type { Product, Shop } from "../src/billing/shop";
 import type { Database } from "../src/db/types";
 import { Ed25519Key } from "../src/lib/ed25519";
 import { TokenSigner } from "../src/lib/entitlements";
 
 export const PRODUCTS: Product[] = [
-  { productId: "prod_1", item: "back-ember", name: "Ember card backs", price: 199, currency: "eur" },
+  { productId: "prod_1", item: "coins-500", name: "500 coins", price: 499, currency: "eur" },
+  // sold for money before coins: no longer listed
+  { productId: "prod_old", item: "back-ember", name: "Ember card backs", price: 199, currency: "eur" },
 ];
+
+export const PRICES: PriceList = {
+  currency: "eur",
+  bundles: { "coins-500": { price: 499, coins: 500 } },
+  coins: { "back-ember": 200, "table-felt": 300 },
+};
 
 export class FakeShop implements Shop {
   open = true;
@@ -43,6 +52,7 @@ export function testDeps(over: Partial<AppDeps> = {}): AppDeps {
     },
     store: true,
     shop: new FakeShop(),
+    prices: PRICES,
     signer: testSigner(),
     turn: { secret: "turn-secret", urls: ["turn:turn.example.test:3478"], ttlSecs: 3600 },
     webhookSecret: "whsec-test",

@@ -1,4 +1,5 @@
 import { OpenAPIHono, createRoute, z } from "@hono/zod-openapi";
+import { balance } from "../billing/coins";
 import type { Deps } from "../deps";
 import { Hex32, Item } from "../lib/entitlements";
 import { RateLimiter } from "../lib/rate-limit";
@@ -21,6 +22,8 @@ const Me = z
   .object({
     user: z.object({ id: z.string(), email: z.string(), name: z.string() }),
     items: z.array(z.string()),
+    /** Coins to spend in the shop. */
+    coins: z.number().int(),
     orders: z.array(Order),
   })
   .openapi("Me");
@@ -67,6 +70,7 @@ export function accountRoutes(deps: Deps) {
         {
           user,
           items: await items(user.id),
+          coins: await balance(deps.db, user.id),
           orders: orders.map(({ paid_at, ...o }) => ({ ...o, paidAt: paid_at.toISOString() })),
         },
         200,

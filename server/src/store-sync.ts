@@ -1,6 +1,7 @@
 /**
  * `bun run store:sync [--apply]`: makes the Polar organization behind POLAR_ACCESS_TOKEN (on
- * POLAR_SERVER) sell exactly what the web build's catalog sells, at store-prices.json's prices.
+ * POLAR_SERVER) sell exactly store-prices.json's coin bundles, after checking its coin prices
+ * cover what the web build's catalog sells.
  * Without --apply it only prints the plan. It never deletes or archives a product.
  */
 import { Polar } from "@polar-sh/sdk";
@@ -8,7 +9,8 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { config } from "dotenv";
 import { listProducts } from "./billing/shop";
-import { plan, wanted, type Catalog, type Have, type PriceList } from "./billing/store-sync";
+import { loadPrices } from "./billing/prices";
+import { plan, wanted, type Catalog, type Have } from "./billing/store-sync";
 
 config({ path: path.join(import.meta.dir, "../../.env"), quiet: true });
 const apply = process.argv.includes("--apply");
@@ -29,7 +31,7 @@ if (printed.status !== 0) {
   process.exit(1);
 }
 const catalog = JSON.parse(printed.stdout) as Catalog;
-const prices = (await Bun.file(path.join(import.meta.dir, "../store-prices.json")).json()) as PriceList;
+const prices = await loadPrices();
 
 const { want, problems } = wanted(catalog, prices);
 if (problems.length) {
@@ -47,7 +49,7 @@ const have: Have[] = listed.map(({ prices, ...p }) => ({ ...p, price: (prices.le
 
 const { steps, warnings } = plan(want, have);
 const money = (n: number, c: string) => `${(n / 100).toFixed(2)} ${c.toUpperCase()}`;
-console.log(`Polar ${server}: ${have.length} products; the catalog sells ${want.length} items.`);
+console.log(`Polar ${server}: ${have.length} products; store-prices.json sells ${want.length} coin bundles.`);
 for (const s of steps) {
   if (s.kind === "ok") console.log(`  ok      ${s.item}`);
   if (s.kind === "create") console.log(`  create  ${s.want.item}  "${s.want.name}"  ${money(s.want.price, s.want.currency)}`);

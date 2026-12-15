@@ -102,8 +102,10 @@ impl Table {
 
     /// The spots a follower could take if the drawn tile were placed at `(x, y)` turned `rot`.
     pub fn open(&self, (x, y, rot): (i32, i32, u8)) -> Vec<Piece> {
-        let view = self.game().public_view(self.sim.public());
-        view.previews
+        let turn = self.game().public_view(self.sim.public()).turn;
+        self.game()
+            .private_view(&self.sim.peer(turn).private)
+            .previews
             .iter()
             .find(|p| (p.x, p.y, p.rot) == (x, y, rot))
             .map(|p| p.spots.iter().filter(|s| s.open).map(|s| s.piece).collect())

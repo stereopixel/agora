@@ -1,6 +1,8 @@
 import { prefersReducedMotion } from 'svelte/motion';
 import type { TableProps } from './registry.js';
 import { TableWatch } from './watch.svelte.js';
+import { artOf, themeOf } from '#lib/skins/art.js';
+import type { TableTheme } from '#lib/design/themes.js';
 
 /**
  * A game table's view of its props: the {@link TableWatch} every table keeps, plus the
@@ -32,6 +34,14 @@ export class GameTable<Pub, Priv, A> extends TableWatch {
 	/** 0 under `prefers-reduced-motion`, else 1: multiply durations by it. */
 	get motion(): number {
 		return prefersReducedMotion.current ? 0 : 1;
+	}
+	/** The painted art set the room skins this browser shows name (`skins/art.ts`). */
+	get art(): string {
+		return artOf(this.#props().skins?.seen);
+	}
+	/** The table theme they name, if any: give it to `GameShell`'s `theme`. */
+	get theme(): TableTheme | undefined {
+		return themeOf(this.#props().skins?.seen);
 	}
 	/** Seat n's own skin (card backs, pieces) as an inline style. */
 	seatSkin = (seat: number) => this.#props().skins?.seats[seat] ?? '';

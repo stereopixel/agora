@@ -3,12 +3,12 @@
  * in-memory network. A seat's badge and look ride in its signed Join; every other seat checks
  * the badge against the server's key and works out the same skins. Needs `just wasm` first.
  */
-import { beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
 import { hearts } from '#lib/engine/games/hearts.js';
 import type { ServerKey } from '#lib/engine/index.js';
 import { MemoryNetwork } from '#lib/net/link.js';
-import { resolveLooks } from '#lib/skins/resolve.js';
+import { forcePaidRules, resolveLooks } from '#lib/skins/resolve.js';
 import { Room, type RoomOptions } from './room.js';
 import { botOptions, loadWasm, sleep } from './testkit.js';
 
@@ -95,6 +95,10 @@ describe('entitlement badges', () => {
 });
 
 describe('looks', () => {
+	// The paid rules, as after launch.
+	beforeAll(() => forcePaidRules(true));
+	afterAll(() => forcePaidRules(null));
+
 	test('every seat shows the same skins: free ones, owned ones, and defaults for the rest', async () => {
 		const rooms = await table(
 			'LOOKS',

@@ -20,6 +20,7 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import Tip from '../Tip.svelte';
+	import Deco from './Deco.svelte';
 
 	interface Props {
 		seat: number;
@@ -122,7 +123,9 @@
 		</div>
 		{#snippet points()}
 			<span class="score" aria-hidden={scoreTip ? undefined : 'true'}>
-				<b class="num">{score}</b>{#if goal}{' '}<small>of {goal}</small>{:else if scoreLabel}{' '}<small>{scoreLabel}</small>{/if}
+				<b class="num">{score}</b>{#if goal}{' '}<small>
+						of {goal}
+					</small>{:else if scoreLabel}{' '}<small>{scoreLabel}</small>{/if}
 			</span>
 		{/snippet}
 		{#if scoreTip}<Tip text={scoreTip}>{@render points()}</Tip>{:else}{@render points()}{/if}
@@ -152,6 +155,7 @@
 	{/if}
 	{#if children}{@render children()}{/if}
 	{#if last}<p class="last">Last: <b>{last}</b></p>{/if}
+	<Deco part="panel" />
 </section>
 
 <style>
@@ -192,7 +196,7 @@
 		position: absolute;
 		inset: 0 auto 0 0;
 		width: 5px;
-		border-radius: 4px 0 0 4px;
+		border-radius: var(--plate-radius) 0 0 var(--plate-radius);
 		background: var(--colour);
 	}
 	.seat.turn {
@@ -213,7 +217,7 @@
 		place-items: center;
 		overflow: hidden;
 		border: 2px solid var(--plate-edge);
-		border-radius: 5px;
+		border-radius: var(--plate-radius-sm);
 		box-shadow: inset 0 0 0 2px var(--colour);
 	}
 	.portrait img {
@@ -238,7 +242,7 @@
 		max-width: 100%;
 		align-items: center;
 		gap: 0.4rem;
-		font-family: var(--font-display);
+		font-family: var(--font-table);
 		font-size: 1.15rem;
 		font-weight: 600;
 		line-height: 1.1;

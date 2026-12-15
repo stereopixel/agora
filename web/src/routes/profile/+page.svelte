@@ -16,16 +16,21 @@
 		type HistoryEntry
 	} from '#lib/profile/history.js';
 	import { profile, publicProfile, updateProfile } from '#lib/profile/profile.svelte.js';
-	import Profile, { type ProfileTab } from '#lib/screens/Profile.svelte';
+	import { api } from '#lib/account/api.js';
+	import Profile, { PROFILE_TABS, type ProfileTab } from '#lib/screens/Profile.svelte';
 
-	const TABS: ProfileTab[] = ['you', 'looks', 'record'];
-	const asked = page.url.searchParams.get('tab') as ProfileTab;
-	let tab = $state<ProfileTab>(TABS.includes(asked) ? asked : 'you');
+	/** Old links: "You" became Edit, "Record" the Overview. */
+	const OLD: Record<string, ProfileTab> = { you: 'edit', record: 'overview' };
+	const asked = page.url.searchParams.get('tab') ?? '';
+	let tab = $state<ProfileTab>(
+		OLD[asked] ?? PROFILE_TABS.find((t) => t.value === asked)?.value ?? 'overview'
+	);
 	const g = page.url.searchParams.get('game') ?? '';
 	const store = runtimeConfig().store ? '/store' : null;
 
 	const all = games();
 	let history = $state<HistoryEntry[]>([]);
+	let prices = $state.raw<Record<string, number>>({});
 	const earned = $derived(
 		earnedFrom(
 			history,
@@ -34,8 +39,14 @@
 	);
 	onMount(() => {
 		listGames().then((h) => (history = h));
-		// Owned looks, where sales are open.
-		if (store) void account.refresh();
+		// Owned looks and prices, where sales are open.
+		if (store) {
+			void account.refresh();
+			api
+				.catalog()
+				.then((c) => (prices = c.coins))
+				.catch(() => {});
+		}
 	});
 
 	function download() {
@@ -80,9 +91,10 @@
 	{history}
 	{earned}
 	bind:tab
-	onTab={(t) => replaceState(t === 'you' ? '/profile' : `/profile?tab=${t}`, {})}
+	onTab={(t) => replaceState(t === 'overview' ? '/profile' : `/profile?tab=${t}`, {})}
 	lookGame={isGameId(g) ? g : undefined}
 	{store}
+	{prices}
 	owned={account.me?.items ?? []}
 	onChange={updateProfile}
 	onExport={download}

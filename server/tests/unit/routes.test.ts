@@ -16,6 +16,7 @@ describe("routes that need an account", () => {
     ["DELETE", "/api/me"],
     ["POST", "/api/me/portal"],
     ["POST", "/api/checkout", { productId: "prod_1" }],
+    ["POST", "/api/buy", { item: "back-ember" }],
     ["POST", "/api/entitlements/token", { key: KEY, items: ["back-ember"] }],
   ];
   for (const [method, path, body] of cases) {
@@ -33,7 +34,12 @@ describe("routes that need an account", () => {
 describe("store", () => {
   test("lists the catalog and whether the store is open", async () => {
     const res = await createApp(testDeps()).request("/api/catalog");
-    expect(await res.json()).toMatchObject({ open: true, products: [{ item: "back-ember", price: 199 }] });
+    expect(await res.json()).toEqual({
+      open: true,
+      products: [{ productId: "prod_1", item: "coins-500", name: "500 coins", price: 499, currency: "eur" }],
+      bundles: { "coins-500": 500 },
+      coins: { "back-ember": 200, "table-felt": 300 },
+    });
   });
 
   test("checkout sends the buyer to the merchant with their account and a return link", async () => {
@@ -179,6 +185,7 @@ describe("with sales off (STORE=false)", () => {
     ["POST", "/api/me/portal"],
     ["GET", "/api/catalog"],
     ["POST", "/api/checkout", { productId: "prod_1" }],
+    ["POST", "/api/buy", { item: "back-ember" }],
     ["POST", "/api/entitlements/token", { key: KEY, items: ["back-ember"] }],
   ];
   for (const [method, path, body] of gone) {

@@ -1,6 +1,7 @@
 import "../setup-env";
 import { describe, expect, test } from "bun:test";
-import { plan, wanted, type Catalog, type Have, type PriceList } from "../../src/billing/store-sync";
+import type { PriceList } from "../../src/billing/prices";
+import { plan, wanted, type Catalog, type Have } from "../../src/billing/store-sync";
 
 const catalog: Catalog = {
   skins: [
@@ -12,26 +13,26 @@ const catalog: Catalog = {
 };
 const prices: PriceList = {
   currency: "eur",
-  prices: { "hearts-back-ember": 199, "hearts-table-felt": 299, "hearts-pack-club": 399 },
+  bundles: {
+    "coins-500": { price: 499, coins: 500 },
+    "coins-1100": { price: 999, coins: 1100 },
+    "coins-2400": { price: 1999, coins: 2400 },
+  },
+  coins: { "hearts-back-ember": 200, "hearts-table-felt": 300, "hearts-pack-club": 400 },
 };
 
 describe("what the merchant should sell", () => {
-  test("every paid skin and every pack, never a free skin", () => {
+  test("only the coin bundles: items are bought with coins", () => {
     const { want, problems } = wanted(catalog, prices);
     expect(problems).toEqual([]);
-    expect(want.map((w) => w.item)).toEqual(["hearts-back-ember", "hearts-table-felt", "hearts-pack-club"]);
-    expect(want[0]).toMatchObject({ name: "Hearts: Ember card back", price: 199, currency: "eur" });
-    expect(want[2]!.name).toBe("Hearts: Club pack");
+    expect(want.map((w) => w.item)).toEqual(["coins-500", "coins-1100", "coins-2400"]);
+    expect(want[1]).toMatchObject({ name: "1,100 coins", price: 999, currency: "eur" });
   });
 
-  test("a missing, odd or stray price is a problem", () => {
-    const { problems } = wanted(catalog, {
-      currency: "eur",
-      prices: { "hearts-back-ember": 199.5, "hearts-pack-club": 399, "hearts-back-iris": 100 },
-    });
-    expect(problems).toHaveLength(3);
-    expect(problems.join("\n")).toContain("no price for hearts-table-felt");
-    expect(problems.join("\n")).toContain("hearts-back-ember: price 199.5");
+  test("a paid skin or pack without a coin price, or a priced item the catalog doesn't sell, is a problem", () => {
+    const { problems } = wanted(catalog, { ...prices, coins: { "hearts-back-ember": 200, "hearts-pack-club": 400, "hearts-back-iris": 100 } });
+    expect(problems).toHaveLength(2);
+    expect(problems.join("\n")).toContain("no coin price for hearts-table-felt");
     expect(problems.join("\n")).toContain("prices hearts-back-iris, which the catalog doesn't sell");
   });
 });
@@ -50,16 +51,16 @@ describe("planning the sync", () => {
   };
 
   test("creates what's missing and leaves what matches", () => {
-    const p = plan(want, [have({ item: "hearts-back-ember" })]);
+    const p = plan(want, [have({ item: "coins-500" })]);
     expect(p.steps.map((s) => s.kind)).toEqual(["ok", "create", "create"]);
     expect(p.warnings).toEqual([]);
   });
 
   test("updates a changed name or price, comparing currencies loosely", () => {
     const p = plan(want, [
-      have({ item: "hearts-back-ember", name: "Old name" }),
-      have({ item: "hearts-table-felt", price: { amount: 249, currency: "EUR" } }),
-      have({ item: "hearts-pack-club", price: { amount: 399, currency: "EUR" } }),
+      have({ item: "coins-500", name: "Old name" }),
+      have({ item: "coins-1100", price: { amount: 899, currency: "EUR" } }),
+      have({ item: "coins-2400", price: { amount: 1999, currency: "EUR" } }),
     ]);
     expect(p.steps).toMatchObject([
       { kind: "update", changes: ["name"] },
@@ -70,14 +71,14 @@ describe("planning the sync", () => {
 
   test("warns about duplicates and unknown items, and never plans to remove anything", () => {
     const p = plan(want, [
-      have({ item: "hearts-back-ember" }),
-      have({ item: "hearts-back-ember", id: "prod_dup" }),
-      have({ item: "back-ember", id: "prod_m7" }),
+      have({ item: "coins-500" }),
+      have({ item: "coins-500", id: "prod_dup" }),
+      have({ item: "hearts-back-ember", id: "prod_m7" }),
       have({ item: null, id: "prod_other" }),
     ]);
     expect(p.warnings).toHaveLength(2);
     expect(p.warnings[0]).toContain("sold by 2 products");
-    expect(p.warnings[1]).toContain("prod_m7 sells back-ember");
+    expect(p.warnings[1]).toContain("prod_m7 sells hearts-back-ember");
     expect(p.steps.every((s) => s.kind !== ("delete" as string))).toBe(true);
   });
 });

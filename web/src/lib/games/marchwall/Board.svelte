@@ -12,15 +12,16 @@
 		type Piece,
 		type Placed
 	} from '#lib/engine/marchwall.js';
+	import { untrack } from 'svelte';
 	import type { StageRoom } from '#lib/design/table/Stage.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import { atPoint, nearest, SNAP_PX, type Target } from '../board-hit.js';
 	import { followerKey, type Beat, type Earned } from './beats.js';
-	import { boost, middle, toBoard } from './camera.js';
+	import { boost, middle, toBoard, type Rect } from './camera.js';
 	import { useCamera } from './camera.svelte.js';
 	import { boardSpot } from './geometry.js';
 	import { gestures } from './gestures.js';
-	import { TILE, UNIT } from './px.js';
+	import { TILE } from './px.js';
 	import type { Choice } from './table.logic.js';
 	import Floats from './Floats.svelte';
 	import Follower from './Follower.svelte';
@@ -28,7 +29,7 @@
 	import Spaces from './Spaces.svelte';
 	import Spots from './Spots.svelte';
 	import Surroundings from './Surroundings.svelte';
-	import TileArt from './TileArt.svelte';
+	import TileLayer from './TileLayer.svelte';
 
 	interface Props {
 		room: StageRoom;
@@ -80,25 +81,14 @@
 		close: () => target
 	});
 	/** Tiles are seen from the south: a tile's height covers the one before it, so draw north first. */
-	const north = $derived(
-		p.board.map((t, i) => ({ t, i })).sort((a, b) => a.t.y - b.t.y || a.t.x - b.t.x)
-	);
+	const north = $derived([...p.board].sort((a, b) => a.y - b.y || a.x - b.x));
 	const cam = $derived(camera.now);
-	/** The 2x tile art once a tile is drawn wider than the 1x file (512 px) on the screen. */
-	const hd = $derived(cam.z * 100 * (globalThis.devicePixelRatio ?? 1) > 560);
-	/** The lines between tiles, each edge once, so players can count tiles at a glance. */
-	const seams = $derived.by(() => {
-		const edges = new Set<string>();
-		for (const { x, y } of p.board) {
-			const X = x * 100,
-				Y = y * 100;
-			edges.add(`M${X} ${Y}h100`);
-			edges.add(`M${X} ${Y}v100`);
-			edges.add(`M${X} ${Y + 100}h100`);
-			edges.add(`M${X + 100} ${Y}v100`);
-		}
-		return [...edges].join('');
-	});
+	/** Load the 2x tile art once a tile is drawn wider than the 1x file (512 px) on the screen, so a
+	 * 1x picture is never stretched. A tile keeps its 2x picture once loaded (`TileArt`). */
+	const hd = $derived(cam.z * 100 * (globalThis.devicePixelRatio ?? 1) > 512);
+	/** Overlap between tiles, about a screen pixel: stepped by halving zooms, so zooming doesn't
+	 * touch every tile at every step. */
+	const bleed = $derived(Math.min(2, 0.7 / 2 ** Math.floor(Math.log2(cam.z))));
 	/** The follower dropping in this beat: the beat draws it (`Floats`), so the board waits for it. */
 	const dropping = $derived(
 		p.beat?.beat.kind === 'send' && p.beat.beat.stays
@@ -109,11 +99,56 @@
 		if (p.ended) camera.all();
 	});
 	const mid = $derived(middle(box));
+	/** The camera as a CSS transform from board units to the screen, for every layer. */
+	const transform = $derived(
+		`translate(${mid[0] - cam.x * cam.z}px, ${mid[1] - cam.y * cam.z}px) scale(${cam.z})`
+	);
+	/** The board in view, with a margin (about 120 screen pixels) so a short pan finds its
+	 * tiles already drawn. */
 	const view = $derived.by(() => {
 		const [x, y] = toBoard(cam, box, 0, 0);
-		// a margin, so a glide never shows the edge of the drawing
-		return { x: x - 600, y: y - 600, w: box.w / cam.z + 1200, h: box.h / cam.z + 1200 };
+		const m = 120 / cam.z;
+		return { x: x - m, y: y - m, w: box.w / cam.z + 2 * m, h: box.h / cam.z + 2 * m };
 	});
+	/** While the camera glides, the view it left, so tiles leaving the screen stay drawn until
+	 * the glide ends. */
+	let left = $state.raw<Rect | null>(null);
+	/** The camera moved a moment ago: the tile layer stays composited until it settles. */
+	let moving = $state(false);
+	let was: Rect | null = null;
+	let settle: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		const v = view;
+		const glide = camera.glide;
+		untrack(() => {
+			if (glide && was) left = was;
+			was = v;
+			moving = true;
+			clearTimeout(settle);
+			settle = setTimeout(
+				() => {
+					moving = false;
+					left = null;
+				},
+				glide ? 550 : 250
+			);
+		});
+	});
+	$effect(() => () => clearTimeout(settle));
+	const crosses = (t: Placed, r: Rect) =>
+		t.x * 100 + 107 > r.x &&
+		t.x * 100 - 7 < r.x + r.w &&
+		t.y * 100 + 107 > r.y &&
+		t.y * 100 - 50 < r.y + r.h;
+	/** The tiles in view: only these ever ask for their 2x files. */
+	const sharp = $derived(
+		hd ? new Set(north.filter((t) => crosses(t, view)).map((t) => `${t.x},${t.y}`)) : null
+	);
+	/** The tiles to draw: those in view, or in the view a glide is leaving. */
+	const shown = $derived(north.filter((t) => crosses(t, view) || (left && crosses(t, left))));
+	const newest = $derived(
+		p.placed !== null && p.board[p.placed] ? { tile: p.board[p.placed], seat: p.placer } : null
+	);
 
 	function secondary(sx: number, sy: number) {
 		tap(sx, sy);
@@ -155,54 +190,21 @@
 	{@attach gestures(() => ({ pan: camera.pan, zoom: camera.zoom, tap, secondary }))}
 >
 	{#if box.w > 0}
-		<svg width={box.w} height={box.h} class="block">
-			<g
-				class="world"
-				class:glide={camera.glide}
-				style="transform: translate({mid[0] - cam.x * cam.z}px, {mid[1] -
-					cam.y * cam.z}px) scale({cam.z})"
-			>
-				<Surroundings {view} />
+		<Surroundings {view} {transform} glide={camera.glide} {moving} />
+		<TileLayer tiles={shown} {newest} {transform} glide={camera.glide} {moving} {bleed} {sharp} />
+		<svg width={box.w} height={box.h} class="overlay">
+			<g class="world" class:glide={camera.glide} style:transform>
+				<!-- where effects anchor on each tile (`fx`): every tile, drawn or not -->
 				{#each p.board as t (`${t.x},${t.y}`)}
-					<rect x={t.x * 100 + 3} y={t.y * 100 + 5} width="100" height="100" class="shadow" />
-				{/each}
-				<!-- every ground, then the lines between tiles and the newest tile's colour, then what
-				     stands, north to south: walls and houses stand over the lines -->
-				{#each north as { t } (`${t.x},${t.y}`)}
-					<g transform="translate({t.x * 100} {t.y * 100})">
-						<TileArt
-							layout={t.tile}
-							rot={t.rot}
-							layer="ground"
-							bleed={Math.min(2, 0.7 / cam.z)}
-							{hd}
-						/>
-					</g>
-				{/each}
-				<path d={seams} class="seams" />
-				{#if p.placed !== null && p.board[p.placed]}
-					{@const t = p.board[p.placed]}
 					<rect
-						x={t.x * 100 + 1}
-						y={t.y * 100 + 1}
-						width="98"
-						height="98"
-						class="newest"
-						style="--c: {p.placer === null ? 'var(--mw-legal)' : `var(--seat-${p.placer})`}"
+						x={t.x * 100}
+						y={t.y * 100}
+						width="100"
+						height="100"
+						fill="none"
+						data-fx-cell="{t.x},{t.y}"
+						data-fx-art={TILE}
 					/>
-				{/if}
-				{#each north as { t, i } (`${t.x},${t.y}`)}
-					<g transform="translate({t.x * 100} {t.y * 100})">
-						<TileArt layout={t.tile} rot={t.rot} layer="up" bleed={Math.min(2, 0.7 / cam.z)} {hd} />
-						<rect
-							width="100"
-							height="100"
-							fill="none"
-							data-fx-cell="{t.x},{t.y}"
-							data-fx-tile={i}
-							data-fx-art={TILE}
-						/>
-					</g>
 				{/each}
 				{#if p.lit}
 					<Highlight board={full} members={p.lit} />
@@ -219,14 +221,6 @@
 					{@const key = `${f.tile}:${pieceKey(f.piece)}`}
 					{@const at = boardSpot(p.board[f.tile], f.piece)}
 					{@const dim = p.spotlit !== null && f.seat !== p.spotlit}
-					<circle
-						cx={at[0]}
-						cy={at[1]}
-						r="10"
-						fill="none"
-						data-fx-spot={key}
-						data-fx-art={20 / UNIT}
-					/>
 					{#if p.spotlit === f.seat}
 						<circle
 							cx={at[0]}
@@ -322,16 +316,16 @@
 	.countryside:active {
 		cursor: grabbing;
 	}
+	.overlay {
+		position: absolute;
+		top: 0;
+		left: 0;
+	}
 	.world {
 		transform-origin: 0 0;
-		will-change: transform;
 	}
 	.glide {
 		transition: transform 0.45s ease;
-	}
-	.shadow {
-		fill: black;
-		opacity: 0.35;
 	}
 	.chip text {
 		fill: var(--ink-soft);
@@ -341,22 +335,6 @@
 		stroke: var(--surface);
 		stroke-width: 6px;
 		stroke-linejoin: round;
-	}
-	.seams {
-		fill: none;
-		stroke: black;
-		stroke-opacity: 0.4;
-		stroke-width: 1;
-		vector-effect: non-scaling-stroke;
-		pointer-events: none;
-	}
-	.newest {
-		fill: none;
-		stroke: var(--c);
-		stroke-width: 3;
-		vector-effect: non-scaling-stroke;
-		filter: drop-shadow(0 0 2px black);
-		pointer-events: none;
 	}
 	.dim {
 		opacity: 0.35;

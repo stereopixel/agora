@@ -191,13 +191,14 @@ fn design_views() {
             let p = sim.peer(0);
             let view = p.game.public_view(&p.public);
             let legal = p.game.legal_actions(&p.private);
+            let previews = p.game.private_view(&p.private).previews;
             let big = view.board.len() >= 28;
             let want = match view.phase {
                 Phase::Placing if view.turn == 0 && !legal.is_empty() => {
                     let mine =
-                        view.previews.iter().any(|v| v.closes.iter().any(|c| c.seats == [0]));
+                        previews.iter().any(|v| v.closes.iter().any(|c| c.seats == [0]));
                     // a placement with two or more follower spots, one on a feature held already
-                    let held = view.previews.iter().any(|v| {
+                    let held = previews.iter().any(|v| {
                         v.spots.iter().filter(|s| s.open).count() >= 2
                             && v.spots.iter().any(|s| !s.feature.holders.is_empty())
                     });

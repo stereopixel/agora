@@ -20,7 +20,7 @@ export function webhookRoutes(deps: Deps) {
       }
       throw e;
     }
-    const outcome = await applyDelivery(deps.db, delivery);
+    const outcome = await applyDelivery(deps.db, delivery, deps.prices);
     return c.json({ outcome }, 202);
   });
   return app;

@@ -7,7 +7,7 @@ Driftwake, Hearts, then the site itself) can be remade in one pass. The rules th
 | Standard         | Doc                       | Shared code                                                                                           |
 | ---------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
 | Table and UI     | `table-quality.md` §20–27 | `design/table/` (`SeatPanel`, `TurnBar`, `PhaseTrack`, `panel.ts`), `design/FlipCard`, `design/Sheet` |
-| Art              | `art-direction.md`        | `art/kit/` (generated sheets: `kit.py`, `<game>.py`, `compose_<game>.py`, `guides.py`, `BRIEF.md`)    |
+| Art              | `art-direction.md`        | `art/kit/` (generated sheets: `kit.py`, `<game>.py`, `compose_<game>.py`, `guides.py`, `prompts/<game>.md`)    |
 | Effects and dice | `fx.md`                   | `lib/fx/` (`FxPlayer`, `FxLayer`, `DiceRoll`, the `FX` registry)                                      |
 | Sound            | `audio.md`                | `lib/audio/` (`sfx`, `cue.ts` `voiceOf`/`outcomeCue`, `beds`), `web/scripts/sfx/`                     |
 
@@ -28,7 +28,7 @@ Driftwake, Hearts, then the site itself) can be remade in one pass. The rules th
 
 1. **Record behaviour first** (`bun scripts/behaviour.ts record`). After the refit, `compare` must
    show only the differences you meant. Take screenshots of the old table for the review page.
-2. **Pilot sheets before building.** Write the brief (`art/kit/BRIEF.md`). Give the user 4–6 pilot
+2. **Pilot sheets before building.** Write the prompt template (`art/kit/prompts/<game>.md`, styles in `brief.py`). Give the user 4–6 pilot
    prompts inline: a building, a tree, a figure in neutral grey cloth, and two ground textures.
    Clean what comes back and compose 2–3 real tiles or regions. Publish them as an artifact page
    next to the references, and get sign-off on style and camera before the rest is painted.
@@ -94,6 +94,18 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
 
 - Wrap the table in `GameShell tone="plate"`. Panels are plates, reference cards paper. Use the
   `on-*` inks only; for a new surface add its pair to `contrast.test.ts`.
+- **The look is a theme, not the components** (`design/themes.ts`): a panel's fill, frame,
+  corners, shadow, blur and heading face are tokens (`--plate-fill`, `--plate-frame`,
+  `--plate-radius`, `--plate-shadow`, `--plate-blur`, `--font-table`), and so is the rulebook's page
+  (`--rule-*`). Smoke (smoked glass, a thin light frame) is the default; `?theme=paper` or
+  `?theme=slate` previews the others. Never hard-code a radius, border, shadow or font on a panel:
+  a skin will swap the whole set.
+- **Rulebook: show first, read second.** The Play page is the turn as `rulebook/StepCards` (a
+  picture, a name and one line each, the step being played lit) and what scores as
+  `rulebook/PointCards` (a picture, the points large, the end-of-game value under a line). The
+  Learn page is `Rule`s, each a one-line lead, at most about 40 words and a picture from the game;
+  what is easy to miss goes in a `Callout`, worked numbers in an `Example`, the long tail in a
+  `<details>`. A game sets `--rb-pic` for the ground behind its pictures (Marchwall: its meadow).
 - Sizes: 0.8125rem at least for anything read, 0.75rem only for a caption under a number (§21).
 - Seat panels: `<SeatPanel {...panelOf(mat, hide)} … />` from the game's `mat.ts`. `hide` holds the
   stats a track or the reference card already shows.
@@ -109,6 +121,9 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
 - Mark where effects land (`data-fx-glade`, `data-fx-art` for the art pixel size there,
   `data-mat-seat`). Then write a pure `games/<g>/fx.ts`, mapping beats and events to `FxCall`s,
   with a test.
+- Anchor each effect to the most specific thing (a piece's spot, not its tile's middle), share one
+  clock with any SVG float it goes with, and mount the layer `contained` in the `Stage` so effects
+  pass under the panels (`docs/fx.md`).
 - Use registry effects; don't add new ones per game. Every die goes through `DiceRoll`.
 - None under reduced motion, none when beats hurry (`speed < 1`), none for a backlog of events
   (Briarwood's `FX_BACKLOG`). An effect never says what the card and log don't.

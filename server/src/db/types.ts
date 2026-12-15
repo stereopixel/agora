@@ -32,6 +32,15 @@ export interface EntitlementTable {
   revoked_at: Date | null;
 }
 
+export interface CoinLedgerTable {
+  id: Generated<string>;
+  user_id: string;
+  delta: number;
+  reason: "bundle" | "refund" | "spend";
+  order_id: string;
+  created_at: Generated<Date>;
+}
+
 export interface WebhookDeliveryTable {
   id: string;
   type: string;
@@ -42,5 +51,6 @@ export interface Database {
   user: UserTable;
   orders: OrderTable;
   entitlements: EntitlementTable;
+  coin_ledger: CoinLedgerTable;
   webhook_deliveries: WebhookDeliveryTable;
 }

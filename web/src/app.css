@@ -1,31 +1,65 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
 @import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/sora';
 
 /*
- * Design tokens ("walnut"). The frame around a game is cream paper and walnut wood; colour is
- * kept for meaning: players (seat colours), your turn (accent), danger. Components use these
- * through the Tailwind theme below (bg-surface, text-ink, bg-accent…), never raw hex.
- * The frame's colours are `light-dark()` pairs, following the `color-scheme` set for Auto,
- * Light and Dark.
+ * Design tokens ("storefront"). The site around the games is a calm game-launcher store: a
+ * near-white page in light, deep ink-blue at night, one teal accent, and dark "night" bands
+ * (hero, shop showcase) that stay dark in both modes so painted art reads the same. Colour is
+ * kept for meaning: players (seat colours), your turn (accent), danger, and item rarity.
+ * Components use these through the Tailwind theme below (bg-surface, text-ink, bg-accent…), never
+ * raw hex. The frame's colours are `light-dark()` pairs, following the `color-scheme` set for
+ * Auto, Light and Dark.
  *
- * Each game paints its own table with the --table tokens (skins override them); cards keep
- * their colours in both themes.
+ * Each game paints its own table with the --table and --plate tokens (skins and table themes
+ * override those); cards keep their colours in both themes.
  */
 :root {
-	--bg: light-dark(#f3ead9, #17100b);
-	--surface: light-dark(#fdf8ee, #221812);
-	--surface-2: light-dark(#ece0ca, #2e2119);
-	--sunken: light-dark(#e5d7bd, #100b07);
-	--ink: light-dark(#2e1d12, #f3e8d4);
-	--ink-soft: light-dark(#66503e, #c2ae93);
-	--ink-faint: light-dark(#74604d, #a08d76);
-	--line: light-dark(#e0d0b2, #3a2a1f);
-	--line-strong: light-dark(#c9b18a, #553f2e);
+	--bg: light-dark(#f5f6f8, #0d1016);
+	--surface: light-dark(#ffffff, #161b24);
+	--surface-2: light-dark(#eceef2, #1e2531);
+	--sunken: light-dark(#e3e6eb, #090b10);
+	--ink: light-dark(#0d1016, #eef2f7);
+	--ink-soft: light-dark(#4f5a6b, #a3aebe);
+	--ink-faint: light-dark(#5f6b7c, #8f9aab);
+	--line: light-dark(#dde1e7, #2a3342);
+	--line-strong: light-dark(#c3c9d3, #3b4658);
 
-	--accent: light-dark(#7d5210, #dd9f74);
-	--accent-ink: light-dark(#fff8ea, #1d130a);
-	--accent-soft: light-dark(#f1dfb6, #43281a);
+	--accent: light-dark(#0b7a6d, #38d6c2);
+	--accent-ink: light-dark(#ffffff, #06211d);
+	--accent-soft: light-dark(#d6f2ee, #0f3a35);
+	/* A second, cooler accent for links and secondary actions. */
+	--link: light-dark(#2a5bd7, #8ab4ff);
+
+	/* Night bands: the hero, the shop's showcase and item tiles stay dark in both modes. */
+	--night: #0b0e14;
+	--night-2: #121722;
+	--night-line: #2a3342;
+	--on-night: #f2f5f9;
+	--on-night-soft: #a4afc0;
+	--night-accent: #38d6c2;
+	--night-accent-ink: #06211d;
+	--on-night-danger: #ff9a85;
+
+	/* The shop: coins, rarity (each a light and a dark stop for the tile's glow), ribbons. */
+	--coin: #ffc94a;
+	--coin-edge: #9a6400;
+	--rarity-common: #5d6b80;
+	--rarity-common-2: #232a36;
+	--rarity-common-ink: #cfd6e0;
+	--rarity-rare: #3a8dff;
+	--rarity-rare-2: #0f2f66;
+	--rarity-rare-ink: #9cc8ff;
+	--rarity-epic: #b06bff;
+	--rarity-epic-2: #33115f;
+	--rarity-epic-ink: #d9b6ff;
+	--rarity-legendary: #ffb84a;
+	--rarity-legendary-2: #6b3204;
+	--rarity-legendary-ink: #ffd28a;
+	--ribbon: #c8213f;
+	--ribbon-ink: #ffffff;
+
 	--danger: #bb2d1b;
 	--danger-soft: #fbe7e4;
 	--danger-ink: #ffffff;
@@ -194,6 +228,39 @@
 	--on-paper-hot: #7a4708;
 	--on-paper-good: #1d5f31;
 	--on-paper-danger: #9c2414;
+
+	/*
+	 * The table theme's shape (M16): how a plate is drawn over the board, and the rulebook's page.
+	 * These and the plate and paper colours above are the only values a table theme sets
+	 * (`design/themes.ts`, applied by GameShell); components read them and never hard-code a
+	 * panel's look. The defaults are the Smoke theme: smoked glass, a thin light frame.
+	 */
+	--plate-fill: rgb(24 18 13 / 0.78);
+	--plate-frame: rgb(255 236 200 / 0.2);
+	--plate-radius: 12px;
+	--plate-radius-sm: 6px;
+	--plate-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+	--plate-blur: 10px;
+	--font-table: var(--font-display);
+	--rule-bg: #fbf6ec;
+	--rule-card: #f1e7d3;
+	--rule-line: #e0d0b2;
+	--rule-ink: #2b2118;
+	--rule-soft: #614c38;
+	--rule-accent: #8a4b08;
+	--rule-accent-ink: #fff8ea;
+
+	/*
+	 * Theme props (premium skins): what a theme draws on its plates, read only by `Deco.svelte`.
+	 * Each is a whole `background` value (layers, positions, sizes); `none` and 0 draw nothing.
+	 */
+	--deco-bar: none;
+	--deco-bar-h: 0px;
+	--deco-panel: none;
+	--deco-panel-size: 0px;
+	--deco-rule: none;
+	--deco-rule-size: 0px;
+	--deco-steam: transparent;
 
 	/* Driftwake: a dark star chart of contracts, paper cards; each requirement (and the kinds that meet
 	   it) one colour, each maker one, the hazard dice amber. */
@@ -436,6 +503,20 @@
 	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
 	/* Table headings, faction titles, and player names; numbers stay in the sans. */
 	--font-display: 'Fraunces Variable', Georgia, ui-serif, serif;
+	/* The site's own headings (landing, shop, profile): the store's geometric sans. */
+	--font-brand: 'Sora Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--color-link: var(--link);
+	--color-night: var(--night);
+	--color-night-2: var(--night-2);
+	--color-night-line: var(--night-line);
+	--color-on-night: var(--on-night);
+	--color-on-night-soft: var(--on-night-soft);
+	--color-night-accent: var(--night-accent);
+	--color-night-accent-ink: var(--night-accent-ink);
+	--color-on-night-danger: var(--on-night-danger);
+	--color-coin: var(--coin);
+	--color-ribbon: var(--ribbon);
+	--color-ribbon-ink: var(--ribbon-ink);
 	--color-plate: var(--plate);
 	--color-plate-2: var(--plate-2);
 	--color-plate-sunk: var(--plate-sunk);
@@ -570,8 +651,8 @@
 }
 
 /*
- * A table plate: dark wood with a bevel (lit top-left edge, dark outer line), its own ink. The
- * pixel-art panel every table uses for seat panels, mats and the prompt bar.
+ * A table plate: the panel every table uses for seat panels, mats and the prompt bar, drawn from
+ * the table theme's tokens (`--plate-fill`, `--plate-frame`, `--plate-radius`...), its own ink.
  */
 /*
  * The plate's ink without the plate: for a whole table frame (`GameShell tone="plate"`), so
@@ -597,14 +678,12 @@
 }
 @utility plate {
 	@apply plate-ink;
-	background: var(--plate);
+	background: var(--plate-fill);
 	color: var(--on-plate);
-	border: 2px solid var(--plate-edge);
-	border-radius: 6px;
-	box-shadow:
-		inset 2px 2px 0 rgb(255 236 200 / 0.08),
-		inset -2px -2px 0 rgb(0 0 0 / 0.3),
-		0 2px 0 rgb(0 0 0 / 0.35);
+	border: 1px solid var(--plate-frame);
+	border-radius: var(--plate-radius);
+	box-shadow: var(--plate-shadow);
+	backdrop-filter: blur(var(--plate-blur));
 }
 /*
  * The paper's ink without the paper: every theme token inside remapped (the accent and the good,
@@ -770,4 +849,33 @@ dialog.sheet.bw-board-sheet {
 	text-align: center;
 	font-size: 0.95rem;
 	font-weight: 750;
+}
+
+/* A shop item's rarity: its glow, its deep colour, its text, and the tile background they make. */
+.rarity-common,
+.rarity-rare,
+.rarity-epic,
+.rarity-legendary {
+	--glow: var(--rarity-common);
+	--deep: var(--rarity-common-2);
+	--r-ink: var(--rarity-common-ink);
+	--rarity-bg: radial-gradient(90% 75% at 50% 38%, var(--glow), var(--deep) 72%);
+}
+.rarity-rare {
+	--glow: var(--rarity-rare);
+	--deep: var(--rarity-rare-2);
+	--r-ink: var(--rarity-rare-ink);
+}
+.rarity-epic {
+	--glow: var(--rarity-epic);
+	--deep: var(--rarity-epic-2);
+	--r-ink: var(--rarity-epic-ink);
+}
+.rarity-legendary {
+	--glow: var(--rarity-legendary);
+	--deep: var(--rarity-legendary-2);
+	--r-ink: var(--rarity-legendary-ink);
+}
+.text-r-ink {
+	color: var(--r-ink);
 }

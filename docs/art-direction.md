@@ -44,8 +44,9 @@ refit starts on the kit.
 ## Prompts and sheets
 
 - **Prompts:**
-  - Every prompt lives in the game's `art/kit/BRIEF.md` and is given to the user as a copy-paste
-    block, never in a table.
+  - Every prompt lives in the game's template `art/kit/prompts/<game>.md` and is given to the
+    user as a copy-paste block, never in a table. `just art-brief <game> <skin>` writes the
+    ready-to-paste brief for one skin (`art/kit/brief/<game>-<skin>.md`).
   - Prompts share one master text: the style, the camera, the light, flat magenta `#FF00FF`, and
     no ground, cast shadow, text or smoke.
   - Each prompt then gives its own items, left to right, well apart.
@@ -56,6 +57,56 @@ refit starts on the kit.
   to each `--seat-N` (`followers_marchwall.py`). Nothing else may be near a seat colour.
 - **Unused items:** an item painted but never used is named `None` in its sheet's list, so it isn't
   saved. A sheet with no used item is deleted, along with its prompt.
+
+## Skins: the same sheets in another style
+
+A skin is one whole art set and a table theme, for the room (everyone at the table sees it).
+
+- **Prompts:** the template leaves the style as `<<object>>`, `<<wall>>` and `<<texture>>`;
+  `STYLES` in `art/kit/brief.py` fills them per skin. Everything else is shared: the items, their
+  order and count, the camera, the light, the magenta ground and the grey follower cloth, so the
+  clean and compose steps cut and place a new skin's sheets exactly as the default's.
+- **Building:** every kit script takes `--skin <id>` (`kit.paths`): sheets in
+  `art/kit/src/<game>/<skin>/`, game files in `web/static/art/<game>/<skin>/`. `just art-<game>
+  <skin>` builds one. Guides are shared: shapes don't depend on style. A style that keys badly
+  gets its own thresholds in `kit.SKIN_TUNING`, never a fork of the scripts. A style whose
+  generator keeps painting towers chunkier than the guides (Low poly, after two repaints) gets a
+  wider `wall_tolerance` and is fitted to the guides; check the squeezed walls on a played board.
+- **Caching:** the web build hashes each `web/static/art/<game>/<set>/` folder, and URLs built
+  with `artVersion` (`skins/art.ts`) carry it as `?v=`. nginx lets the browser keep those for a
+  year, so a rebuilt set reaches players on the next deploy and an unchanged one is never
+  fetched again. New art should build its URLs from `artRoot` plus `artVersion`.
+  Thicker painted walls also need `wall_thick` (tile units), so houses and trees keep clear of
+  the wall as painted, not as guided; and painted wall pixels past the guide take the nearest
+  guide pixel's depth, so what stands behind them stays hidden.
+- **The clean step looks 300 px past each guide box,** so a wall painted larger than its guide
+  keeps its end towers; it reports how far off each wall is.
+- **A premium skin changes what things are, not only their style** (Steampunk): the template
+  marks each sheet's subject, and the walls' material, tower and gate wording, as
+  `[[key|default]]` slots, and `SUBJECTS[game][skin]` in `brief.py` fills them (`sheet-NN-name/key`
+  for one sheet, `key` for all). Rules: the same item count and order, about the same size and
+  footprint, the grey follower cloth (and no other grey: steel the seat colour shouldn't take is
+  brass or dark), and only *solid* effects: steam is opaque ink-outlined curls, never see-through
+  wisps, which keep a magenta fringe. Taller or showier art is evened out in `kit.SKIN_TUNING`, not
+  by repainting: `house_gap` (town spacing), `apple_tree_share` (a showpiece tree used less) and
+  `<texture>_gain` (a dark ground lightened). Unpainted sheets get `kit.PLACEHOLDER` stand-ins
+  (another skin's asset, tinted, marked `placeholder` in `kit.json`) until the sheet arrives.
+- **A premium skin's theme carries props** (Brass: the pipe on the turn bar, gauges on seat
+  panels, rulebook brackets), painted on their own sheet (`prompts/ui.md`, `brief.py ui <skin>`,
+  sheet 40) and cut by `just art-ui <skin>` into `web/static/art/ui/<skin>/`. Props belong to the
+  theme, so any game whose skin names it gets them. Until the sheet is painted the theme draws
+  them in CSS (`BRASS_ART_READY` in `design/themes.ts`). Art that reaches past the pipe (the
+  elbows bending down) sets `--deco-bar-box`, the bar's taller box; the pipe keeps `--deco-bar-h`.
+- **Pilot per skin:** the same pilot sheets as a new game, signed off on a preview board before the
+  rest is painted. Check readability at board zoom: a style may never hide roads, walls or seats.
+- **In the catalog** (`web/src/lib/skins/catalog.ts`): a room slot `style` whose skins name their
+  `art` (the folder) and `theme` (`design/themes.ts`). The table reads both from `GameTable`
+  (`watch.art`, `watch.theme`) and loads pictures through `useArt` (`skins/art.ts`), so only the
+  shown set is fetched. Each set has a `preview.webp`, the picker's and store's swatch.
+- **Before launch every skin is open to everyone** (`everySkinOpen` in `web/src/lib/skins/resolve.ts`): the lobby and Settings offer every style. Set it to false when sales open.
+- **Reviewing a paid style locally:** in dev, `/room?practice=1&game=<g>&skin=<skin id>` shows it as if owned (add `&bot=1` and `#play150` in `shots.ts` for a played board).
+- **Who sees what:** the table's creator dresses it. A player may see it in another style they
+  own or that is free, in Settings ("Table style"): kept in this browser, never sent.
 
 ## Composing by rule
 
@@ -98,9 +149,12 @@ refit starts on the kit.
   - `guides.py`, the guides (Marchwall's walls). When a second game needs guides, move the
     drawing primitives (`Sheet`, boxes, towers) into a shared module and keep only the game's
     shapes per game.
-- `art/kit/src/<game>/` holds the sheets, `clean/<game>/` the cleaned assets with `kit.json`, and
-  `guides/` the guides, `walls.json` and the depth maps.
-- `just art-<game>` runs guides, clean, tints and compose into `web/static/art/<game>/`.
+- `art/kit/src/<game>/<skin>/` holds the sheets, `clean/<game>/<skin>/` the cleaned assets with
+  `kit.json`, and `guides/` the guides, `walls.json` and the depth maps (shared by every skin).
+- `art/kit/prompts/<game>.md` is the prompt template, `brief.py` its styles.
+- `just art-<game> <skin>` runs guides, clean, tints and compose into
+  `web/static/art/<game>/<skin>/` (the default skin is `storybook`). The build is repeatable: two
+  runs give the same files.
 - `art/kit/README.md` has Marchwall's full pipeline.
 
 ## A tile game: tiles in 3/4 view

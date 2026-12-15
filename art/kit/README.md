@@ -1,21 +1,29 @@
 # The art kit
 
-Painted assets generated as sheets by an image generator (prompts in `BRIEF.md`), then cleaned,
+Painted assets generated as sheets by an image generator (prompts: `prompts/<game>.md`, one brief per skin from `brief.py`), then cleaned,
 cut and composed by code into game art. Marchwall is the first game on it; Briarwood's map is next.
 
 ## Steps
 
-1. **Sheets** go in `src/<game>/sheet-NN-<name>.(png|jpeg)`: items in a row on flat magenta, or a
-   square texture. `BRIEF.md` has the prompt for each, all in one camera: 45° down, turned ~20°
-   right, light from the top left, dark brown ink.
+1. **Sheets** go in `src/<game>/<skin>/sheet-NN-<name>.(png|jpeg)`: items in a row on flat magenta, or a
+   square texture. `brief/<game>-<skin>.md` has the prompt for each (`just art-brief marchwall <skin>`),
+   all in one camera: 45° down, turned ~20° right, light from the top left; only the style differs
+   per skin. Every script takes `--skin <id>` (default `storybook`), and `just art-marchwall <skin>`
+   builds one skin into `web/static/art/marchwall/<skin>/`.
+   A skin may also change what each item is (`SUBJECTS` in `brief.py`, filling the template's
+   `[[key|default]]` slots). Interface props for a skin's theme are their own sheet,
+   `src/ui/<skin>/sheet-40-ui-props.*` (`brief.py ui <skin>`), cut by `ui_props.py` (`just art-ui
+   <skin>`) into `web/static/art/ui/<skin>/`.
 2. **Clean** (`marchwall.py clean`): `kit.py` keys out the magenta and any purple painted shadow,
    unmixes the pink fringe, cuts each sheet into its items left to right (`SHEETS` names them),
-   finds each item's foot point, and makes textures seamless. Writes `clean/<game>/<id>.png` and
+   finds each item's foot point, and makes textures seamless. Writes `clean/<game>/<skin>/<id>.png` and
    `kit.json` (size, foot). Items painted but unused are named `None` and not saved; files of
-   assets no longer named are removed.
+   assets no longer named are removed. A skin in `kit.PLACEHOLDER` gets every asset it still lacks from
+   another skin, tinted and marked `placeholder`, so it builds before all its sheets are painted.
 3. **Followers** (`followers_marchwall.py`): the grey cloth takes each seat colour, read from
    `--seat-N` in `web/src/app.css`.
-4. **Compose** (`compose_marchwall.py --web`): every layout in every turn, from the engine's tile
+4. **Compose** (`compose_marchwall.py --web`): every layout in every turn, plus `preview.webp` (one
+   tile standing, the skin's swatch in the look picker and store), from the engine's tile
    shapes (`web/src/lib/games/marchwall/shapes.json`).
    - Ground: grass, paving in towns, roads mapped along their centre lines, a cobbled village square.
      Shadows are laid on it.
@@ -23,7 +31,7 @@ cut and composed by code into game art. Marchwall is the first game on it; Briar
      piece. Only 12 walls occur over all layouts and turns: a shallow cap along one side, a deep
      cap with a gate where its road ends, and a gently bowed diagonal from corner to corner, in
      each turn. `guides.py` draws each one, bent and at its tile size, as grey blocks on magenta
-     (`guides/<sheet>-guide.png`). The generator repaints them (the prompts are in `BRIEF.md`).
+     (`guides/<sheet>-guide.png`). The generator repaints them (the prompts are in the brief).
      The clean step cuts each painted wall where its guide drew it and fits it to the guide's box.
      It reports any wall more than 8% off, to be regenerated rather than stretched.
      - The composer finds a tile's wall by `wall_key` (its ends and middle), pastes it at its box,

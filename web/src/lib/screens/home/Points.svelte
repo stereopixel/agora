@@ -1,44 +1,36 @@
-<!-- How a game night goes: three squares along a track. -->
+<!-- Why it's fun, in three cards; how it's fair lives in the FAQ below. -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 
 	const points = [
 		{
 			icon: 'users',
-			title: 'No account needed',
-			body: 'Share a five-letter code. Everyone plays in the browser, connected straight to each other.'
+			title: 'Play with friends anywhere',
+			body: 'Send a code. Phone, tablet or laptop, everyone sits at the same table.'
 		},
 		{
-			icon: 'lock',
-			title: 'Nobody peeks',
-			body: 'Hidden hands are encrypted with a key split between all players. Not even the host sees yours.'
+			icon: 'book',
+			title: 'Learn as you play',
+			body: 'The table shows what you can do next, so nobody needs to read the box first.'
 		},
 		{
-			icon: 'shield',
-			title: 'Fair by design',
-			body: 'Every shuffle and roll mixes in randomness from every player and is checked by every browser.'
+			icon: 'bot',
+			title: 'Start in seconds',
+			body: 'Open the page, pick a game, deal. Bots fill any empty seat.'
 		}
 	] as const;
 </script>
 
-<section class="border-t border-line py-12" aria-label="How it works">
-	<ol class="relative grid gap-8 sm:grid-cols-3">
-		<li
-			class="absolute inset-x-6 top-6 hidden border-t-2 border-dashed border-line-strong sm:block"
-			aria-hidden="true"
-		></li>
-		{#each points as p (p.title)}
-			<li class="relative flex gap-4 sm:block">
-				<span
-					class="grid size-12 shrink-0 place-items-center rounded-xl border border-line-strong bg-surface text-accent shadow-[0_4px_0_var(--line-strong)]"
-				>
-					<Icon name={p.icon} size={22} />
-				</span>
-				<div>
-					<h3 class="font-semibold sm:mt-4">{p.title}</h3>
-					<p class="mt-1 text-sm leading-relaxed text-ink-soft">{p.body}</p>
-				</div>
-			</li>
-		{/each}
-	</ol>
+<section class="grid gap-4 pb-12 sm:grid-cols-3" aria-label="Why play here">
+	{#each points as p (p.title)}
+		<div class="flex gap-4 rounded-2xl border border-line bg-surface p-5 shadow-card">
+			<span class="grid size-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+				<Icon name={p.icon} size={22} />
+			</span>
+			<div>
+				<h3 class="font-brand font-bold">{p.title}</h3>
+				<p class="mt-1 text-[0.9375rem] leading-relaxed text-ink-soft">{p.body}</p>
+			</div>
+		</div>
+	{/each}
 </section>

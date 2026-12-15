@@ -9,7 +9,7 @@ import type { GameId, Snapshot, Stage } from '#lib/engine/index.js';
 import { faceOf, type HandCard, type PrivateView, type PublicView } from '#lib/engine/hearts.js';
 import type { NetReport } from '#lib/net/diagnose.js';
 import type { RoomState } from '#lib/protocol/room.js';
-import type { Offer } from '#lib/screens/Store.svelte';
+import type { Bundle } from '#lib/screens/shop/CoinBundles.svelte';
 import { ITEMS } from '#lib/skins/catalog.js';
 import { resolveLooks, type Skins } from '#lib/skins/resolve.js';
 import { BOARDS } from '#lib/games/briarwood/data.js';
@@ -641,6 +641,7 @@ export async function emberholmLanding(
 export const ME: Me = {
 	user: { id: 'u1', email: 'ada@example.com', name: '' },
 	items: ['hearts-back-ember', 'hearts-pack-club', 'emberholm-edge-gilt'],
+	coins: 640,
 	orders: [
 		{
 			id: 'o2',
@@ -669,13 +670,27 @@ export const ME: Me = {
 	]
 };
 
-/** Every paid skin and pack on sale: singles at 1.99 (tables and boards 2.99), packs 3.99. */
-export const OFFERS: Offer[] = ITEMS.map((item) => ({
-	item,
-	productId: `prod_${item}`,
-	price: item.includes('-pack-') ? 399 : /-(table|board|sea)-/.test(item) ? 299 : 199,
-	currency: 'eur'
-}));
+/** Every paid skin and pack, priced in coins like `server/store-prices.json`. */
+export const COIN_PRICES: Record<string, number> = Object.fromEntries(
+	ITEMS.map((item) => [
+		item,
+		item === 'marchwall-steampunk'
+			? 900
+			: item.includes('-pack-') || item.startsWith('marchwall-')
+				? 400
+				: /-(table|board|sea)-/.test(item)
+					? 300
+					: 200
+	])
+);
+
+/** The coin bundles on sale. */
+export const BUNDLES: Bundle[] = [
+	{ productId: 'prod_c500', coins: 500, price: 499, currency: 'eur' },
+	{ productId: 'prod_c1100', coins: 1100, price: 999, currency: 'eur' },
+	{ productId: 'prod_c2400', coins: 2400, price: 1999, currency: 'eur' },
+	{ productId: 'prod_c6500', coins: 6500, price: 4999, currency: 'eur' }
+];
 
 // ---- looks (skinned tables) --------------------------------------------------------------------
 

@@ -267,11 +267,16 @@ impl Marchwall {
 
     /// Pieces the turn's seat may deploy on the tile at `idx` of `board` (R5.2).
     fn deploy_options(&self, board: &Board, idx: usize) -> Vec<Piece> {
+        self.deploy_options_in(&rules::all_features(board, self.farmers), idx)
+    }
+
+    /// Pieces the turn's seat may deploy on the tile at `idx`, among `all` the board's features:
+    /// a free feature on that tile, and none when its supply is empty (R5.2).
+    pub(crate) fn deploy_options_in(&self, all: &[Feature], idx: usize) -> Vec<Piece> {
         if self.supply[self.turn as usize] == 0 {
             return Vec::new();
         }
-        rules::all_features(board, self.farmers)
-            .iter()
+        all.iter()
             .filter(|f| f.has_tile(idx) && rules::on(f, &self.followers).is_empty())
             .flat_map(|f| f.members.iter().filter(|(t, _)| *t == idx).map(|&(_, piece)| piece))
             .collect()
@@ -473,7 +478,7 @@ impl Game for Marchwall {
     }
 
     fn private_view(&self, sk: &SeatKnowledge) -> PrivateView {
-        PrivateView { seat: sk.seat }
+        view::private(self, sk)
     }
 
     fn legal_actions(&self, sk: &SeatKnowledge) -> Vec<Action> {

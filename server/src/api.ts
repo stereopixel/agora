@@ -1,5 +1,6 @@
 import { createApp } from "./app";
 import { auth, sessionUser } from "./auth";
+import { loadPrices } from "./billing/prices";
 import { PolarShop } from "./billing/shop";
 import { db, pingDb, pool } from "./db";
 import env from "./env";
@@ -22,6 +23,7 @@ const app = createApp({
   store: env.STORE,
   auth: { handler: (req) => auth.handler(req), session: sessionUser },
   shop,
+  prices: await loadPrices(),
   signer,
   turn: {
     secret: env.TURN_SECRET,

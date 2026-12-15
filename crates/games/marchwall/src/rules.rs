@@ -82,11 +82,20 @@ pub fn winners(f: &Feature, followers: &[Follower], seats: u8) -> Vec<Seat> {
 /// R6.1: the features the tile at `idx` completed: closed roads and towns on it, and closed
 /// priories on it or beside it. A feature closed earlier can't touch a later tile.
 pub fn completed_by(board: &Board, idx: usize) -> Vec<Feature> {
+    completed_in(features(board), board, idx)
+}
+
+/// The features of `all` (fields are skipped) that the tile at `idx` of `board` completes.
+pub fn completed_in(
+    all: impl IntoIterator<Item = Feature>,
+    board: &Board,
+    idx: usize,
+) -> Vec<Feature> {
     let at = &board.tiles[idx];
-    features(board)
-        .into_iter()
+    all.into_iter()
         .filter(|f| {
-            !f.open()
+            f.kind != FeatureKind::Field
+                && !f.open()
                 && (f.has_tile(idx)
                     || (f.kind == FeatureKind::Priory && {
                         let p = &board.tiles[f.members[0].0];

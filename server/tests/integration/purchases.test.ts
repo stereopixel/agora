@@ -61,7 +61,7 @@ const order = (id: string, userId: string | null, status = "paid", item: string 
 const items = async (cookie: string) => ((await (await call("GET", "/api/me", cookie)).json()) as { items: string[] }).items;
 
 beforeEach(async () => {
-  await sql`truncate "user", orders, entitlements, webhook_deliveries, verification cascade`.execute(db);
+  await sql`truncate "user", orders, entitlements, coin_ledger, webhook_deliveries, verification cascade`.execute(db);
 });
 afterAll(() => pool.end());
 
@@ -160,5 +160,59 @@ describe("purchases", () => {
     expect(Number(sessions.rows[0]?.count)).toBe(0);
     const row = await db.selectFrom("orders").selectAll().where("id", "=", "ord_1").executeTakeFirstOrThrow();
     expect(row.user_id).toBeNull();
+  });
+});
+
+const me = async (cookie: string) =>
+  (await (await call("GET", "/api/me", cookie)).json()) as { items: string[]; coins: number };
+
+describe("coins", () => {
+  test("a bundle's order credits its coins once, and its refund takes them back", async () => {
+    const { cookie, id } = await signIn("ana@example.test");
+    const first = await webhook("order.paid", order("ord_c", id, "paid", "coins-500"));
+    await webhook("order.paid", order("ord_c", id, "paid", "coins-500"), first.id);
+    await webhook("order.paid", order("ord_c", id, "paid", "coins-500"));
+    expect(await me(cookie)).toMatchObject({ coins: 500, items: [] });
+    await webhook("order.refunded", order("ord_c", id, "refunded", "coins-500"));
+    await webhook("order.refunded", order("ord_c", id, "refunded", "coins-500"));
+    expect((await me(cookie)).coins).toBe(0);
+  });
+
+  test("coins buy an item once; not enough coins or an unknown item buys nothing", async () => {
+    const { cookie, id } = await signIn("ana@example.test");
+    const broke = await call("POST", "/api/buy", cookie, { item: "back-ember" });
+    expect(broke.status).toBe(402);
+    expect(await broke.json()).toMatchObject({ coins: 0 });
+    await webhook("order.paid", order("ord_c", id, "paid", "coins-500"));
+    const bought = await call("POST", "/api/buy", cookie, { item: "back-ember" });
+    expect(bought.status).toBe(200);
+    expect(await bought.json()).toEqual({ item: "back-ember", coins: 300 });
+    expect(await me(cookie)).toMatchObject({ coins: 300, items: ["back-ember"] });
+    expect((await call("POST", "/api/buy", cookie, { item: "back-ember" })).status).toBe(409);
+    expect((await call("POST", "/api/buy", cookie, { item: "nope" })).status).toBe(404);
+    // an id that is also a name on every object is not for sale either
+    expect((await call("POST", "/api/buy", cookie, { item: "constructor" })).status).toBe(404);
+    const row = await db.selectFrom("orders").selectAll().where("currency", "=", "coins").executeTakeFirstOrThrow();
+    expect(row).toMatchObject({ item: "back-ember", amount: 200, status: "paid" });
+  });
+
+  test("two purchases at once can't spend the same coins", async () => {
+    const { cookie, id } = await signIn("ana@example.test");
+    await webhook("order.paid", order("ord_c", id, "paid", "coins-500"));
+    const res = await Promise.all([
+      call("POST", "/api/buy", cookie, { item: "table-felt" }),
+      call("POST", "/api/buy", cookie, { item: "table-felt" }),
+      call("POST", "/api/buy", cookie, { item: "back-ember" }),
+    ]);
+    expect(res.map((r) => r.status).sort()).toEqual([200, 200, 409]);
+    expect(await me(cookie)).toMatchObject({ coins: 0, items: ["back-ember", "table-felt"] });
+  });
+
+  test("deleting the account takes its coins with it", async () => {
+    const { cookie, id } = await signIn("ana@example.test");
+    await webhook("order.paid", order("ord_c", id, "paid", "coins-500"));
+    await call("POST", "/api/buy", cookie, { item: "back-ember" });
+    expect((await call("DELETE", "/api/me", cookie)).status).toBe(204);
+    expect(await db.selectFrom("coin_ledger").selectAll().execute()).toHaveLength(0);
   });
 });

@@ -1,9 +1,11 @@
-//! What the table is shown: the public view, with every feature in play and what each way of
-//! placing the drawn tile would close. All of it follows from public facts.
+//! What the table is shown: the public view, with every feature in play, and the private view,
+//! which holds what each way of placing the drawn tile would do for the seat about to place it.
+//! All of it follows from public facts; only the seat to move needs the previews, so only its
+//! replica works them out.
 
 use crate::board::{Board, Feature, FeatureKind, Grid, Placed, placements};
 use crate::{Event, Follower, Marchwall, Phase, Piece, Seat, layout_of, rules};
-use agora_core::{PublicKnowledge, Standings};
+use agora_core::{PublicKnowledge, SeatKnowledge, Standings};
 use serde::{Deserialize, Serialize};
 
 /// One segment of a feature: a board tile and the piece on it.
@@ -81,7 +83,6 @@ pub struct PublicView {
     pub supply: Vec<u8>,
     pub scores: Vec<u32>,
     pub features: Vec<FeatureView>,
-    pub previews: Vec<Preview>,
     pub events: Vec<Event>,
     pub seq: u32,
     pub outcome: Option<Standings>,
@@ -90,6 +91,13 @@ pub struct PublicView {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PrivateView {
     pub seat: Seat,
+    /// Every legal placement of the drawn tile, while this seat is to place it; else empty.
+    pub previews: Vec<Preview>,
+}
+
+pub(crate) fn private(g: &Marchwall, sk: &SeatKnowledge) -> PrivateView {
+    let drawn = g.face_of(sk).filter(|_| g.phase == Phase::Placing && g.turn == sk.seat);
+    PrivateView { seat: sk.seat, previews: drawn.map_or_else(Vec::new, |t| previews(g, t)) }
 }
 
 pub(crate) fn public(g: &Marchwall, pk: &PublicKnowledge) -> PublicView {
@@ -106,39 +114,39 @@ pub(crate) fn public(g: &Marchwall, pk: &PublicKnowledge) -> PublicView {
         followers: g.followers.clone(),
         supply: g.supply.clone(),
         scores: g.scores.clone(),
-        features: feature_views(g, &g.board),
-        previews: drawn
-            .filter(|_| g.phase == Phase::Placing)
-            .map_or_else(Vec::new, |t| previews(g, t)),
+        features: feature_views(g, &g.board, &rules::all_features(&g.board, g.farmers)),
         events: g.events.clone(),
         seq: g.seq,
         outcome: g.outcome.clone(),
     }
 }
 
-fn feature_views(g: &Marchwall, board: &Board) -> Vec<FeatureView> {
-    let all = rules::all_features(board, g.farmers);
-    all.iter()
-        .map(|f| FeatureView {
-            kind: f.kind,
-            members: members(f),
-            tiles: f.tiles().len() as u32,
-            gaps: f.gaps,
-            points: rules::worth(f, board, &all),
-            holders: rules::on(f, &g.followers).iter().map(|fo| fo.seat).collect(),
-        })
-        .collect()
+fn feature_views(g: &Marchwall, board: &Board, all: &[Feature]) -> Vec<FeatureView> {
+    all.iter().map(|f| feature_view(g, board, all, f)).collect()
 }
 
+fn feature_view(g: &Marchwall, board: &Board, all: &[Feature], f: &Feature) -> FeatureView {
+    FeatureView {
+        kind: f.kind,
+        members: members(f),
+        tiles: f.tiles().len() as u32,
+        gaps: f.gaps,
+        points: rules::worth(f, board, all),
+        holders: rules::on(f, &g.followers).iter().map(|fo| fo.seat).collect(),
+    }
+}
+
+/// Each legal placement of `drawn`, worked out from one pass over the features it would leave.
 fn previews(g: &Marchwall, drawn: u8) -> Vec<Preview> {
     let grid = Grid::new(&g.board);
+    let mut board = g.board.clone();
+    let idx = board.tiles.len();
     placements(&g.board, &grid, drawn)
         .into_iter()
         .map(|(x, y, rot)| {
-            let mut board = g.board.clone();
             board.tiles.push(Placed { x, y, tile: drawn, rot });
-            let idx = board.tiles.len() - 1;
-            let closes: Vec<Closing> = rules::completed_by(&board, idx)
+            let all = rules::all_features(&board, g.farmers);
+            let closes: Vec<Closing> = rules::completed_in(all.iter().cloned(), &board, idx)
                 .iter()
                 .map(|f| Closing {
                     kind: f.kind,
@@ -147,16 +155,24 @@ fn previews(g: &Marchwall, drawn: u8) -> Vec<Preview> {
                     seats: rules::winners(f, &g.followers, g.seats),
                 })
                 .collect();
-            let open = g.deploy_pieces(drawn, x, y, rot);
-            let spots = feature_views(g, &board)
-                .into_iter()
-                .flat_map(|feature| {
-                    let here: Vec<Piece> =
-                        feature.members.iter().filter(|m| m.tile == idx).map(|m| m.piece).collect();
-                    here.into_iter().map(move |piece| (piece, feature.clone()))
+            let open = g.deploy_options_in(&all, idx);
+            let spots = all
+                .iter()
+                .filter(|f| f.has_tile(idx))
+                .flat_map(|f| {
+                    let feature = feature_view(g, &board, &all, f);
+                    f.members
+                        .iter()
+                        .filter(|(t, _)| *t == idx)
+                        .map(|&(_, piece)| Spot {
+                            open: open.contains(&piece),
+                            piece,
+                            feature: feature.clone(),
+                        })
+                        .collect::<Vec<_>>()
                 })
-                .map(|(piece, feature)| Spot { open: open.contains(&piece), piece, feature })
                 .collect();
+            board.tiles.pop();
             Preview { x, y, rot, closes, spots }
         })
         .collect()

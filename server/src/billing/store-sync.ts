@@ -1,6 +1,8 @@
 /**
- * Keeps the merchant's products in step with the web build's skin catalog: every paid skin and
- * every pack is a one-time Polar product whose `metadata.item` names it. Planning is pure (tested
+ * Keeps the merchant's products in step with what money buys: every coin bundle in
+ * store-prices.json is a one-time Polar product whose `metadata.item` names it. Items are bought
+ * with coins, here, so they aren't Polar products; their coin prices are checked against the web
+ * build's catalog: every paid skin and pack priced, nothing priced that the catalog doesn't sell. Planning is pure (tested
  * without Polar); `store:sync` (src/store-sync.ts) runs it against a Polar organization.
  * It never deletes or archives anything: a product we no longer sell is only reported.
  */
@@ -11,11 +13,7 @@ export interface Catalog {
   packs: { id: string; game: string; name: string; blurb: string; skins: string[] }[];
 }
 
-/** `server/store-prices.json`: item → minor units. */
-export interface PriceList {
-  currency: string;
-  prices: Record<string, number>;
-}
+import type { PriceList } from "./prices";
 
 /** A product as it should be. */
 export interface Want {
@@ -47,44 +45,20 @@ export interface Plan {
   warnings: string[];
 }
 
-/** What every sold item should look like on the merchant's side. */
+/** What every bundle should look like on the merchant's side, and what's wrong with the prices. */
 export function wanted(catalog: Catalog, prices: PriceList): { want: Want[]; problems: string[] } {
   const problems: string[] = [];
-  const want: Want[] = [];
-  const priced = (item: string) => {
-    const p = prices.prices[item];
-    if (p === undefined) problems.push(`no price for ${item} in store-prices.json`);
-    else if (!Number.isInteger(p) || p < 50) problems.push(`${item}: price ${p} isn't a whole amount of at least 50`);
-    return p;
-  };
-  const sold = new Set<string>();
-  for (const s of catalog.skins.filter((x) => !x.free)) {
-    sold.add(s.id);
-    const price = priced(s.id);
-    const what = s.slot ? s.slot.label.replace(/s$/, "").toLowerCase() : "look";
-    if (price !== undefined)
-      want.push({
-        item: s.id,
-        name: `${s.game}: ${s.name} ${what}`,
-        description: `${s.slot?.hint ?? "A look"} in ${s.game}. Cosmetic only; everyone at your table sees it.`,
-        price,
-        currency: prices.currency,
-      });
-  }
-  for (const p of catalog.packs) {
-    sold.add(p.id);
-    const price = priced(p.id);
-    if (price !== undefined)
-      want.push({
-        item: p.id,
-        name: `${p.game}: ${p.name} pack`,
-        description: `${p.blurb} Cosmetic only; everyone at your table sees it.`,
-        price,
-        currency: prices.currency,
-      });
-  }
-  for (const item of Object.keys(prices.prices))
+  const sold = new Set([...catalog.skins.filter((x) => !x.free).map((s) => s.id), ...catalog.packs.map((p) => p.id)]);
+  for (const item of sold) if (prices.coins[item] === undefined) problems.push(`no coin price for ${item} in store-prices.json`);
+  for (const item of Object.keys(prices.coins))
     if (!sold.has(item)) problems.push(`store-prices.json prices ${item}, which the catalog doesn't sell`);
+  const want = Object.entries(prices.bundles).map(([item, b]) => ({
+    item,
+    name: `${b.coins.toLocaleString("en")} coins`,
+    description: `${b.coins.toLocaleString("en")} coins to spend on looks in the shop. Cosmetic only.`,
+    price: b.price,
+    currency: prices.currency,
+  }));
   return { want, problems };
 }
 

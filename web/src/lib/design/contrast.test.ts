@@ -2,19 +2,20 @@
 // dark. Read from app.css itself, so a token change that breaks a pair fails here.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { THEMES } from './themes.js';
 
 const css = readFileSync(new URL('../../app.css', import.meta.url), 'utf8');
 const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
 const tokens = new Map<string, string>();
 for (const m of root.matchAll(/--([\w-]+):\s*([^;]+);/g)) tokens.set(m[1], m[2].trim());
 
-function value(name: string, theme: 'light' | 'dark'): string {
-	const v = tokens.get(name);
+function value(name: string, theme: 'light' | 'dark', over: Record<string, string> = {}): string {
+	const v = over[`--${name}`] ?? tokens.get(name);
 	if (!v) throw new Error(`--${name} is not set in app.css`);
 	const pair = v.match(/^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i);
 	if (pair) return theme === 'light' ? pair[1] : pair[2];
 	const ref = v.match(/^var\(--([\w-]+)\)$/);
-	if (ref) return value(ref[1], theme);
+	if (ref) return value(ref[1], theme, over);
 	if (!/^#[0-9a-f]{6}$/i.test(v)) throw new Error(`--${name}: can't read ${v}`);
 	return v;
 }
@@ -36,6 +37,21 @@ const PAIRS: [string, string][] = [
 	['surface', 'ink'],
 	['surface', 'ink-soft'],
 	['surface-2', 'ink'],
+	['surface-2', 'ink-soft'],
+	['accent', 'accent-ink'],
+	['surface', 'link'],
+	['bg', 'link'],
+	// the site's night bands and shop tiles (both modes)
+	['night', 'on-night'],
+	['night', 'on-night-soft'],
+	['night-2', 'on-night-soft'],
+	['night', 'on-night-danger'],
+	['night-accent', 'night-accent-ink'],
+	['ribbon', 'ribbon-ink'],
+	['rarity-common-2', 'rarity-common-ink'],
+	['rarity-rare-2', 'rarity-rare-ink'],
+	['rarity-epic-2', 'rarity-epic-ink'],
+	['rarity-legendary-2', 'rarity-legendary-ink'],
 	// table surfaces (M16)
 	['plate', 'on-plate'],
 	['plate', 'on-plate-soft'],
@@ -67,10 +83,32 @@ const PAIRS: [string, string][] = [
 	['mw-cloth', 'on-plate']
 ];
 
+/** What a table theme colours: the plates and the rulebook's page. */
+const THEMED: [string, string][] = [
+	...PAIRS.filter(([bg]) => bg.startsWith('plate')),
+	['rule-bg', 'rule-ink'],
+	['rule-bg', 'rule-soft'],
+	['rule-bg', 'rule-accent'],
+	['rule-card', 'rule-ink'],
+	['rule-card', 'rule-soft'],
+	['rule-card', 'rule-accent'],
+	['rule-accent', 'rule-accent-ink']
+];
+
 describe('text contrast', () => {
 	for (const theme of ['light', 'dark'] as const)
 		for (const [bg, ink] of PAIRS)
 			test(`${theme}: --${ink} on --${bg}`, () => {
 				expect(ratio(value(bg, theme), value(ink, theme))).toBeGreaterThanOrEqual(4.5);
+			});
+});
+
+describe('table themes', () => {
+	for (const t of THEMES)
+		for (const [bg, ink] of THEMED)
+			test(`${t.id}: --${ink} on --${bg}`, () => {
+				expect(ratio(value(bg, 'dark', t.vars), value(ink, 'dark', t.vars))).toBeGreaterThanOrEqual(
+					4.5
+				);
 			});
 });

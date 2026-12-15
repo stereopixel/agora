@@ -133,11 +133,14 @@ to it, step by step, is `docs/refit.md`.
     phase's numbered steps, the part of the step being played, then what to do in large type,
     how to do it, and every answer in the same bar. The same data lights the step on the
     faction card.
-25. **Art follows `docs/art-direction.md`:** pixel art drawn by code, one pixel size per scene,
-    seat colour by palette swap, text never in the art.
+25. **Art follows `docs/art-direction.md`:** painted pieces from the art kit, one set per skin,
+    seat colour on the grey cloth, text never in the art.
 26. **Moments play as pixel effects (`docs/fx.md`):** a beat starts its effects where it happened
     (`FxPlayer` on one `FxLayer`; registry ids only, from a pure `fx.ts` per game), every die is
-    thrown by `DiceRoll`, colours are seat ramps or the kit's materials, whole pixels only. None
+    thrown by `DiceRoll`, colours are seat ramps or the kit's materials, whole pixels (shrinking with the art only on a
+    board zoomed out past one device pixel per art pixel). Each lands on the most specific thing
+    (a piece's spot, not its tile), and a table with a `Stage` mounts the layer `contained`, so
+    effects pass under its panels. None
     under reduced motion or when beats hurry, and none carries what the card and log don't say.
 27. **Sound is recorded and timed (`docs/audio.md`):** CC0 recordings built by recipe and
     credited in `art/audio/LICENSES.md`; one loudness per class, 2–4 takes of anything repeated.
@@ -145,3 +148,27 @@ to it, step by step, is `docs/refit.md`.
     `beatCues` sounds it only when effects don't play; dice clack on every strike. Yours full and
     centred, others' quieter and panned. An ambience loop and a music track (off at first) per
     game, on their own sliders, fetched only after a tap.
+28. **The look is a theme (`design/themes.ts`):** panels and the rulebook read only theme tokens
+    (plate and paper colours, `--plate-fill`, `--plate-frame`, `--plate-radius`, `--plate-shadow`,
+    `--plate-blur`, `--font-table`, `--rule-*`); no component hard-codes a panel's radius, border,
+    shadow or font. A new theme is one entry in `THEMES`; `themeStyle` refuses any other token and
+    `contrast.test.ts` checks its pairs. Smoke is the default; a room skin may name its theme (`Skin.theme`, given to `GameShell` as
+    `watch.theme`), and `?theme=<id>` previews another.
+    A premium theme may add **props** through the `--deco-*` tokens (bar, panel, rule), drawn only by
+    `table/Deco.svelte` in `TurnBar`, `SeatPanel` and `Rulebook`: they never take a click, never
+    cover text or a control (check at 390 px and desktop), and their one motion (a steam puff when
+    your turn starts) is off under reduced motion.
+29. **The rulebook shows first** (`Rulebook`, `rulebook/*`): Play is the turn as `StepCards` and
+    what scores as `PointCards`, each with a picture from the game; Learn is `Rule`s of a lead and
+    at most about 40 words beside a picture, with `Callout`s for what is easy to miss, `Example`s
+    with real numbers and `<details>` for the long tail. Tabs in the header, search and text size
+    behind two small buttons, the contents list only from four rules up.
+30. **A painted board stays smooth** (Marchwall's `Board`, `TileLayer`, `Surroundings`): the
+    pictures sit on layers of their own, each moved by the camera's CSS transform (composited
+    while it moves, then painted sharp), so pans, glides and anything animating over the board
+    never repaint them. The ground round the board is a CSS background on a wide area in board
+    units, never an SVG `<pattern>` or a screen-space background that moves. Only tiles in view
+    (a screen-sized margin) are drawn, only those ever load 2x files, with hysteresis on the
+    switch, and a bigger file swaps in once decoded (`design/decoded.svelte.ts`). No CSS
+    `filter` on pieces drawn many times. The engine works out heavy per-move hints (Marchwall's
+    previews) only in the private view of the seat that needs them.

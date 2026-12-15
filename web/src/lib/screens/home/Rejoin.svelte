@@ -1,4 +1,4 @@
-<!-- Unfinished games, to get back to or forget. -->
+<!-- Unfinished games, to get back to or forget, on the hero's night band. -->
 <script lang="ts">
 	import type { Ongoing } from '../Home.svelte';
 
@@ -12,21 +12,22 @@
 
 {#each ongoing as r (r.code)}
 	<div
-		class="panel mt-4 flex items-center gap-3 border-accent/40 bg-accent-soft p-3 pl-4 text-left"
+		class="flex items-center gap-2 rounded-2xl bg-night-2 py-1.5 pr-1.5 pl-4 ring-1 ring-night-line"
 	>
-		<div class="min-w-0 flex-1">
-			<p class="text-sm font-semibold">
-				Your {gameName(r.game)}{r.practice ? ' practice' : ''} game is still going
-			</p>
-			<p class="text-sm text-ink-soft">
-				Table <span class="font-mono font-semibold tracking-wider">{r.code}</span>
-			</p>
-		</div>
+		<p class="min-w-0 flex-1 text-[0.9375rem]">
+			Your <b>{gameName(r.game)}</b>{r.practice ? ' practice' : ''} game is still going
+			<span class="sr-only">(table {r.code})</span>
+		</p>
 		{#if onForget}
-			<button class="btn-ghost btn-sm h-11" onclick={() => onForget(r.code)}>Forget</button>
+			<button
+				class="btn btn-sm h-10 text-on-night-soft hover:text-on-night"
+				onclick={() => onForget(r.code)}
+			>
+				Forget
+			</button>
 		{/if}
 		<a
-			class="btn-accent btn-sm h-11"
+			class="btn btn-sm h-10 bg-night-accent text-night-accent-ink hover:opacity-90"
 			href="/room?{r.practice ? 'practice=1&' : ''}code={r.code}&game={r.game}"
 		>
 			Rejoin

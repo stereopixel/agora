@@ -52,7 +52,7 @@
 		if (w === lastSize.w && h === lastSize.h) return;
 		untrack(() => {
 			if (lastSize.w && lastSize.h) {
-				const flipped = (w > h) !== (lastSize.w > lastSize.h);
+				const flipped = w > h !== lastSize.w > lastSize.h;
 				const bigChange =
 					Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
 					Math.abs(h - lastSize.h) / lastSize.h > 0.25;
@@ -180,7 +180,12 @@
 
 <div class="pz-root" class:zoomed {@attach attachGestures}>
 	{@render children(room, transform)}
-	<div class="pz-controls" style:bottom="{room.bottom + 8}px" role="group" aria-label="Zoom controls">
+	<div
+		class="pz-controls"
+		style:bottom="{room.bottom + 8}px"
+		role="group"
+		aria-label="Zoom controls"
+	>
 		{#if zoomed}
 			<button
 				type="button"
@@ -251,6 +256,17 @@
 	}
 	.pz-btn:hover:not(:disabled) {
 		background: var(--surface-2);
+	}
+	/* on a themed table the buttons are plates too */
+	:global(.plate-ink) .pz-btn {
+		border-color: var(--plate-frame);
+		background: var(--plate-fill);
+		color: var(--on-plate);
+		box-shadow: var(--plate-shadow);
+		backdrop-filter: blur(var(--plate-blur));
+	}
+	:global(.plate-ink) .pz-btn:hover:not(:disabled) {
+		background: var(--plate-2);
 	}
 	.pz-btn:disabled {
 		opacity: 0.4;

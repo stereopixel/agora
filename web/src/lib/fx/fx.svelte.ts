@@ -14,12 +14,12 @@ import {
 	type Frame,
 	type Fx
 } from './vendor/pixelfx/core/index.js';
-import { FX, fxScale, lifeOf, type Anchor, type FxCall } from './fx.js';
+import { FX, fxScale, fxSmooth, lifeOf, type Anchor, type FxCall } from './fx.js';
 import { loadFx } from './load.js';
 import { seatRamp } from './palettes.js';
 
 /** At most this many at once; a new one past it ends the oldest. */
-export const MAX_LIVE = 6;
+const MAX_LIVE = 6;
 
 interface Live {
 	fx: Fx;
@@ -56,13 +56,13 @@ function measure(el: Element, px?: number): { x: number; y: number; px: number }
 		r.left > innerWidth
 	)
 		return null;
-	// an anchor can say how wide it is in art pixels, so the effect matches the art around it
-	// (never under one CSS pixel per art pixel: a zoomed-out board would lose it)
+	// an anchor can say how wide it is in art pixels, so the effect matches the art around it,
+	// shrinking with a zoomed-out board (`fxScale` keeps it whole pixels until it is under one)
 	const art = Number(el.getAttribute('data-fx-art'));
 	return {
 		x: r.left + r.width / 2,
 		y: r.top + r.height / 2,
-		px: px ?? (art ? Math.max(1, r.width / art) : 2)
+		px: px ?? (art ? r.width / art : 2)
 	};
 }
 
@@ -137,7 +137,10 @@ export class FxPlayer {
 		return true;
 	}
 
-	async play(call: FxCall, seed: number) {
+	/** Frames an effect waits for its anchor to be drawn (one the same beat puts on the board). */
+	static readonly WAIT = 3;
+
+	async play(call: FxCall, seed: number, waited = 0) {
 		if (!this.on || !this.#ctx) return;
 		const def = FX[call.id];
 		const voice = this.#voice(call.seat ?? null);
@@ -154,7 +157,11 @@ export class FxPlayer {
 		// If a selector anchor exists in the DOM but is currently off-screen (e.g. camera is gliding
 		// toward a newly placed tile), keep it alive so it appears as the camera brings it into view.
 		const el = where?.el ?? (typeof call.at === 'string' ? document.querySelector(call.at) : null);
-		if (!where && !el) return void sound();
+		if (!where && !el) {
+			if (waited < FxPlayer.WAIT && typeof call.at === 'string')
+				return void requestAnimationFrame(() => void this.play(call, seed, waited + 1));
+			return void sound();
+		}
 		const mod = await loadFx(call.id);
 		if (!this.#ctx) return;
 		const [w, h] = mod.meta.size;
@@ -234,7 +241,10 @@ export class FxPlayer {
 			return;
 		}
 		const dpr = devicePixelRatio || 1;
-		const [W, H] = [Math.round(innerWidth * dpr), Math.round(innerHeight * dpr)];
+		// the canvas is the whole window, or a table's stage (`FxLayer contained`): anchors are
+		// measured on the screen, so draw them from the canvas's own corner
+		const box = c.getBoundingClientRect();
+		const [W, H] = [Math.round(box.width * dpr), Math.round(box.height * dpr)];
 		if (c.width !== W || c.height !== H) [c.width, c.height] = [W, H];
 		else ctx.clearRect(0, 0, W, H);
 		ctx.imageSmoothingEnabled = false;
@@ -248,10 +258,11 @@ export class FxPlayer {
 			composite(l.frame, l.img.data, null);
 			l.offCtx.putImageData(l.img, 0, 0);
 			const s = fxScale(where.px * l.zoom, dpr);
+			ctx.imageSmoothingEnabled = fxSmooth(s);
 			ctx.drawImage(
 				l.off,
-				Math.round(where.x * dpr + (l.nx - ox) * s),
-				Math.round(where.y * dpr + (l.ny - oy) * s),
+				Math.round((where.x - box.left) * dpr + (l.nx - ox) * s),
+				Math.round((where.y - box.top) * dpr + (l.ny - oy) * s),
 				l.frame.w * s,
 				l.frame.h * s
 			);

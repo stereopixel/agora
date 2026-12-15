@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { account, tableBadge } from '#lib/account/account.svelte.js';
+	import { api } from '#lib/account/api.js';
 	import { runtimeConfig } from '#lib/config.js';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
 	import SiteFooter from '#lib/design/SiteFooter.svelte';
@@ -40,7 +41,8 @@
 	import { IdbStore } from '#lib/protocol/store.js';
 	import Lobby from '#lib/screens/Lobby.svelte';
 	import RoomProblem from '#lib/screens/RoomProblem.svelte';
-	import { lookIds } from '#lib/skins/look.svelte.js';
+	import { lookIds, tableNow, viewFor } from '#lib/skins/look.svelte.js';
+	import { SLOTS } from '#lib/skins/catalog.js';
 	import { resolveLooks } from '#lib/skins/resolve.js';
 
 	const params = page.url.searchParams;
@@ -331,8 +333,17 @@
 	const store = runtimeConfig().store;
 	/** Items this browser's account owns (only while the store is open). */
 	const owned = $derived(store ? (account.me?.items ?? []) : []);
+	/** Coin prices, for the look picker's styles you don't own (only while the store is open). */
+	let prices = $state.raw<Record<string, number>>({});
 	$effect(() => {
 		if (store && account.status === 'unknown') void account.refreshIfSignedIn();
+	});
+	$effect(() => {
+		if (!store) return;
+		api
+			.catalog()
+			.then((c) => (prices = c.coins))
+			.catch(() => {});
 	});
 	/**
 	 * What every seat shows, from the signed looks and badges. A practice table has no badges
@@ -343,7 +354,24 @@
 		const badges = practice
 			? Array.from({ length: seats }, (_, s) => (s === rs?.seat ? { items: owned } : null))
 			: rs.badges;
-		return resolveLooks(game, seats, rs.looks, badges);
+		// dev only: `?skin=<id>` shows a style as if owned, to review a skin's art on a real table
+		const tryOn = import.meta.env.DEV ? params.getAll('skin') : [];
+		return resolveLooks(game, seats, rs.looks, badges, {
+			ids: [...tryOn, ...Object.values(viewFor(game))],
+			items: [...owned, ...tryOn]
+		});
+	});
+	// what Settings' "Table style" offers: this table's dressing and what this browser may show
+	$effect(() => {
+		if (!skins || !isGameId(game)) return;
+		const g = game;
+		const room = SLOTS[g].filter((sl) => sl.scope === 'room');
+		tableNow.game = g;
+		tableNow.dressed = Object.fromEntries(room.map((sl) => [sl.id, skins.shown[0]![sl.id]!]));
+		tableNow.items = owned;
+		return () => {
+			if (tableNow.game === g) tableNow.game = null;
+		};
 	});
 </script>
 
@@ -411,6 +439,7 @@
 					seat={rs?.seat ?? 0}
 					creator={rs ? rs.seat === 0 : wantsHost}
 					{owned}
+					{prices}
 					store={store ? '/store' : null}
 				/>
 			{/if}

@@ -1,11 +1,12 @@
 <!--
 	A small preview of one skin, drawn with the same custom properties the table uses: a card
-	back, a felt, a marker, a stretch of board or a piece. The picker and the store both use it.
+	back, a felt, a marker, a stretch of board or a piece; a painted art set shows its preview tile. The picker and the store both use it.
 -->
 <script lang="ts">
 	import Card from './Card.svelte';
 	import { SETTLEMENT } from '#lib/games/emberholm/art.js';
 	import { skinStyle, type Skin } from '#lib/skins/catalog.js';
+	import { artRoot, artVersion } from '#lib/skins/art.js';
 
 	interface Props {
 		skin: Skin;
@@ -19,7 +20,16 @@
 </script>
 
 <div class="swatch relative overflow-hidden rounded-xl {klass}" {style} aria-hidden="true">
-	{#if kind === 'hearts:cardBack'}
+	{#if skin.art}
+		<!-- a painted art set: its own preview tile (the art kit writes one per skin) -->
+		<img
+			class="h-full w-full object-contain p-1"
+			src="{artRoot(skin.game, skin.art)}/preview.webp{artVersion(artRoot(skin.game, skin.art))}"
+			alt=""
+			loading="lazy"
+			draggable="false"
+		/>
+	{:else if kind === 'hearts:cardBack'}
 		<div class="grid h-full place-items-center bg-surface-2">
 			<Card face={null} class="w-[34%] max-w-12" />
 		</div>

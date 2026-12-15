@@ -50,11 +50,21 @@ they don't. Dice clack on every strike (`dice-cues.ts`). Rules: `docs/audio.md`.
 1. **Anchors.** Give what an effect lands on a `data-*` attribute the game's `fx.ts` can select
    (Briarwood: `data-fx-glade` on each glade; seats already have `data-mat-seat`). Add
    `data-fx-art="<width in art pixels>"` where the art has a pixel size, so effects match it.
-   Marchwall: `data-fx-cell="x,y"` and `data-fx-tile` on each tile, `data-fx-spot` on each follower,
-   `data-drawn` on the drawn tile. A tile set down `settle`s (dust along its own edges, not a
-   crater ring over the board); a follower sent has no pixel effect but drops in with a ripple in
-   its colour, so the two never look alike. An anchor never draws an effect under one CSS pixel per art pixel
-   (`locate`), so a zoomed-out board still shows it.
+   Marchwall: `data-fx-cell="x,y"` on each tile, `data-drawn` on the drawn tile, and for a scoring
+   the anchors its beat draws (`Floats`): `data-fx-burst` on the feature's own spots and
+   `data-fx-home` where each follower going home stands. A tile set down `settle`s (dust along its
+   own edges, not a crater ring over the board); a follower sent has no pixel effect but drops in
+   with a ripple in its colour, so the two never look alike.
+   - **Anchor to the most specific thing:** the piece that scored, the spot a follower stands on,
+     never a tile's middle when the moment is about something on it. A feature over many tiles
+     bursts on a few of its spots spread across it (`burstSpots`), not on its first tiles.
+   - **Scale with the art:** effects keep whole pixels while an art pixel is a device pixel or
+     more, and shrink with a zoomed-out board below that (`fxScale`), so a burst never swamps the
+     tile it plays on.
+   - **One clock:** when an effect goes with an SVG float on the board (a follower lifting off),
+     both read their time from one function (`liftAt`), never two sums that can drift.
+   - An anchor a beat draws may appear a frame after the effect is asked for: `FxPlayer` waits up
+     to three frames for it.
 2. **A pure `fx.ts`** next to the game's `beats.ts`: `fxFor(beat)` gives a beat's `FxCall[]`;
    `fxOfEvents(events)` gives the effects for events that have no beat. Test it (`fx.test.ts`):
    every beat kind is covered, only registry ids are used, and delays stay inside the beat.
@@ -62,7 +72,9 @@ they don't. Dice clack on every strike (`dice-cues.ts`). Rules: `docs/audio.md`.
    `onFx(fxFor(beat), seed)` as a beat starts (with its sound), and `onFx(fxOfEvents(fresh), seq)`
    as events arrive. Gate both with `beatFx(speed)` and `eventsFx(fresh.length)` from
    `games/beats.ts`, the same at every table. The game's
-   feeds own one `FxPlayer`; the table mounts `<FxLayer player={feeds.fx} />` once.
+   feeds own one `FxPlayer`; the table mounts `<FxLayer player={feeds.fx} />` once. On a table
+   with a `Stage`, mount it in the stage's `fx` slot as `<FxLayer … contained />`: effects are
+   clipped to the board and pass under the cards and the turn bar floating over it (Marchwall).
 4. **Dice**: a roll in a beat card is `<DiceRoll dice={[{ value, seat }]} faces="d6" {still} />`
    (`still` from `BeatCard`). Never draw a die any other way.
 5. **A `/design` replay** (`Replay.svelte`) for each kind of beat with an effect, and check it with

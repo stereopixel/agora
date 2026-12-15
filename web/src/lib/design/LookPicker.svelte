@@ -1,38 +1,57 @@
 <!--
-	"Your look" for a game: a button that opens a sheet with this game's slots. Seat slots
-	(card backs, pieces) are always yours to pick; room slots (the table, the board) only for the
-	table's creator, since everyone sees theirs. Free skins and the ones you own are offered.
+	"Your look" for a game: a button that opens a sheet with a large preview and a row of style
+	cards per slot.
+	- Seat slots (card backs, pieces) are always yours, and everyone sees them.
+	- Room slots (the table, the board): the host's pick dresses the table for everyone. A guest
+	  can still see the table in a style of their own (`chooseView`); only they see it.
+	Styles you can use are buttons; with the shop open, the others show their price and link to it.
 	The choice is kept in this browser and goes into your seat's `Join` when the game starts.
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import LookPreview from './LookPreview.svelte';
 	import Sheet from './Sheet.svelte';
+	import SlotStyles from './SlotStyles.svelte';
 	import SkinSwatch from './SkinSwatch.svelte';
 	import type { GameId } from '#lib/engine/index.js';
-	import { SLOTS, skinById, skinsFor } from '#lib/skins/catalog.js';
-	import { choose, lookFor } from '#lib/skins/look.svelte.js';
-	import { owns } from '#lib/skins/resolve.js';
+	import { SLOTS, skinById, type Skin, type SlotDef } from '#lib/skins/catalog.js';
+	import { choose, chooseView, pickedSkin, viewFor } from '#lib/skins/look.svelte.js';
 
 	interface Props {
 		game: GameId;
 		/** This browser's seat (pieces are shown in its colour). */
 		seat: number;
-		/** Whether this browser created the table (and so dresses it for everyone). */
+		/** Whether this browser hosts the table (and so dresses it for everyone). */
 		creator: boolean;
 		/** Items this browser's account owns. */
 		owned?: string[];
-		/** Link to the store ("Get more looks"); null while sales are off. */
+		/** The shop ("Get more looks"); null while sales are off. */
 		store?: string | null;
+		/** Coin prices by item id, to show on styles you don't own. */
+		prices?: Readonly<Record<string, number>>;
 		/** The game has started: the look is fixed for this table. */
 		locked?: boolean;
 	}
-	let { game, seat, creator, owned = [], store = null, locked = false }: Props = $props();
+	let {
+		game,
+		seat,
+		creator,
+		owned = [],
+		store = null,
+		prices = {},
+		locked = false
+	}: Props = $props();
 
 	let open = $state(false);
-	const slots = $derived(SLOTS[game].filter((sl) => sl.scope === 'seat' || creator));
-	const chosen = $derived(lookFor(game));
-	const current = (slot: string) => skinById(chosen[slot] ?? '') ?? skinsFor(game, slot)[0]!;
-	const offered = (slot: string) => skinsFor(game, slot).filter((s) => owns(s, owned));
+	const slots = $derived(SLOTS[game]);
+	const view = $derived(viewFor(game));
+	const pick = (slot: string) => pickedSkin(game, slot);
+	/** A guest's own view of a room slot, or null for the host's pick. */
+	const viewing = (slot: string) => skinById(view[slot] ?? '') ?? null;
+	/** What this browser sees in each slot. */
+	const shown = (sl: SlotDef): Skin =>
+		sl.scope === 'room' && !creator ? (viewing(sl.id) ?? pick(sl.id)) : pick(sl.id);
+	const hostsSlot = (sl: SlotDef) => sl.scope === 'seat' || creator;
 </script>
 
 <button
@@ -42,50 +61,98 @@
 >
 	<span class="flex shrink-0 gap-1.5">
 		{#each slots as sl (sl.id)}
-			<SkinSwatch skin={current(sl.id)} {seat} class="h-11 w-14" />
+			<SkinSwatch skin={shown(sl)} {seat} class="h-11 w-14" />
 		{/each}
 	</span>
 	<span class="min-w-0 flex-1">
-		<span class="block font-medium">Your look</span>
+		<span class="block font-medium">{creator ? 'Table and your look' : 'Your look'}</span>
 		<span class="block truncate text-sm text-ink-soft">
-			{slots.map((sl) => current(sl.id).name).join(' · ')}
+			{slots.map((sl) => shown(sl).name).join(' · ')}
 		</span>
 	</span>
 	<Icon name="arrow-right" size={18} class="shrink-0 text-ink-soft" />
 </button>
 
-<Sheet bind:open title="Your look" variant="side" lead="Everyone at the table sees it.">
-	<div class="space-y-7">
-		{#each slots as sl (sl.id)}
-			{@const on = current(sl.id).id}
-			<fieldset>
-				<legend class="label mb-1">{sl.label}</legend>
-				<p class="mb-3 text-sm text-ink-soft">
-					{sl.hint}.{sl.scope === 'room' ? ' You opened this table, so it’s yours to pick.' : ''}
-				</p>
-				<ul class="grid grid-cols-2 gap-3">
-					{#each offered(sl.id) as s (s.id)}
-						<li>
-							<button
-								class="panel w-full p-2 text-left transition hover:border-line-strong {on === s.id
-									? 'border-accent ring-2 ring-accent'
-									: ''}"
-								aria-pressed={on === s.id}
-								onclick={() => choose(game, sl.id, s.id)}
-							>
-								<SkinSwatch skin={s} {seat} class="h-20" />
-								<span class="mt-2 flex items-center gap-1 px-1 font-medium">
-									{s.name}
-									{#if on === s.id}<Icon name="check" size={14} class="text-accent" />{/if}
-								</span>
-							</button>
-						</li>
-					{/each}
-				</ul>
-			</fieldset>
-		{/each}
-		{#if store}
-			<a class="btn-secondary w-full" href={store}>Get more looks</a>
-		{/if}
+<Sheet
+	bind:open
+	title={creator ? 'Table and your look' : 'Your look'}
+	variant="center"
+	class="look-sheet"
+	lead={creator
+		? 'You’re hosting: everyone plays on the table you pick.'
+		: 'The host picks the table. You can see it in your own style; only you see that.'}
+>
+	<div class="grid items-start gap-6 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+		<LookPreview
+			{game}
+			skins={slots.map(shown)}
+			{seat}
+			class="aspect-[16/9] md:sticky md:top-0 md:aspect-[4/3]"
+		/>
+
+		<div class="space-y-7">
+			{#each slots as sl (sl.id)}
+				{@const room = sl.scope === 'room'}
+				<SlotStyles
+					{game}
+					slot={sl}
+					{seat}
+					{owned}
+					{store}
+					{prices}
+					note={!room ? 'Everyone sees yours' : creator ? 'Everyone sees it' : 'Only you see it'}
+					isOn={(s) => (hostsSlot(sl) ? pick(sl.id).id === s.id : viewing(sl.id)?.id === s.id)}
+					onpick={(s) =>
+						hostsSlot(sl) ? choose(game, sl.id, s.id) : chooseView(game, sl.id, s.id)}
+				>
+					{#snippet lead()}
+						{#if !hostsSlot(sl)}
+							<li>
+								<button
+									class="host-pick"
+									class:on={!viewing(sl.id)}
+									aria-pressed={!viewing(sl.id)}
+									onclick={() => chooseView(game, sl.id, null)}
+								>
+									<span class="grid aspect-[4/3] place-items-center rounded-xl bg-surface-2">
+										<Icon name="users" size={26} class="text-ink-soft" />
+									</span>
+									<span class="mt-2 block px-1 font-medium">The host’s pick</span>
+								</button>
+							</li>
+						{/if}
+					{/snippet}
+				</SlotStyles>
+			{/each}
+		</div>
 	</div>
+
+	{#snippet footer()}
+		<div class="flex gap-2">
+			{#if store}
+				<a class="btn-secondary flex-1" href={store}>
+					<Icon name="palette" size={18} /> More looks in the shop
+				</a>
+			{/if}
+			<button class="btn-primary flex-1" onclick={() => (open = false)}>Done</button>
+		</div>
+	{/snippet}
 </Sheet>
+
+<style>
+	:global(dialog.sheet.look-sheet) {
+		width: min(calc(100vw - 2rem), 60rem);
+	}
+	.host-pick {
+		display: block;
+		width: 100%;
+		padding: 0.5rem;
+		border-radius: 1rem;
+		border: 1px dashed var(--line-strong);
+		text-align: left;
+	}
+	.host-pick.on {
+		border: 1px solid var(--accent);
+		box-shadow: 0 0 0 2px var(--accent);
+	}
+</style>

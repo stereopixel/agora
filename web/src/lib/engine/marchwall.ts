@@ -131,8 +131,6 @@ export interface PublicView {
 	supply: number[];
 	scores: number[];
 	features: Feature[];
-	/** Every legal placement of the drawn tile, with what it closes and its follower spots. */
-	previews: Preview[];
 	events: Event[];
 	/** Events ever logged: `events` keeps the latest. */
 	seq: number;
@@ -141,6 +139,9 @@ export interface PublicView {
 
 export interface PrivateView {
 	seat: number;
+	/** Every legal placement of the drawn tile, with what it closes and its follower spots:
+	 * only while this seat is to place it (only the mover's replica works them out). */
+	previews: Preview[];
 }
 
 /** The whole turn, sent once: the tile and the follower on it, or none. */

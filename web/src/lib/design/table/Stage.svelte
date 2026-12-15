@@ -35,6 +35,8 @@
 		news: News;
 		/** Beats over the middle. */
 		over?: Snippet;
+		/** The table's effects (`FxLayer contained`): over the board, under what floats on it. */
+		fx?: Snippet;
 		class?: string;
 	}
 	let {
@@ -44,6 +46,7 @@
 		prompt,
 		news,
 		over,
+		fx,
 		class: klass = ''
 	}: Props = $props();
 
@@ -85,6 +88,10 @@
 		<div class="pointer-events-none absolute inset-x-0 top-0" style:bottom="{lift + kept}px">
 			{@render over()}
 		</div>
+	{/if}
+	<!-- over the board and the beats in its middle, under the cards and the prompt (z-10) -->
+	{#if fx}
+		<div class="pointer-events-none absolute inset-0">{@render fx()}</div>
 	{/if}
 	{#if prefs.keepNews}
 		<div class="pointer-events-none absolute inset-x-0 top-0" style:bottom="{lift}px">

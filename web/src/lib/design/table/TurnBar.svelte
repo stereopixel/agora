@@ -13,6 +13,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import SeatMark from '../SeatMark.svelte';
 	import PhaseTrack, { type TrackPhase } from './PhaseTrack.svelte';
+	import Deco from './Deco.svelte';
 
 	interface Props {
 		headline: string;
@@ -58,6 +59,7 @@
 			{@render notice()}
 		</div>
 	{/if}
+	<Deco part="bar" puff={tone === 'turn'} />
 	<div class="bar plate {tone} {urgency ?? ''}" style="--edge: {edge}" aria-live="polite">
 		{#if phases.length}<PhaseTrack {phases} class="track-row" />{/if}
 		<div class="main">
@@ -105,6 +107,7 @@
 		position: absolute;
 		inset: 0 auto 0 0;
 		width: 5px;
+		border-radius: var(--plate-radius) 0 0 var(--plate-radius);
 		background: var(--edge);
 	}
 	.bar :global(.track-row) {
@@ -126,7 +129,7 @@
 	}
 	.headline {
 		overflow: hidden;
-		font-family: var(--font-display);
+		font-family: var(--font-table);
 		font-size: 1.2rem;
 		font-weight: 600;
 		line-height: 1.2;

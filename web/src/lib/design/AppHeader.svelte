@@ -1,6 +1,6 @@
 <!--
-	The header outside a game: logo home, your profile (avatar), the store and account
-	(only where the store is open: accounts exist for buying) and settings.
+	The header outside a game: logo home, your profile (avatar), the shop with your coins and
+	your account (only where the store is open: accounts exist for buying) and settings.
 -->
 <script lang="ts">
 	import { runtimeConfig } from '#lib/config.js';
@@ -9,6 +9,8 @@
 	import { profile } from '#lib/profile/profile.svelte.js';
 	import Logo from './Logo.svelte';
 	import Settings from './Settings.svelte';
+	import Price from './shop/Price.svelte';
+	import { account } from '#lib/account/account.svelte.js';
 
 	interface Props {
 		home?: string;
@@ -33,7 +35,10 @@
 			<a href={l.href} class="btn-ghost btn-sm h-11 px-3">{l.label}</a>
 		{/each}
 		{#if store}
-			<a href="/store" class="btn-ghost btn-sm h-11 px-3">Store</a>
+			<a href="/store" class="btn-ghost btn-sm h-11 gap-2 px-3">
+				Shop
+				{#if account.me}<Price coins={account.me.coins} class="text-sm" />{/if}
+			</a>
 			<a href="/account" class="btn-icon" aria-label="Account" title="Account">
 				<Icon name="users" size={20} />
 			</a>

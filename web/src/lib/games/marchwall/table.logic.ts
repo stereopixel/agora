@@ -4,14 +4,13 @@
  * legal comes from the engine's moves; the UI never decides a rule itself.
  */
 import {
-	pieceKey,
 	samePiece,
 	type Action,
 	type Closing,
 	type Feature,
 	type FeatureKind,
 	type Piece,
-	type PublicView
+	type Preview
 } from '#lib/engine/marchwall.js';
 import { pieceName } from './geometry.js';
 
@@ -46,17 +45,8 @@ export function myMove(legal: Action[]): 'place' | null {
 }
 
 /** What placing at `(x, y)` turned `rot` would close. */
-export function closingsAt(pub: Pick<PublicView, 'previews'>, x: number, y: number, rot: number) {
-	return pub.previews.find((p) => p.x === x && p.y === y && p.rot === rot)?.closes ?? [];
-}
-
-/** The feature a piece of a board tile belongs to. */
-export function featureAt(features: Feature[], tile: number, piece: Piece): Feature | null {
-	const key = pieceKey(piece);
-	return (
-		features.find((f) => f.members.some((m) => m.tile === tile && pieceKey(m.piece) === key)) ??
-		null
-	);
+export function closingsAt(previews: Preview[], x: number, y: number, rot: number) {
+	return previews.find((p) => p.x === x && p.y === y && p.rot === rot)?.closes ?? [];
 }
 
 export interface Choice {
@@ -68,10 +58,10 @@ export interface Choice {
 
 /** Every spot on the drafted tile: the ones you may take, and the ones already held. */
 export function spotChoices(
-	pub: Pick<PublicView, 'previews'>,
+	previews: Preview[],
 	at: { x: number; y: number; rot: number }
 ): Choice[] {
-	const preview = pub.previews.find((p) => p.x === at.x && p.y === at.y && p.rot === at.rot);
+	const preview = previews.find((p) => p.x === at.x && p.y === at.y && p.rot === at.rot);
 	return (preview?.spots ?? []).map((s) => ({ piece: s.piece, feature: s.feature, open: s.open }));
 }
 

@@ -21,7 +21,8 @@ services:
       # No API: the relay's fixed credential goes straight into /config.js.
       TURN: none
       ICE_SERVERS: '[{"urls":["turn:${TURN_HOST:?set TURN_HOST}:${TURN_PORT:-3480}?transport=udp","turn:${TURN_HOST}:${TURN_PORT:-3480}?transport=tcp"],"username":"${TURN_USER:-agora}","credential":"${TURN_PASSWORD:?set TURN_PASSWORD}"}]'
-      STORE: "false"
+      # No API either: "false", or "demo" for the shop played in the browser (nothing charged).
+      STORE: ${STORE:-false}
       RELAY_ONLY: ${RELAY_ONLY:-false}
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}

@@ -57,10 +57,53 @@ export function hold(b: Beat): number {
 /** One scoring seat's turn within a scoring beat: its followers, then its points. */
 export const SEAT_STEP = 700;
 
+/**
+ * When a scoring beat's followers lift off for home: after every scoring seat has had its turn.
+ * The one clock for the board's floats (`Floats`) and the smoke they leave in (`fxFor`).
+ */
+export const liftAt = (seats: number) => SEAT_STEP * seats + 200;
+
+/** At most this many spots of a scored feature burst. */
+const BURSTS = 4;
+
+/** How many spots of a scored feature burst: one per tile it lies on, at most `BURSTS`. */
+export const burstCount = (members: Member[]) =>
+	Math.min(BURSTS, new Set(members.map((m) => m.tile)).size);
+
+/**
+ * Where a scored feature bursts (`burstCount` of them): on its own pieces, one a tile, the one
+ * nearest its middle first, then each the farthest from those already chosen, so they spread over
+ * the feature instead of bunching in a corner.
+ */
+export function burstSpots(board: PublicView['board'], members: Member[]): Pt[] {
+	const per = new Map<number, Pt>();
+	for (const m of members)
+		if (board[m.tile] && !per.has(m.tile)) per.set(m.tile, boardSpot(board[m.tile], m.piece));
+	const left = [...per.values()];
+	if (!left.length) return [];
+	const mx = left.reduce((n, p) => n + p[0], 0) / left.length;
+	const my = left.reduce((n, p) => n + p[1], 0) / left.length;
+	const mid = left.reduce(
+		(best, p, j) =>
+			Math.hypot(p[0] - mx, p[1] - my) < Math.hypot(left[best][0] - mx, left[best][1] - my)
+				? j
+				: best,
+		0
+	);
+	const out: Pt[] = left.splice(mid, 1);
+	const n = burstCount(members);
+	while (out.length < n && left.length) {
+		const gap = (p: Pt) => Math.min(...out.map((q) => Math.hypot(p[0] - q[0], p[1] - q[1])));
+		const i = left.reduce((best, p, j) => (gap(p) > gap(left[best]) ? j : best), 0);
+		out.push(...left.splice(i, 1));
+	}
+	return out;
+}
+
 /** Beats that must be played whole and in order: the end-of-game count. */
 export const paced = (b: Beat) => b.kind === 'score' && b.last;
 
-export function beatOf(e: Event, next?: Event): Beat | null {
+function beatOf(e: Event, next?: Event): Beat | null {
 	switch (e.kind) {
 		case 'placed':
 			return { kind: 'land', seat: e.seat, x: e.x, y: e.y };

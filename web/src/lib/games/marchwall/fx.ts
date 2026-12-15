@@ -1,23 +1,26 @@
 /**
  * Which pixel effects play for each beat on the board (docs/fx.md). Pure. Every one is decoration:
- * the beat and the log say what happened. Anchors are the board's tiles (`data-fx-cell` by place,
- * `data-fx-tile` by index), the followers' spots (`data-fx-spot`) and the drawn tile (`data-drawn`).
- * A follower sent out has no pixel effect: it drops onto its spot with a ripple in its colour
- * (`Floats`), so it never looks like a tile set down.
+ * the beat and the log say what happened. Anchors are the board's tiles (`data-fx-cell` by place),
+ * the scored feature's own spots and its followers going home (`data-fx-burst`, `data-fx-home`,
+ * drawn by `Floats` for the beat) and the drawn tile (`data-drawn`). A follower sent out has no
+ * pixel effect: it drops onto its spot with a ripple in its colour (`Floats`), so it never looks
+ * like a tile set down.
  */
-import { pieceKey, type Piece } from '#lib/engine/marchwall.js';
 import type { FxCall } from '#lib/fx/fx.js';
-import type { Beat } from './beats.js';
+import { burstCount, liftAt, type Beat } from './beats.js';
 import { TILE } from './px.js';
 
 export const cellAt = (x: number, y: number) => `[data-fx-cell="${x},${y}"]`;
-export const tileAt = (tile: number) => `[data-fx-tile="${tile}"]`;
-export const spotAt = (tile: number, piece: Piece) => `[data-fx-spot="${tile}:${pieceKey(piece)}"]`;
+/** The `i`th spot of a scored feature that bursts (`burstSpots`). */
+export const burstAt = (i: number) => `[data-fx-burst="${i}"]`;
+/** Where the `i`th follower going home stands (`returned[i]`). */
+export const homeAt = (i: number) => `[data-fx-home="${i}"]`;
 export const DRAWN = '[data-drawn]';
 
-/** At most this many tiles of one feature burst, close after one another. */
-const BURSTS = 4;
+/** The bursts of one feature follow one another this closely, in ms. */
 const STAGGER = 70;
+/** And its followers' smoke, as they lift off together. */
+const HOME_STAGGER = 40;
 
 export function fxFor(beat: Beat): FxCall[] {
 	switch (beat.kind) {
@@ -28,15 +31,15 @@ export function fxFor(beat: Beat): FxCall[] {
 			return [];
 		case 'score': {
 			if (!beat.seats.length) return [];
-			const tiles = [...new Set(beat.members.map((m) => m.tile))].slice(0, BURSTS);
-			const out: FxCall[] = tiles.map((t, i) => ({
+			const out: FxCall[] = Array.from({ length: burstCount(beat.members) }, (_, i) => ({
 				id: 'burst',
-				at: tileAt(t),
+				at: burstAt(i),
 				delay: i * STAGGER
 			}));
-			const home = tiles.length * STAGGER + 300;
+			// the smoke comes as the followers lift off (`Floats`), on the one clock
+			const lift = liftAt(beat.seats.length);
 			beat.returned.forEach((f, i) =>
-				out.push({ id: 'poof', at: tileAt(f.tile), delay: home + i * 90, seat: f.seat })
+				out.push({ id: 'poof', at: homeAt(i), delay: lift + i * HOME_STAGGER, seat: f.seat })
 			);
 			return out;
 		}

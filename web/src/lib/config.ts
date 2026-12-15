@@ -13,6 +13,8 @@ export interface RuntimeConfig {
 	entitlementKeys: ServerKey[];
 	/** The store is open (accounts and buying work). */
 	store: boolean;
+	/** The store is the in-browser demo (`STORE=demo`): no API, nothing charged. Implies `store`. */
+	storeDemo: boolean;
 	/** Only relayed routes (hides players' addresses from each other; needs a TURN relay). */
 	relayOnly: boolean;
 	/** Who runs this site, for the imprint and privacy pages (from the deployment's settings). */
@@ -32,6 +34,7 @@ const DEFAULTS: RuntimeConfig = {
 	turn: 'none',
 	entitlementKeys: [],
 	store: false,
+	storeDemo: false,
 	relayOnly: false,
 	operator: { name: '', email: '', address: '' }
 };
@@ -54,7 +57,8 @@ export function runtimeConfig(): RuntimeConfig {
 		entitlementKeys: Array.isArray(raw?.entitlementKeys)
 			? raw.entitlementKeys.filter(isKey)
 			: DEFAULTS.entitlementKeys,
-		store: raw?.store === true,
+		store: raw?.store === true || raw?.store === 'demo',
+		storeDemo: raw?.store === 'demo',
 		relayOnly: raw?.relayOnly === true,
 		operator: {
 			name: text(raw?.operator?.name, 200),

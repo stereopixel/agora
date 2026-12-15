@@ -36,6 +36,13 @@ export interface Skin {
 	free: boolean;
 	/** CSS custom properties the skin sets. */
 	vars: Record<string, Tone>;
+	/**
+	 * A room skin's painted art set: the folder under `/art/<game>/` its table loads
+	 * (`skins/art.ts`), built by the art kit as one skin (`just art-<game> <art>`).
+	 */
+	art?: string;
+	/** A room skin's table theme (`design/themes.ts` id): its panels and rulebook page. */
+	theme?: string;
 }
 
 export interface Pack {
@@ -72,7 +79,7 @@ export const SLOTS: Record<GameId, SlotDef[]> = {
 		{ id: 'board', scope: 'room', label: 'Skies', hint: 'The drift everyone flies' }
 	],
 	marchwall: [
-		{ id: 'board', scope: 'room', label: 'Landscapes', hint: 'The ground the tiles lie on' }
+		{ id: 'style', scope: 'room', label: 'Styles', hint: 'The art and table everyone plays with' }
 	],
 	taproom: []
 };
@@ -122,9 +129,7 @@ export const SLOT_VARS: Record<GameId, Record<string, readonly string[]>> = {
 		cardBack: ['--back-a', '--back-b'],
 		board: ['--dw-space', '--dw-space-2', '--dw-panel']
 	},
-	marchwall: {
-		board: ['--mw-meadow', '--mw-meadow-2', '--mw-ground']
-	},
+	marchwall: { style: [] },
 	taproom: {}
 };
 
@@ -134,8 +139,9 @@ const skin = (
 	id: string,
 	name: string,
 	free: boolean,
-	vars: Record<string, Tone> = {}
-): Skin => ({ id: `${game}-${id}`, game, slot, name, free, vars });
+	vars: Record<string, Tone> = {},
+	look: Pick<Skin, 'art' | 'theme'> = {}
+): Skin => ({ id: `${game}-${id}`, game, slot, name, free, vars, ...look });
 
 export const SKINS: Skin[] = [
 	// Hearts: card backs (each player's own).
@@ -316,12 +322,17 @@ export const SKINS: Skin[] = [
 		'--dw-panel': '#33224f'
 	}),
 	// Marchwall: the landscape the tiles lie on (the room's).
-	skin('marchwall', 'board', 'meadow', 'Meadow', true),
-	skin('marchwall', 'board', 'harvest', 'Harvest', true, {
-		'--mw-meadow': ['#d8b96e', '#7b6330'],
-		'--mw-meadow-2': ['#c7a55d', '#6d5628'],
-		'--mw-ground': ['#efe2b8', '#3a3320']
-	})
+	skin('marchwall', 'style', 'storybook', 'Storybook', true, {}, { art: 'storybook' }),
+	skin('marchwall', 'style', 'lowpoly', 'Low poly', false, {}, { art: 'lowpoly', theme: 'facet' }),
+	skin(
+		'marchwall',
+		'style',
+		'steampunk',
+		'Steampunk',
+		false,
+		{},
+		{ art: 'steampunk', theme: 'brass' }
+	)
 ];
 
 export const PACKS: Pack[] = [
@@ -383,6 +394,10 @@ export const defaultSkin = (game: GameId, slot: string): Skin => skinsFor(game, 
 
 /** The packs that contain a skin. */
 export const packsOf = (skinId: string) => PACKS.filter((p) => p.skins.includes(skinId));
+
+/** Whether `items` hold a skin: its own id, or a pack that has it. */
+export const held = (skinId: string, items: readonly string[]): boolean =>
+	items.includes(skinId) || packsOf(skinId).some((p) => items.includes(p.id));
 
 /** Every item id this build sells: paid skins and packs. */
 export const ITEMS: string[] = [

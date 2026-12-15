@@ -45,7 +45,7 @@
 			blurb: g.blurb,
 			seats: g.seats,
 			time: g.time,
-			expansions: (g.expansions ?? []).map((x) => ({ id: x.id, name: x.name }))
+			expansions: (g.expansions ?? []).map((x) => ({ id: x.id, name: x.name, blurb: x.blurb }))
 		}))
 	];
 

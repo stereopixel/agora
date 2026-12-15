@@ -5,7 +5,13 @@
  * taken back before then.
  */
 import { untrack } from 'svelte';
-import { samePiece, type Action, type Piece, type PublicView } from '#lib/engine/marchwall.js';
+import {
+	samePiece,
+	type Action,
+	type Piece,
+	type Preview,
+	type PublicView
+} from '#lib/engine/marchwall.js';
 import type { BarInput } from './bar.js';
 import {
 	cellKey,
@@ -20,6 +26,8 @@ import {
 
 export interface DraftSource {
 	pub: () => PublicView | null;
+	/** Every legal placement of the drawn tile and what it would do (the private view's). */
+	previews: () => Preview[];
 	legal: () => Action[];
 	me: () => number;
 	who: (seat: number) => string;
@@ -49,26 +57,23 @@ export function useDraft(o: DraftSource) {
 			return {
 				x,
 				y,
-				closes: pub.previews.some((p) => p.x === x && p.y === y && p.closes.length > 0)
+				closes: o.previews().some((p) => p.x === x && p.y === y && p.closes.length > 0)
 			};
 		});
 	});
 	const choices = $derived.by(() => {
-		const pub = o.pub();
-		return pub && space && move === 'deploy' ? spotChoices(pub, space) : [];
+		return space && move === 'deploy' ? spotChoices(o.previews(), space) : [];
 	});
 	/** Whether the drafted tile offers a follower spot; if not the turn is sent without a step. */
 	const spotsOpen = $derived.by(() => {
-		const pub = o.pub();
-		return !!pub && !!space && spotChoices(pub, space).some((c) => c.open);
+		return !!space && spotChoices(o.previews(), space).some((c) => c.open);
 	});
 	const choice = $derived(
 		(picked !== null && choices.find((c) => samePiece(c.piece, picked!))) || null
 	);
 	const verdict = $derived.by(() => {
-		const pub = o.pub();
-		return pub && space
-			? closingVerdict(closingsAt(pub, space.x, space.y, space.rot), o.me(), o.who)
+		return space
+			? closingVerdict(closingsAt(o.previews(), space.x, space.y, space.rot), o.me(), o.who)
 			: null;
 	});
 

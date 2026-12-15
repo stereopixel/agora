@@ -11,6 +11,7 @@
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
 	import PlayersPanel from '../PlayersPanel.svelte';
@@ -22,15 +23,14 @@
 	import { urgency } from '../urgency.js';
 	import { GameTable } from '../table.svelte.js';
 	import { list, work } from '../watch.svelte.js';
-	import {
-		LAYOUTS,
-		type Action,
-		type Follower,
-		type Feature,
-		type Event,
-		type Piece,
-		type PrivateView,
-		type PublicView
+	import type {
+		Action,
+		Follower,
+		Feature,
+		Event,
+		Piece,
+		PrivateView,
+		PublicView
 	} from '#lib/engine/marchwall.js';
 	import { barWords, turnButtons } from './bar.js';
 	import { finalPoints, followerKey } from './beats.js';
@@ -41,6 +41,7 @@
 	import HowToPlay from './HowToPlay.svelte';
 	import Log from './Log.svelte';
 	import Reference from './Reference.svelte';
+	import { layoutOf } from './rulebook.js';
 	import TileThumb from './TileThumb.svelte';
 	import Scores from './Scores.svelte';
 	import Players, { type Player } from './Players.svelte';
@@ -73,21 +74,27 @@
 		skins
 	}));
 	const { name, who, isBot, online, avatar } = watch;
+	provideArt(() => artRoot('marchwall', watch.art));
 
 	const snap = $derived(rs.snapshot);
 	const pub = $derived(watch.pub);
 	const me = $derived(snap?.me ?? rs.seat ?? 0);
 	const draft = useDraft({
 		pub: () => pub,
+		previews: () => watch.priv?.previews ?? [],
 		// kept while a move is on its way (the bar's buttons wait), so nothing on the board blinks
 		legal: () => watch.legal,
 		me: () => me,
 		who: (s) => name(s)
 	});
 	/** The pixel effects over the board (docs/fx.md); `FxLayer` draws them. */
-	const fx = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
-	$effect(() => () => fx.clear());
-	const beat = useBeats({ pub: () => pub, me: () => me, fx: (c, seed) => fx.playAll(c, seed) });
+	const fxPlayer = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
+	$effect(() => () => fxPlayer.clear());
+	const beat = useBeats({
+		pub: () => pub,
+		me: () => me,
+		fx: (c, seed) => fxPlayer.playAll(c, seed)
+	});
 	// the countryside under it all, and the music dipping while a beat is up
 	useBed('marchwall', () => beat.now !== null);
 	useSounds<Event>({
@@ -188,10 +195,7 @@
 	);
 	const track = $derived(pub ? turnTrack(pub.phase, draft.move) : []);
 	/** The rulebook's crest: the walled town with a banner. */
-	const CREST = Math.max(
-		0,
-		LAYOUTS.findIndex((t) => t.id === 'town-four-banner')
-	);
+	const CREST = layoutOf('town-four-banner');
 	/** The tile of this turn, shown beside the prompt once it is on the board. */
 	const justLaid = $derived(pub?.placed != null ? pub.board[pub.placed] : null);
 	/** Who laid the newest tile: it wears their colour on the board. */
@@ -299,7 +303,7 @@
 {/snippet}
 
 {#snippet reference()}
-	<Reference {track} />
+	<Reference {track} seat={me} />
 {/snippet}
 
 {#snippet crest()}
@@ -312,6 +316,7 @@
 
 <GameShell
 	title="Marchwall"
+	theme={watch.theme}
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
 	panels={[
@@ -332,6 +337,7 @@
 >
 	<div class="flex min-h-0 flex-1 flex-col">
 		<Stage {news} status={top} statusWidth="100%" prompt={bottom} over={discarded}>
+			{#snippet fx()}<FxLayer player={fxPlayer} contained />{/snippet}
 			{#snippet children(room: StageRoom)}
 				<Board
 					{room}
@@ -373,5 +379,4 @@
 			look={{ label: 'Look at the map', onclick: () => (looking = true) }}
 		/>
 	{/if}
-	<FxLayer player={fx} />
 </GameShell>

@@ -1,6 +1,7 @@
 <!--
-	Box art for a game: a small scene on the game's own colour. Games still in the works get an
-	abstract sketch of what they'll be.
+	Box art for a game: its painted cover (`/art/covers/<game>.webp`, a view of its own board) when
+	there is one, else a small drawn scene on the game's own colour. Games still in the works get
+	an abstract sketch of what they'll be.
 -->
 <script lang="ts">
 	import type { GameId } from '#lib/engine/index.js';
@@ -11,6 +12,13 @@
 		class?: string;
 	}
 	let { game, class: klass = '' }: Props = $props();
+
+	/** Games with a painted cover. */
+	const PAINTED: Partial<Record<GameId, true>> = {
+		marchwall: true,
+		briarwood: true,
+		taproom: true
+	};
 
 	const fan = [
 		{ suit: 'spades', rank: 12 },
@@ -24,7 +32,15 @@
 	style="background: radial-gradient(130% 100% at 30% 0%, var(--game-{game}), var(--game-{game}-2))"
 	aria-hidden="true"
 >
-	{#if game === 'hearts'}
+	{#if PAINTED[game]}
+		<img
+			src="/art/covers/{game}.webp"
+			alt=""
+			class="absolute inset-0 size-full object-cover"
+			loading="lazy"
+			decoding="async"
+		/>
+	{:else if game === 'hearts'}
 		<svg
 			viewBox="0 0 24 24"
 			class="absolute -top-[18%] -right-[8%] w-[60%] opacity-[0.12]"
@@ -74,38 +90,6 @@
 				fill="none"
 				stroke-linecap="round"
 			/>
-		</svg>
-	{:else if game === 'briarwood'}
-		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
-			<!-- forest patches, paths between three glades, an eagle and a mill wheel -->
-			<path d="M10 70 30 30 60 62zM62 18 100 14 92 58z" fill="var(--bw-forest)" opacity="0.85" />
-			<path
-				d="M30 30 60 62 92 58M30 30 82 22 92 58"
-				stroke="var(--bw-path)"
-				stroke-width="3"
-				stroke-linecap="round"
-				fill="none"
-				opacity="0.9"
-			/>
-			<path
-				d="M8 50q20 10 40 2t44 8"
-				stroke="var(--bw-river)"
-				stroke-width="3"
-				fill="none"
-				opacity="0.8"
-			/>
-			{#each [[30, 30, 'fox'], [60, 62, 'rabbit'], [92, 58, 'mouse'], [82, 22, 'fox']] as [x, y, s], i (i)}
-				<circle
-					cx={x}
-					cy={y}
-					r="8"
-					fill="var(--bw-glade)"
-					stroke="var(--bw-{s})"
-					stroke-width="2.5"
-				/>
-			{/each}
-			<circle cx="30" cy="30" r="3.4" fill="white" opacity="0.9" />
-			<path d="M57 65c1-3 3-5 6-5l2-3-3 1c-3 0-5 3-5 7z" fill="var(--bw-glade-ink)" />
 		</svg>
 	{:else if game === 'driftwake'}
 		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
@@ -175,94 +159,6 @@
 				stroke-width="0.08"
 				fill="none"
 				opacity="0.8"
-			/>
-		</svg>
-	{:else if game === 'marchwall'}
-		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
-			<!-- three tiles on open ground: a road, a walled town with its banner, a priory -->
-			<g stroke="var(--mw-edge)" stroke-width="0.8">
-				<rect x="10" y="18" width="34" height="34" fill="var(--mw-meadow)" />
-				<rect x="10" y="33" width="34" height="5" fill="var(--mw-road)" />
-				<rect x="43" y="18" width="34" height="34" fill="var(--mw-meadow)" />
-				<rect x="43" y="18" width="34" height="9" fill="var(--mw-town)" />
-				<rect x="60" y="20" width="1.2" height="10" fill="var(--mw-priory-ink)" stroke="none" />
-				<path d="M61.2 20.5l6 2.2-6 2.2z" fill="var(--mw-banner)" stroke="none" />
-				<rect x="76" y="18" width="34" height="34" fill="var(--mw-meadow)" />
-				<rect x="85" y="27" width="16" height="16" fill="var(--mw-priory)" />
-				<rect x="92.5" y="29" width="1.6" height="12" fill="var(--mw-priory-ink)" stroke="none" />
-				<rect x="88" y="34" width="9" height="1.6" fill="var(--mw-priory-ink)" stroke="none" />
-			</g>
-			<circle cx="27" cy="35.5" r="3.4" fill="var(--seat-0)" stroke="white" stroke-width="1" />
-		</svg>
-	{:else if game === 'taproom'}
-		<svg viewBox="0 0 120 80" class="absolute inset-0 size-full">
-			<!-- a bar top, a foaming mug, two dice and a few Thalers -->
-			<rect y="52" width="120" height="28" fill="var(--tp-wood-2)" />
-			<rect y="50" width="120" height="4" fill="var(--tp-wood)" />
-			<rect
-				x="44"
-				y="22"
-				width="22"
-				height="30"
-				rx="3"
-				fill="var(--tp-beer)"
-				stroke="var(--tp-beer-edge)"
-				stroke-width="1.5"
-			/>
-			<path
-				d="M66 28h6a5 5 0 0 1 0 14h-6"
-				fill="none"
-				stroke="var(--tp-beer-edge)"
-				stroke-width="2.5"
-			/>
-			<path d="M42 24a7 7 0 0 1 12-5 7 7 0 0 1 12 5z" fill="var(--tp-paper)" />
-			<rect
-				x="82"
-				y="38"
-				width="14"
-				height="14"
-				rx="2.5"
-				fill="var(--tp-die)"
-				stroke="var(--tp-wood-edge)"
-				stroke-width="0.8"
-			/>
-			<circle cx="86" cy="42" r="1.3" fill="var(--tp-pip)" /><circle
-				cx="92"
-				cy="48"
-				r="1.3"
-				fill="var(--tp-pip)"
-			/>
-			<rect
-				x="22"
-				y="40"
-				width="12"
-				height="12"
-				rx="2.2"
-				fill="var(--seat-0)"
-				stroke="var(--tp-wood-edge)"
-				stroke-width="0.8"
-			/>
-			<circle cx="26" cy="44" r="1.2" fill="white" /><circle
-				cx="30"
-				cy="48"
-				r="1.2"
-				fill="white"
-			/><circle cx="28" cy="46" r="1.2" fill="white" />
-			<circle
-				cx="100"
-				cy="50"
-				r="4.5"
-				fill="var(--tp-gold)"
-				stroke="var(--tp-gold-edge)"
-				stroke-width="1.2"
-			/>
-			<circle
-				cx="108"
-				cy="52"
-				r="4.5"
-				fill="var(--tp-gold)"
-				stroke="var(--tp-gold-edge)"
-				stroke-width="1.2"
 			/>
 		</svg>
 	{:else}

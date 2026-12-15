@@ -10,7 +10,8 @@
 		type Follower as Placement,
 		type Placed
 	} from '#lib/engine/marchwall.js';
-	import { anchor, SEAT_STEP, type Beat } from './beats.js';
+	import { anchor, burstSpots, liftAt, SEAT_STEP, type Beat } from './beats.js';
+	import { UNIT } from './px.js';
 	import { boost } from './camera.js';
 	import { boardSpot } from './geometry.js';
 	import Follower from './Follower.svelte';
@@ -44,7 +45,11 @@
 		});
 	});
 	/** When the followers that scored lift off: after every seat has had its turn. */
-	const lift = $derived(beat.kind === 'score' ? SEAT_STEP * beat.seats.length + 200 : 0);
+	const lift = $derived(beat.kind === 'score' ? liftAt(beat.seats.length) : 0);
+	/** Where the feature bursts (`fxFor`'s `burstAt`), spread over it. */
+	const bursts = $derived(beat.kind === 'score' ? burstSpots(board, beat.members) : []);
+	/** A spot's width in the effects' art pixels, so a burst is sized to the board under it. */
+	const ART = 20 / UNIT;
 </script>
 
 <g aria-hidden="true" pointer-events="none">
@@ -61,8 +66,13 @@
 			members={beat.members}
 			colour={beat.seats.length ? `var(--seat-${beat.seats[0]})` : 'var(--mw-ghost)'}
 		/>
-		{#each beat.returned as f (`${f.seat}:${f.tile}:${pieceKey(f.piece)}`)}
+		<!-- the effects' anchors (`fx.ts`): the feature's bursts, its followers' smoke -->
+		{#each bursts as b, i (i)}
+			<circle cx={b[0]} cy={b[1]} r="10" fill="none" data-fx-burst={i} data-fx-art={ART} />
+		{/each}
+		{#each beat.returned as f, i (`${f.seat}:${f.tile}:${pieceKey(f.piece)}`)}
 			{@const s = boardSpot(board[f.tile], f.piece)}
+			<circle cx={s[0]} cy={s[1]} r="10" fill="none" data-fx-home={i} data-fx-art={ART} />
 			<g class="home" style="animation-delay: {lift}ms">
 				<Follower seat={f.seat} x={s[0]} y={s[1] + 5} lying={lying(f)} scale={boost(zoom)} />
 			</g>

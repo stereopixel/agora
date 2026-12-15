@@ -74,6 +74,11 @@ up:
 up-sales:
     STORE=true POLAR_SERVER=sandbox NODE_ENV=${NODE_ENV:-development} COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d
 
+# Show the shop with nothing behind it: the site and signaling only (no API, database or
+# Polar), the shop played in each browser with demo coins (STORE=demo). Stop with `just down`.
+up-demo:
+    STORE=demo TURN=none COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d --no-deps web peer
+
 down:
     docker compose down
 
@@ -109,6 +114,14 @@ check: wasm
 art game only="":
     blender -b art/{{game}}/{{game}}.blend -P art/render.py -- {{ if only != "" { "--only " + only } else { "" } }}
 
-# Build Marchwall's painted art from the kit (art/kit/README.md): clean the sheets, bake followers, compose every tile.
-art-marchwall:
-    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides.py && python3 art/kit/marchwall.py clean && python3 art/kit/followers_marchwall.py && python3 art/kit/compose_marchwall.py --web'
+# Build one skin of Marchwall's painted art from the kit (art/kit/README.md): clean the sheets, bake followers, compose every tile.
+art-marchwall skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides.py && python3 art/kit/marchwall.py clean --skin {{skin}} && python3 art/kit/followers_marchwall.py --skin {{skin}} && python3 art/kit/compose_marchwall.py --web --skin {{skin}}'
+
+# Cut a skin's interface props (art/kit/src/ui/<skin>/sheet-40-ui-props.*) into web/static/art/ui/<skin>/.
+art-ui skin="steampunk":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/ui_props.py --skin {{skin}}
+
+# Write the image-generator prompts for one game's skin (art/kit/brief/<game>-<skin>.md).
+art-brief game="marchwall" skin="storybook":
+    python3 art/kit/brief.py {{game}} {{skin}}

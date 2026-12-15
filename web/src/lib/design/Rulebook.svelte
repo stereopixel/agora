@@ -3,13 +3,14 @@
 	(a full-screen sheet on phones, a wide dialog otherwise) that closes with Esc, the close button
 	or the browser's back; on `/rules` it is the page itself (`inline`).
 
-	- `pages` gives it tabs ("Play" for the quick reference, "Learn" for the rules); without them
-	  it shows `children`.
+	- `pages` gives it tabs in its header ("Play" for the quick reference, "Learn" for the rules);
+	  without them it shows `children`.
 	- The contents come from the page's own `h3`s (each `.rules > section` is one numbered rule);
-	  the one being read is lit as you scroll.
-	- Search hides the rules that don't mention the words and lights them where they do; `/`
-	  focuses it, Esc clears it.
-	- The text size (three steps) is remembered (`prefs.rulesSize`).
+	  the one being read is lit as you scroll. A page of fewer than four rules shows none.
+	- Search, behind its button, hides the rules that don't mention the words and lights them where
+	  they do; `/` opens it, Esc clears and folds it.
+	- The text size (three steps, the "Aa" button) is remembered (`prefs.rulesSize`).
+	- Its page takes the table theme's `--rule-*` tokens (`design/themes.ts`).
 
 	Rules are written with `rulebook/Rule`, `Example` and `Callout`, or as plain `.rules` HTML.
 -->
@@ -27,6 +28,7 @@
 	import { pushState } from '$app/navigation';
 	import { page as nav } from '$app/state';
 	import Icon from './Icon.svelte';
+	import Deco from './table/Deco.svelte';
 	import Segmented from './Segmented.svelte';
 	import { hits, holds, needle } from './rulebook/search.js';
 	import { prefs, setRulesSize } from '#lib/prefs.svelte.js';
@@ -64,10 +66,16 @@
 	let dialog = $state<HTMLDialogElement>();
 	let body = $state<HTMLElement>();
 	let field = $state<HTMLInputElement>();
-	let toc = $state<HTMLElement>();
+	let tocEl = $state<HTMLElement>();
 	let sections = $state<{ id: string; title: string; shown: boolean }[]>([]);
 	let reading = $state('');
 	let query = $state('');
+	/** The search field is open (it opens with its button or `/`, and stays while it holds words). */
+	let finding = $state(false);
+	/** The text-size menu is open. */
+	let sizing = $state(false);
+	/** Fewer rules than this need no contents list. */
+	const TOC_MIN = 4;
 	const uid = $props.id();
 	const SIZES = ['1.0625rem', '1.1875rem', '1.375rem'];
 	const HIT = 'rulebook-hit';
@@ -75,6 +83,7 @@
 	const current = $derived(pages.find((p) => p.id === page) ?? pages[0]);
 	const q = $derived(needle(query));
 	const found = $derived(sections.filter((s) => s.shown).length);
+	const toc = $derived(sections.length >= TOC_MIN);
 
 	// The browser's back closes the book: opening it adds a history entry (shallow, so the table's
 	// own back guard is not asked), closing it any other way takes that entry off again.
@@ -186,10 +195,21 @@
 		if (at === reading) return;
 		reading = at;
 		// keep the lit entry in view in the contents (the phone's row scrolls sideways)
-		toc?.querySelector(`[data-id="${CSS.escape(at)}"]`)?.scrollIntoView({
+		tocEl?.querySelector(`[data-id="${CSS.escape(at)}"]`)?.scrollIntoView({
 			block: 'nearest',
 			inline: 'nearest'
 		});
+	}
+
+	async function openFind() {
+		finding = true;
+		sizing = false;
+		await tick();
+		field?.focus();
+	}
+	function toggleFind() {
+		if (finding && !query) finding = false;
+		else void openFind();
 	}
 
 	function jump(id: string) {
@@ -204,11 +224,12 @@
 		const typing = (e.target as HTMLElement).closest('input, textarea, [contenteditable]');
 		if (e.key === '/' && !typing) {
 			e.preventDefault();
-			field?.focus();
-		} else if (e.key === 'Escape' && typing && query) {
-			// the first Esc clears the search, the next closes the book
+			void openFind();
+		} else if (e.key === 'Escape' && typing && (query || finding)) {
+			// the first Esc clears and folds the search, the next closes the book
 			e.preventDefault();
 			query = '';
+			finding = false;
 		}
 	}
 </script>
@@ -221,31 +242,6 @@
 				<p class="label">{kicker}</p>
 				<h2 class="title" id="{uid}-title">{game}</h2>
 			</div>
-			<div class="flex items-center gap-1" role="group" aria-label="Text size">
-				<button
-					class="btn-secondary btn-sm size-btn text-sm"
-					disabled={prefs.rulesSize === 0}
-					onclick={() => setRulesSize(prefs.rulesSize - 1)}
-					aria-label="Smaller text"
-				>
-					A−
-				</button>
-				<button
-					class="btn-secondary btn-sm size-btn text-lg"
-					disabled={prefs.rulesSize === 2}
-					onclick={() => setRulesSize(prefs.rulesSize + 1)}
-					aria-label="Larger text"
-				>
-					A+
-				</button>
-			</div>
-			{#if !inline}
-				<button class="btn-icon -mr-2" onclick={closed} aria-label="Close">
-					<Icon name="close" size={24} />
-				</button>
-			{/if}
-		</header>
-		<div class="bar" class:tabbed={pages.length > 1}>
 			{#if pages.length > 1}
 				<Segmented
 					class="tabs"
@@ -256,26 +252,78 @@
 					label="{game} pages"
 				/>
 			{/if}
-			<label class="find">
-				<Icon name="search" size={18} />
-				<input
-					bind:this={field}
-					bind:value={query}
-					type="search"
-					placeholder="Find in the rules"
+			<div class="tools">
+				<button
+					class="tool"
+					class:on={finding}
+					onclick={toggleFind}
 					aria-label="Find in the rules"
-					enterkeyhint="search"
-				/>
-				{#if q}
-					<span class="count" aria-live="polite">
-						{found ? `${found} ${found === 1 ? 'rule' : 'rules'}` : 'Nothing'}
-					</span>
+					aria-expanded={finding}
+					title="Find (/)"
+				>
+					<Icon name="search" size={20} />
+				</button>
+				<div class="size">
+					<button
+						class="tool"
+						class:on={sizing}
+						onclick={() => (sizing = !sizing)}
+						aria-label="Text size"
+						aria-expanded={sizing}
+					>
+						Aa
+					</button>
+					{#if sizing}
+						<div class="size-menu" role="group" aria-label="Text size">
+							<button
+								class="tool"
+								disabled={prefs.rulesSize === 0}
+								onclick={() => setRulesSize(prefs.rulesSize - 1)}
+								aria-label="Smaller text"
+							>
+								A−
+							</button>
+							<button
+								class="tool big"
+								disabled={prefs.rulesSize === 2}
+								onclick={() => setRulesSize(prefs.rulesSize + 1)}
+								aria-label="Larger text"
+							>
+								A+
+							</button>
+						</div>
+					{/if}
+				</div>
+				{#if !inline}
+					<button class="tool" onclick={closed} aria-label="Close">
+						<Icon name="close" size={22} />
+					</button>
 				{/if}
-			</label>
-		</div>
-		<div class="main" class:no-toc={sections.length < 2}>
-			{#if sections.length > 1}
-				<nav class="toc" aria-label="Contents" bind:this={toc}>
+			</div>
+		</header>
+		{#if finding || q}
+			<div class="bar">
+				<label class="find">
+					<Icon name="search" size={18} />
+					<input
+						bind:this={field}
+						bind:value={query}
+						type="search"
+						placeholder="Find in the rules"
+						aria-label="Find in the rules"
+						enterkeyhint="search"
+					/>
+					{#if q}
+						<span class="count" aria-live="polite">
+							{found ? `${found} ${found === 1 ? 'rule' : 'rules'}` : 'Nothing'}
+						</span>
+					{/if}
+				</label>
+			</div>
+		{/if}
+		<div class="main" class:no-toc={!toc}>
+			{#if toc}
+				<nav class="toc" aria-label="Contents" bind:this={tocEl}>
 					{#each sections as s, i (s.id)}
 						{#if s.shown}
 							<button
@@ -305,6 +353,7 @@
 				{#if current}{@render current.body()}{:else}{@render children?.()}{/if}
 			</div>
 		</div>
+		<Deco part="rule" />
 	</div>
 {/snippet}
 
@@ -334,11 +383,28 @@
 		max-width: none;
 		padding: 0;
 		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		border-radius: calc(var(--plate-radius) + 4px);
 		background: var(--surface);
 		color: var(--ink);
 		box-shadow: var(--shadow-float);
 		overflow: hidden;
+	}
+	/* the page is the table theme's (--rule-*), whatever ink the table around it uses */
+	.book {
+		--surface: var(--rule-bg);
+		--surface-2: var(--rule-card);
+		--sunken: var(--rule-card);
+		--bg: var(--rule-bg);
+		--ink: var(--rule-ink);
+		--ink-soft: var(--rule-soft);
+		--ink-faint: var(--rule-soft);
+		--line: var(--rule-line);
+		--line-strong: var(--rule-line);
+		--accent: var(--rule-accent);
+		--accent-ink: var(--rule-accent-ink);
+		--accent-soft: var(--rule-card);
+		background: var(--surface);
+		color: var(--ink);
 	}
 	.rulebook:focus {
 		outline: none;
@@ -347,6 +413,7 @@
 		background: rgb(8 9 12 / 0.6);
 	}
 	.book {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		height: 100%;
@@ -354,9 +421,63 @@
 	}
 	.head {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.75rem;
-		padding: 0.75rem 1rem 0.5rem;
+		gap: 0.5rem 0.75rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--line);
+	}
+	.head :global(.tabs) {
+		flex: 0 1 14rem;
+		min-width: 10rem;
+	}
+	.tools {
+		display: flex;
+		gap: 0.35rem;
+	}
+	.tool {
+		display: grid;
+		width: 2.75rem;
+		height: 2.75rem;
+		place-items: center;
+		border: 1px solid var(--line);
+		border-radius: var(--plate-radius-sm);
+		background: none;
+		font-weight: 650;
+		color: var(--ink-soft);
+		cursor: pointer;
+	}
+	.tool:hover:not(:disabled),
+	.tool.on {
+		background: var(--surface-2);
+		color: var(--ink);
+	}
+	.tool:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+	.tool:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+	.tool.big {
+		font-size: 1.2rem;
+	}
+	.size {
+		position: relative;
+	}
+	.size-menu {
+		position: absolute;
+		top: calc(100% + 0.35rem);
+		right: 0;
+		z-index: 2;
+		display: flex;
+		gap: 0.35rem;
+		border: 1px solid var(--line);
+		border-radius: var(--plate-radius-sm);
+		background: var(--surface);
+		padding: 0.35rem;
+		box-shadow: var(--shadow-float);
 	}
 	.crest {
 		flex: none;
@@ -367,28 +488,16 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-family: var(--font-display);
+		font-family: var(--font-table);
 		font-size: 1.625rem;
 		font-weight: 650;
 		line-height: 1.1;
 	}
-	.size-btn {
-		width: 2.75rem;
-		height: 2.75rem;
-		padding: 0;
-	}
-	/* the tabs and the search, one row on wide screens, two on phones */
+	/* the search, under the header while it is open */
 	.bar {
 		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.5rem 0.75rem;
-		padding: 0.25rem 1rem 0.75rem;
+		padding: 0.6rem 1rem;
 		border-bottom: 1px solid var(--line);
-	}
-	.bar :global(.tabs) {
-		flex: 0 1 16rem;
-		min-width: 12rem;
 	}
 	.find {
 		display: flex;
@@ -396,15 +505,12 @@
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 2.75rem;
-		max-width: 26rem;
+		max-width: 32rem;
 		border: 1px solid var(--line-strong);
 		border-radius: 0.75rem;
 		background: var(--surface-2);
 		padding: 0 0.75rem;
 		color: var(--ink-soft);
-	}
-	.tabbed .find {
-		margin-left: auto;
 	}
 	.find:focus-within {
 		outline: 2px solid var(--accent);
@@ -485,10 +591,10 @@
 	}
 	@media (min-width: 768px) {
 		.head {
-			padding: 1rem 1.5rem 0.5rem;
+			padding: 0.85rem 1.5rem;
 		}
 		.bar {
-			padding: 0.25rem 1.5rem 0.85rem;
+			padding: 0.6rem 1.5rem;
 		}
 		.main {
 			grid-template-columns: 15rem minmax(0, 1fr);
@@ -537,12 +643,12 @@
 		.title {
 			font-size: 1.375rem;
 		}
-		.bar :global(.tabs) {
+		.head :global(.tabs) {
+			order: 3;
 			flex: 1 1 100%;
 		}
 		.find {
 			max-width: none;
-			margin-left: 0;
 		}
 	}
 	/* inline (`/rules`): the page scrolls, the contents stay beside it */

@@ -71,7 +71,7 @@ cd server && bun run keygen          # ENTITLEMENT_KID, ENTITLEMENT_KEY, ENTITLE
 
 | Variable | Default | |
 |---|---|---|
-| `STORE` | `false` | sales; see [`opening-sales.md`](opening-sales.md) |
+| `STORE` | `false` | sales; see [`opening-sales.md`](opening-sales.md). `demo`: the shop runs in each browser with free demo coins and nothing charged, no API or database needed (`just up-demo` locally; `compose.prod.yml` accepts it too) |
 | `RELAY_ONLY` | `false` | `true` routes every player through the relay, so nobody ever sees another's address (slower, more relay traffic). Otherwise each player chooses in Settings. |
 | `SIGNALING` | `self` | `cloud` uses the PeerJS public broker instead of `peer` |
 | `TURN` | `api` | `none` turns the relay off (players behind strict networks then can't connect, and nobody can hide their address) |
@@ -171,6 +171,7 @@ The relay password is in `/config.js`, so anyone who can open the site can use y
 
 ## What lives where
 
+- **Browser caching:** `/_app/immutable/` and art URLs with `?v=` (a hash of their art set, from the web build) are kept for a year; other `/art/` files for a day, then served from the cache while nginx is re-checked; pages and `/config.js` are always re-checked.
 - **Logs:** every service's logs rotate at 3 × 10 MB (`x-logging` in `compose.yml`). nginx's request log records no addresses.
 - **Data:**
   - the `pgdata` volume holds the database;

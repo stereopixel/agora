@@ -1,8 +1,10 @@
 /** The site's API (`server/`): accounts, the store and entitlement tokens. Never in a game. */
+import { runtimeConfig } from '#lib/config.js';
 
+/** A coin bundle the merchant sells. */
 export interface Product {
 	productId: string;
-	/** The item id peers see (a skin id or a pack id). */
+	/** The bundle's id (`coins-500`). */
 	item: string;
 	name: string;
 	/** Minor units. */
@@ -22,7 +24,19 @@ export interface Order {
 export interface Me {
 	user: { id: string; email: string; name: string };
 	items: string[];
+	/** Coins to spend in the shop. */
+	coins: number;
 	orders: Order[];
+}
+
+export interface Catalog {
+	open: boolean;
+	/** What money buys: coin bundles. */
+	products: Product[];
+	/** Coins each bundle gives, by bundle id. */
+	bundles: Record<string, number>;
+	/** What coins buy: item id → price in coins. */
+	coins: Record<string, number>;
 }
 
 export interface Token {
@@ -62,7 +76,7 @@ async function call<T>(method: string, path: string, body?: unknown): Promise<T>
 	return data as T;
 }
 
-export const api = {
+const live = {
 	/** The signed-in account, or null for a guest. */
 	async me(): Promise<Me | null> {
 		try {
@@ -72,7 +86,9 @@ export const api = {
 			throw e;
 		}
 	},
-	catalog: () => call<{ open: boolean; products: Product[] }>('GET', '/catalog'),
+	catalog: () => call<Catalog>('GET', '/catalog'),
+	/** Buys an item with coins: the coins left. */
+	buy: (item: string) => call<{ item: string; coins: number }>('POST', '/buy', { item }),
 	checkout: (productId: string) => call<{ url: string }>('POST', '/checkout', { productId }),
 	portal: () => call<{ url: string }>('POST', '/me/portal'),
 	deleteAccount: () => call<void>('DELETE', '/me'),
@@ -80,3 +96,27 @@ export const api = {
 	token: (key: string, items: string[]) =>
 		call<Token>('POST', '/entitlements/token', { key, items })
 };
+
+/** The demo shop (`STORE=demo`) answers in the browser; loaded only there. */
+const demo = () => import('./demo.js').then((m) => m.demoApi);
+
+export type Api = typeof live;
+
+/** One call, answered by the demo when this deployment runs the demo shop, else by the server. */
+const route =
+	<K extends keyof Api>(name: K) =>
+	async (...args: Parameters<Api[K]>) => {
+		const impl: Api = runtimeConfig().storeDemo ? await demo() : live;
+		return (impl[name] as (...a: Parameters<Api[K]>) => unknown)(...args);
+	};
+
+/** The API, or the in-browser demo of it when this deployment runs the demo shop. */
+export const api = {
+	me: route('me'),
+	catalog: route('catalog'),
+	buy: route('buy'),
+	checkout: route('checkout'),
+	portal: route('portal'),
+	deleteAccount: route('deleteAccount'),
+	token: route('token')
+} as Api;

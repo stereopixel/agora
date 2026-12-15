@@ -1,18 +1,27 @@
-import { describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { ITEMS, PACKS, SKINS, SLOTS, SLOT_VARS, defaultSkin, skinStyle } from './catalog.js';
-import { resolveLooks } from './resolve.js';
+import { forcePaidRules, resolveLooks } from './resolve.js';
+import { themeById } from '#lib/design/themes.js';
 
 const ids = (r: ReturnType<typeof resolveLooks>, slot: string) => r.shown.map((s) => s[slot]!.id);
 
 describe('the catalog', () => {
-	test('every slot has a free default that sets nothing, and a free alternative', () => {
+	test('every slot has a free default that sets nothing, and an alternative', () => {
 		for (const [game, slots] of Object.entries(SLOTS)) {
 			for (const sl of slots) {
 				const skins = SKINS.filter((s) => s.game === game && s.slot === sl.id);
 				expect(skins[0]!.free).toBe(true);
 				expect(skins[0]!.vars).toEqual({});
-				expect(skins.filter((s) => s.free).length).toBeGreaterThanOrEqual(2);
+				expect(skins[0]!.theme).toBeUndefined();
+				expect(skins.length).toBeGreaterThanOrEqual(2);
 			}
+		}
+	});
+
+	test('a style slot gives every skin an art set; themes are known ones', () => {
+		for (const s of SKINS) {
+			if (s.slot === 'style') expect(s.art, s.id).toBeTruthy();
+			if (s.theme) expect(themeById(s.theme).id, s.id).toBe(s.theme);
 		}
 	});
 
@@ -33,7 +42,8 @@ describe('the catalog', () => {
 				expect(s?.free).toBe(false);
 			}
 		}
-		for (const s of SKINS.filter((x) => !x.free)) {
+		// a style is a whole art set and theme already: it sells on its own
+		for (const s of SKINS.filter((x) => !x.free && x.slot !== 'style')) {
 			expect(PACKS.some((p) => p.skins.includes(s.id))).toBe(true);
 		}
 		expect(ITEMS).toContain('hearts-back-ember');
@@ -41,11 +51,11 @@ describe('the catalog', () => {
 		expect(ITEMS).not.toContain('hearts-back-graphite');
 	});
 
-	test("the server's price list prices exactly what the catalog sells", async () => {
+	test('the server prices in coins exactly what the catalog sells', async () => {
 		const list = (await Bun.file(
 			new URL('../../../../server/store-prices.json', import.meta.url)
-		).json()) as { prices: Record<string, number> };
-		expect(Object.keys(list.prices).sort()).toEqual([...ITEMS].sort());
+		).json()) as { coins: Record<string, number> };
+		expect(Object.keys(list.coins).sort()).toEqual([...ITEMS].sort());
 	});
 
 	test('two-tone colours follow the theme; nothing outside the slot leaks into the style', () => {
@@ -56,7 +66,17 @@ describe('the catalog', () => {
 	});
 });
 
+describe('before launch', () => {
+	test('every skin shows for anyone, paid or not', () => {
+		const r = resolveLooks('marchwall', 2, [['marchwall-lowpoly'], []], [null, null]);
+		expect(ids(r, 'style')).toEqual(['marchwall-lowpoly', 'marchwall-lowpoly']);
+	});
+});
+
 describe('resolving looks', () => {
+	beforeAll(() => forcePaidRules(true));
+	afterAll(() => forcePaidRules(null));
+
 	test('free skins show for anyone', () => {
 		const r = resolveLooks(
 			'hearts',
@@ -144,5 +164,28 @@ describe('resolving looks', () => {
 			[null, { items: ['emberholm-pack-ashfall'] }]
 		);
 		expect(ids(r2, 'board')).toEqual(Array(2).fill('emberholm-sea-open'));
+	});
+
+	test("a viewer may see the room in a skin of its own; the table's stays everyone's", () => {
+		const table = [['marchwall-storybook'], []];
+		const own = { ids: ['marchwall-lowpoly'], items: ['marchwall-lowpoly'] };
+		const r = resolveLooks('marchwall', 2, table, [], own);
+		expect(r.seen.style!.id).toBe('marchwall-lowpoly');
+		expect(ids(r, 'style')).toEqual(Array(2).fill('marchwall-storybook'));
+		// Not owned, or no choice: the table's.
+		expect(resolveLooks('marchwall', 2, table, [], { ...own, items: [] }).seen.style!.id).toBe(
+			'marchwall-storybook'
+		);
+		expect(resolveLooks('marchwall', 2, table, [], { ids: [], items: [] }).seen.style!.id).toBe(
+			'marchwall-storybook'
+		);
+		// The table in a paid style the viewer doesn't own: everyone, viewer included, sees it.
+		const paid = resolveLooks(
+			'marchwall',
+			2,
+			[['marchwall-lowpoly'], []],
+			[{ items: ['marchwall-lowpoly'] }]
+		);
+		expect(paid.seen.style!.id).toBe('marchwall-lowpoly');
 	});
 });

@@ -1,26 +1,36 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync } from 'node:fs';
 import { LAYOUTS } from '#lib/engine/marchwall.js';
+import { SKINS } from '#lib/skins/catalog.js';
+import { artRoot } from '#lib/skins/art.js';
 import { tileRender } from './geometry.js';
-import { followerHref } from './px.js';
+import { followerHref, landHref, tileHref } from './px.js';
 
 const staticDir = new URL('../../../../static', import.meta.url).pathname;
-const tileDir = new URL('../../../../static/art/marchwall/tiles/', import.meta.url).pathname;
+const has = (url: string) => existsSync(staticDir + url);
+/** Every art set a Marchwall skin names: each must be built whole (`just art-marchwall <art>`). */
+const sets = SKINS.filter((s) => s.game === 'marchwall' && s.art).map((s) => s.art!);
 
-describe('marchwall art', () => {
+describe.each(sets)('marchwall art set %s', (art) => {
+	const root = artRoot('marchwall', art);
+
 	test('every layout in all four turns has its ground and up art at 1x and 2x', () => {
+		expect(has(landHref(root)), landHref(root)).toBe(true);
+		expect(has(`${root}/preview.webp`), 'preview').toBe(true);
 		const ids = LAYOUTS.flatMap((_, layout) => [0, 1, 2, 3].map((rot) => tileRender(layout, rot)));
-		expect(existsSync(staticDir + '/art/marchwall/countryside.webp')).toBe(true);
 		for (const id of ids) {
-			for (const f of [`${id}.webp`, `${id}-up.webp`, `${id}@2x.webp`, `${id}-up@2x.webp`]) {
-				expect(existsSync(tileDir + f), f).toBe(true);
+			for (const up of [false, true]) {
+				for (const hd of [false, true]) {
+					const f = tileHref(root, id, up, hd);
+					expect(has(f), f).toBe(true);
+				}
 			}
 		}
 	});
 
 	test('followers exist in all eight seat colours', () => {
 		for (let seat = 0; seat < 8; seat++) {
-			expect(existsSync(staticDir + followerHref(seat)), followerHref(seat)).toBe(true);
+			expect(has(followerHref(root, seat)), followerHref(root, seat)).toBe(true);
 		}
 	});
 });

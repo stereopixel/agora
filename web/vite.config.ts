@@ -3,6 +3,9 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 
 /** Short commit hash shown in the footer so you can tell what is deployed. */
 function commitHash() {
@@ -14,6 +17,32 @@ function commitHash() {
 	} catch {
 		return 'dev';
 	}
+}
+
+/**
+ * A short content hash per art set (`static/art/<game>/<set>/`, keyed `<game>/<set>`), appended
+ * to that set's URLs (`skins/art.ts` `artVersion`). nginx lets the browser keep versioned art for
+ * a year, so a rebuilt set must change its URLs, and only that set's: a site deploy that leaves
+ * the art alone keeps every player's cache.
+ */
+function artVersions(): Record<string, string> {
+	const root = 'static/art';
+	const files = (dir: string): string[] =>
+		readdirSync(dir, { withFileTypes: true })
+			.flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]))
+			.sort();
+	const out: Record<string, string> = {};
+	for (const game of readdirSync(root)) {
+		if (!statSync(join(root, game)).isDirectory()) continue;
+		for (const set of readdirSync(join(root, game))) {
+			const dir = join(root, game, set);
+			if (!statSync(dir).isDirectory()) continue;
+			const h = createHash('sha1');
+			for (const f of files(dir)) h.update(f).update(readFileSync(f));
+			out[`${game}/${set}`] = h.digest('hex').slice(0, 10);
+		}
+	}
+	return out;
 }
 
 /**
@@ -50,7 +79,7 @@ function devConfig(): Plugin {
 					iceServers: ICE_SERVERS ? JSON.parse(ICE_SERVERS) : [],
 					turn: DEV_TURN ? 'api' : 'none',
 					entitlementKeys: ENTITLEMENT_KEYS ? JSON.parse(ENTITLEMENT_KEYS) : [],
-					store: STORE === 'true'
+					store: STORE === 'demo' ? 'demo' : STORE === 'true'
 				};
 				res.setHeader('content-type', 'application/javascript');
 				res.setHeader('cache-control', 'no-store');
@@ -61,7 +90,10 @@ function devConfig(): Plugin {
 }
 
 export default defineConfig({
-	define: { __COMMIT__: JSON.stringify(commitHash()) },
+	define: {
+		__COMMIT__: JSON.stringify(commitHash()),
+		__ART_VERSIONS__: JSON.stringify(artVersions())
+	},
 	server: { port: 5180, fs: { allow: ['src/lib/engine/pkg'] }, proxy: peerProxy() },
 	preview: { proxy: peerProxy() },
 	build: {

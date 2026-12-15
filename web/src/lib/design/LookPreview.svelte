@@ -1,10 +1,13 @@
 <!--
 	A game's look in use: a corner of its table dressed with the chosen skins, drawn with the same
 	custom properties the real table reads (card backs and felt, markers on the town, pieces on
-	the island). The Looks page shows it as the player picks.
+	the island). A painted art set shows its own preview, and a game with no drawn corner shows its
+	skins side by side. The Looks page and the lobby's picker show it as the player picks.
 -->
 <script lang="ts">
 	import Card from './Card.svelte';
+	import SkinSwatch from './SkinSwatch.svelte';
+	import { artRoot, artVersion } from '#lib/skins/art.js';
 	import type { GameId } from '#lib/engine/index.js';
 	import { CITY, SETTLEMENT } from '#lib/games/emberholm/art.js';
 	import { skinStyle, type Skin } from '#lib/skins/catalog.js';
@@ -19,6 +22,8 @@
 	}
 	let { game, skins, seat = 0, class: klass = '' }: Props = $props();
 	const style = $derived(skinStyle(...skins));
+	const art = $derived(skins.find((s) => s.art));
+	const drawn = $derived(game === 'hearts' || game === 'quayside' || game === 'emberholm');
 
 	const hexAt = (x: number, y: number, r = 9.2) =>
 		[0, 1, 2, 3, 4, 5]
@@ -42,7 +47,18 @@
 </script>
 
 <div class="preview relative overflow-hidden rounded-2xl {klass}" {style} aria-hidden="true">
-	{#if game === 'hearts'}
+	{#if art}
+		<img
+			class="size-full bg-night object-contain"
+			src="{artRoot(art.game, art.art)}/preview.webp{artVersion(artRoot(art.game, art.art))}"
+			alt=""
+			draggable="false"
+		/>
+	{:else if !drawn}
+		<div class="grid size-full auto-cols-fr grid-flow-col gap-3 bg-surface-2 p-4">
+			{#each skins as s (s.id)}<SkinSwatch skin={s} {seat} class="h-full" />{/each}
+		</div>
+	{:else if game === 'hearts'}
 		<div class="table-surface relative h-full w-full">
 			<!-- the others' hands, face down in this seat's backs -->
 			<div class="absolute top-[8%] left-1/2 flex -translate-x-1/2">

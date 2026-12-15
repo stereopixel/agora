@@ -32,6 +32,7 @@
 	import { ALL_TRACKS, DEFAULT_AMBIENCE } from '#lib/audio/beds.js';
 	import { bedNow } from '#lib/audio/beds.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
+	import ViewPicker from './ViewPicker.svelte';
 
 	let { open = $bindable() }: { open: boolean } = $props();
 
@@ -93,6 +94,8 @@
 							onchange={(v: Theme) => setTheme(v)}
 						/>
 					</div>
+
+					<ViewPicker />
 
 					<div>
 						<span class="label mb-1.5 block">Card colours</span>

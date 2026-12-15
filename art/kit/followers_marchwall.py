@@ -22,8 +22,8 @@ ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import kit  # noqa: E402
 
-CLEAN = HERE / "clean" / "marchwall"
-OUT = ROOT / "web/static/art/marchwall/followers"
+PATHS = kit.paths("marchwall")  # this skin's (`--skin <id>`)
+CLEAN, OUT = PATHS.clean, PATHS.web / "followers"
 WIDTH = {"follower": 128}  # px; drawn about 20 board units wide (a herder is it on its side)
 
 

@@ -48,7 +48,8 @@
 		type DustreachState,
 		type BriarwoodState,
 		ME,
-		OFFERS,
+		COIN_PRICES,
+		BUNDLES,
 		LOOKS,
 		PROFILES,
 		HISTORY
@@ -257,17 +258,19 @@
 		{ id: 'look-shallows', group: 'Looks', name: 'Emberholm, free Shallows island' },
 		{ id: 'profile', group: 'Profile', name: 'Profile, well used' },
 		{ id: 'profile-new', group: 'Profile', name: 'Profile, first visit' },
-		{ id: 'profile-looks', group: 'Profile', name: 'Profile, looks (Hearts)' },
-		{ id: 'profile-looks-quayside', group: 'Profile', name: 'Profile, looks (Quayside)' },
-		{ id: 'profile-looks-emberholm', group: 'Profile', name: 'Profile, looks (Emberholm)' },
-		{ id: 'profile-record', group: 'Profile', name: 'Profile, record' },
+		{ id: 'profile-achievements', group: 'Profile', name: 'Profile, achievements' },
+		{ id: 'profile-looks', group: 'Profile', name: 'Profile, collection (Hearts)' },
+		{ id: 'profile-looks-quayside', group: 'Profile', name: 'Profile, collection (Quayside)' },
+		{ id: 'profile-looks-marchwall', group: 'Profile', name: 'Profile, collection (Marchwall)' },
+		{ id: 'profile-edit', group: 'Profile', name: 'Profile, edit' },
 		{ id: 'rules-hearts', group: 'Rules', name: 'Hearts rules page' },
 		{ id: 'rules-quayside', group: 'Rules', name: 'Quayside rules page' },
 		{ id: 'rules-emberholm', group: 'Rules', name: 'Emberholm rules page' },
-		{ id: 'store', group: 'Store', name: 'Store, try before you buy' },
-		{ id: 'store-guest', group: 'Store', name: 'Store, signed out' },
-		{ id: 'store-quayside', group: 'Store', name: 'Store, Quayside packs' },
-		{ id: 'store-emberholm', group: 'Store', name: 'Store, Emberholm, a pack half owned' },
+		{ id: 'store', group: 'Store', name: 'Item shop' },
+		{ id: 'store-guest', group: 'Store', name: 'Item shop, signed out' },
+		{ id: 'store-item', group: 'Store', name: 'Item shop, an item up close' },
+		{ id: 'store-short', group: 'Store', name: 'Item shop, not enough coins' },
+		{ id: 'store-pack', group: 'Store', name: 'Item shop, a pack you own' },
 		{ id: 'account-signin', group: 'Account', name: 'Sign in' },
 		{ id: 'account-code', group: 'Account', name: 'Entering the code' },
 		{ id: 'account-owned', group: 'Account', name: 'Signed in, with purchases' },
@@ -471,6 +474,7 @@
 						creator={screen.id !== 'lobby-guest'}
 						owned={ME.items}
 						store="/design?s=store"
+						prices={COIN_PRICES}
 					/>
 				{/snippet}
 			</Lobby>
@@ -498,14 +502,19 @@
 						)}
 				tab={screen.id.startsWith('profile-looks')
 					? 'looks'
-					: screen.id === 'profile-record'
-						? 'record'
-						: 'you'}
+					: screen.id === 'profile-achievements'
+						? 'achievements'
+						: screen.id === 'profile-edit'
+							? 'edit'
+							: 'overview'}
 				lookGame={screen.id === 'profile-looks-quayside'
 					? 'quayside'
-					: screen.id === 'profile-looks-emberholm'
-						? 'emberholm'
+					: screen.id === 'profile-looks-marchwall'
+						? 'marchwall'
 						: undefined}
+				owned={ME.items}
+				store="/design?s=store"
+				prices={COIN_PRICES}
 				onChange={(c) => (designProfile = { ...designProfile, ...c })}
 				home="/design"
 			/>
@@ -775,15 +784,21 @@
 		{:else if screen.id.startsWith('store')}
 			<AppHeader home="/design" />
 			<Store
-				offers={OFFERS}
-				game={screen.id === 'store-quayside'
-					? 'quayside'
-					: screen.id === 'store-emberholm'
-						? 'emberholm'
-						: 'hearts'}
+				prices={COIN_PRICES}
+				bundles={BUNDLES}
 				owned={screen.id === 'store-guest' ? [] : ME.items}
-				signedIn={screen.id !== 'store-guest'}
-				onBuy={(o) => toast(`Checkout for ${itemName(o.item)} opens at the merchant`)}
+				balance={screen.id === 'store-guest' ? null : screen.id === 'store-short' ? 120 : ME.coins}
+				now={Date.UTC(2026, 11, 15, 9, 27, 50)}
+				open={screen.id === 'store-item'
+					? 'marchwall-steampunk'
+					: screen.id === 'store-short'
+						? 'quayside-board-winter'
+						: screen.id === 'store-pack'
+							? 'hearts-pack-club'
+							: null}
+				onSpend={(i) => toast(`Bought ${i.name} (prototype)`, 'good')}
+				onBuyCoins={(b) => toast(`Checkout for ${b.coins} coins opens at the merchant`)}
+				onTry={(i) => toast(`A practice game in ${i.name} (prototype)`)}
 			/>
 		{:else if screen.id.startsWith('account-')}
 			<AppHeader home="/design" />

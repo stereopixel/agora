@@ -6,6 +6,7 @@
 	import { prefs } from '#lib/prefs.svelte.js';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import { followerHref } from './px.js';
+	import { useArt } from '#lib/skins/art.js';
 
 	interface Props {
 		seat: number;
@@ -19,10 +20,13 @@
 	// the kit sprite's proportions: a standing figure 544 x 862; a herder is it turned on its side
 	const w = 19.5;
 	const h = 30.9;
-	const href = $derived(followerHref(seat));
+	const art = useArt('marchwall');
+	const href = $derived(followerHref(art(), seat));
 </script>
 
 <g transform="translate({x} {y}) scale({scale})" {opacity} pointer-events="none">
+	<!-- a dark edge round the ring, drawn as a wider ring under it: no filter to repaint -->
+	<ellipse rx={lying ? 17 : 12} ry={lying ? 7 : 5} class="edge" />
 	<ellipse rx={lying ? 17 : 12} ry={lying ? 7 : 5} class="ring" style:stroke="var(--seat-{seat})" />
 	{#if lying}
 		<!-- on its side, head to the left, its back on the ground -->
@@ -46,10 +50,15 @@
 </g>
 
 <style>
-	.ring {
+	.ring,
+	.edge {
 		fill: none;
 		stroke-width: 3;
-		paint-order: stroke;
-		filter: drop-shadow(0 0 1px black) drop-shadow(0 1px 0 black);
+	}
+	.edge {
+		stroke: black;
+		stroke-opacity: 0.8;
+		stroke-width: 5;
+		transform: translateY(0.5px);
 	}
 </style>

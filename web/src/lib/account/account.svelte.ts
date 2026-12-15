@@ -42,7 +42,7 @@ class Account {
 
 	/** Like {@link refresh}, but a browser that never signed in is a guest without asking. */
 	async refreshIfSignedIn(): Promise<void> {
-		if (hint.get()) await this.refresh();
+		if (hint.get() || runtimeConfig().storeDemo) await this.refresh();
 		else this.status = 'guest';
 	}
 
@@ -69,6 +69,7 @@ class Account {
 	}
 
 	async signOut(): Promise<void> {
+		if (runtimeConfig().storeDemo) return this.deleteAccount();
 		const c = await auth();
 		await c.signOut();
 		await this.forget();
@@ -79,10 +80,19 @@ class Account {
 		await this.forget();
 	}
 
-	/** Sends the buyer to the merchant's checkout. */
+	/** Buys an item with coins; the account then shows it owned and the coins left. */
+	async spend(item: string): Promise<void> {
+		const { coins } = await api.buy(item);
+		if (this.me)
+			this.me = { ...this.me, coins, items: [...new Set([...this.me.items, item])].sort() };
+	}
+
+	/** Sends the buyer to the merchant's checkout (a coin bundle). */
 	async buy(productId: string): Promise<void> {
 		const { url } = await api.checkout(productId);
-		location.assign(url);
+		// the demo shop adds the coins itself and sends nowhere
+		if (url) location.assign(url);
+		else await this.refresh();
 	}
 
 	async portal(): Promise<void> {
@@ -101,6 +111,8 @@ class Account {
 
 	private async forget() {
 		hint.set(false);
+		// the demo shop is never signed out: its wallet just starts again
+		if (runtimeConfig().storeDemo) return this.refresh();
 		this.me = null;
 		this.status = 'guest';
 	}

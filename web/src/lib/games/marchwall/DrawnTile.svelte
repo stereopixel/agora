@@ -49,11 +49,15 @@
 		width: 6.5rem;
 		height: 6.5rem;
 		padding: 0.3rem;
-		box-shadow: inset 0 0 0 3px var(--edge);
+		box-shadow:
+			inset 0 0 0 3px var(--edge),
+			var(--plate-shadow);
 	}
 	.drawn.yours {
 		cursor: pointer;
-		box-shadow: inset 0 0 0 3px var(--on-plate-hot);
+		box-shadow:
+			inset 0 0 0 3px var(--on-plate-hot),
+			var(--plate-shadow);
 	}
 	svg {
 		display: block;

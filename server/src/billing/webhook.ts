@@ -2,12 +2,17 @@ import { Webhook, WebhookVerificationError } from "standardwebhooks";
 import { z } from "zod";
 import type { Kysely } from "kysely";
 import type { Database } from "../db/types";
+import { bundleOf, type PriceList } from "./prices";
 import { logger } from "../logger";
 
 /**
  * Polar webhooks (Standard Webhooks signatures). We verify the signature ourselves and read only
  * the fields we need from the raw JSON (snake_case on the wire), so an SDK schema change can't
  * make us drop a paid order.
+ *
+ * A paid order for a coin bundle (`prices.bundles`) credits the buyer's coins; any other paid
+ * order grants its item (sales before coins, kept working). A full refund takes back what the
+ * order gave: the coins (the balance may go below zero) or the item.
  *
  * Each delivery is applied in one transaction that also records its `webhook-id`, so a retried
  * delivery changes nothing. Errors propagate (Polar retries on a non-2xx); a delivery that can
@@ -53,6 +58,7 @@ export function verifyDelivery(body: string, headers: Headers, secret: string): 
 export async function applyDelivery(
   db: Kysely<Database>,
   delivery: { id: string; type: string; data: unknown },
+  prices: PriceList,
 ): Promise<Outcome> {
   if (delivery.type !== "order.paid" && delivery.type !== "order.refunded") return "ignored";
   const parsed = OrderData.safeParse(delivery.data);
@@ -108,7 +114,14 @@ export async function applyDelivery(
         logger.info({ event: "polar.order.paid_after_refund", order: order.id });
         return "applied" as const;
       }
-      if (user) {
+      const bundle = bundleOf(prices, item as string);
+      if (user && bundle) {
+        await trx
+          .insertInto("coin_ledger")
+          .values({ user_id: user.id, delta: bundle.coins, reason: "bundle", order_id: order.id })
+          .onConflict((oc) => oc.columns(["order_id", "reason"]).doNothing())
+          .execute();
+      } else if (user) {
         await trx
           .insertInto("entitlements")
           .values({ user_id: user.id, item: item as string, order_id: order.id, revoked_at: null })
@@ -132,6 +145,19 @@ export async function applyDelivery(
       .where("order_id", "=", order.id)
       .where("revoked_at", "is", null)
       .execute();
+    // A bundle's coins go back the way they came, once.
+    const credit = await trx
+      .selectFrom("coin_ledger")
+      .select(["user_id", "delta"])
+      .where("order_id", "=", order.id)
+      .where("reason", "=", "bundle")
+      .executeTakeFirst();
+    if (credit)
+      await trx
+        .insertInto("coin_ledger")
+        .values({ user_id: credit.user_id, delta: -credit.delta, reason: "refund", order_id: order.id })
+        .onConflict((oc) => oc.columns(["order_id", "reason"]).doNothing())
+        .execute();
     logger.info({ event: "polar.order.refunded", order: order.id });
     return "applied" as const;
   });
