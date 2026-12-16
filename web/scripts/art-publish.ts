@@ -58,6 +58,30 @@ async function each<T>(items: T[], job: (item: T) => Promise<void>) {
 	await Promise.all(Array.from({ length: Math.min(PARALLEL, items.length) }, worker));
 }
 
+/** fetch, stopping with a plain message when nothing answers. */
+async function send(url: string, init: RequestInit): Promise<Response> {
+	try {
+		return await fetch(url, init);
+	} catch (e) {
+		return fail(`no answer from ${new URL(url).origin}: ${(e as Error).message}`);
+	}
+}
+
+/** A failed response, for the person running this: status, the S3 error code if it sent one,
+ * and which server answered. */
+async function why(r: Response): Promise<string> {
+	const body = r.status === 200 || r.headers.get('content-length') === '0' ? '' : await r.text();
+	const code = /<Code>([^<]+)<\/Code>/.exec(body)?.[1];
+	const server = r.headers.get('server') ?? 'unknown server';
+	const hint =
+		r.status === 403
+			? ' (check ART_S3_KEY and ART_S3_SECRET match the deployment)'
+			: r.status >= 500 || r.status === 200
+				? ' (is the endpoint routed to the rustfs service, port 9000?)'
+				: '';
+	return `HTTP ${r.status}${code ? ` ${code}` : body ? ` ${body.slice(0, 120).replace(/\s+/g, ' ')}` : ''} from ${server}${hint}`;
+}
+
 const isSet = (k: string) => /^[a-z0-9-]+\/[a-z0-9-]+$/.test(k) || fail(`not <game>/<set>: ${k}`);
 
 async function publish(sets: string[]) {
@@ -72,13 +96,27 @@ async function publish(sets: string[]) {
 	 * Cache-Control). */
 	const put = async (key: string, body: Uint8Array | string, type: string) => {
 		const url = s3.presign(key, { method: 'PUT', expiresIn: 600 });
-		const r = await fetch(url, {
+		const r = await send(url, {
 			method: 'PUT',
 			body,
 			headers: { 'Content-Type': type, 'Cache-Control': IMMUTABLE }
 		});
-		if (!r.ok) fail(`upload ${key}: HTTP ${r.status} ${(await r.text()).slice(0, 200)}`);
+		if (!r.ok) fail(`upload ${key}: ${await why(r)}`);
 	};
+	/** A signed HEAD: whether the bucket has the file. Anything but 200 or 404 stops with the
+	 * server's own answer (Bun's `exists` hides it), e.g. a proxy's 502 or a wrong key's 403. */
+	const exists = async (key: string) => {
+		const r = await send(s3.presign(key, { method: 'HEAD', expiresIn: 600 }), { method: 'HEAD' });
+		if (r.status === 200) return true;
+		if (r.status === 404) return false;
+		return fail(`checking ${key} at ${env('ART_S3_ENDPOINT')}: ${await why(r)}`);
+	};
+
+	// A bucket answers 404 for a file that can't exist; a website's catch-all page answers 200.
+	if (await exists(`.probe-${crypto.randomUUID()}`))
+		fail(
+			`${env('ART_S3_ENDPOINT')} isn't the bucket's S3 server: it has a file that can't exist (is the endpoint routed to the rustfs service, port 9000?)`
+		);
 
 	const manifest = readManifest();
 	for (const set of sets) {
@@ -89,13 +127,13 @@ async function publish(sets: string[]) {
 		const files = setFiles(dir);
 		const hash = setHash(dir, files);
 		const prefix = `${set}/${hash}`;
-		if (await s3.exists(`${prefix}/files.json`)) {
+		if (await exists(`${prefix}/files.json`)) {
 			console.log(`art: ${set} ${hash} already published`);
 		} else {
 			let sent = 0;
 			await each(files, async (f) => {
 				const key = `${prefix}/${f}`;
-				if (await s3.exists(key)) return;
+				if (await exists(key)) return;
 				await put(key, readFileSync(join(dir, f)), typeOf(f));
 				sent++;
 			});

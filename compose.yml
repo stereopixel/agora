@@ -166,6 +166,9 @@ services:
       RUSTFS_CONSOLE_ENABLE: "false"
     ports:
       - "127.0.0.1:4390:9000"
+    networks:
+      default:
+        aliases: [agora-art-bucket]
     volumes:
       - artdata:/data
       - ./deploy/rustfs/bootstrap:/etc/rustfs/bootstrap:ro
@@ -195,7 +198,9 @@ services:
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
       ART_ORIGIN: ${ART_ORIGIN:-/art-sets}
-      ART_UPSTREAM: rustfs:9000
+      # The bucket by an alias only this project's network knows: Dokploy puts every project's
+      # services on one shared network, where a bare `rustfs` can also find another project's.
+      ART_UPSTREAM: agora-art-bucket:9000
     ports:
       - "127.0.0.1:4380:80"
     depends_on:
