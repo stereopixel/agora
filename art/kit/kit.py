@@ -26,10 +26,9 @@ DEFAULT_SKIN = "storybook"
 # What a style needs changed in the clean step; anything not named keeps its default:
 # `lo`/`hi` for `key`, `wall_tolerance` (how far a painted wall may be off its guide's size
 # before it is reported) and `wall_thick` (how thick its walls are painted, in tile units: what
-# stands keeps clear of half of it). Low poly paints towers chunkier than the guides whatever the prompt
-# says (twice regenerated): its walls are fitted to the guides, the upright caps squeezed most.
+# stands keeps clear of half of it). Low poly paints its walls thick.
 SKIN_TUNING: dict[str, dict[str, float]] = {
-    "lowpoly": {"wall_tolerance": 0.4, "wall_thick": 12.0},
+    "lowpoly": {"wall_thick": 12.0},
     # tall steaming houses, a showy clockwork tree and near-black iron paving
     "steampunk": {"house_gap": 1.3, "apple_tree_share": 0.35, "tex-paving_gain": 1.35},
 }

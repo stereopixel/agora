@@ -69,9 +69,13 @@ A skin is one whole art set and a table theme, for the room (everyone at the tab
 - **Building:** every kit script takes `--skin <id>` (`kit.paths`): sheets in
   `art/kit/src/<game>/<skin>/`, game files in `web/static/art/<game>/<skin>/`. `just art-<game>
   <skin>` builds one. Guides are shared: shapes don't depend on style. A style that keys badly
-  gets its own thresholds in `kit.SKIN_TUNING`, never a fork of the scripts. A style whose
-  generator keeps painting towers chunkier than the guides (Low poly, after two repaints) gets a
-  wider `wall_tolerance` and is fitted to the guides; check the squeezed walls on a played board.
+  gets its own thresholds in `kit.SKIN_TUNING`, never a fork of the scripts.
+- **One object where tiles meet:** every wall ends on a tile corner, where the next tile's wall
+  ends too. Two paintings of one tower never match, however well placed, so a wall is painted
+  with no towers on its ends (cut square at the corner) and one corner tower (sheet 22) is
+  painted on its own. The composer stamps that same picture over every wall end, so tiles
+  meeting at a corner draw the same pixels there. Anything else that two tiles would share
+  follows the same rule. Check the corners on a played board (joined towns, every skin).
 - **Publishing and caching:** built sets are never committed. `just art-publish <game>/<set>`
   uploads one to the art bucket under its content hash and pins it in
   `web/src/lib/skins/art-sets.json`; commit that file (docs/deploy.md, "Painted art"). A deployed

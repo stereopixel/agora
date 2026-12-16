@@ -171,10 +171,10 @@ SUBJECTS: dict[str, dict[str, dict[str, str]]] = {
 }
 
 WALL_FIT = (
-    "Fit the blocks exactly: every tower exactly as wide as the layout's grey tower block, never "
-    "wider, and the whole wall, towers included, exactly as wide and as tall as the grey blocks "
-    "of its item; the outer edge of each end tower stops exactly where its grey block stops. "
-    "Low-poly towers stay slim, the same width as in the layout."
+    "Fit the blocks exactly: the whole wall exactly as wide and as tall as the grey blocks of its "
+    "item, its middle tower exactly as wide as the layout's grey tower block, never wider; each "
+    "end stops exactly where its grey block stops, with no tower there. Low-poly towers stay "
+    "slim, the same width as in the layout."
 )
 
 # What one skin adds to one sheet's prompt, after the shared text: a fix found in its pilot.
@@ -187,8 +187,20 @@ EXTRA: dict[str, dict[str, str]] = {
         ),
         # the first paint made the towers fatter than the guide's, so the right wall came out
         # 27% (sheet 29) and 8% (sheet 28) off its guide box
-        "sheet-28-walls-cap-across": WALL_FIT,
-        "sheet-29-walls-cap-upright": WALL_FIT,
+        **{
+            f"sheet-{n}": WALL_FIT
+            for n in (
+                "28-walls-cap-across",
+                "29-walls-cap-upright",
+                "30-walls-diagonal-rising",
+                "31-walls-diagonal-falling",
+                "32-walls-deep-gate-across",
+                "33-walls-deep-gate-upright",
+            )
+        },
+        "sheet-22-corner-tower": (
+            "Keep the tower slim: exactly as wide and as tall as the grey block, never chunkier."
+        ),
     },
 }
 

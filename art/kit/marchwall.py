@@ -54,6 +54,8 @@ SHEETS = {
     "sheet-11-props": ["cart", "hay-cart", "signpost", "barrels", None],
     "sheet-12-followers": ["follower", None, None, None],
     "sheet-21-banner-tower": ["banner-tower"],
+    # the tower on every wall end, one painting stamped on each corner (`compose_marchwall.py`)
+    "sheet-22-corner-tower": ["corner-tower"],
 }
 # The whole walls (sheets 28-33) are cut where their guides put them (`guides.py`), not found.
 GUIDES = HERE / "guides" / "walls.json"

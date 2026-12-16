@@ -9,6 +9,10 @@ import { artVersion } from '#lib/skins/art.js';
 export const TILE = 160;
 /** Board units per logical art unit (a cell is 100 units). */
 export const UNIT = 100 / TILE;
+/** How far a tile's up layer reaches past its west, east and south sides (board units), for the
+ * towers on its corners (`UP_LEFT`, `UP_RIGHT`, `UP_BOTTOM` in `art/kit/compose_marchwall.py`);
+ * north it reaches half a tile. */
+export const UP_OVER = 12;
 
 /** A follower in a seat's colour (`art/kit/followers_marchwall.py`); a herder is it on its side. */
 export function followerHref(root: string, seat: number): string {

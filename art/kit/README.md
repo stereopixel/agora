@@ -32,8 +32,11 @@ cut and composed by code into game art. Marchwall is the first game on it; Briar
      cap with a gate where its road ends, and a gently bowed diagonal from corner to corner, in
      each turn. `guides.py` draws each one, bent and at its tile size, as grey blocks on magenta
      (`guides/<sheet>-guide.png`). The generator repaints them (the prompts are in the brief).
-     The clean step cuts each painted wall where its guide drew it and fits it to the guide's box.
-     It reports any wall more than 8% off, to be regenerated rather than stretched.
+     A wall has no towers on its ends: it stops square at the tile corner, and the composer stamps
+     the one painted corner tower (sheet 22) over every wall end, so tiles meeting at a corner draw
+     the same tower there. The clean step cuts each painted wall where its guide drew it and fits
+     it to the guide's box. It reports any wall more than 8% off, to be regenerated rather than
+     stretched.
      - The composer finds a tile's wall by `wall_key` (its ends and middle), pastes it at its box,
        and sorts houses and trees against it per pixel by its guide's depth map
        (`guides/<wall>-depth.npy`).

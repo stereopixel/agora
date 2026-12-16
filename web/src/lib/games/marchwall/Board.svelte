@@ -21,7 +21,7 @@
 	import { useCamera } from './camera.svelte.js';
 	import { boardSpot } from './geometry.js';
 	import { gestures } from './gestures.js';
-	import { TILE } from './px.js';
+	import { TILE, UP_OVER } from './px.js';
 	import type { Choice } from './table.logic.js';
 	import Floats from './Floats.svelte';
 	import Follower from './Follower.svelte';
@@ -136,9 +136,9 @@
 	});
 	$effect(() => () => clearTimeout(settle));
 	const crosses = (t: Placed, r: Rect) =>
-		t.x * 100 + 107 > r.x &&
-		t.x * 100 - 7 < r.x + r.w &&
-		t.y * 100 + 107 > r.y &&
+		t.x * 100 + 100 + UP_OVER > r.x &&
+		t.x * 100 - UP_OVER < r.x + r.w &&
+		t.y * 100 + 100 + UP_OVER > r.y &&
 		t.y * 100 - 50 < r.y + r.h;
 	/** The tiles in view: only these ever ask for their 2x files. */
 	const sharp = $derived(

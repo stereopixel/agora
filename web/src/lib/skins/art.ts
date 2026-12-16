@@ -37,6 +37,25 @@ export const artVersion = (root: string): string => {
 let origin: string | undefined;
 const artOrigin = () => (origin ??= runtimeConfig().artOrigin);
 
+/** Whether `url` is a painted art file: under the art origin, or this site's own `/art/`. */
+export function isArt(
+	url: string,
+	origin = artOrigin(),
+	base = globalThis.location?.href
+): boolean {
+	if (origin && url.startsWith(`${origin}/`)) return true;
+	let path: string;
+	try {
+		path = new URL(url, base ?? 'http://localhost').pathname;
+	} catch {
+		return false;
+	}
+	return (
+		path.startsWith('/art/') ||
+		(!!origin && origin.startsWith('/') && path.startsWith(`${origin}/`))
+	);
+}
+
 /** The art set a game shows when no skin names one. */
 const DEFAULT_ART = 'storybook';
 

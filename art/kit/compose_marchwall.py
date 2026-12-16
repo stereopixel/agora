@@ -69,6 +69,9 @@ WIDTH = {
     "priory-church": 40,
     "priory-garden": 24,
     "banner-tower": 21,
+    # the tower on every corner where a wall ends: one painting, stamped on each, wide enough to
+    # cover the wall's square-cut end (a skin painting thick walls widens it, `corner_tower_w`)
+    "corner-tower": kit.tune("corner_tower_w", 11.5),
 }
 WALL_THICK = 4.5  # as the guides draw it
 # how far from a wall's line nothing may stand: half its thickness as painted (a style that
@@ -308,8 +311,8 @@ def paste(dst, src, x, y, zbuf=None, d=0.0):
 
 
 # tile units the up layer reaches past the tile's west, east and south sides, for the towers on its
-# corners (TileArt draws it there); it reaches half a tile past the north side
-UP_LEFT = UP_RIGHT = UP_BOTTOM = 7
+# corners (TileArt draws it there, `UP_OVER` in px.ts); it reaches half a tile past the north side.
+UP_LEFT = UP_RIGHT = UP_BOTTOM = 12
 SUN = (
     0.32,
     -0.12,
@@ -438,6 +441,9 @@ def compose(id_, rot, T, K):
         if known.any() and (solid & ~known).any():
             _, (iy, ix) = ndimage.distance_transform_edt(~known, return_indices=True)
             dep = np.where(known, dep, dep[iy, ix])
+        assert x0 >= 0 and y0 >= 0 and x0 + ww <= up.shape[1] and y0 + wh <= up.shape[0], (
+            f"{wid} reaches past the up layer: widen UP_LEFT/UP_RIGHT/UP_BOTTOM"
+        )
         region = zbuf[y0 : y0 + wh, x0 : x0 + ww]
         region[solid] = np.maximum(region[solid], dep[solid])
         ys, xs = np.nonzero(solid & (dep > -1e8))
@@ -485,12 +491,16 @@ def compose(id_, rot, T, K):
         taken.append((x, y, width * 0.45))
         return True
 
-    # nothing stands in a wall's towers or gatehouse, nor on the street through the gate
+    # nothing stands in a wall's towers or gatehouse, nor on the street through the gate; the
+    # corner towers are stamped over everything, so what stands keeps well clear of them
+    corner_r = WIDTH["corner-tower"] / 2 + 2
     for w in walls:
         dense = densify(w, 0.5)
         hits = crossings(dense, roads)
-        mid = [] if hits else [dense[len(dense) // 2]]
-        for x, y in [dense[0], dense[-1]] + mid:
+        for x, y in (dense[0], dense[-1]):
+            taken.append((x, y, corner_r))
+        if not hits:
+            x, y = dense[len(dense) // 2]
             taken.append((x, y, TOWER_R + 1))
         for _, (cx, cy), _, rd in hits[:1]:
             taken.append(
@@ -612,6 +622,19 @@ def compose(id_, rot, T, K):
     for d, img, x, y in items:
         paste(up, img, x, y, zbuf, d)
         cast(shade, img, x - left, y - top, d * k)
+    # the corner towers, last and over everything: a wall never paints its end towers, and the
+    # same tower picture stands on each corner where a wall ends, so where tiles meet, every
+    # tile draws the same pixels in the same place and the corner reads as one tower
+    if "corner-tower" in K.index:
+        img, (fx, fy) = K.sprite("corner-tower", WIDTH["corner-tower"] * k, False)
+        for c in sorted({tuple(e) for w in walls for e in (w[0], w[-1])}):
+            x, y = c[0] * k - fx + left, (c[1] + TOWER_R) * k - fy + top
+            h, w_ = img.shape[:2]
+            assert x >= 0 and y >= 0 and x + w_ <= up.shape[1] and y + h <= up.shape[0], (
+                "the corner tower reaches past the up layer: widen UP_LEFT/UP_RIGHT/UP_BOTTOM"
+            )
+            paste(up, img, x, y)
+            cast(shade, img, x - left, y - top, (c[1] + TOWER_R) * k)
     # the wall's shadow: every wall pixel thrown down along the light from where it stands
     gx, gy, z = np.concatenate(wall_ground).T if wall_ground else np.zeros((3, 0))
     gx, gy, z = gx[z > 0.2], gy[z > 0.2], z[z > 0.2]

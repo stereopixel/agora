@@ -3,11 +3,15 @@ as flat grey blocks on magenta for the image generator to paint over. Every wall
 engine's own wall line (`shapes.json`, turned as the tiles turn), at the size the composer pastes
 it, so a painted wall fits its tile with almost no rescaling.
 
+Also `sheet-22-corner-tower`: the one tower the composer stamps on every corner where a wall ends.
+
 Over all layouts and turns there are 12 walls, from three curves: the shallow cap (one side, bowing
 21 into the tile), the deep cap (one side, bowing 39, with a gate where its road ends) and the
 diagonal (corner to opposite corner, bowing 8.5 either way). Rules the guides draw:
-- a tower on each end (always a tile corner, where the next tile's wall meets this one);
-- one more in the middle, unless a gate stands there;
+- no tower on its ends: each end is a tile corner, where the next tile's wall ends too, and two
+  paintings of one tower never match, so the wall runs to the corner and stops square, and the
+  composer stamps the one corner tower (sheet 22) there over both;
+- a tower in the middle, unless a gate stands there;
 - a gate only where a road crosses the wall.
 
 The ground is seen straight from above, as on the tiles; height is drawn straight up, as the kit's
@@ -230,7 +234,8 @@ def draw_wall(line, gates):
             s = arc[np.argmin(np.hypot(*(P - np.asarray(g)).T))]
             keep &= np.abs(arc - s) > cut
             gs.append(at_arc(P, arc, s))
-        towers = [P[0], P[-1]] + ([] if gates else [at_arc(P, arc, arc[-1] / 2)[0]])
+        # no towers on the ends (the composer stamps the corner tower there)
+        towers = [] if gates else [at_arc(P, arc, arc[-1] / 2)[0]]
         for t in towers:  # the wall ends inside each tower, never drawn across it
             keep &= np.hypot(*(P - t).T) > TOWER_R * 0.8
         runs, cur = [], []
@@ -252,12 +257,33 @@ def draw_wall(line, gates):
     return draw
 
 
+TOWER_SHEET = "sheet-22-corner-tower"
+TOWER_K = 40  # drawn large, so the generator paints it with detail; the composer scales it
+
+
+def corner_tower():
+    """The corner tower's guide: one round tower, alone, at `TOWER_K` px a unit."""
+    global K
+    sh, k0 = Sheet(), K
+    K = TOWER_K
+    try:
+        fn = lambda o: sh.tower((0, 0), TOWER_R, TOWER_H, o)  # noqa: E731
+        b = sh.bounds(fn)
+        fn((round((W - (b[2] - b[0])) / 2 - b[0]), round((H - (b[3] - b[1])) / 2 - b[1])))
+        sh.flush()
+    finally:
+        K = k0
+    sh.im.save(OUT / f"{TOWER_SHEET}-guide.png")
+    print(TOWER_SHEET)
+
+
 def main():
     found = walls()
     assert sorted(found) == sorted(w for ws in SHEETS.values() for w in ws), sorted(found)
     OUT.mkdir(exist_ok=True)
-    for old in OUT.glob("*"):
+    for old in [*OUT.glob("sheet-*-guide.png"), *OUT.glob("wall-*-depth.npy")]:
         old.unlink()
+    corner_tower()
     index = {}
     for sheet, ids in SHEETS.items():
         sh = Sheet()
