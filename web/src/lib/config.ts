@@ -22,8 +22,9 @@ export interface RuntimeConfig {
 	/** Who runs this site, for the imprint and privacy pages (from the deployment's settings). */
 	operator: Operator;
 	/**
-	 * Where painted art sets are served from (`ART_ORIGIN`: an S3 bucket's public URL, no trailing
-	 * slash), or empty for this site's own `/art/` (the dev server). See `skins/art.ts`.
+	 * Where painted art sets are served from (`ART_ORIGIN`, no trailing slash): `/art-sets`, this
+	 * site's nginx passing on the art bucket, or a CDN's URL; empty for the sets built into the
+	 * site's own `/art/` (the dev server). See `skins/art.ts`.
 	 */
 	artOrigin: string;
 }
@@ -50,9 +51,14 @@ const DEFAULTS: RuntimeConfig = {
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
 
-/** An http(s) URL with no query, fragment or quote, its trailing slashes dropped; else empty. */
+/** A path on this site (`/art-sets`) or an http(s) URL, with no query, fragment, quote or `..`,
+ * its trailing slashes dropped; else empty. */
 const origin = (v: unknown) =>
-	typeof v === 'string' && /^https?:\/\/[^\s?#'"<>\\]+$/.test(v) ? v.replace(/\/+$/, '') : '';
+	typeof v === 'string' &&
+	(/^https?:\/\/[^\s?#'"<>\\]+$/.test(v) || /^\/[a-z0-9-]+(\/[a-z0-9-]+)*\/?$/.test(v)) &&
+	!v.includes('..')
+		? v.replace(/\/+$/, '')
+		: '';
 
 const isKey = (k: unknown): k is ServerKey =>
 	typeof k === 'object' &&

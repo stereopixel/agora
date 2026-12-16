@@ -13,7 +13,7 @@
  *
  * publish needs ART_S3_ENDPOINT, ART_S3_KEY, ART_S3_SECRET, and optionally ART_S3_BUCKET
  * (agora-art) and ART_S3_REGION (us-east-1; R2 takes "auto"). check and pull need ART_ORIGIN,
- * the bucket's public URL (http://localhost:4390/agora-art for `just up`).
+ * where browsers read the bucket (http://localhost:4380/art-sets for `just up`).
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

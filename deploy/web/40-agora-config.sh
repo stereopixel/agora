@@ -16,8 +16,10 @@ RELAY_ONLY="${RELAY_ONLY:-false}"         # true: every player connects through 
 OPERATOR_NAME="${OPERATOR_NAME:-}"        # who runs the site (imprint and privacy pages)
 OPERATOR_EMAIL="${OPERATOR_EMAIL:-}"
 OPERATOR_ADDRESS="${OPERATOR_ADDRESS:-}"  # postal address; separate lines with ';'
-ART_ORIGIN="${ART_ORIGIN:-}"              # public URL of the art bucket (https://art.example.com/agora-art);
-                                          # the image holds no painted art, see docs/deploy.md
+ART_ORIGIN="${ART_ORIGIN:-/art-sets}"     # where browsers load painted art (docs/deploy.md, "Painted art"):
+                                          # /art-sets, this nginx passing on ART_UPSTREAM's bucket; or a
+                                          # CDN's https:// URL
+ART_UPSTREAM="${ART_UPSTREAM:-rustfs:9000}" # the art bucket's S3 server, for /art-sets
 PEER_UPSTREAM="${PEER_UPSTREAM:-peer:9000}"
 API_UPSTREAM="${API_UPSTREAM:-server:4300}"
 
@@ -43,10 +45,12 @@ case "$RELAY_ONLY" in
   *) echo "agora: RELAY_ONLY must be true or false, got '$RELAY_ONLY'" >&2; exit 1 ;;
 esac
 case "$ART_ORIGIN" in
-  '') echo "agora: WARNING set ART_ORIGIN: the image holds no painted art, so the Marchwall and Emberholm tables show none" >&2 ;;
-  *[\'\"\<\>\ ?#]*) echo "agora: ART_ORIGIN must be a plain http(s) URL, got '$ART_ORIGIN'" >&2; exit 1 ;;
-  http://*|https://*) ART_ORIGIN="${ART_ORIGIN%/}" ;;
-  *) echo "agora: ART_ORIGIN must start with http:// or https://, got '$ART_ORIGIN'" >&2; exit 1 ;;
+  *[\'\"\<\>\ ?#\\]*|*..*|//*) echo "agora: ART_ORIGIN must be a plain path or http(s) URL, got '$ART_ORIGIN'" >&2; exit 1 ;;
+  http://*|https://*|/?*) ART_ORIGIN="${ART_ORIGIN%/}" ;;
+  *) echo "agora: ART_ORIGIN must be a path (/art-sets) or an http(s) URL, got '$ART_ORIGIN'" >&2; exit 1 ;;
+esac
+case "$ART_UPSTREAM" in
+  ''|*[!A-Za-z0-9.:-]*) echo "agora: ART_UPSTREAM must be host:port, got '$ART_UPSTREAM'" >&2; exit 1 ;;
 esac
 if [ -z "$OPERATOR_NAME" ] || [ -z "$OPERATOR_EMAIL" ] || [ -z "$OPERATOR_ADDRESS" ]; then
   echo "agora: WARNING set OPERATOR_NAME, OPERATOR_EMAIL and OPERATOR_ADDRESS: the imprint and privacy pages show placeholders" >&2
@@ -63,10 +67,10 @@ window.__AGORA_CONFIG = { signaling: '$SIGNALING', iceServers: ${ICE_SERVERS:-[]
 JS
 
 # The pages' CSP (a <meta> from vite.config.ts, fixed at build time) allows pictures from this
-# site only: add the art origin (scheme, host and port) to every page's img-src. Rewritten from
-# the build's own list each start, so a changed ART_ORIGIN replaces the old one.
+# site only: an art origin on another host (a CDN) goes into every page's img-src. Rewritten
+# from the build's own list each start, so a changed ART_ORIGIN replaces the old one.
 ART_SRC=""
-if [ -n "$ART_ORIGIN" ]; then
+if [ "${ART_ORIGIN#http}" != "$ART_ORIGIN" ]; then
   ART_REST="${ART_ORIGIN#*://}"
   ART_SRC=" ${ART_ORIGIN%%://*}://${ART_REST%%/*}"
 fi
@@ -78,6 +82,6 @@ for page in "$HTML"/*.html; do
 done
 
 if [ "$STORE" = true ]; then GATE='# sales are open'; else GATE='return 404;'; fi
-sed -i "s|PEER_UPSTREAM_PLACEHOLDER|$PEER_UPSTREAM|; s|API_UPSTREAM_PLACEHOLDER|$API_UPSTREAM|g; s|STORE_GATE_PLACEHOLDER|$GATE|" \
+sed -i "s|ART_UPSTREAM_PLACEHOLDER|$ART_UPSTREAM|; s|PEER_UPSTREAM_PLACEHOLDER|$PEER_UPSTREAM|; s|API_UPSTREAM_PLACEHOLDER|$API_UPSTREAM|g; s|STORE_GATE_PLACEHOLDER|$GATE|" \
   /etc/nginx/conf.d/default.conf
-echo "agora: signaling=$SIGNALING turn=$TURN store=$STORE relay_only=$RELAY_ONLY art=${ART_ORIGIN:-none} peer=$PEER_UPSTREAM api=$API_UPSTREAM"
+echo "agora: signaling=$SIGNALING turn=$TURN store=$STORE relay_only=$RELAY_ONLY art=$ART_ORIGIN art_upstream=$ART_UPSTREAM peer=$PEER_UPSTREAM api=$API_UPSTREAM"

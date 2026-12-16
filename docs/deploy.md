@@ -153,7 +153,7 @@ For testing with people you know: `compose.prod.yml` runs only `web`, `peer` (si
 
 1. **Image:** [`images.yml`](../.github/workflows/images.yml) builds `ghcr.io/stereopixel/agora-web` on every push to `main` that changes it. Wait for that run before deploying, or the server pulls the previous image. While the package is private, add `ghcr.io` under Dokploy's **Registry** with a GitHub token that has `read:packages`.
 2. **Server, DNS, firewall:** sections 1–3, but the relay listens on `TURN_PORT` (3480), not 3478: open 3480 UDP and TCP instead.
-3. **App:** **Create project → Compose**, this repository, branch `main`, compose path `compose.prod.yml`. Domains: service **`web`**, port **80**, HTTPS on; and `art.<domain>` → service **`rustfs`**, port **9000**, HTTPS on.
+3. **App:** **Create project → Compose**, this repository, branch `main`, compose path `compose.prod.yml`. Domain: service **`web`**, port **80**, HTTPS on.
 4. **Environment:**
 
    | Variable | Value |
@@ -164,7 +164,6 @@ For testing with people you know: `compose.prod.yml` runs only `web`, `peer` (si
    | `TURN_PORT` | optional, `3480`; the firewall must allow it, UDP and TCP |
    | `RELAY_ONLY` | optional, `false` |
    | `OPERATOR_NAME`, `OPERATOR_EMAIL`, `OPERATOR_ADDRESS` | optional here; `/imprint` and `/privacy` show placeholders without them |
-   | `ART_ORIGIN` | the art bucket's public URL, `https://art.<domain>/agora-art` (required) |
    | `ART_S3_KEY`, `ART_S3_SECRET` | the bucket's keys: `openssl rand -hex 16` and `openssl rand -hex 32` (required) |
    | `WEB_TAG` | optional, `latest`; `sha-<full commit>` rolls back to that build |
 
@@ -175,20 +174,21 @@ The relay password is in `/config.js`, so anyone who can open the site can use y
 
 ## Painted art
 
-The painted art sets (`web/static/art/<game>/<set>/`, 25–50 MB each, built by `just art-<game> <set>`) are in neither git nor the web image. They are served from an S3 bucket, `agora-art`, which the `rustfs` service runs ([RustFS](https://rustfs.com), S3-compatible).
+The painted art sets (`web/static/art/<game>/<set>/`, 25–50 MB each, built by `just art-<game> <set>`) are in neither git nor the web image. They live in an S3 bucket, `agora-art`, which the `rustfs` service runs ([RustFS](https://rustfs.com), S3-compatible). Browsers load them from the site itself: `web`'s nginx passes `/art-sets/…` on from the bucket, so the art needs no domain of its own.
 
-- **Bucket:** the image's entrypoint creates the bucket at every start, with ACLs blocked and a policy that lets anyone read a file but not list, upload or delete (`deploy/rustfs/bootstrap/`).
+- **Bucket:** the image's entrypoint creates the bucket at every start, with ACLs blocked and a policy that lets anyone read a file but not list, upload or delete (`deploy/rustfs/bootstrap/`). Its S3 port, 4390, is bound to the server's loopback only.
 - **Layout:** each set goes to `<game>/<set>/<hash>/…`, the hash taken over its content. A published folder never changes, so browsers keep its files for a year (`Cache-Control: immutable`, set on upload), and pages still open on an older build keep loading theirs.
+- **The proxy** (`deploy/web/nginx.conf`) passes on GET and HEAD for a file in a pinned folder, `/art-sets/<game>/<set>/<hash>/<file>`, and nothing else: listings, the bucket root and `..` get the site's 404, and other methods a 403. `ART_UPSTREAM` (default `rustfs:9000`) names the bucket's server.
 - **The pin:** `web/src/lib/skins/art-sets.json` names the hash of every set. The build uses it, and a test fails if a skin names a set that isn't pinned, or one rebuilt here but not published.
-- **The site:** `ART_ORIGIN` (in `/config.js`) is the bucket's public URL. The web container also adds its host to the pages' CSP `img-src` at start (`40-agora-config.sh`). Without it the tables show no art: the container warns.
+- **The site:** `ART_ORIGIN` (default `/art-sets`, written into `/config.js`) is where pictures load from.
 
-**Publishing** from your machine: put the deployment's endpoint and keys in `art/.env.publish` (gitignored):
+**Publishing** from your machine, over an SSH tunnel to the bucket's loopback port (`ssh -N -L 4390:127.0.0.1:4390 <server>`, left open meanwhile). Put this in `art/.env.publish` (gitignored):
 
 ```sh
-ART_S3_ENDPOINT=https://art.<domain>
-ART_S3_KEY=…
-ART_S3_SECRET=…
-ART_ORIGIN=https://art.<domain>/agora-art
+ART_S3_ENDPOINT=http://localhost:4390
+ART_S3_KEY=…            # the deployment's ART_S3_KEY
+ART_S3_SECRET=…         # and ART_S3_SECRET
+ART_ORIGIN=https://<domain>/art-sets
 ```
 
 1. `just art-<game> <set>` builds the set.
@@ -197,9 +197,9 @@ ART_ORIGIN=https://art.<domain>/agora-art
 
 `just art-check` reads every pinned file from `ART_ORIGIN`, the way a browser does. On a fresh clone, `just art-pull` downloads the pinned sets into `web/static/art/` for the dev server.
 
-**Locally**, `just up` runs the same: a `rustfs` on `localhost:4390` (dev keys `agoradev`/`agoradevsecret`), every set built here published to it first, and the site on `localhost:4380` loading art from `http://localhost:4390/agora-art`, a different origin, as in production. The dev server (`just web-dev`) needs no bucket: it serves the sets from `web/static/art/`.
+**Locally**, `just up` runs the same: a `rustfs` with its S3 port on `localhost:4390` (dev keys `agoradev`/`agoradevsecret`), every set built here published to it first, and the site on `localhost:4380` loading art from `/art-sets`. The dev server (`just web-dev`) needs no bucket: it serves the sets from `web/static/art/`.
 
-**Moving to R2 and a CDN** changes settings only. Create the bucket with a custom domain (`art.<domain>`), allow public reads, point `art/.env.publish` at it (`ART_S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `ART_S3_REGION=auto`, an R2 token's keys), run `just art-publish`, then set `ART_ORIGIN=https://art.<domain>` and drop the `rustfs` service.
+**Moving to R2 and a CDN** changes settings only. Create the bucket with a custom domain (`art.<domain>`) and public reads, point `art/.env.publish` at it (`ART_S3_ENDPOINT=https://<account>.r2.cloudflarestorage.com`, `ART_S3_REGION=auto`, an R2 token's keys, `ART_ORIGIN=https://art.<domain>`), run `just art-publish`, then set the web service's `ART_ORIGIN=https://art.<domain>` and drop the `rustfs` service. The container adds that host to the pages' CSP `img-src` at start.
 
 **Old versions** stay in the bucket after a set is rebuilt. Delete a `<game>/<set>/<hash>/` folder once no deployed build pins it.
 
