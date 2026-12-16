@@ -304,7 +304,8 @@ export function matFor(pub: PublicView, seat: number): Mat {
 				count: pub.players[seat].hand,
 				label: 'cards',
 				tone: 'back',
-				limit: RULES.handLimit
+				limit: RULES.handLimit,
+				overNote: 'you discard down to five at Dusk'
 			}
 		],
 		stats,

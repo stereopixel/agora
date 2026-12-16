@@ -3,9 +3,7 @@ import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { defineConfig, type Plugin } from 'vite';
 import { execSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { localVersions } from './scripts/art-sets.ts';
 
 /** Short commit hash shown in the footer so you can tell what is deployed. */
 function commitHash() {
@@ -17,32 +15,6 @@ function commitHash() {
 	} catch {
 		return 'dev';
 	}
-}
-
-/**
- * A short content hash per art set (`static/art/<game>/<set>/`, keyed `<game>/<set>`), appended
- * to that set's URLs (`skins/art.ts` `artVersion`). nginx lets the browser keep versioned art for
- * a year, so a rebuilt set must change its URLs, and only that set's: a site deploy that leaves
- * the art alone keeps every player's cache.
- */
-function artVersions(): Record<string, string> {
-	const root = 'static/art';
-	const files = (dir: string): string[] =>
-		readdirSync(dir, { withFileTypes: true })
-			.flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]))
-			.sort();
-	const out: Record<string, string> = {};
-	for (const game of readdirSync(root)) {
-		if (!statSync(join(root, game)).isDirectory()) continue;
-		for (const set of readdirSync(join(root, game))) {
-			const dir = join(root, game, set);
-			if (!statSync(dir).isDirectory()) continue;
-			const h = createHash('sha1');
-			for (const f of files(dir)) h.update(f).update(readFileSync(f));
-			out[`${game}/${set}`] = h.digest('hex').slice(0, 10);
-		}
-	}
-	return out;
 }
 
 /**
@@ -92,7 +64,9 @@ function devConfig(): Plugin {
 export default defineConfig({
 	define: {
 		__COMMIT__: JSON.stringify(commitHash()),
-		__ART_VERSIONS__: JSON.stringify(artVersions())
+		// the dev server's `?v=` per locally built art set (`skins/art.ts`; a deployment loads
+		// published sets from ART_ORIGIN instead, pinned by `art-sets.json`)
+		__ART_VERSIONS__: JSON.stringify(localVersions())
 	},
 	server: { port: 5180, fs: { allow: ['src/lib/engine/pkg'] }, proxy: peerProxy() },
 	preview: { proxy: peerProxy() },
@@ -119,6 +93,8 @@ export default defineConfig({
 					'script-src': ['self', 'wasm-unsafe-eval'],
 					// Svelte transitions and skins set inline styles.
 					'style-src': ['self', 'unsafe-inline'],
+					// deploy/web/40-agora-config.sh adds ART_ORIGIN here at container start (painted
+					// art loads from the art bucket); keep the two in step
 					'img-src': ['self', 'data:', 'blob:'],
 					'font-src': ['self'],
 					// Our API and signaling, or the PeerJS public broker when SIGNALING=cloud.

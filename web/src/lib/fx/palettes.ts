@@ -34,12 +34,14 @@ export function ramp(base: string): string[] {
 	].map(hex);
 }
 
-/** A seat's ramp, from its token as the page has it (eight tokens, as the tables use them). */
-export function seatRamp(seat: number): string[] {
+/** A colour token's ramp (`--die-yellow`), as the page has it. */
+export function tokenRamp(token: string): string[] {
 	if (typeof document === 'undefined') return [...MATERIALS.ink];
-	const v = getComputedStyle(document.documentElement).getPropertyValue(`--seat-${seat % 8}`);
-	return ramp(v);
+	return ramp(getComputedStyle(document.documentElement).getPropertyValue(token));
 }
+
+/** A seat's ramp, from its token as the page has it (eight tokens, as the tables use them). */
+export const seatRamp = (seat: number) => tokenRamp(`--seat-${seat % 8}`);
 
 /** The art kit's material ramps (dark to bright), for effects that aren't a seat's. */
 export const MATERIALS = {
@@ -53,5 +55,7 @@ export const MATERIALS = {
 	/** A hex: violet. */
 	hex: ['#140a22', '#2e1650', '#5a2a8a', '#9a5ad0', '#d8b0ff', '#ffffff'],
 	/** Bone-white dice pips: ink and lit. */
-	pip: ['#1c120c', '#fff4dc']
+	pip: ['#1c120c', '#fff4dc'],
+	/** Ink pips, for a light die (yellow): rim and dot. */
+	pipDark: ['#fff4dc', '#1c120c']
 } as const satisfies Record<string, readonly string[]>;

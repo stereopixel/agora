@@ -31,6 +31,11 @@ describe("production settings", () => {
     expect(EnvSchema.parse(launch).STORE).toBe(false);
   });
 
+  test("STORE=demo boots with sales off at the server (the shop runs in each browser)", () => {
+    expect(problems({ ...launch, STORE: "demo" })).toEqual([]);
+    expect(EnvSchema.parse({ ...launch, STORE: "demo" }).STORE).toBe(false);
+  });
+
   test("sales off still refuses dev-grade basics", () => {
     expect(problems({ ...launch, PUBLIC_URL: "http://agora.example" })).toEqual(["PUBLIC_URL"]);
     expect(problems({ ...launch, ENTITLEMENT_KEY: "" })).toEqual(["ENTITLEMENT_KEY"]);

@@ -7,13 +7,14 @@ const ids = (r: ReturnType<typeof resolveLooks>, slot: string) => r.shown.map((s
 
 describe('the catalog', () => {
 	test('every slot has a free default that sets nothing, and an alternative', () => {
+		// A style slot may start with its one painted set: more come as they're painted.
 		for (const [game, slots] of Object.entries(SLOTS)) {
 			for (const sl of slots) {
 				const skins = SKINS.filter((s) => s.game === game && s.slot === sl.id);
 				expect(skins[0]!.free).toBe(true);
 				expect(skins[0]!.vars).toEqual({});
 				expect(skins[0]!.theme).toBeUndefined();
-				expect(skins.length).toBeGreaterThanOrEqual(2);
+				expect(skins.length).toBeGreaterThanOrEqual(sl.id === 'style' ? 1 : 2);
 			}
 		}
 	});
@@ -134,7 +135,7 @@ describe('resolving looks', () => {
 				[
 					'hearts-table-midnight',
 					'quayside-rim-brass-x',
-					'emberholm-sea-shallows',
+					'marchwall-lowpoly',
 					'quayside-board-sandstone'
 				]
 			],
@@ -143,27 +144,27 @@ describe('resolving looks', () => {
 		expect(ids(r, 'board')).toEqual(['quayside-board-sandstone']);
 		expect(ids(r, 'marker')).toEqual([defaultSkin('quayside', 'marker').id]);
 		// A seat skin named in a room slot's place does nothing there.
-		const r2 = resolveLooks('emberholm', 1, [['emberholm-edge-driftwood']], []);
-		expect(ids(r2, 'board')).toEqual(['emberholm-sea-open']);
-		expect(ids(r2, 'piece')).toEqual(['emberholm-edge-driftwood']);
+		const r2 = resolveLooks('quayside', 1, [['quayside-rim-brass']], []);
+		expect(ids(r2, 'board')).toEqual(['quayside-board-printed']);
+		expect(ids(r2, 'marker')).toEqual(['quayside-rim-brass']);
 	});
 
 	test("room slots are seat 0's, whatever the others ask for", () => {
 		const r = resolveLooks(
-			'emberholm',
+			'quayside',
 			3,
-			[['emberholm-sea-shallows'], ['emberholm-sea-ashfall'], ['emberholm-sea-midsummer']],
-			[null, { items: ['emberholm-pack-ashfall'] }, null]
+			[['quayside-board-sandstone'], ['quayside-board-lantern'], ['quayside-board-winter']],
+			[null, { items: ['quayside-pack-lantern'] }, null]
 		);
-		expect(ids(r, 'board')).toEqual(Array(3).fill('emberholm-sea-shallows'));
+		expect(ids(r, 'board')).toEqual(Array(3).fill('quayside-board-sandstone'));
 		// Seat 0's paid board needs seat 0's badge.
 		const r2 = resolveLooks(
-			'emberholm',
+			'quayside',
 			2,
-			[['emberholm-sea-ashfall'], []],
-			[null, { items: ['emberholm-pack-ashfall'] }]
+			[['quayside-board-lantern'], []],
+			[null, { items: ['quayside-pack-lantern'] }]
 		);
-		expect(ids(r2, 'board')).toEqual(Array(2).fill('emberholm-sea-open'));
+		expect(ids(r2, 'board')).toEqual(Array(2).fill('quayside-board-printed'));
 	});
 
 	test("a viewer may see the room in a skin of its own; the table's stays everyone's", () => {

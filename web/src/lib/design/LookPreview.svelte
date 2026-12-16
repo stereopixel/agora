@@ -9,7 +9,6 @@
 	import SkinSwatch from './SkinSwatch.svelte';
 	import { artRoot, artVersion } from '#lib/skins/art.js';
 	import type { GameId } from '#lib/engine/index.js';
-	import { CITY, SETTLEMENT } from '#lib/games/emberholm/art.js';
 	import { skinStyle, type Skin } from '#lib/skins/catalog.js';
 
 	interface Props {
@@ -23,27 +22,7 @@
 	let { game, skins, seat = 0, class: klass = '' }: Props = $props();
 	const style = $derived(skinStyle(...skins));
 	const art = $derived(skins.find((s) => s.art));
-	const drawn = $derived(game === 'hearts' || game === 'quayside' || game === 'emberholm');
-
-	const hexAt = (x: number, y: number, r = 9.2) =>
-		[0, 1, 2, 3, 4, 5]
-			.map((k) => {
-				const a = ((60 * k - 30) * Math.PI) / 180;
-				return `${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)}`;
-			})
-			.join(' ');
-	const island = [
-		[40, 30, 'forest'],
-		[56, 30, 'fields'],
-		[72, 30, 'hills'],
-		[32, 44, 'pasture'],
-		[48, 44, 'mountain'],
-		[64, 44, 'forest'],
-		[80, 44, 'fields'],
-		[40, 58, 'hills'],
-		[56, 58, 'pasture'],
-		[72, 58, 'forest']
-	] as const;
+	const drawn = $derived(game === 'hearts' || game === 'quayside');
 </script>
 
 <div class="preview relative overflow-hidden rounded-2xl {klass}" {style} aria-hidden="true">
@@ -79,7 +58,7 @@
 				{/each}
 			</div>
 		</div>
-	{:else if game === 'quayside'}
+	{:else}
 		<svg viewBox="0 0 120 80" class="block size-full" preserveAspectRatio="xMidYMid slice">
 			<rect width="120" height="80" fill="var(--qs-street)" />
 			<rect width="120" height="58" fill="var(--qs-pavement)" />
@@ -134,63 +113,6 @@
 			{/each}
 			<rect y="58" width="120" height="22" fill="var(--qs-water)" />
 			<path d="M0 64h120M0 70h120M0 76h120" stroke="var(--qs-water-2)" stroke-width="0.7" />
-		</svg>
-	{:else}
-		<svg viewBox="0 0 112 88" class="block size-full" preserveAspectRatio="xMidYMid slice">
-			<rect width="112" height="88" fill="var(--eh-sea-2)" />
-			<rect x="4" y="4" width="104" height="80" rx="8" fill="var(--eh-sea)" />
-			<path
-				d="M10 76h92M14 12h30"
-				stroke="var(--eh-sea-2)"
-				stroke-width="1.5"
-				stroke-linecap="round"
-			/>
-			{#each island as [x, y] (`${x},${y}`)}
-				<polygon points={hexAt(x, y, 11.2)} fill="var(--eh-surf)" />
-			{/each}
-			{#each island as [x, y] (`s${x},${y}`)}
-				<polygon points={hexAt(x, y, 10.2)} fill="var(--eh-shore)" />
-			{/each}
-			{#each island as [x, y, t] (`h${x},${y}`)}
-				<polygon points={hexAt(x, y, 8.6)} fill="var(--eh-{t})" />
-			{/each}
-			<!-- this player's road, settlement and city -->
-			<g stroke-linecap="round">
-				<line
-					x1="44"
-					y1="37"
-					x2="52"
-					y2="37"
-					stroke="var(--piece-rim, rgb(0 0 0 / 0.45))"
-					stroke-width="3.2"
-				/>
-				<line x1="44" y1="37" x2="52" y2="37" stroke="var(--seat-{seat % 8})" stroke-width="2" />
-				<line
-					x1="60"
-					y1="51"
-					x2="68"
-					y2="51"
-					stroke="var(--piece-rim, rgb(0 0 0 / 0.45))"
-					stroke-width="3.2"
-				/>
-				<line x1="60" y1="51" x2="68" y2="51" stroke="var(--seat-{seat % 8})" stroke-width="2" />
-			</g>
-			<path
-				d={SETTLEMENT}
-				transform="translate(48 37) scale(16)"
-				fill="var(--seat-{seat % 8})"
-				stroke="var(--piece-rim, var(--eh-token))"
-				stroke-width="0.07"
-				stroke-linejoin="round"
-			/>
-			<path
-				d={CITY}
-				transform="translate(64 51) scale(16)"
-				fill="var(--seat-{seat % 8})"
-				stroke="var(--piece-rim, var(--eh-token))"
-				stroke-width="0.07"
-				stroke-linejoin="round"
-			/>
 		</svg>
 	{/if}
 </div>

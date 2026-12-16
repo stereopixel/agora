@@ -11,6 +11,8 @@
 	import type { Counts, PublicView } from '#lib/engine/emberholm.js';
 	import Resource from '../Resource.svelte';
 	import { GUARDS_TEXT, cornerPlace, guardName } from '../explain.js';
+	import { useArt } from '#lib/skins/art.js';
+	import { guardPiece, paint } from '../paint.js';
 	import type { AshUi } from './controller.svelte.js';
 	import {
 		guardWhy,
@@ -32,6 +34,7 @@
 	}
 	let { ui, pub, me, have, busy, myTurn, onboard }: Props = $props();
 	const ctx = $derived<AshCtx>({ pub, me, have, busy, myTurn, moves: ui.moves });
+	const art = useArt('emberholm');
 	const view = $derived(pub.ashfleet!);
 	const mine = $derived(guardsOf(ctx));
 	const of = (rank: number) => mine.filter((m) => m.g.rank === rank).length;
@@ -96,6 +99,7 @@
 			aria-describedby={raiseWhy ? 'raise-why' : undefined}
 			onclick={raise}
 		>
+			<img class="fig" src={paint.piece(art(), 'militia', me)} alt="" />
 			{#if raiseWhy}<Icon name="lock" size={13} />{:else}<Icon name="plus" size={15} />{/if}
 			<span class="font-semibold">Raise a militia</span>
 			{@render cost(ASH_COSTS.guard)}
@@ -118,7 +122,7 @@
 					onfocusout={() => ui.spot === c && (ui.spot = null)}
 				>
 					<p class="flex items-baseline gap-1.5 text-sm">
-						<span class="rank" aria-hidden="true">{'★'.repeat(g.rank)}</span>
+						<img class="fig" src={paint.piece(art(), guardPiece(g.rank, g.active), me)} alt="" />
 						<span class="font-semibold">{guardName(g.rank, g.active)}</span>
 					</p>
 					<p class="truncate text-xs text-ink-soft">{cornerPlace(pub, c)}</p>
@@ -204,9 +208,11 @@
 	.guard.spot {
 		box-shadow: 0 0 0 2px var(--accent);
 	}
-	.rank {
-		color: var(--ash-politics);
-		letter-spacing: -0.1em;
+	/* the guard as its painted piece: standing when active, seated when idle */
+	.fig {
+		height: 2rem;
+		width: auto;
+		flex: none;
 	}
 	.why {
 		margin-top: 0.35rem;

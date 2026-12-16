@@ -14,7 +14,6 @@
 	import Hand from '#lib/design/Hand.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import Logo from '#lib/design/Logo.svelte';
-	import LookBoard from '#lib/games/emberholm/LookBoard.svelte';
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
@@ -209,7 +208,6 @@
 		{ id: 'dw-terms', group: 'Driftwake', name: 'Composing terms' },
 		{ id: 'dw-ship', group: 'Driftwake', name: 'Your ship (sheet)' },
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
-		{ id: 'art-emberholm', group: 'Art', name: 'Emberholm look board (renders)' },
 		{ id: 'art-quayside', group: 'Art', name: 'Quayside look board (renders)' },
 		{ id: 'art-marchwall', group: 'Art', name: 'Marchwall tiles joined on random boards' },
 		{ id: 'eh-opening', group: 'Emberholm', name: 'Opening: placing a settlement' },
@@ -253,7 +251,6 @@
 		{ id: 'results-cheat', group: 'End', name: 'Cheating caught' },
 		{ id: 'look-hearts', group: 'Looks', name: 'Hearts, skinned (club felt, three backs)' },
 		{ id: 'look-quayside', group: 'Looks', name: 'Quayside, skinned (Lantern quay, rims)' },
-		{ id: 'look-emberholm', group: 'Looks', name: 'Emberholm, skinned (Ashfall, edges)' },
 		{ id: 'look-sandstone', group: 'Looks', name: 'Quayside, free Sandstone board' },
 		{ id: 'look-shallows', group: 'Looks', name: 'Emberholm, free Shallows island' },
 		{ id: 'profile', group: 'Profile', name: 'Profile, well used' },
@@ -698,8 +695,6 @@
 					home="/design"
 				/>
 			{/await}
-		{:else if screen.id === 'art-emberholm'}
-			<LookBoard />
 		{:else if screen.id === 'art-quayside'}
 			<QuaysideLookBoard />
 		{:else if screen.id === 'art-marchwall'}

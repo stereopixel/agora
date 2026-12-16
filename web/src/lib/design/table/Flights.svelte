@@ -22,6 +22,8 @@
 		color: string;
 		/** A stroked glyph on a 24-unit grid. */
 		icon?: string;
+		/** A picture filling the token or card (the game's painted art); wins over `icon`. */
+		img?: string;
 		/** Drawn as a card, not a token. */
 		card?: boolean;
 	}
@@ -110,7 +112,9 @@
 	<div class="flights" aria-hidden="true">
 		{#each flights as f (f.id)}
 			<span class="thing" class:card={f.card} style="--c: {f.color}" use:fly={f}>
-				{#if f.icon}
+				{#if f.img}
+					<img src={f.img} alt="" />
+				{:else if f.icon}
 					<svg viewBox="0 0 24 24"><path d={f.icon} /></svg>
 				{/if}
 			</span>
@@ -140,6 +144,12 @@
 			0 0 0 2px var(--surface),
 			var(--shadow-float);
 		opacity: 0;
+	}
+	.thing img {
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		object-fit: cover;
 	}
 	.thing.card {
 		width: 1.6rem;

@@ -142,6 +142,8 @@ export interface FxCall {
 	px?: number;
 	/** The effect's own options (a die's `value`). */
 	opts?: Record<string, unknown>;
+	/** Silent: the game sounds this moment with its own cue. */
+	quiet?: boolean;
 }
 
 /** A seed from an event's place in the game, so a replay looks the same. */

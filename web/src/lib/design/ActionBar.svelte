@@ -1,7 +1,7 @@
 <!--
 	Everything a player could do in this phase, as tiles that stay put all game: a picture of what
 	it makes (the game's `artView`, else the item's icon), its name and its cost (`costView`, which
-	fades what you're short of). A tile is ready (solid), on (its mode is active: tap the board), or
+	fades what you're short of). A tile is ready (solid; a buy you can afford glows in the accent), on (its mode is active: tap the board), or
 	blocked: muted, and tapping it says why ("Need 1 brick", "Roll first") right there, so phones see
 	the reason too. Beside the board (`grid`) tiles sit two by two (three
 	across when there are three) with room for a short reason
@@ -178,6 +178,7 @@
 		class:menu={inMenu}
 		class:on={a.on}
 		class:blocked={!!a.why}
+		class:ready={!a.why && !a.on && a.cost !== undefined}
 		class:roomy={grid && !dense}
 		aria-disabled={a.why ? 'true' : undefined}
 		aria-pressed={a.on === undefined ? undefined : a.on}
@@ -370,6 +371,28 @@
 		border-color: var(--accent);
 		background: var(--accent-soft);
 		box-shadow: 0 0 0 1.5px var(--accent);
+	}
+	/* something you can buy right now: it stands out from what you can't, and pops as it turns ready */
+	.act.ready {
+		border: 2px solid var(--accent);
+		background: color-mix(in oklab, var(--accent) 22%, var(--surface));
+		box-shadow:
+			0 0 0 1px color-mix(in oklab, var(--accent) 60%, transparent),
+			0 0 18px color-mix(in oklab, var(--accent) 55%, transparent);
+	}
+	.act.ready:hover {
+		border-color: var(--accent);
+		background: color-mix(in oklab, var(--accent) 32%, var(--surface));
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.act.ready {
+			animation: ready-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+		}
+	}
+	@keyframes ready-in {
+		40% {
+			transform: scale(1.06);
+		}
 	}
 	.act.blocked {
 		border-color: var(--line);

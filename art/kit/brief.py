@@ -192,6 +192,12 @@ EXTRA: dict[str, dict[str, str]] = {
     },
 }
 
+# Each game's pilot sheets: the first batch, signed off before the rest is painted.
+PILOT = {
+    "marchwall": " Pilot first: sheets 01, 08, 12, 14 and 15.",
+    "emberholm": " Land sheets need their guide attached (run `python3 art/kit/guides_hex.py`): sheet 01 `art/kit/guides/emberholm-land-1.png`, sheet 06 `-land-2`, sheet 07 `-land-3`, sheet 08 `-land-4`, sheet 24 `-land-5`.",
+}
+
 HEAD = """# Art kit brief: {title}, {skin} skin
 
 Copy one block at a time into the image generator. Save each result as `art/kit/src/{game}/{skin}/sheet-<NN-name>.png` (JPEG is fine), then run `just art-{game} {skin}`.{pilot}
@@ -247,7 +253,7 @@ def brief(game: str, skin: str) -> str:
         if skin in SUBJECTS.get(game, {})
         else "only the style changes"
     )
-    pilot = "" if game == "ui" else " Pilot first: sheets 01, 08, 12, 14 and 15."
+    pilot = PILOT.get(game, "")
     title = "UI props" if game == "ui" else game.capitalize()
     return (
         HEAD.format(title=title, game=game, skin=skin, changes=changes, pilot=pilot)

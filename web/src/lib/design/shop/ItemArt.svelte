@@ -11,7 +11,7 @@
 </script>
 
 {#if item.skin}
-	<SkinSwatch skin={item.skin} class="rounded-2xl {item.skin.art ? '' : 'art'} {klass}" />
+	<SkinSwatch skin={item.skin} class="rounded-2xl {item.skin.art ? '' : 'item-art'} {klass}" />
 {:else}
 	<div class="relative {klass}" aria-hidden="true">
 		{#each fan as s, i (s.id)}
@@ -20,14 +20,14 @@
 				class="absolute inset-[10%]"
 				style="transform: translateX({off * 22}%) rotate({off * 9}deg); z-index: {i}"
 			>
-				<SkinSwatch skin={s} seat={i} class="art size-full rounded-2xl" />
+				<SkinSwatch skin={s} seat={i} class="item-art size-full rounded-2xl" />
 			</span>
 		{/each}
 	</div>
 {/if}
 
 <style>
-	:global(.art) {
+	:global(.item-art) {
 		box-shadow: 0 10px 24px color-mix(in srgb, var(--night) 40%, transparent);
 	}
 </style>

@@ -65,22 +65,30 @@ migrate:
 api-test:
     cd server && bun run test && bun run test:integration
 
-# Everything (postgres, server, signaling, web on localhost:4380).
-up:
+# Everything (postgres, server, signaling, the art bucket on localhost:4390, web on
+# localhost:4380), as production runs it: the painted art built here is published to the local
+# bucket first, and the site loads it from there.
+up: _art-local
     NODE_ENV=${NODE_ENV:-development} COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d
 
 # Rehearse opening sales: the full stack with STORE=true on the Polar sandbox (needs the
 # sandbox POLAR_ACCESS_TOKEN and POLAR_WEBHOOK_SECRET in .env). See docs/opening-sales.md.
-up-sales:
+up-sales: _art-local
     STORE=true POLAR_SERVER=sandbox NODE_ENV=${NODE_ENV:-development} COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d
 
 # Show the shop with nothing behind it: the site and signaling only (no API, database or
 # Polar), the shop played in each browser with demo coins (STORE=demo). Stop with `just down`.
-up-demo:
-    STORE=demo TURN=none COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d --no-deps web peer
+up-demo: _art-local
+    STORE=demo TURN=none COMMIT_SHA=$(git rev-parse --short HEAD 2>/dev/null || echo dev) docker compose up --build -d --no-deps web peer rustfs
 
 down:
     docker compose down
+
+# Start the local art bucket (localhost:4390) and publish every set built here to it, which pins
+# them in web/src/lib/skins/art-sets.json for the web image.
+_art-local:
+    docker compose up -d --wait rustfs
+    ART_S3_ENDPOINT=http://localhost:4390 ART_S3_KEY=${ART_S3_KEY:-agoradev} ART_S3_SECRET=${ART_S3_SECRET:-agoradevsecret} bun web/scripts/art-publish.ts publish
 
 # A database backup now, into the `backups` volume (the backup service also takes one nightly).
 backup:
@@ -110,13 +118,30 @@ check: wasm
     cd web && bun run check && bun run lint && bun run test && bun run build
     cd server && bun run typecheck && bun run test
 
-# Render a game's art from art/<game>/<game>.blend (Blender on PATH). `just art emberholm settlement,city`
-art game only="":
-    blender -b art/{{game}}/{{game}}.blend -P art/render.py -- {{ if only != "" { "--only " + only } else { "" } }}
-
 # Build one skin of Marchwall's painted art from the kit (art/kit/README.md): clean the sheets, bake followers, compose every tile.
 art-marchwall skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides.py && python3 art/kit/marchwall.py clean --skin {{skin}} && python3 art/kit/followers_marchwall.py --skin {{skin}} && python3 art/kit/compose_marchwall.py --web --skin {{skin}}'
+    @echo 'now publish it: just art-publish marchwall/{{skin}}'
+
+# Build Emberholm's painted parts for one skin: clean the sheets, then compose web/static/art/emberholm/<skin>/.
+art-emberholm skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides_hex.py && python3 art/kit/emberholm.py clean --skin {{skin}} && python3 art/kit/compose_emberholm.py --skin {{skin}}'
+    @echo 'now publish it: just art-publish emberholm/{{skin}}'
+
+# Publish painted art sets (`<game>/<set>`; none: every set built here) to the deployment's art
+# bucket and pin them in web/src/lib/skins/art-sets.json; commit that file. Keys and endpoint
+# from art/.env.publish (docs/deploy.md, "Painted art").
+art-publish *sets:
+    set -a; [ ! -f art/.env.publish ] || . ./art/.env.publish; set +a; bun web/scripts/art-publish.ts publish {{sets}}
+
+# Every set the manifest pins is readable from the deployment's art origin (ART_ORIGIN in art/.env.publish).
+art-check:
+    set -a; [ ! -f art/.env.publish ] || . ./art/.env.publish; set +a; bun web/scripts/art-publish.ts check
+
+# Download painted art sets (default: every one the manifest pins) into web/static/art, for a
+# fresh clone's dev server, from ART_ORIGIN (art/.env.publish, or set it).
+art-pull *sets:
+    set -a; [ ! -f art/.env.publish ] || . ./art/.env.publish; set +a; bun web/scripts/art-publish.ts pull {{sets}}
 
 # Cut a skin's interface props (art/kit/src/ui/<skin>/sheet-40-ui-props.*) into web/static/art/ui/<skin>/.
 art-ui skin="steampunk":

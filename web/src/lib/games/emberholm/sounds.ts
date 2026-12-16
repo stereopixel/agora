@@ -27,13 +27,16 @@ export function beatCues(beat: Beat, me: number, seats: number): Cue[] {
 			const others = beat.moves.some((m) => m.seat !== me && m.delta > 0);
 			const out: Cue[] = [];
 			// goods land once the dice have stopped
-			if (mine) out.push({ id: 'card.move', delay: 0.5 });
-			else if (others) out.push({ id: 'card.move', gain: OTHERS, delay: 0.5 });
+			if (mine) out.push({ id: 'emberholm.harvest', delay: 0.5 });
+			else if (others) out.push({ id: 'emberholm.harvest', gain: OTHERS, delay: 0.5 });
 			return out;
 		}
 		case 'landing':
 			return [
-				{ id: beat.held ? 'ui.confirm' : beat.losers.includes(me) ? 'ui.lose' : 'ui.notice' }
+				{
+					// the island holds: the honour fanfare; it falls: a loss for whoever lost a city
+					id: beat.held ? 'emberholm.honour' : beat.losers.includes(me) ? 'ui.lose' : 'ui.notice'
+				}
 			];
 		case 'pillage':
 			return [{ id: 'ui.error', ...who(beat.seat, me, seats) }];
@@ -56,11 +59,7 @@ export function eventCues(events: readonly Event[], me: number, seats: number): 
 	for (const e of events) {
 		switch (e.type) {
 			case 'built':
-				out.push({
-					id: 'piece.place',
-					rate: e.piece === 'city' ? 0.8 : e.piece === 'road' ? 1.25 : 1,
-					...who(e.seat, me, seats)
-				});
+				out.push({ id: `emberholm.${e.piece}`, ...who(e.seat, me, seats) });
 				break;
 			case 'robber':
 				out.push({ id: 'emberholm.robber', ...who(e.seat, me, seats) });
@@ -69,7 +68,7 @@ export function eventCues(events: readonly Event[], me: number, seats: number): 
 				out.push({ id: 'card.flip', ...who(e.seat, me, seats) });
 				break;
 			case 'bonus':
-				if (e.seat !== null) out.push({ id: 'ui.notice', rate: 1.2, ...who(e.seat, me, seats) });
+				if (e.seat !== null) out.push({ id: 'emberholm.honour', ...who(e.seat, me, seats) });
 				break;
 			case 'won':
 				out.push(outcomeCue(e.seat === me));

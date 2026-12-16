@@ -8,8 +8,11 @@ import { followerHref, landHref, tileHref } from './px.js';
 
 const staticDir = new URL('../../../../static', import.meta.url).pathname;
 const has = (url: string) => existsSync(staticDir + url);
-/** Every art set a Marchwall skin names: each must be built whole (`just art-marchwall <art>`). */
-const sets = SKINS.filter((s) => s.game === 'marchwall' && s.art).map((s) => s.art!);
+/** Every art set a Marchwall skin names: each must be built whole (`just art-marchwall <art>`).
+ * Checked where it is built (or pulled: `just art-pull`); the sets aren't in git. */
+const sets = SKINS.filter((s) => s.game === 'marchwall' && s.art)
+	.map((s) => s.art!)
+	.filter((art) => existsSync(`${staticDir}/art/marchwall/${art}`));
 
 describe.each(sets)('marchwall art set %s', (art) => {
 	const root = artRoot('marchwall', art);

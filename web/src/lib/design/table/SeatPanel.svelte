@@ -14,6 +14,10 @@
 		label: string;
 		/** What it means, shown when asked (hover, focus or tap). */
 		tip?: string;
+		/** It needs the player's attention now (a hand over its limit): drawn in the alarm colour. */
+		warn?: boolean;
+		/** The game's own picture of what is counted (a painted piece), before the number. */
+		pic?: string;
 	}
 </script>
 
@@ -34,6 +38,8 @@
 		scoreLabel?: string;
 		/** Where the points come from, shown when the score is asked about. */
 		scoreTip?: string;
+		/** Points only you can see (hidden relics): "1 hidden" under the score. */
+		hidden?: number;
 		stats?: SeatStat[];
 		/** A picture for the portrait (a pixel head), drawn crisp. */
 		portrait?: string | null;
@@ -71,6 +77,7 @@
 		bot = false,
 		online = true,
 		children,
+		hidden,
 		class: klass = '',
 		onshow,
 		showing = false
@@ -126,6 +133,7 @@
 				<b class="num">{score}</b>{#if goal}{' '}<small>
 						of {goal}
 					</small>{:else if scoreLabel}{' '}<small>{scoreLabel}</small>{/if}
+				{#if hidden}<small class="hidden-pts">+{hidden} hidden</small>{/if}
 			</span>
 		{/snippet}
 		{#if scoreTip}<Tip text={scoreTip}>{@render points()}</Tip>{:else}{@render points()}{/if}
@@ -136,13 +144,13 @@
 			{#each stats as s (s.label)}
 				{#snippet value()}
 					<span class="v">
-						<b class="num">{s.value}</b>{#if s.of !== undefined}<small class="num">
+						{#if s.pic}<img class="pic" src={s.pic} alt="" />{/if}<b class="num">{s.value}</b>{#if s.of !== undefined}<small class="num">
 								/{s.of}
 							</small>{/if}
 					</span>
-					<span class="label" aria-hidden="true">{s.label}</span>
+					<span class="label" class:pictured={!!s.pic} aria-hidden="true">{s.label}</span>
 				{/snippet}
-				<div class="well">
+				<div class="well" class:warn={s.warn}>
 					<dt class="sr-only">{s.label}</dt>
 					<dd>
 						{#if s.tip}<Tip text={s.tip}>
@@ -338,8 +346,28 @@
 	.stats dd {
 		display: grid;
 	}
+	/* what needs attention never blends in */
+	.stats .well.warn {
+		/* the theme's alarm ink as the fill, the panel's own colour as the text (same contrast) */
+		background: var(--on-plate-danger);
+		box-shadow: 0 0 0 2px var(--on-plate-danger);
+		color: var(--plate);
+	}
+	.stats .warn b,
+	.stats .warn small,
+	.stats .warn .label {
+		color: inherit;
+	}
 	.stats .v {
 		white-space: nowrap;
+	}
+	.stats .pic {
+		display: inline-block;
+		width: 1.35rem;
+		height: 1.35rem;
+		margin-right: 0.2rem;
+		vertical-align: -0.2rem;
+		object-fit: contain;
 	}
 	.tipped {
 		display: grid;
@@ -412,6 +440,10 @@
 	}
 	/* the rail: limits ("/25") are on the faction card; three numbers a row */
 	.compact .stats small {
+		display: none;
+	}
+	/* the picture says what it counts; the word stays for screen readers (the dt) */
+	.compact .stats .label.pictured {
 		display: none;
 	}
 	.compact .stats b {

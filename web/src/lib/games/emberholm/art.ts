@@ -47,19 +47,9 @@ export const DEV_ICONS: Record<string, string> = {
 	relic: 'M12 3.5 15 9l-3 11.5L9 9zM9 9h6M7 21h10'
 };
 
-/** The robber (filled), centred on the origin, about 1 unit wide. */
-export const ROBBER =
-	'M-.38.2a.2.2 0 0 1-.02-.4.27.27 0 0 1 .3-.26.3.3 0 0 1 .52-.08.24.24 0 0 1 .36.2.2.2 0 0 1 .02.4z';
-
 /** A settlement and a city (filled), centred on the origin. */
 export const SETTLEMENT = 'M-.22.2V-.04L0-.24.22-.04V.2z';
 export const CITY = 'M-.34.24V-.06L-.14-.24.06-.06V-.14L.2-.3.34-.14V.24z';
-
-/** Tidewild's ship (filled), centred on the origin, about 0.6 units long: hull and sail. */
-export const BOAT_HULL = 'M-.3-.02h.6l-.1.16h-.4z';
-export const BOAT_SAIL = 'M.02-.04V-.36l.2.3z';
-/** The corsair's sail (filled): a jagged square sail. */
-export const CORSAIR_SAIL = 'M-.16-.06v-.3h.3l-.05.08.05.08-.05.07.05.07z';
 
 /** Tidewild's goal spots (T14–T17), in board units around their centre. */
 export const GOAL_ICONS = {
@@ -84,9 +74,3 @@ export const GOOD_VARS = [
 	'--eh-cloth',
 	'--eh-coin'
 ] as const;
-
-/** Where the robber stands on its hex: its foot this far below the hex centre (just in front of
- * the number token, so the number still reads), at this scale of its render. The same on the
- * desert and for the staged move's ghost. */
-export const ROBBER_FOOT = 0.64;
-export const ROBBER_SCALE = 1.1;

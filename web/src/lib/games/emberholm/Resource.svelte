@@ -1,12 +1,17 @@
 <!--
-	A resource (or an Ashfleet commodity) as a small card: its colour and glyph, with an optional count in a pip. Shared by
+	A resource as a small painted card (its round picture at `sm`), or an Ashfleet commodity as its
+	colour and glyph, with an optional count in a pip. Shared by
 	the hand, offers, the bank and the rules. `change` makes the pip say what just changed ("+2", "−1")
 	for a moment, then the count again: the change shows on the number itself, covering nothing.
 -->
 <script lang="ts">
 	import { GOOD_NAMES } from '#lib/engine/emberholm.js';
 	import ChangePip, { type Change } from '#lib/design/table/ChangePip.svelte';
+	import { useArt } from '#lib/skins/art.js';
 	import { GOOD_VARS, RESOURCE_ICONS } from './art.js';
+	import { paint } from './paint.js';
+
+	const CARD_NAMES = ['lumber', 'brick', 'wool', 'grain', 'ore', 'paper', 'cloth', 'coin'];
 
 	interface Props {
 		resource: number;
@@ -29,27 +34,43 @@
 	}: Props = $props();
 	const px = $derived({ sm: 26, md: 40, lg: 52 }[size]);
 	const icon = $derived({ sm: 15, md: 22, lg: 28 }[size]);
+	const art = useArt('emberholm');
+	/** Every good is painted (`paint.ts`): the five resources and Ashfleet's three commodities. */
+	const painted = $derived(resource < CARD_NAMES.length);
+	const src = $derived(
+		!painted
+			? null
+			: size === 'sm'
+				? paint.res(art(), resource)
+				: paint.card(art(), CARD_NAMES[resource])
+	);
 </script>
 
 <span
 	class="res {klass}"
 	class:faint
+	class:painted
+	class:round={painted && size === 'sm'}
 	style="--w: {px}px; --c: var({GOOD_VARS[resource]})"
 	title={GOOD_NAMES[resource]}
 >
-	<svg
-		viewBox="0 0 24 24"
-		width={icon}
-		height={icon}
-		fill="none"
-		stroke="white"
-		stroke-width="1.9"
-		stroke-linejoin="round"
-		stroke-linecap="round"
-		aria-hidden="true"
-	>
-		<path d={RESOURCE_ICONS[resource]} />
-	</svg>
+	{#if src}
+		<img {src} alt="" draggable="false" />
+	{:else}
+		<svg
+			viewBox="0 0 24 24"
+			width={icon}
+			height={icon}
+			fill="none"
+			stroke="white"
+			stroke-width="1.9"
+			stroke-linejoin="round"
+			stroke-linecap="round"
+			aria-hidden="true"
+		>
+			<path d={RESOURCE_ICONS[resource]} />
+		</svg>
+	{/if}
 	{#if count !== null}
 		<span class="pip" class:sm={size === 'sm'}>{count}</span>
 		<ChangePip {change} sm={size === 'sm'} ring="var(--surface)" />
@@ -70,6 +91,30 @@
 		box-shadow:
 			inset 0 0 0 1.5px rgb(255 255 255 / 0.25),
 			0 1px 2px rgb(0 0 0 / 0.25);
+	}
+	.res.painted {
+		height: calc(var(--w) * 1.45);
+		background: var(--c);
+		box-shadow:
+			0 0 0 1.5px rgb(30 22 14 / 0.55),
+			0 1px 3px rgb(0 0 0 / 0.3);
+	}
+	.res.round {
+		height: var(--w);
+		border-radius: 999px;
+	}
+	.res img {
+		width: 100%;
+		height: 100%;
+		border-radius: inherit;
+		object-fit: cover;
+	}
+	.res.painted.faint {
+		background: var(--surface);
+	}
+	.res.painted.faint img {
+		opacity: 0.35;
+		filter: grayscale(0.6);
 	}
 	/* Dim the card, not its count: the number stays readable. */
 	.res.faint {

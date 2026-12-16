@@ -640,7 +640,7 @@ export async function emberholmLanding(
 
 export const ME: Me = {
 	user: { id: 'u1', email: 'ada@example.com', name: '' },
-	items: ['hearts-back-ember', 'hearts-pack-club', 'emberholm-edge-gilt'],
+	items: ['hearts-back-ember', 'hearts-pack-club', 'marchwall-lowpoly'],
 	coins: 640,
 	orders: [
 		{
@@ -723,20 +723,6 @@ export const LOOKS: Record<string, { game: GameId; skins: Skins }> = {
 				[]
 			],
 			[owned('quayside-pack-lantern'), null, owned('quayside-rim-frost'), null]
-		)
-	},
-	'look-emberholm': {
-		game: 'emberholm',
-		skins: resolveLooks(
-			'emberholm',
-			4,
-			[
-				['emberholm-sea-ashfall', 'emberholm-edge-obsidian'],
-				['emberholm-edge-gilt'],
-				['emberholm-edge-driftwood'],
-				[]
-			],
-			[owned('emberholm-pack-ashfall'), owned('emberholm-edge-gilt'), null, null]
 		)
 	},
 	'look-sandstone': {

@@ -22,8 +22,9 @@
 		type Track
 	} from '#lib/engine/ashfleet.js';
 	import type { Counts, PublicView } from '#lib/engine/emberholm.js';
+	import { useArt } from '#lib/skins/art.js';
 	import Resource from '../Resource.svelte';
-	import { TRACK_ICONS } from '../art.js';
+	import { guardPiece, paint } from '../paint.js';
 	import { GUARDS_TEXT, cornerPlace, guardName, trackText } from '../explain.js';
 	import type { AshUi } from './controller.svelte.js';
 	import {
@@ -51,6 +52,7 @@
 	}
 	let { ui, pub, me, have, busy, myTurn, name }: Props = $props();
 	const ctx = $derived<AshCtx>({ pub, me, have, busy, myTurn, moves: ui.moves });
+	const art = useArt('emberholm');
 	const view = $derived(pub.ashfleet!);
 	const mine = $derived(view.players[me]);
 	const guards = $derived(guardsOf(ctx));
@@ -121,16 +123,7 @@
 				{@const holder = metropolisOf(i)}
 				<div class="track" style="--c: var(--ash-{t})">
 					<span class="flex items-center gap-1">
-						<svg viewBox="0 0 24 24" aria-hidden="true" class="ticon flex-none">
-							<path
-								d={TRACK_ICONS[t]}
-								fill="none"
-								stroke="currentColor"
-								stroke-width="2"
-								stroke-linejoin="round"
-								stroke-linecap="round"
-							/>
-						</svg>
+						<img class="ticon flex-none" src={paint.part(art(), `event-${t}`)} alt="" />
 						<Tip text={trackText(t, level)}>
 							<span class="name">{TRACK_NAMES[t]}</span>
 						</Tip>
@@ -177,7 +170,7 @@
 					aria-label="{guardName(g.rank, g.active)} {cornerPlace(pub, c)}"
 					onclick={() => (picked = picked === c ? null : c)}
 				>
-					<span class="rank" aria-hidden="true">{'★'.repeat(g.rank)}</span>
+					<img class="fig" src={paint.piece(art(), guardPiece(g.rank, g.active), me)} alt="" />
 					<span class="text-[0.7rem] font-semibold" aria-hidden="true">
 						{g.active ? 'active' : 'idle'}
 					</span>
@@ -191,6 +184,7 @@
 				aria-label="Raise a militia{rw ? `: ${rw}` : ''}"
 				onclick={() => attempt(rw, 'Raise a militia', () => ui.raise())}
 			>
+				<img class="fig" src={paint.piece(art(), 'militia', me)} alt="" />
 				<Icon name={rw ? 'lock' : 'plus'} size={13} />
 				{@render cost(ASH_COSTS.guard)}
 			</button>
@@ -201,6 +195,7 @@
 				aria-label="Palisade, {palisadesOut(ctx)} of {PALISADES}{pw ? `: ${pw}` : ''}"
 				onclick={() => attempt(pw, 'Palisade', () => ui.palisade())}
 			>
+				<img class="fig wide" src={paint.part(art(), 'palisade')} alt="" />
 				<span class="text-xs font-semibold">Palisade</span>
 				{@render cost(ASH_COSTS.palisade)}
 			</button>
@@ -242,6 +237,12 @@
 							: ''}"
 						onclick={() => h.kind && (ui.viewing = { card: h.card, kind: h.kind })}
 					>
+						<img
+							class="thumb"
+							src={paint.card(art(), h.kind ?? `back-${t}`)}
+							alt=""
+							draggable="false"
+						/>
 						<span class="truncate text-xs font-semibold">
 							{h.kind ? PROGRESS_NAMES[h.kind] : '?'}
 						</span>
@@ -268,8 +269,8 @@
 		container-type: inline-size;
 	}
 	.ticon {
-		width: 14px;
-		height: 14px;
+		width: 18px;
+		height: 18px;
 	}
 	.track {
 		display: flex;
@@ -358,20 +359,30 @@
 		border-color: var(--accent);
 		background: var(--accent-soft);
 	}
-	.guard .rank {
-		color: var(--ink-soft);
-		font-size: 0.8rem;
-		letter-spacing: -0.12em;
+	/* the painted pieces: a guard as itself (standing active, seated idle), the palisade */
+	.fig {
+		height: 1.9rem;
+		width: auto;
+		flex: none;
+	}
+	.fig.wide {
+		height: 1.4rem;
 	}
 	.guard.active {
 		border-color: var(--ash-politics);
 	}
-	.guard.active .rank {
-		color: var(--ash-politics);
-	}
 	.card {
-		max-width: 7rem;
+		max-width: 8rem;
+		gap: 0.35rem;
 		border-left: 4px solid var(--c);
+		padding-left: 0.25rem;
+	}
+	.thumb {
+		height: 2.1rem;
+		aspect-ratio: 2 / 3;
+		flex: none;
+		border-radius: 0.2rem;
+		object-fit: cover;
 	}
 	.times {
 		margin-left: 0.1rem;
@@ -406,8 +417,8 @@
 			padding: 0.45rem 0.6rem 0.55rem;
 		}
 		.ticon {
-			width: 20px;
-			height: 20px;
+			width: 24px;
+			height: 24px;
 		}
 		.name {
 			font-size: 1.05rem;
@@ -434,8 +445,8 @@
 		.cost {
 			zoom: 1.35;
 		}
-		.guard .rank {
-			font-size: 1rem;
+		.fig {
+			height: 2.3rem;
 		}
 	}
 </style>

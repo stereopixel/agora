@@ -20,8 +20,7 @@ const COINS = {
 	'marchwall-steampunk': 900,
 	'marchwall-lowpoly': 400,
 	'quayside-rim-copper': 200,
-	'quayside-board-winter': 300,
-	'emberholm-edge-gilt': 200
+	'quayside-board-winter': 300
 };
 
 describe('shop', () => {

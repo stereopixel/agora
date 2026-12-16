@@ -85,6 +85,54 @@ export const WALKS: Record<string, Walks> = {
 			long: []
 		}
 	},
+	emberholm: {
+		prefix: 'eh',
+		lists: {
+			c: 'svg [role=button][aria-pressed]',
+			s: 'svg .side[role=button]',
+			x: 'svg .hex[role=button]',
+			r: '[aria-label="Your resources"] button',
+			d: '[aria-label="Your development cards"] button',
+			o: '[aria-label="The other players"] button',
+			i: '[aria-label="Improvements"] button'
+		},
+		states: {
+			opening: [['c0'], ['c0', 's0'], ['c0', 'c:Cancel']],
+			main: [
+				['c:Road', 's0'],
+				['c:Settlement', 'c0'],
+				['c:City', 'c0'],
+				['c:Trade'],
+				['c:Dev card'],
+				['d0'],
+				['r0']
+			],
+			offer: [['c:Accept'], ['c:Decline']],
+			open: [['c:Withdraw']],
+			taking: [["c:I'll take it"], ['c:Decline']],
+			discard: [['r0'], ['r0', 'r1'], ['r0', 'c:Discard']],
+			robber: [['x0'], ['x0', 'c:Cancel']],
+			large: [],
+			second: [['c:Road', 's0']],
+			finished: [],
+			ashMain: [['c:Road', 's0'], ['c:City', 'c0'], ['c:Guards'], ['i0']],
+			ashNear: [],
+			ashAnswer: [],
+			ashCity: [['i0'], ['i1']],
+			ashSecond: [['c:Road', 's0']],
+			ashHeld: [],
+			ashLost: [],
+			tideMain: [['c:Road', 's0'], ['c:Ship', 's0'], ['c:Settlement', 'c0'], ['x0']],
+			tidePick: [['r0']],
+			tideFog: [['c:Ship', 's0']],
+			tideAsh: [['c:Road', 's0'], ['c:Guards']],
+			tideSix: [],
+			tideWeavers: [],
+			tideKin: [['c:Ship', 's0']],
+			tideWorks: [],
+			tideKeeps: [['c:Ship', 's0']]
+		}
+	},
 	marchwall: {
 		prefix: 'mw',
 		lists: {

@@ -17,7 +17,7 @@
 	import { diceCues } from './dice-cues.js';
 	import { FX, seedOf } from './fx.js';
 	import { loadFx } from './load.js';
-	import { MATERIALS, seatRamp } from './palettes.js';
+	import { MATERIALS, seatRamp, tokenRamp } from './palettes.js';
 
 	let {
 		dice,
@@ -27,7 +27,8 @@
 		seed = 1,
 		sound = true
 	}: {
-		dice: { value: number; seat: number | null }[];
+		/** Each die in its seat's colour, or a colour token's (`--die-red`), else earth. */
+		dice: { value: number; seat: number | null; token?: string; pip?: readonly string[] }[];
 		faces?: 'd6' | 'root';
 		still?: boolean;
 		/** CSS pixels per art pixel. */
@@ -59,7 +60,12 @@
 			const rolls = dice.map((d, i) => {
 				const fx: Fx = createFx(mod, {
 					...FX.dice.opts,
-					palette: d.seat == null ? MATERIALS.earth : seatRamp(d.seat),
+					palette: d.token
+						? tokenRamp(d.token)
+						: d.seat == null
+							? MATERIALS.earth
+							: seatRamp(d.seat),
+					...(d.pip ? { pip: d.pip } : {}),
 					value: d.value,
 					faces,
 					// mirrored about its origin, so a flipped die's origin sits as far from the right edge

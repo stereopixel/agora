@@ -25,7 +25,8 @@
 	} from '#lib/engine/ashfleet.js';
 	import type { Counts, PublicView } from '#lib/engine/emberholm.js';
 	import { PROGRESS_TRACK } from './tracks.js';
-	import { TRACK_ICONS } from '../art.js';
+	import { useArt } from '#lib/skins/art.js';
+	import { paint } from '../paint.js';
 	import Resource from '../Resource.svelte';
 	import type { AshUi } from './controller.svelte.js';
 	import {
@@ -50,6 +51,7 @@
 	let { ui, pub, me, have, busy, myTurn, name, onboard }: Props = $props();
 	const view = $derived(pub.ashfleet!);
 	const mine = $derived(view.players[me]);
+	const art = useArt('emberholm');
 	const held = $derived(ui.mine?.held ?? []);
 
 	const ctx = $derived<AshCtx>({ pub, me, have, busy, myTurn, moves: ui.moves });
@@ -85,18 +87,7 @@
 				{@const ok = canImprove(t)}
 				{@const n = Math.max(0, improveCost(t)[TRACK_GOOD[t]])}
 				<li class="track" style="--c: var(--ash-{t})">
-					<span class="icon" aria-hidden="true">
-						<svg viewBox="0 0 24 24" width="18" height="18">
-							<path
-								d={TRACK_ICONS[t]}
-								fill="none"
-								stroke="currentColor"
-								stroke-width="1.9"
-								stroke-linejoin="round"
-								stroke-linecap="round"
-							/>
-						</svg>
-					</span>
+					<img class="icon" src={paint.part(art(), `event-${t}`)} alt="" />
 					<span class="min-w-0 flex-1">
 						<span class="flex items-center gap-2">
 							<Tip text={trackText(t, level)}>
@@ -197,6 +188,12 @@
 					{@const t = trackOf(h.kind)}
 					{@const ok = ui.playable(h.card) && !busy}
 					<li class="card" style="--c: var(--ash-{t ?? 'science'})">
+						<img
+							class="thumb"
+							src={paint.card(art(), h.kind ?? `back-${t ?? 'science'}`)}
+							alt=""
+							draggable="false"
+						/>
 						<span class="min-w-0 flex-1">
 							<span class="block text-sm font-semibold">
 								{h.kind ? PROGRESS_NAMES[h.kind] : '?'}
@@ -255,15 +252,18 @@
 	.card {
 		border-left: 4px solid var(--c);
 	}
+	/* the track's die face: its symbol on its colour */
 	.icon {
-		display: grid;
-		width: 2rem;
-		height: 2rem;
+		width: 2.2rem;
+		height: 2.2rem;
 		flex: none;
-		place-items: center;
-		border-radius: 0.5rem;
-		background: var(--c);
-		color: white;
+	}
+	.thumb {
+		height: 3.2rem;
+		aspect-ratio: 2 / 3;
+		flex: none;
+		border-radius: 0.25rem;
+		object-fit: cover;
 	}
 	.levels {
 		display: inline-flex;

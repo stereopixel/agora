@@ -8,7 +8,7 @@ import {
 import type { Spot } from '../fit.js';
 
 /** Each landing stands off its side's midpoint, clear of the surf. */
-const OUT = 0.78;
+const OUT = 0.7;
 const PAD = 0.55;
 
 /** Land: not sea and not mist (T1.1). */
@@ -88,18 +88,6 @@ export function endsOf(map: IslandMap, s: number, trim: number) {
 		y2: b.y - dy * trim
 	};
 }
-
-export const TERRAIN_FILLS: Record<Terrain, string> = {
-	forest: 'var(--eh-forest)',
-	hills: 'var(--eh-hills)',
-	pasture: 'var(--eh-pasture)',
-	fields: 'var(--eh-fields)',
-	mountain: 'var(--eh-mountain)',
-	desert: 'var(--eh-desert)',
-	sea: 'transparent',
-	vein: 'var(--eh-vein)',
-	mist: 'var(--eh-mist)'
-};
 
 /** What a screen reader hears for a hex. */
 export function hexDescription(

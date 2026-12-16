@@ -34,10 +34,11 @@
 	{#key `${rollKey}:${tumbling}`}
 		<span class="row" class:shake={!!dice} class:tumbling aria-hidden="true">
 			{#if dice}
-				<Die n={dice[0]} tone={ash ? 'yellow' : 'plain'} title="First die {dice[0]}" />
+				<Die n={dice[0]} tone="yellow" class="tilt-l" title="First die {dice[0]}" />
 				<Die
 					n={dice[1]}
-					tone={ash ? 'red' : 'plain'}
+					tone="red"
+					class="tilt-r"
 					ring={gate?.ring ?? null}
 					title={gate?.title ?? `Second die ${dice[1]}`}
 				/>
@@ -51,6 +52,12 @@
 </div>
 
 <style>
+	.row :global(.tilt-l) {
+		rotate: -7deg;
+	}
+	.row :global(.tilt-r) {
+		rotate: 6deg;
+	}
 	.sea-dice {
 		--die-size: 1.7rem;
 		display: flex;

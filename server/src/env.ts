@@ -40,7 +40,9 @@ export const EnvSchema = z
      * Sales are open: sign-in, accounts, the store and entitlement tokens are served. Off (the
      * default), those routes don't exist, and email and Polar settings aren't needed.
      */
-    STORE: bool.default(false),
+    // `demo` runs the shop in each browser with free coins and no API part, so the server sells
+    // nothing: a full stack started with STORE=demo must still boot rather than crash-loop.
+    STORE: z.enum(["true", "false", "demo"]).transform((v) => v === "true").default(false),
 
     /** Polar (merchant of record). Empty: the store is closed (catalog empty, checkout 503). */
     POLAR_ACCESS_TOKEN: z.string().default(""),

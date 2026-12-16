@@ -18,8 +18,6 @@
 	import { fade } from 'svelte/transition';
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
-	import { Trading, newDecliners, newTakers } from '#lib/games/trading.svelte.js';
-	import { openTo, takeLapsed } from '#lib/engine/trade.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
 	import Prompt, { type PromptStep } from '#lib/design/Prompt.svelte';
@@ -33,7 +31,6 @@
 	import { prefs } from '#lib/prefs.svelte.js';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import { toast } from '#lib/design/toast.svelte.js';
 	import {
 		COSTS,
 		DEV_NAMES,
@@ -67,17 +64,7 @@
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
-	import {
-		DEV_ICONS,
-		GOOD_VARS,
-		RESOURCE_ICONS,
-		SHIP,
-		CITY,
-		TRACK_ICONS,
-		SETTLEMENT
-	} from './art.js';
 	import Board from './Board.svelte';
-	import type { Ghost } from './Board.types.js';
 	import BuildArt from './BuildArt.svelte';
 	import CostChips from './CostChips.svelte';
 	import OfferCard from './OfferCard.svelte';
@@ -95,12 +82,11 @@
 		type LogCtx
 	} from './table.logic.js';
 	import { actor, urgency } from './table.logic.js';
-	import { Staged } from '../staged.svelte.js';
 	import HowToPlay from './HowToPlay.svelte';
 	import Reference from './Reference.svelte';
+	import HexThumb from './HexThumb.svelte';
 	import Resource from './Resource.svelte';
 	import ResourcePicker from './ResourcePicker.svelte';
-	import { cyclePick, pickList, stepPick } from './picks.js';
 	import PartnerPicker from '#lib/design/PartnerPicker.svelte';
 	import Takers from '#lib/design/Takers.svelte';
 	import {
@@ -127,16 +113,20 @@
 	import ReadCard from '../ReadCard.svelte';
 	import { cardWhy } from './ashfleet/reasons.js';
 	import { PROGRESS_TRACK } from './ashfleet/tracks.js';
-	import Flights, { centre, type FlightView } from '#lib/design/table/Flights.svelte';
-	import { landingFor, seatPoint } from '#lib/design/table/flights.js';
+	import Flights from '#lib/design/table/Flights.svelte';
 	import { pulseOf as pulse } from '#lib/design/table/pulse.js';
 	import type { DeltaPart, DeltaPulse } from '#lib/design/table/Delta.svelte';
 	import { Happenings, TIMING, type Flight, type Part } from './events.svelte.js';
 	import { sfx } from '#lib/audio/browser.svelte.js';
 	import { throttle } from '#lib/audio/cue.js';
 	import { cue, useSounds } from '#lib/games/sounds.svelte.js';
+	import { useBed } from '#lib/audio/beds.svelte.js';
 	import { eventCues, PACK } from './sounds.js';
-	import AshLayer, { ashNote } from './ashfleet/AshLayer.svelte';
+	import FxLayer from '#lib/fx/FxLayer.svelte';
+	import { FxPlayer } from '#lib/fx/fx.svelte.js';
+	import { eventsFx } from '../beats.js';
+	import { fxOfEvents } from './fx.js';
+	import { ashNote } from './ashfleet/note.js';
 	import LandingOverlay from './ashfleet/LandingOverlay.svelte';
 	import Burning from './ashfleet/Burning.svelte';
 	import { gameInfo } from '#lib/engine/index.js';
@@ -154,6 +144,16 @@
 	import TideWithAsh from './tidewild/WithAshfleet.svelte';
 	import { tideText } from './tidewild/log.js';
 
+	import { Moves } from './moves.svelte.js';
+	import { Hand } from './hand.svelte.js';
+	import { Trade } from './trade.svelte.js';
+	import { hintOf, statusOf, stepsOf, type PromptCtx } from './prompt.js';
+	import { actionItems as itemsOf } from './actions.js';
+	import { flightViews, partLook } from './looks.js';
+	import { paint } from './paint.js';
+	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import { panelOf } from '#lib/design/table/panel.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
 	interface Props extends TableProps<Action> {
 		/** Ashfleet: open with the City sheet up (the design prototype). */
 		openCity?: boolean;
@@ -209,16 +209,10 @@
 		me: () => me,
 		send: (a) => void send(a)
 	});
-	/** Answers the fleet or a card asks of you that are made on the board. */
-	const boardAsk = $derived(
-		!!ashUi.ask && ['pillage', 'retreat', 'surrender', 'recruit'].includes(ashUi.ask.type)
-	);
 	let city = $state(untrack(() => openCity));
-	/** A Shield's glyph (Icon's), for its flight and pulse. */
-	const SHIELD = 'M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z';
-	/** What just happened, shown where it happened for a moment (`events.svelte.ts`). */
 	/** The updates you keep until you've read them (`prefs.keepNews`). */
 	const news = new News();
+	/** What just happened, shown where it happened for a moment (`events.svelte.ts`). */
 	const happen = new Happenings(undefined, (cs) => sfx().playAll(throttle(cs)), {
 		beat: (b) => {
 			if (!prefs.keepNews) return;
@@ -230,12 +224,40 @@
 	$effect(() => {
 		if (!prefs.keepNews) untrack(() => news.clear());
 	});
-	/** Sounds for what no beat shows (building, the robber, played cards, the end), and your turn. */
+	// the shore under it all, and the music dipping while the dice are up
+	useBed('emberholm', () => happen.rolling !== null);
+	/** The pixel effects over the board (docs/fx.md, `fx.ts`); `FxLayer` draws them. */
+	const fxPlayer = new FxPlayer();
+	/** Each Tidewild goal's painted spot (`PaintedTide`), for its tally in the panels. */
+	const GOAL_PIECE = { weavers: 'loom', kin: 'kin', works: 'works-5', keeps: 'keep' } as const;
+	/** A panel's settlement, city and road counts show the seat's painted piece. */
+	const piecePic = (seat: number) => (id: string) => {
+		const root = artRoot('emberholm', watch.art);
+		if (id === 'settlement' || id === 'city' || id === 'road') return paint.piece(root, id, seat);
+		// Ashfleet: guard strength as a militia, the tracks as their die faces, Shields as a shield
+		if (id === 'guards') return paint.piece(root, 'militia', seat);
+		if (id === 'trade' || id === 'politics' || id === 'science')
+			return paint.part(root, `event-${id}`);
+		if (id === 'shields') return paint.part(root, 'shield');
+		// Tidewild: ships as the seat's ship, a goal's tally as its spot
+		if (id === 'ships') return paint.piece(root, 'ship', seat);
+		const goal = pub?.tidewild?.goal?.goal;
+		if (id === 'goal' && goal) return paint.part(root, GOAL_PIECE[goal]);
+		return undefined;
+	};
+	$effect(() => () => fxPlayer.clear());
+	/**
+	 * Sounds for what no beat shows (building, the robber, played cards, the end), and your turn;
+	 * with them the same events' effects, unless a catch-up brings too many at once.
+	 */
 	useSounds({
 		packs: [PACK],
 		myTurn: () => myTurn,
 		view: () => pub ?? null,
-		map: (events) => eventCues(events, me, pub?.seats ?? 0)
+		map: (events) => {
+			if (eventsFx(events.length)) fxPlayer.playAll(fxOfEvents(events), pub?.seq ?? 0);
+			return eventCues(events, me, pub?.seats ?? 0);
+		}
 	});
 	$effect(() => {
 		const p = pub;
@@ -244,88 +266,13 @@
 		untrack(() => happen.feed(p, me, hand));
 	});
 	$effect(() => () => happen.stop());
-	/** How a part of a beat looks: a good's glyph in its colour, or a card. */
-	function partLook(p: Part): Omit<DeltaPart, 'n' | 'label'> & { label: string } {
-		const many = Math.abs(p.n) !== 1;
-		if ('good' in p)
-			return {
-				color: `var(${GOOD_VARS[p.good]})`,
-				icon: RESOURCE_ICONS[p.good],
-				label: `${Math.abs(p.n)} ${GOODS[p.good]}`
-			};
-		if (p.card === 'shield')
-			return {
-				color: 'var(--accent)',
-				icon: SHIELD,
-				card: true,
-				label: `${Math.abs(p.n)} Shield${many ? 's' : ''}`
-			};
-		if (p.card === 'dev' || p.card === 'hidden')
-			return {
-				color: 'var(--back-a)',
-				card: true,
-				label: `${Math.abs(p.n)} ${p.card === 'dev' ? 'development ' : ''}card${many ? 's' : ''}`
-			};
-		return {
-			color: `var(--ash-${p.card})`,
-			icon: TRACK_ICONS[p.card],
-			card: true,
-			label: `a ${TRACK_NAMES[p.card]} card`
-		};
-	}
-	/** What each seat's hand just did, for its mat. */
 	/** How your count of good `r` just changed, shown in its tile's pip. */
 	function changeOf(r: number) {
 		const m = happen.mine;
 		return m?.counts[r] ? { n: m.counts[r], key: m.id, delay: m.delay, hold: m.hold } : null;
 	}
 	const pulseOf = (seat: number): DeltaPulse | null => pulse(happen.gains[seat], partLook);
-	/** Where flights start and land: hexes on the board, mats, your resource tiles. */
-	function boardPoint(hex: number | null): { x: number; y: number } | null {
-		const svg = document.querySelector<SVGSVGElement>('[data-board] svg[role="group"]');
-		if (!svg || !pub) return null;
-		if (hex === null) return centre(svg);
-		const h = (MAPS[mapOf(pub)] ?? MAPS.standard).hexes[hex];
-		const m = svg.getScreenCTM();
-		if (!h || !m) return null;
-		const pt = new DOMPoint(h.x, h.y).matrixTransform(m);
-		return { x: pt.x, y: pt.y };
-	}
-	const flights = $derived<FlightView[]>(
-		happen.flights.map((f: Flight) => {
-			const look = partLook(f.part);
-			return {
-				id: f.id,
-				delay: f.delay,
-				color: look.color,
-				icon: look.icon,
-				card: look.card,
-				duration: TIMING.flight,
-				from: () =>
-					f.from === 'bank'
-						? boardPoint(null)
-						: 'hex' in f.from
-							? boardPoint(f.from.hex)
-							: seatPoint(f.from.seat),
-				// yours land on what changed: the good's tile, the new development card, your city
-				to: () =>
-					f.to !== me
-						? seatPoint(f.to)
-						: 'good' in f.part
-							? landingFor(f.to, `[data-good="${f.part.good}"]`)
-							: f.part.card === 'dev'
-								? landingFor(f.to, '[data-dev-hand] li:last-child')
-								: f.part.card !== 'hidden'
-									? landingFor(f.to, '.player-mat .wrap .city', '.player-mat-side .wrap .city')
-									: seatPoint(f.to)
-			};
-		})
-	);
-	$effect(() => {
-		// A pick or choice for a turn or question that's over is dropped.
-		void phase;
-		if (!myTurn && !ashUi.ask) untrack(() => ashUi.clear());
-	});
+	const flights = $derived(flightViews(happen.flights, pub, me, artRoot('emberholm', watch.art)));
 
 	// ---- the Tidewild expansion -----------------------------------------------------------------
 
@@ -336,22 +283,7 @@
 		priv: () => priv,
 		legal: () => legal,
 		me: () => me,
-		propose: (a, label, ghost) => propose(a, label, ghost)
-	});
-	/** Each expansion's controller; the one with a pick in progress gets the board's taps. */
-	const uis: TableUi[] = [ashUi, tideUi];
-	const picking = $derived(uis.find((u) => u.target) ?? null);
-	/** Clears every controller's pick but `keep`'s (one pick at a time). */
-	function only(keep: TableUi | null) {
-		for (const u of uis) if (u !== keep) u.clear();
-	}
-	/** A coast side can take a road or a ship: which one a tap places (opening, free routes). */
-	let seaRoute = $state(false);
-	$effect(() => {
-		// Each placement starts with roads.
-		void phase;
-		void pub?.openingStep;
-		seaRoute = false;
+		propose: (a, label, ghost) => moves.propose(a, label, ghost)
 	});
 	/** The names of the expansions on, for the header. */
 	const expansionNames = $derived(
@@ -360,404 +292,57 @@
 		)
 	);
 	const winPoints = $derived(pub ? goalOf(pub) : 0);
-	$effect(() => {
-		// A pick for a turn that's over is dropped.
-		void phase;
-		if (!myTurn) untrack(() => tideUi.clear());
-	});
 
-	// ---- the opening ----------------------------------------------------------------------------
+	// ---- moves on the board, your hand, trading (moves.svelte.ts, hand.svelte.ts, trade.svelte.ts)
 
-	let openingCorner = $state<number | null>(null);
-	const settleMoves = $derived(
-		legal.filter((a): a is Extract<Action, { type: 'settle' }> => a.type === 'settle')
+	const moves = new Moves(
+		{
+			pub: () => pub,
+			priv: () => priv,
+			legal: () => legal,
+			me: () => me,
+			myTurn: () => myTurn,
+			busy: () => rs.busy,
+			send: (a) => void send(a)
+		},
+		ashUi,
+		tideUi
 	);
-	/** T2.2: opening placements with a ship. */
-	const openingShips = $derived(tideUi.openingCorners);
-	const opening = $derived(settleMoves.length > 0 || openingShips.length > 0);
-	$effect(() => {
-		if (!opening) openingCorner = null;
+	const pending = moves.pending;
+	const main = $derived(moves.main);
+	const picking = $derived(moves.picking);
+	const boardAsk = $derived(moves.boardAsk);
+	const opening = $derived(moves.opening);
+	const routeChoice = $derived(moves.routeChoice);
+	/** Your hand: discards, development cards, ember-vein picks. */
+	const held = new Hand({
+		pub: () => pub,
+		priv: () => priv,
+		legal: () => legal,
+		me: () => me,
+		myTurn: () => myTurn,
+		send: (a) => void send(a)
 	});
-	/** The routes an opening settlement on `c` may take: roads, then ships. */
-	const openingRoutes = (c: number) => ({
-		roads: settleMoves.filter((a) => a.corner === c).map((a) => a.side),
-		ships: tideUi.openingShips(c)
-	});
-
-	// ---- staged moves: a tap shows the piece, a second tap or the button sends it ----------------
-
-	type Pending = { action: Action; label: string; ghost: Ghost };
-	const pending = new Staged<Pending>(1);
-	const sameSpot = (a: Ghost, b: Ghost) =>
-		a.side === b.side && a.corner === b.corner && a.hex === b.hex && a.city === b.city;
-	function propose(action: Action, label: string, spot: Omit<Ghost, 'seat'>) {
-		const ghost = { ...spot, seat: me };
-		const cur = pending.last;
-		if (
-			prefs.confirmMoves &&
-			!(cur && cur.action.type === action.type && sameSpot(cur.ghost, ghost))
-		)
-			return (cue('ui.tap'), pending.add({ action, label, ghost }));
-		commit(action);
-	}
-	function commit(action: Action) {
-		pending.clear();
-		mode = null;
-		openingCorner = null;
-		void send(action);
-	}
-	function confirmPending() {
-		const p = pending.last;
-		if (p) commit(p.action);
-	}
-	function cancelPending() {
-		if (pending.size) cue('ui.cancel');
-		pending.clear();
-		openingCorner = null;
-	}
-	$effect(() => {
-		// A move staged for a turn that's over (or a phase that moved on) is dropped.
-		if (!myTurn) untrack(() => pending.clear());
-	});
-	let lastPhase = '';
-	$effect(() => {
-		if (phase !== lastPhase) untrack(() => pending.clear());
-		lastPhase = phase;
-	});
-
-	// ---- building -------------------------------------------------------------------------------
-
-	type Mode = 'road' | 'settlement' | 'city';
-	let mode = $state<Mode | null>(null);
-	const main = $derived(phase === 'main' && myTurn);
-	$effect(() => {
-		if (!main) mode = null;
-	});
-	$effect(() => {
-		// One thing at a time: a build or an expansion's pick.
-		if (mode) untrack(() => only(null));
-	});
-	$effect(() => {
-		if (picking) untrack(() => (mode = null));
-	});
-	function cost(m: Mode): Counts {
-		return COSTS[m];
-	}
-	function targetsFor(m: Mode): number[] {
-		if (!priv) return [];
-		return m === 'road'
-			? priv.roadSides
-			: m === 'settlement'
-				? priv.settlementCorners
-				: priv.cityCorners;
-	}
-	function build(m: Mode, at: number) {
-		if (!priv) return;
-		const pay = pickCards(priv.hand, cost(m));
-		if (!pay) return void (mode = null);
-		if (m === 'road') propose({ type: 'road', side: at, pay }, 'Build road', { side: at });
-		else propose({ type: m, corner: at, pay }, `Build ${m}`, { corner: at, city: m === 'city' });
-	}
-	function buy() {
-		const pay = priv && pickCards(priv.hand, COSTS.card);
-		if (pay) void send({ type: 'buy', pay });
-	}
-
-	// ---- 7s: discards and the robber ---------------------------------------------------------------
-
-	const owe = $derived(pub?.players[me]?.discard ?? 0);
-	let discarding = $state<Counts>([0, 0, 0, 0, 0, 0, 0, 0]);
-	$effect(() => {
-		if (!owe) discarding = [0, 0, 0, 0, 0, 0, 0, 0];
-	});
-	/** A 7 asks you to discard (picked by tapping your hand). */
-	/** A tap on a tile of your hand on a 7: one more to give up, back to none after all of it. */
-	function toggleDiscard(r: number) {
-		discarding = cyclePick(discarding, r, have, owe);
-	}
-	function discard() {
-		const cards = priv && pickCards(priv.hand, discarding);
-		if (cards && cards.length === owe) void send({ type: 'discard', cards });
-	}
-
-	let robberHex = $state<number | null>(null);
-	const robberMoves = $derived(
-		legal.filter((a): a is Extract<Action, { type: 'robber' }> => a.type === 'robber')
-	);
-	$effect(() => {
-		if (!robberMoves.length) robberHex = null;
-	});
-	/** T5.1: on a sea hex the corsair moves instead of the robber. */
-	const atSea = (h: number) => pub?.terrain[h] === 'sea';
-	const thiefHexes = $derived([...new Set(robberMoves.map((a) => a.hex)), ...tideUi.corsairHexes]);
-	const victimsAt = (h: number) =>
-		atSea(h)
-			? tideUi.corsairVictims(h)
-			: robberMoves.filter((a) => a.hex === h && a.victim !== null).map((a) => a.victim as number);
-	function thief(hex: number, victim: number | null): Action {
-		return atSea(hex)
-			? { type: 'tide', act: { type: 'corsair', hex, victim } }
-			: { type: 'robber', hex, victim };
-	}
-	function onhex(h: number) {
-		if (picking) return picking.onhex(h);
-		const vs = victimsAt(h);
-		if (vs.length <= 1)
-			propose(
-				thief(h, vs[0] ?? null),
-				atSea(h) ? 'Move corsair here' : 'Move robber here',
-				atSea(h) ? { hex: h, piece: 'corsair' } : { hex: h }
-			);
-		else {
-			pending.clear();
-			robberHex = h;
-		}
-	}
-
-	// ---- development cards --------------------------------------------------------------------------
-
-	let choosing = $state<{ card: number; dev: 'harvest' | 'corner'; picks: Counts } | null>(null);
-	const playable = (d: DevCard) =>
-		d.dev !== null &&
-		d.dev !== 'relic' &&
-		legal.some((a) => a.type === 'play' && a.card === d.card);
-	function play(d: DevCard) {
-		if (!playable(d) || !d.dev) return;
-		if (d.dev === 'harvest' || d.dev === 'corner')
-			choosing = { card: d.card, dev: d.dev, picks: [...ZERO] };
-		else void send({ type: 'play', card: d.card, dev: d.dev, resources: [] });
-	}
-	/** Plays the card with this id as your hand has it now (the reader may be closing). */
-	function playById(card: number) {
-		const d = priv?.devs.find((x) => x.card === card);
-		if (d) play(d);
-	}
-	/** A development card opened to read (`CardDetail`), by card. */
-	let viewingDev = $state<number | null>(null);
-	const openDev = $derived(priv?.devs.find((d) => d.card === viewingDev) ?? null);
-	/** Why a development card can't be played now (R8.2). */
-	function devWhy(d: DevCard): string | null {
-		if (playable(d)) return null;
-		if (!myTurn) return 'Only on your turn.';
-		if (d.fresh) return 'Not the turn you bought it.';
-		if (pub?.devPlayed) return 'You have already played a card this turn.';
-		return 'Not right now: finish what the turn asks first.';
-	}
-	/** Harvest takes two from the bank, corner names one: picked, then confirmed. */
-	const choosingNeed = $derived(choosing?.dev === 'harvest' ? 2 : 1);
-	function confirmChoosing() {
-		if (!choosing || total(choosing.picks) !== choosingNeed) return;
-		const { card, dev, picks } = choosing;
-		choosing = null;
-		void send({ type: 'play', card, dev, resources: pickList(picks) });
-	}
-	const relics = $derived((priv?.devs ?? []).filter((d) => d.dev === 'relic').map((d) => d.card));
-	const canClaim = $derived(can('claim'));
-	function claim() {
-		void send({ type: 'claim', relics });
-	}
-
-	// ---- trading --------------------------------------------------------------------------------
+	const owe = $derived(held.owe);
+	const canClaim = $derived(held.canClaim);
+	const veinOwed = $derived(held.veinOwed);
 
 	const wide = new MediaQuery('(min-width: 1024px)');
 	/** Your mat in a column left of the board (wide landscape windows), else below it. */
 	const sideMode = $derived(sideMat.current);
-	/** Most of one good anyone can ask for: all the cards of it (R1.6). */
-	const perGood = $derived(pub ? EDITIONS[pub.island].perResource : 0);
-	let trading = $state(false);
-	let partner = $state<number | null>(null);
-	let give = $state<Counts>([...ZERO]);
-	let want = $state<Counts>([...ZERO]);
-	let bankGive = $state<number | null>(null);
-	let bankTake = $state<number | null>(null);
-	/** R3.3: a second turn (large island): no roll, no trading with players either way. */
-	const second = $derived(pub?.lead != null);
-	const canTrade = $derived(
-		phase === 'main' && !!pub && (myTurn || (pub.current !== me && !second))
-	);
-	const partners = $derived(
-		pub && !second ? (myTurn ? seats.filter((s) => s !== me) : [pub.current]) : []
-	);
-	$effect(() => {
-		if (!canTrade) trading = false;
+	const trade = new Trade({
+		pub: () => pub,
+		priv: () => priv,
+		me: () => me,
+		myTurn: () => myTurn,
+		busy: () => rs.busy,
+		wide: () => wide.current,
+		goods: () => goods,
+		name,
+		send: (a) => void send(a)
 	});
-	$effect(() => {
-		const list = partners;
-		untrack(() => {
-			if (partner !== null && !list.includes(partner)) partner = null;
-			if (partner === null && list.length === 1) partner = list[0];
-		});
-	});
-	function startTrade(to: number | null = null, w: Counts = [...ZERO], g: Counts = [...ZERO]) {
-		partner = to ?? (partners.length === 1 ? partners[0] : null);
-		give = g;
-		want = w;
-		bankGive = null;
-		bankTake = null;
-		trading = true;
-	}
-	/** A side of the offer changed in its picker. R5.2: never the same resource on both sides. */
-	function setSide(which: 'give' | 'want', next: Counts) {
-		const other = [...(which === 'give' ? want : give)] as Counts;
-		next.forEach((n, r) => n > 0 && (other[r] = 0));
-		if (which === 'give') [give, want] = [next, other];
-		else [want, give] = [next, other];
-	}
-	const wantMax = $derived(goods.map(() => perGood));
-	/** On your turn, `partner` null is anyone (R5.1). */
-	const offerReady = $derived((partner !== null || myTurn) && total(give) > 0 && total(want) > 0);
-	function sendOffer() {
-		if (!priv || (partner === null && !myTurn)) return;
-		const cards = pickCards(priv.hand, give);
-		if (!cards) return;
-		void send({ type: 'offer', to: partner, give: cards, want: [...want] as Counts });
-		give = [...ZERO];
-		want = [...ZERO];
-		if (!wide.current) trading = false;
-	}
-	const ratios = $derived<Counts>(pub?.players[me]?.ratios ?? [4, 4, 4, 4, 4, 4, 4, 4]);
-	const bankReady = $derived(
-		bankGive !== null &&
-			bankTake !== null &&
-			bankGive !== bankTake &&
-			have[bankGive] >= ratios[bankGive] &&
-			(pub?.bank[bankTake] ?? 0) > 0
-	);
-	function sendBank() {
-		if (!priv || bankGive === null || bankTake === null) return;
-		const w: Counts = [...ZERO];
-		w[bankGive] = ratios[bankGive];
-		const cards = pickCards(priv.hand, w);
-		if (cards) void send({ type: 'bank', good: bankGive, give: cards, take: bankTake });
-		bankGive = null;
-		bankTake = null;
-	}
-	const book = new Trading<Offer>(() => ({ offers: pub?.offers ?? [], me }), name);
-	function accept(o: Offer) {
-		const cards = priv && pickCards(priv.hand, o.want);
-		if (cards) void send({ type: 'accept', id: o.id, give: cards });
-	}
-	function counter(o: Offer) {
-		void send({ type: 'decline', id: o.id });
-		startTrade(o.from, o.gives, o.want.map((n, r) => Math.min(n, have[r])) as Counts);
-	}
-
-	/**
-	 * Offers of yours that vanished: accepted, or turned down (not those whose cards you spent or
-	 * you withdrew); and someone new who'd take one of yours.
-	 */
-	let lastOffers: Offer[] | null = null;
-	$effect(() => {
-		const offers = pub?.offers;
-		const recent = (pub?.events ?? []).slice(-6);
-		const hand = new Set((priv?.hand ?? []).map((h) => h.card));
-		untrack(() => {
-			if (!offers) return;
-			if (lastOffers && phase === 'main') {
-				for (const s of newTakers(lastOffers, offers, me))
-					toast(`${name(s)} would take your offer`, 'good');
-				for (const s of newDecliners(lastOffers, offers, me))
-					toast(`${name(s)} declined your offer`, 'warn', 4000);
-				for (const o of lastOffers) {
-					if (o.from !== me || offers.some((x) => x.id === o.id)) continue;
-					if (takeLapsed(o.id)) {
-						toast('Your offer expired: nobody answered in time', 'info', 4000);
-						continue;
-					}
-					const traded = recent.findLast(
-						(e) => e.type === 'traded' && e.from === me && (o.to === null || e.to === o.to)
-					);
-					if (traded?.type === 'traded' && o.to === null) {
-						// You chose them: no news.
-					} else if (traded?.type === 'traded')
-						toast(`${name(traded.to)} accepted your offer`, 'good');
-					else if (o.to !== null && o.give.every((c) => hand.has(c)))
-						toast(`${name(o.to)} turned down your offer`, 'warn', 4000);
-				}
-			}
-			lastOffers = offers;
-		});
-	});
-
-	// ---- the board's targets ---------------------------------------------------------------------
-
-	const boardCorners = $derived.by(() => {
-		if (rs.busy) return [];
-		if (boardAsk) return ashUi.corners;
-		if (picking) return picking.corners;
-		if (opening)
-			return openingCorner === null
-				? [...new Set([...settleMoves.map((a) => a.corner), ...openingShips])]
-				: [];
-		if (main && (mode === 'settlement' || mode === 'city')) return targetsFor(mode);
-		return [];
-	});
-	const boardSides = $derived.by(() => {
-		if (rs.busy) return [];
-		if (picking) return picking.sides;
-		if (opening && openingCorner !== null) {
-			const r = openingRoutes(openingCorner);
-			return [...new Set([...r.roads, ...r.ships])];
-		}
-		if (phase === 'roads' && myTurn)
-			return [...new Set([...(priv?.roadSides ?? []), ...tideUi.freeShips])];
-		if (main && mode === 'road') return targetsFor('road');
-		return [];
-	});
-	const boardHexes = $derived(
-		rs.busy
-			? []
-			: picking
-				? picking.hexes
-				: thiefHexes.length && robberHex === null
-					? thiefHexes
-					: []
-	);
-	/** Whether a tap on `s` places a ship, given the routes it could take. */
-	const byShip = (s: number, roads: number[], ships: number[]) =>
-		ships.includes(s) && (!roads.includes(s) || seaRoute);
-	function settleOn(corner: number, side: number) {
-		const r = openingRoutes(corner);
-		if (byShip(side, r.roads, r.ships))
-			propose({ type: 'tide', act: { type: 'settle', corner, side } }, 'Settle here', {
-				corner,
-				side,
-				piece: 'ship'
-			});
-		else propose({ type: 'settle', corner, side }, 'Settle here', { corner, side });
-	}
-	function oncorner(c: number) {
-		if (boardAsk) return ashUi.oncorner(c);
-		if (picking) return picking.oncorner(c);
-		if (opening) {
-			openingCorner = c;
-			pending.clear();
-			const r = openingRoutes(c);
-			const sides = [...new Set([...r.roads, ...r.ships])];
-			if (sides.length === 1) settleOn(c, sides[0]);
-		} else if (mode === 'settlement' || mode === 'city') build(mode, c);
-	}
-	function onside(s: number) {
-		if (picking) return picking.onside(s);
-		if (opening && openingCorner !== null) settleOn(openingCorner, s);
-		else if (phase === 'roads') {
-			if (byShip(s, priv?.roadSides ?? [], tideUi.freeShips))
-				propose({ type: 'tide', act: { type: 'ship', side: s, pay: [] } }, 'Place ship', {
-					side: s,
-					piece: 'ship'
-				});
-			else propose({ type: 'road', side: s, pay: [] }, 'Lay road', { side: s });
-		} else if (mode === 'road') build('road', s);
-	}
-	/** A coast side offers both a road and a ship: the prompt offers the other one. */
-	const routeChoice = $derived.by(() => {
-		if (!myTurn) return false;
-		if (opening && openingCorner !== null) {
-			const r = openingRoutes(openingCorner);
-			return r.roads.some((x) => r.ships.includes(x));
-		}
-		return phase === 'roads' && (priv?.roadSides ?? []).some((x) => tideUi.freeShips.includes(x));
-	});
+	const book = trade.book;
+	const second = $derived(trade.second);
 	const lastRoll = $derived(pub?.dice ? pub.dice[0] + pub.dice[1] : null);
 
 	// ---- the players' mats ----------------------------------------------------------------------
@@ -788,13 +373,6 @@
 		}
 		return out;
 	});
-	/** Offers that belong on a player's side of the table: theirs, and yours to them. */
-	const offersOf = (s: number) =>
-		book.ordered.filter((o) => o.from === s || (o.from === me && o.to === s));
-	/** Your offers to anyone: they belong to nobody else's side. */
-	const openOffers = $derived(book.ordered.filter((o) => o.from === me && o.to === null));
-	const canOffer = (s: number) =>
-		phase === 'main' && !second && s !== me && (myTurn || s === pub?.current) && !rs.busy;
 
 	// ---- what just happened: others' new pieces glow for a moment ------------------------------
 
@@ -822,186 +400,7 @@
 		});
 	});
 
-	// ---- how to do it: the hint under the prompt, and the turn's steps --------------------------
-
-	const hint = $derived.by((): string => {
-		if (!pub || rs.busy) return '';
-		if (pending.last && myTurn)
-			return `Or press ${pending.last.label}. Cancel to pick another spot.`;
-		if (picking?.prompt && myTurn) return 'Tap a glowing spot on the island.';
-		switch (phase) {
-			case 'opening':
-				if (!opening)
-					return 'Each player places a settlement and a road, then a second pair in reverse order.';
-				return openingCorner === null
-					? 'Tap a glowing corner. Settlements need at least two sides between them.'
-					: `Tap a glowing side next to your settlement.${routeChoice ? ' Switch to a ship with the button.' : ''}`;
-			case 'roll':
-				if (myTurn)
-					return canClaim
-						? 'Your relics make enough points: show them to win now.'
-						: 'Every hex showing the number pays the settlements and cities around it.';
-				return 'When they roll, every hex with that number pays its neighbours, you included.';
-			case 'discard':
-				return owe
-					? `Over ${handLimitOf(pub, me)} cards: tap ${owe} of your resources to give them up.`
-					: 'Players holding too many cards give up half.';
-			case 'robber':
-				if (!myTurn) return 'The robber stops a hex producing and its mover takes a card.';
-				return robberHex !== null
-					? 'Pick whose hand to draw a card from.'
-					: 'Tap a glowing hex: it stops producing, and you take a card from a player beside it.';
-			case 'roads':
-				return myTurn ? 'Tap glowing sides to place them free.' : '';
-			case 'main':
-				if (myTurn) {
-					if (mode)
-						return `Tap a glowing ${mode === 'road' ? 'side' : 'corner'}, or tap ${mode === 'road' ? 'Road' : mode === 'settlement' ? 'Settlement' : 'City'} again to stop.`;
-					if (second)
-						return isAsh
-							? 'No roll and no trades with players: build, improve, use guards, trade with the bank.'
-							: 'No roll and no trades with players: build, or trade with the bank.';
-					return 'Build, trade or play a card, then end your turn.';
-				}
-				if (book.toMe.length)
-					return wide.current
-						? 'Answer it on their side of the table, beside the board.'
-						: 'Answer it below: accept, counter or decline.';
-				if (second) return 'A second turn: only bank trades.';
-				return `You can offer ${name(pub.current)} a trade while it is their turn.`;
-			case 'pick':
-				return veinOwed ? 'Each ember vein next to you pays a resource you choose.' : '';
-		}
-		return '';
-	});
-	const steps = $derived.by((): PromptStep[] => {
-		if (!myTurn || !pub) return [];
-		if (phase === 'opening') {
-			const v = openingCorner === null;
-			return [
-				{ label: 'Settlement', now: v, done: !v },
-				{ label: isTide ? 'Road or ship' : 'Road', now: !v }
-			];
-		}
-		if (second)
-			return phase === 'main' ? [{ label: 'Build', now: true }, { label: 'End turn' }] : [];
-		// A 7's discards and the robber belong to the roll; roads, answers and picks to the turn.
-		const rolling = ['roll', 'discard', 'robber'].includes(phase);
-		if (!rolling && !['main', 'roads', 'answer', 'pick'].includes(phase)) return [];
-		return [
-			{ label: 'Roll', now: rolling, done: !rolling },
-			{ label: isAsh ? 'Build, trade, improve' : 'Trade and build', now: !rolling },
-			{ label: 'End turn' }
-		];
-	});
-
-	// ---- what you can do: every action, with why not ---------------------------------------------
-
-	const startMode = (m: Mode) => {
-		pending.clear();
-		mode = mode === m ? null : m;
-	};
-	const whyTrade = $derived.by((): string | null => {
-		if (canTrade && !rs.busy) return null;
-		if (rs.busy) return 'Sending';
-		if (second) return myTurn ? 'Only bank trades on a second turn' : 'No trades on a second turn';
-		if (phase === 'roll' || phase === 'opening') return 'Trade after the roll';
-		return 'Finish this step first';
-	});
-	const actionItems = $derived.by((): ActionItem[] => {
-		if (!pub || !priv) return [];
-		const items: ActionItem[] = BUILDS.filter((b) => !isAsh || b.m !== 'card').map((b) => {
-			const ok = buildable(b.m);
-			return {
-				id: b.m,
-				label: b.m === 'card' ? 'Dev card' : b.label,
-				cost: COSTS[b.m],
-				why: ok ? null : whyNot(b.m),
-				short: ok ? undefined : shortWhy(COSTS[b.m], whyNot(b.m)),
-				on: b.m === 'card' ? undefined : mode === b.m,
-				onclick: () => (b.m === 'card' ? buy() : startMode(b.m as Mode))
-			};
-		});
-		// wide screens have the guards on your mat's city aside
-		if (isAsh && !wide.current) {
-			items.push({
-				id: 'guard',
-				label: 'Guards',
-				icon: 'shield',
-				note: guardsReady ? 'raise, act' : 'see yours',
-				why: null,
-				opens: true,
-				on: ashUi.target?.kind === 'raise',
-				onclick: showGuards
-			});
-		}
-		if (isTide) {
-			items.push({
-				id: 'ship',
-				label: 'Ship',
-				cost: SHIP_COST,
-				why: tideUi.canShip && !rs.busy ? null : main ? whyNotShip() : 'Not your turn',
-				short: main && !rs.busy ? shortWhy(SHIP_COST, whyNotShip()) : undefined,
-				on: tideUi.target?.kind === 'ship',
-				onclick: () => (pending.clear(), (mode = null), only(tideUi), tideUi.ship())
-			});
-			items.push({
-				id: 'sail',
-				label: 'Sail',
-				note: '1 a turn',
-				why:
-					main && !rs.busy && tideUi.movable.length
-						? null
-						: main
-							? 'No ship can move now'
-							: 'Not your turn',
-				on: tideUi.target?.kind === 'move',
-				onclick: () => (pending.clear(), (mode = null), only(tideUi), tideUi.move())
-			});
-			const goal = tide?.goal;
-			if (goal?.goal === 'works')
-				items.push({
-					id: 'stage',
-					label: 'Stage',
-					cost: STAGE_COST,
-					why:
-						main && !rs.busy && tideUi.canWork
-							? null
-							: whyNotGoal(STAGE_COST, 'Build beside the works'),
-					onclick: () => (pending.clear(), (mode = null), only(null), tideUi.work())
-				});
-			else if (goal?.goal === 'keeps')
-				items.push({
-					id: 'raid',
-					label: 'Raid',
-					cost: RAID_COST,
-					why:
-						main && !rs.busy && tideUi.raidHexes.length
-							? null
-							: whyNotGoal(RAID_COST, goal.raided ? 'One raid a turn' : 'Sail beside a keep'),
-					on: tideUi.target?.kind === 'raid',
-					onclick: () => (pending.clear(), (mode = null), only(tideUi), tideUi.raid())
-				});
-		}
-		const offerTo = canTrade && !myTurn ? pub.current : null;
-		items.push({
-			id: 'trade',
-			label: offerTo !== null ? 'Offer' : 'Trade',
-			icon: 'swap',
-			note: offerTo !== null ? `to ${name(offerTo)}` : undefined,
-			why: whyTrade,
-			aside: true,
-			on: trading,
-			opens: !wide.current,
-			onclick: () => (trading && wide.current ? (trading = false) : startTrade(offerTo))
-		});
-		// What doesn't fit goes behind "More" from the end: the rarest moves last.
-		const ORDER = ['road', 'settlement', 'city', 'ship', 'sail', 'trade', 'guard', 'card'];
-		const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
-		return items.sort((x, y) => rank(x.id) - rank(y.id));
-	});
-
-	// ---- what now -------------------------------------------------------------------------------
+	// ---- what the prompt says (prompt.ts) and what you can do (actions.ts) ------------------------
 
 	const waitNames = $derived(watch.waiting.map(name));
 	/** A7: what the table waits on in Ashfleet, for you or for others. */
@@ -1011,76 +410,102 @@
 		const what = ash?.ask?.type;
 		return wait(`Waiting for ${others} ${ASK_WAITING[what ?? ''] ?? ''}`.trim());
 	}
+	const promptCtx = $derived.by((): PromptCtx | null => {
+		if (!pub) return null;
+		const others = list(waitNames);
+		return {
+			pub,
+			me,
+			myTurn,
+			busy: rs.busy,
+			isAsh,
+			isTide,
+			second,
+			pending: pending.last?.label ?? null,
+			picking: picking?.prompt ?? null,
+			opening,
+			openingCorner: moves.openingCorner,
+			routeChoice,
+			seaRoute: moves.seaRoute,
+			mode: moves.mode,
+			canClaim,
+			owe,
+			discardPicked: total(held.discarding),
+			handLimit: handLimitOf(pub, me),
+			robberPicking: moves.robberHex !== null,
+			veinOwed,
+			toMe: book.toMe.length,
+			toMeByName: book.toMe.some((o) => o.to === me),
+			pickLine: book.pickLine,
+			wide: wide.current,
+			heldProgress: priv?.ashfleet?.held.length ?? 0,
+			others,
+			name,
+			ashStatus: () => ashStatus(others)
+		};
+	});
+	const hint = $derived(promptCtx ? hintOf(promptCtx) : '');
+	const steps = $derived(promptCtx ? stepsOf(promptCtx) : []);
 	const status = $derived.by((): Status => {
 		const shared = watch.activityStatus(!!pub, {
 			shuffling: phase === 'laying' ? 'Shuffling the development cards' : 'Shuffling a hand',
 			revealing: phase === 'laying' ? 'Dealing' : 'Showing cards',
 			drawing: phase === 'laying' ? 'Laying out the island' : 'Rolling'
 		});
-		if (shared || !pub) return shared ?? work('Setting up the table');
-		const others = list(waitNames);
-		const cur = name(pub.current);
-		if (pending.last && myTurn) return turn('Tap it again to confirm');
-		if (picking?.prompt && myTurn) return turn(picking.prompt);
-		switch (phase) {
-			case 'opening':
-				if (opening)
-					return turn(
-						openingCorner === null
-							? `Place your ${(pub.openingStep ?? 0) < pub.seats ? 'first' : 'second'} settlement`
-							: isTide
-								? `Now its ${seaRoute ? 'ship' : 'road'}: pick a side`
-								: 'Now its road: pick a side'
-					);
-				return wait(`${cur} is placing a settlement`);
-			case 'roll':
-				if (myTurn) return turn(canClaim ? 'You can win: show your relics' : 'Your turn: roll');
-				if (isAsh && ash && ash.fleet + 1 >= ash.fleetSteps)
-					return wait(`${cur}'s turn: one more ship and the fleet lands`);
-				return wait(`${cur}'s turn`);
-			case 'discard':
-				if (owe) return turn(`A 7: discard ${owe} (${total(discarding)} picked)`);
-				return wait(`Waiting for ${others} to discard`);
-			case 'robber':
-				if (myTurn)
-					return turn(
-						robberHex !== null
-							? 'Whom do you take a card from?'
-							: isTide
-								? 'Move the robber, or the corsair at sea'
-								: 'Move the robber'
-					);
-				return wait(`${cur} is moving the ${isTide ? 'robber or the corsair' : 'robber'}`);
-			case 'roads':
-				if (myTurn)
-					return turn(
-						isTide
-							? `Place ${pub.freeRoads} free ${pub.freeRoads === 1 ? 'road or ship' : 'roads or ships'}`
-							: `Place ${pub.freeRoads} free ${pub.freeRoads === 1 ? 'road' : 'roads'}`
-					);
-				return wait(`${cur} is laying roads`);
-			case 'main':
-				if (myTurn) {
-					if (canClaim) return turn('You can win: show your relics');
-					if (mode) return turn(`Place a ${mode}`);
-					if (book.pickLine) return turn(book.pickLine);
-					if (isAsh && (priv?.ashfleet?.held.length ?? 0) > 4)
-						return turn('Play or put back progress cards down to 4');
-					return turn(second ? 'Your second turn' : 'Your turn');
-				}
-				if (second) return wait(`${cur} takes a second turn`);
-				if (book.toMe.some((o) => o.to === me)) return turn(`${cur} made you an offer`);
-				if (book.toMe.length) return turn(`${cur} asks who wants a trade`);
-				return wait(`${cur} is trading and building`);
-			case 'answer':
-				return ashStatus(others);
-			case 'pick':
-				if (veinOwed) return turn(`Ember vein: take ${veinOwed} of your choice`);
-				return wait(`Waiting for ${others} to choose from an ember vein`);
-			case 'over':
-				return wait('Game over');
-		}
-		return work('…');
+		if (shared || !promptCtx) return shared ?? work('Setting up the table');
+		return statusOf(promptCtx);
+	});
+
+	const whyTrade = $derived.by((): string | null => {
+		if (trade.canTrade && !rs.busy) return null;
+		if (rs.busy) return 'Sending';
+		if (second) return myTurn ? 'Only bank trades on a second turn' : 'No trades on a second turn';
+		if (phase === 'roll' || phase === 'opening') return 'Trade after the roll';
+		return 'Finish this step first';
+	});
+	const actionItems = $derived.by((): ActionItem[] => {
+		if (!pub || !priv) return [];
+		const goal = tide?.goal;
+		const offerTo = trade.canTrade && !myTurn ? pub.current : null;
+		const solo = (keep: typeof tideUi | null, go: () => void) => () => (moves.solo(keep), go());
+		return itemsOf({
+			phase,
+			myTurn,
+			main,
+			busy: rs.busy,
+			have,
+			canBuy: can('buy'),
+			isAsh,
+			isTide,
+			wide: wide.current,
+			mode: moves.mode,
+			targets: (m) => moves.targetsFor(m),
+			startMode: (m) => moves.startMode(m),
+			buy: () => moves.buy(),
+			guards: { ready: guardsReady, raising: ashUi.target?.kind === 'raise', show: showGuards },
+			tide: isTide
+				? {
+						canShip: tideUi.canShip,
+						canMove: tideUi.movable.length > 0,
+						canWork: tideUi.canWork,
+						raidable: tideUi.raidHexes.length > 0,
+						goal: goal?.goal === 'works' || goal?.goal === 'keeps' ? goal.goal : null,
+						raided: goal?.goal === 'keeps' ? !!goal.raided : false,
+						target: tideUi.target?.kind ?? null,
+						ship: solo(tideUi, () => tideUi.ship()),
+						move: solo(tideUi, () => tideUi.move()),
+						work: solo(null, () => tideUi.work()),
+						raid: solo(tideUi, () => tideUi.raid())
+					}
+				: null,
+			trade: {
+				why: whyTrade,
+				open: trade.open,
+				offerTo,
+				name,
+				toggle: () => (trade.open && wide.current ? (trade.open = false) : trade.start(offerTo))
+			}
+		});
 	});
 
 	// ---- the log --------------------------------------------------------------------------------
@@ -1142,12 +567,6 @@
 					: ', and a ship';
 		return `Rolled yellow ${dice[0]} and red ${dice[1]}${ev}`;
 	});
-	const BUILDS: { m: Mode | 'card'; label: string }[] = [
-		{ m: 'road', label: 'Road' },
-		{ m: 'settlement', label: 'Settlement' },
-		{ m: 'city', label: 'City' },
-		{ m: 'card', label: 'Card' }
-	];
 	/** Ashfleet: a chooser over the hand (a choice in progress, or an answer made off the board). */
 	const ashChooser = $derived(
 		!!ashUi.choice || (!!ashUi.ask && (!boardAsk || ashUi.ask.type === 'recruit'))
@@ -1164,48 +583,24 @@
 			!rs.busy &&
 			ashUi.moves.some((a) => ['raise', 'promote', 'activate', 'move', 'chase'].includes(a.type))
 	);
-	/** T4.2: resources you're still to take from an ember vein, and what you've picked. */
-	const veinOwed = $derived(tide?.pick?.[me] ?? 0);
-	let veinPicks = $state<Counts>([...ZERO]);
-	$effect(() => {
-		if (!veinOwed) veinPicks = [...ZERO];
-	});
-	function whyNotShip(): string {
-		if (rs.busy) return 'Sending';
-		const missing = missingOf(SHIP_COST, have);
-		if (total(missing)) return `Need ${countsText(missing)}`;
-		return 'Nowhere to sail one';
-	}
-	/** Why a goal's paid move is off: the cost first, else where to stand. */
-	function whyNotGoal(cost: Counts, where: string): string {
-		if (!main) return 'Not your turn';
-		const missing = missingOf(cost, have);
-		return total(missing) ? `Need ${countsText(missing)}` : where;
-	}
-	function buildable(m: Mode | 'card'): boolean {
-		if (!main || rs.busy) return false;
-		if (m === 'card') return can('buy');
-		return affords(have, COSTS[m]) && targetsFor(m).length > 0;
-	}
-	/**
-	 * The few words a blocked tile shows under its cost: what's missing, or that there's no spot.
-	 * Nothing for "not now" reasons (the prompt says whose turn and what step it is).
-	 */
-	function shortWhy(cost: Counts, why: string): string | undefined {
-		if (!main || rs.busy) return undefined;
-		return shortReason(cost, why, have);
-	}
-	/** Why a build button is off: it stays on the table all game, so it says. */
-	function whyNot(m: Mode | 'card'): string {
-		if (!myTurn) return 'Not your turn';
-		if (phase === 'opening') return 'Once everyone has settled';
-		if (phase === 'roll') return 'Roll first';
-		if (phase !== 'main') return 'Finish this step first';
-		if (rs.busy) return 'Sending';
-		const missing = missingOf(COSTS[m], have);
-		if (total(missing)) return `Need ${countsText(missing)}`;
-		return m === 'card' ? 'No cards left' : 'Nowhere to build one';
-	}
+
+	provideArt(() => artRoot('emberholm', watch.art));
+	/** Each development card's painting (`cards/<name>.webp`). */
+	const DEV_ART: Record<Dev, string> = {
+		knight: 'knight',
+		trailblazers: 'trailblazers',
+		harvest: 'harvest',
+		corner: 'market',
+		relic: 'relic'
+	};
+	/** Something to answer floats over your hand (a chooser, an offer to you, the trade form). */
+	const floatingIn = (placement: 'bottom' | 'side') =>
+		moves.robberHex !== null ||
+		!!held.choosing ||
+		veinOwed > 0 ||
+		ashChooser ||
+		((book.toMe.length > 0 || book.toPick.length > 0) && !wide.current) ||
+		(trade.open && placement === 'side');
 </script>
 
 {#snippet costChips(cost: unknown, dense: boolean)}
@@ -1225,8 +620,8 @@
 		{compact}
 		{who}
 		send={(a) => send(a)}
-		onaccept={accept}
-		oncounter={counter}
+		onaccept={(o) => trade.accept(o)}
+		oncounter={(o) => trade.counter(o)}
 		players={pub?.players.length ?? 0}
 	/>
 {/snippet}
@@ -1239,67 +634,79 @@
 		current={pub?.current ?? 0}
 		{name}
 		detail={(s) => `${pub?.players[s].cards ?? 0} cards`}
-		{partners}
-		bind:partner
+		partners={trade.partners}
+		bind:partner={trade.partner}
 		{goods}
 		{have}
-		{give}
-		{want}
-		{wantMax}
-		{offerReady}
-		{ratios}
+		give={trade.give}
+		want={trade.want}
+		wantMax={trade.wantMax}
+		offerReady={trade.offerReady}
+		ratios={trade.ratios}
 		bank={pub?.bank ?? ZERO}
-		bind:bankGive
-		bind:bankTake
-		{bankReady}
-		{setSide}
-		onsendOffer={sendOffer}
-		onsendBank={sendBank}
+		bind:bankGive={trade.bankGive}
+		bind:bankTake={trade.bankTake}
+		bankReady={trade.bankReady}
+		setSide={(w, n) => trade.setSide(w, n)}
+		onsendOffer={() => trade.sendOffer()}
+		onsendBank={() => trade.sendBank()}
 	/>
 {/snippet}
 
 {#snippet seatOffers(s: number)}
-	{#each offersOf(s) as o (o.id)}{@render offerCard(o)}{/each}
+	{#each trade.offersOf(s) as o (o.id)}{@render offerCard(o)}{/each}
 {/snippet}
 
 <!-- the other players' side of the table, beside the board on wide screens -->
 {#snippet side()}
 	{#if pub}
-		{#if trading && wide.current && !sideMode}
+		{#if trade.open && wide.current && !sideMode}
 			<div class="composer" in:fade={{ duration: 120 * motion }}>
 				<div class="mb-2 flex items-center">
 					<h3 class="flex-1 text-sm font-semibold">Trade</h3>
-					<button class="btn-ghost btn-sm h-11" onclick={() => (trading = false)}>Close</button>
+					<button class="btn-ghost btn-sm h-11" onclick={() => (trade.open = false)}>Close</button>
 				</div>
 				{@render tradeForm()}
 			</div>
 		{/if}
 		{#each others as s (s)}
-			{@const theirs = offersOf(s)}
-			<OpponentMat
-				pulse={pulseOf(s)}
-				mat={mats[s]}
-				name={name(s)}
-				avatar={avatar(s)}
-				bot={isBot(s)}
-				online={isBot(s) || online(s)}
-				turn={s === pub.current}
-				over={phase === 'over'}
-				status={seatStatus(s)}
-				event={lastDone.get(s) ?? null}
-				onclick={canOffer(s) ? () => startTrade(s) : undefined}
-				action="Offer {name(s)} a trade"
-				notes={theirs.length}
-			>
-				{@render seatOffers(s)}
-			</OpponentMat>
+			{@const theirs = trade.offersOf(s)}
+			<div data-mat-seat={s}>
+				<SeatPanel
+					compact
+					{...panelOf(mats[s], undefined, piecePic(s))}
+					name={name(s)}
+					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', s)}
+					portraitBg="var(--plate-sunk)"
+					bot={isBot(s)}
+					online={isBot(s) || online(s)}
+					turn={s === pub.current && phase !== 'over'}
+					last={seatStatus(s) ?? lastDone.get(s) ?? null}
+				>
+					{#if theirs.length || trade.canOffer(s)}
+						<div class="relative z-[2] flex flex-col gap-2">
+							{@render seatOffers(s)}
+							{#if trade.canOffer(s)}
+								<button
+									class="btn-ghost h-9 w-full justify-center text-xs"
+									onclick={() => trade.start(s)}
+								>
+									<Icon name="swap" size={14} /> Offer {name(s)} a trade
+								</button>
+							{/if}
+						</div>
+					{/if}
+				</SeatPanel>
+			</div>
 		{/each}
-		{#each openOffers as o (o.id)}{@render offerCard(o)}{/each}
+		{#each trade.openOffers as o (o.id)}{@render offerCard(o)}{/each}
 	{/if}
 {/snippet}
 
-{#snippet panel(_id: string)}
-	{#if !pub}
+{#snippet panel(id: string)}
+	{#if id === 'players'}
+		<PlayersPanel {watch} {seats} />
+	{:else if !pub}
 		<p class="text-sm text-ink-soft">The table is being set up.</p>
 	{:else}
 		{#if !wide.current}
@@ -1331,15 +738,10 @@
 		{:else}
 			<p class="mt-1 text-sm text-ink-soft">Nothing yet.</p>
 		{/if}
-
-		<details class="more mt-6">
-			<summary class="text-sm font-semibold">Players and seat codes</summary>
-			<div class="mt-1"><PlayersPanel {watch} {seats} /></div>
-		</details>
 	{/if}
 {/snippet}
 
-{#snippet aid()}
+{#snippet bank()}
 	{#if pub}
 		<section class="mb-6">
 			<h3 class="text-sm font-semibold">The bank</h3>
@@ -1357,11 +759,26 @@
 			</p>
 		</section>
 	{/if}
+{/snippet}
+
+<!-- the rulebook's Play page -->
+{#snippet reference()}
 	<Reference
-		island={pub?.island}
-		expansions={pub?.expansions}
-		scenario={pub?.tidewild?.scenario ?? null}
+		track={steps}
+		seat={me}
+		ash={isAsh}
+		tide={pub?.tidewild?.scenario ?? null}
 		win={pub?.tidewild?.winPoints ?? null}
+	/>
+	<div class="mt-8">{@render bank()}</div>
+{/snippet}
+
+{#snippet crest()}
+	<HexThumb
+		terrain="hills"
+		token={8}
+		buildings={[{ corner: 1, seat: me, city: true }]}
+		size="3rem"
 	/>
 {/snippet}
 
@@ -1405,37 +822,37 @@
 		<StagedActions
 			label={pending.last.label}
 			disabled={rs.busy}
-			onconfirm={confirmPending}
-			onundo={cancelPending}
+			onconfirm={() => moves.confirmPending()}
+			onundo={() => moves.cancelPending()}
 			undo="cancel"
 		/>
 	{:else if routeChoice}
 		<PromptAction
-			label={seaRoute ? 'Road instead' : 'Ship instead'}
+			label={moves.seaRoute ? 'Road instead' : 'Ship instead'}
 			quiet
-			onclick={() => (seaRoute = !seaRoute)}
+			onclick={() => (moves.seaRoute = !moves.seaRoute)}
 		/>
 	{:else if canClaim}
-		<PromptAction label="Win" disabled={rs.busy} onclick={claim} />
+		<PromptAction label="Win" disabled={rs.busy} onclick={() => held.claim()} />
 	{:else if can('roll')}
 		<PromptAction label="Roll" disabled={rs.busy} onclick={() => send({ type: 'roll' })} />
 	{:else if owe && can('discard')}
-		{#if total(discarding)}
-			<PromptAction label="Clear" quiet onclick={() => (discarding = [...ZERO])} />
+		{#if total(held.discarding)}
+			<PromptAction label="Clear" quiet onclick={() => (held.discarding = [...ZERO])} />
 		{/if}
 		<PromptAction
-			label="Discard {total(discarding)}/{owe}"
-			disabled={total(discarding) !== owe || rs.busy}
-			onclick={discard}
+			label="Discard {total(held.discarding)}/{owe}"
+			disabled={total(held.discarding) !== owe || rs.busy}
+			onclick={() => held.discard()}
 		/>
 	{:else if can('stopRoads')}
 		<PromptAction label="Done" disabled={rs.busy} onclick={() => send({ type: 'stopRoads' })} />
-	{:else if main && mode}
-		<PromptAction label="Cancel" quiet onclick={() => (mode = null)} />
+	{:else if main && moves.mode}
+		<PromptAction label="Cancel" quiet onclick={() => (moves.mode = null)} />
 	{:else if main && can('end')}
 		<PromptAction label="End turn" disabled={rs.busy} onclick={() => send({ type: 'end' })} />
-	{:else if openingCorner !== null}
-		<PromptAction label="Back" quiet onclick={() => (openingCorner = null)} />
+	{:else if moves.openingCorner !== null}
+		<PromptAction label="Back" quiet onclick={() => (moves.openingCorner = null)} />
 	{/if}
 {/snippet}
 
@@ -1475,6 +892,202 @@
 	/>
 {/snippet}
 
+{#snippet floatBody(placement: 'bottom' | 'side')}
+	{#if ashChooser && pub && priv}
+		<AshChoice ui={ashUi} {pub} {priv} {me} {have} busy={rs.busy} {send} {name} />
+	{:else if veinOwed > 0}
+		<div class="chooser">
+			<p class="text-sm font-medium">Ember vein: take {veinOwed}</p>
+			<ResourcePicker
+				goods={RESOURCES.map((_, r) => r)}
+				value={held.veinPicks}
+				onchange={(next) => (held.veinPicks = next)}
+				max={pub?.bank ?? ZERO}
+				cap={veinOwed}
+				tone="in"
+				label="Resources to take"
+				busy={rs.busy}
+			>
+				{#snippet confirm()}
+					<button
+						class="btn-primary h-11"
+						disabled={rs.busy || total(held.veinPicks) !== veinOwed}
+						onclick={() => held.takeVein()}
+					>
+						Take
+					</button>
+				{/snippet}
+			</ResourcePicker>
+		</div>
+	{:else if moves.robberHex !== null}
+		<div class="chooser">
+			<p class="text-sm font-medium">Take a card from</p>
+			<div class="flex flex-wrap justify-center gap-2">
+				{#each moves.victimsAt(moves.robberHex) as v (v)}
+					<button
+						class="btn-secondary h-11"
+						disabled={rs.busy}
+						onclick={() => {
+							const h = moves.robberHex as number;
+							moves.robberHex = null;
+							void send(moves.thief(h, v));
+						}}
+					>
+						<SeatMark seat={v} size={12} />{name(v)} · {pub?.players[v].cards ?? 0} cards
+					</button>
+				{/each}
+				<button class="btn-ghost h-11" onclick={() => (moves.robberHex = null)}>
+					Another hex
+				</button>
+			</div>
+		</div>
+	{:else if held.choosing}
+		{@const c = held.choosing}
+		<div class="chooser">
+			<p class="text-sm font-medium">
+				{c.dev === 'harvest' ? 'Harvest: take two from the bank' : 'Corner: which resource?'}
+			</p>
+			<ResourcePicker
+				goods={RESOURCES.map((_, r) => r)}
+				value={c.picks}
+				onchange={(picks) => (held.choosing = { ...c, picks })}
+				max={c.dev === 'harvest' ? (pub?.bank ?? ZERO) : RESOURCES.map(() => 1)}
+				cap={held.choosingNeed}
+				tone="in"
+				label={c.dev === 'harvest' ? 'Resources to take' : 'Resource to corner'}
+				busy={rs.busy}
+				bare
+			>
+				{#snippet confirm()}
+					<button class="btn-ghost h-11" onclick={() => (held.choosing = null)}>Cancel</button>
+					<button
+						class="btn-primary h-11"
+						disabled={rs.busy || total(c.picks) !== held.choosingNeed}
+						onclick={() => held.confirmChoosing()}
+					>
+						{c.dev === 'harvest'
+							? 'Take'
+							: `Corner ${(RESOURCE_NAMES[c.picks.findIndex((n) => n > 0)] ?? '').toLowerCase()}`.trim()}
+					</button>
+				{/snippet}
+			</ResourcePicker>
+		</div>
+	{:else if book.toMe.length && !wide.current}
+		<div class="w-full max-w-md">{@render offerCard(book.toMe[0], true)}</div>
+	{:else if book.toPick.length && !wide.current}
+		<div class="w-full max-w-md">{@render offerCard(book.toPick[0], true)}</div>
+	{:else if trade.open && placement === 'side'}
+		<div class="composer" in:fade={{ duration: 120 * motion }}>
+			<div class="mb-2 flex items-center">
+				<h3 class="flex-1 text-sm font-semibold">Trade</h3>
+				<button class="btn-ghost btn-sm h-11" onclick={() => (trade.open = false)}> Close </button>
+			</div>
+			{@render tradeForm()}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet handBody(placement: 'bottom' | 'side')}
+	{#if pub && priv && phase !== 'laying'}
+		<!-- what you hold: one row, always (in the column: a grid, then your cards) -->
+		<div
+			class={placement === 'side'
+				? 'flex w-full flex-col items-center gap-2'
+				: 'mx-auto flex w-full max-w-3xl items-end justify-center gap-x-4 px-1'}
+		>
+			<ul
+				class={placement === 'side'
+					? `hand-grid ${isAsh ? 'four' : ''}`
+					: `flex shrink-0 pt-2 ${isAsh ? 'tight gap-1' : 'gap-2'}`}
+				aria-label="Your resources"
+			>
+				{#each goods as _, r (r)}
+					<li data-good={r}>
+						{#if owe}
+							<button
+								class="res-btn"
+								aria-label="Discard {aGood(r)} ({held.discarding[r]} picked of {have[r]})"
+								disabled={rs.busy || have[r] === 0}
+								onclick={() => held.toggleDiscard(r)}
+							>
+								<Resource
+									resource={r}
+									size="md"
+									count={have[r]}
+									faint={have[r] === 0}
+									change={changeOf(r)}
+								/>
+								{#if held.discarding[r]}<span class="drop">−{held.discarding[r]}</span>{/if}
+							</button>
+						{:else}
+							<!-- the same box as the discard button, so a 7 doesn't move the board -->
+							<span class="res-btn">
+								<Resource
+									resource={r}
+									size="md"
+									count={have[r]}
+									faint={have[r] === 0}
+									change={changeOf(r)}
+								/>
+							</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+
+			{#if priv.devs.length}
+				<ul
+					class={placement === 'side'
+						? 'flex flex-wrap justify-center gap-1.5'
+						: 'swipe flex min-w-0 gap-1.5 pt-2'}
+					aria-label="Your development cards"
+					data-dev-hand
+				>
+					{#each priv.devs as d (d.card)}
+						<li class="shrink-0" class:dealt={d.fresh}>
+							<button
+								class="dev"
+								class:relic={d.dev === 'relic'}
+								class:blocked={!held.playable(d)}
+								aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card"
+								disabled={!d.dev}
+								onclick={() => (held.viewingDev = d.card)}
+							>
+								<span class="back" aria-hidden="true">
+									<img
+										src={paint.card(
+											artRoot('emberholm', watch.art),
+											d.dev ? DEV_ART[d.dev] : 'back'
+										)}
+										alt=""
+										draggable="false"
+									/>
+								</span>
+								<span class="text-sm font-semibold whitespace-nowrap">
+									{d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
+								</span>
+								{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
+							</button>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet actionsBody(placement: 'bottom' | 'side')}
+	{#if pub && priv && phase !== 'laying'}
+		<ActionBar
+			items={actionItems}
+			costView={costChips}
+			artView={buildArt}
+			label="What you can do"
+			grid={placement === 'side'}
+		/>
+	{/if}
+{/snippet}
+
 {#snippet myMat(placement: 'bottom' | 'side')}
 	<PlayerMat
 		{placement}
@@ -1485,220 +1098,42 @@
 		avatar={avatar(me)}
 		aside={isAsh && wide.current ? cityAside : undefined}
 		extra={isAsh && !wide.current ? cityButton : undefined}
-		floating={robberHex !== null ||
-			!!choosing ||
-			veinOwed > 0 ||
-			ashChooser ||
-			((book.toMe.length > 0 || book.toPick.length > 0) && !wide.current) ||
-			(trading && placement === 'side')}
+		floating={floatingIn(placement)}
 	>
-		{#snippet float()}
-			{#if ashChooser && pub && priv}
-				<AshChoice ui={ashUi} {pub} {priv} {me} {have} busy={rs.busy} {send} {name} />
-			{:else if veinOwed > 0}
-				<div class="chooser">
-					<p class="text-sm font-medium">Ember vein: take {veinOwed}</p>
-					<ResourcePicker
-						goods={RESOURCES.map((_, r) => r)}
-						value={veinPicks}
-						onchange={(next) => (veinPicks = next)}
-						max={pub?.bank ?? ZERO}
-						cap={veinOwed}
-						tone="in"
-						label="Resources to take"
-						busy={rs.busy}
-					>
-						{#snippet confirm()}
-							<button
-								class="btn-primary h-11"
-								disabled={rs.busy || total(veinPicks) !== veinOwed}
-								onclick={() => {
-									const goods = pickList(veinPicks);
-									veinPicks = [...ZERO];
-									void send({ type: 'tide', act: { type: 'pick', goods } });
-								}}
-							>
-								Take
-							</button>
-						{/snippet}
-					</ResourcePicker>
-				</div>
-			{:else if robberHex !== null}
-				<div class="chooser">
-					<p class="text-sm font-medium">Take a card from</p>
-					<div class="flex flex-wrap justify-center gap-2">
-						{#each victimsAt(robberHex) as v (v)}
-							<button
-								class="btn-secondary h-11"
-								disabled={rs.busy}
-								onclick={() => {
-									const h = robberHex as number;
-									robberHex = null;
-									void send(thief(h, v));
-								}}
-							>
-								<SeatMark seat={v} size={12} />{name(v)} · {pub?.players[v].cards ?? 0} cards
-							</button>
-						{/each}
-						<button class="btn-ghost h-11" onclick={() => (robberHex = null)}>Another hex</button>
-					</div>
-				</div>
-			{:else if choosing}
-				{@const c = choosing}
-				<div class="chooser">
-					<p class="text-sm font-medium">
-						{c.dev === 'harvest' ? 'Harvest: take two from the bank' : 'Corner: which resource?'}
-					</p>
-					<ResourcePicker
-						goods={RESOURCES.map((_, r) => r)}
-						value={c.picks}
-						onchange={(picks) => (choosing = { ...c, picks })}
-						max={c.dev === 'harvest' ? (pub?.bank ?? ZERO) : RESOURCES.map(() => 1)}
-						cap={choosingNeed}
-						tone="in"
-						label={c.dev === 'harvest' ? 'Resources to take' : 'Resource to corner'}
-						busy={rs.busy}
-						bare
-					>
-						{#snippet confirm()}
-							<button class="btn-ghost h-11" onclick={() => (choosing = null)}>Cancel</button>
-							<button
-								class="btn-primary h-11"
-								disabled={rs.busy || total(c.picks) !== choosingNeed}
-								onclick={confirmChoosing}
-							>
-								{c.dev === 'harvest'
-									? 'Take'
-									: `Corner ${(RESOURCE_NAMES[c.picks.findIndex((n) => n > 0)] ?? '').toLowerCase()}`.trim()}
-							</button>
-						{/snippet}
-					</ResourcePicker>
-				</div>
-			{:else if book.toMe.length && !wide.current}
-				<div class="w-full max-w-md">{@render offerCard(book.toMe[0], true)}</div>
-			{:else if book.toPick.length && !wide.current}
-				<div class="w-full max-w-md">{@render offerCard(book.toPick[0], true)}</div>
-			{:else if trading && placement === 'side'}
-				<div class="composer" in:fade={{ duration: 120 * motion }}>
-					<div class="mb-2 flex items-center">
-						<h3 class="flex-1 text-sm font-semibold">Trade</h3>
-						<button class="btn-ghost btn-sm h-11" onclick={() => (trading = false)}>Close</button>
-					</div>
-					{@render tradeForm()}
-				</div>
-			{/if}
-		{/snippet}
-		{#snippet hand()}
-			{#if pub && priv && phase !== 'laying'}
-				<!-- what you hold: one row, always (in the column: a grid, then your cards) -->
-				<div
-					class={placement === 'side'
-						? 'flex w-full flex-col items-center gap-2'
-						: 'mx-auto flex w-full max-w-3xl items-end justify-center gap-x-4 px-1'}
-				>
-					<ul
-						class={placement === 'side'
-							? `hand-grid ${isAsh ? 'four' : ''}`
-							: `flex shrink-0 pt-2 ${isAsh ? 'tight gap-1' : 'gap-2'}`}
-						aria-label="Your resources"
-					>
-						{#each goods as _, r (r)}
-							<li data-good={r}>
-								{#if owe}
-									<button
-										class="res-btn"
-										aria-label="Discard {aGood(r)} ({discarding[r]} picked of {have[r]})"
-										disabled={rs.busy || have[r] === 0}
-										onclick={() => toggleDiscard(r)}
-									>
-										<Resource
-											resource={r}
-											size="md"
-											count={have[r]}
-											faint={have[r] === 0}
-											change={changeOf(r)}
-										/>
-										{#if discarding[r]}<span class="drop">−{discarding[r]}</span>{/if}
-									</button>
-								{:else}
-									<!-- the same box as the discard button, so a 7 doesn't move the board -->
-									<span class="res-btn">
-										<Resource
-											resource={r}
-											size="md"
-											count={have[r]}
-											faint={have[r] === 0}
-											change={changeOf(r)}
-										/>
-									</span>
-								{/if}
-							</li>
-						{/each}
-					</ul>
-
-					{#if priv.devs.length}
-						<ul
-							class={placement === 'side'
-								? 'flex flex-wrap justify-center gap-1.5'
-								: 'swipe flex min-w-0 gap-1.5 pt-2'}
-							aria-label="Your development cards"
-							data-dev-hand
-						>
-							{#each priv.devs as d (d.card)}
-								<li class="shrink-0" class:dealt={d.fresh}>
-									<button
-										class="dev"
-										class:relic={d.dev === 'relic'}
-										class:blocked={!playable(d)}
-										aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card"
-										disabled={!d.dev}
-										onclick={() => (viewingDev = d.card)}
-									>
-										<span class="back" aria-hidden="true">
-											{#if d.dev}
-												<svg
-													viewBox="0 0 24 24"
-													width="20"
-													height="20"
-													fill="none"
-													stroke="currentColor"
-													stroke-width="1.8"
-													stroke-linejoin="round"
-													stroke-linecap="round"
-													aria-hidden="true"
-												>
-													<path d={DEV_ICONS[d.dev]} />
-												</svg>
-											{/if}
-										</span>
-										<span class="text-sm font-semibold whitespace-nowrap">
-											{d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
-										</span>
-										{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
-									</button>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-				</div>
-			{/if}
-		{/snippet}
-		{#snippet actions()}
-			{#if pub && priv && phase !== 'laying'}
-				<ActionBar
-					items={actionItems}
-					costView={costChips}
-					artView={buildArt}
-					label="What you can do"
-					grid={placement === 'side'}
-				/>
-			{/if}
-		{/snippet}
+		{#snippet float()}{@render floatBody(placement)}{/snippet}
+		{#snippet hand()}{@render handBody(placement)}{/snippet}
+		{#snippet actions()}{@render actionsBody(placement)}{/snippet}
 	</PlayerMat>
 {/snippet}
 
+<!-- your side of the table, left of the board: your panel and hand, what you can do, then the
+	 painted coast filling whatever room is left -->
 {#snippet mine()}
-	{@render myMat('side')}
+	<div class="my-rail flex h-full min-h-0 flex-col gap-2 overflow-y-auto pb-3">
+		{#if pub && mats[me]}
+			<div data-mat-seat={me}>
+				<SeatPanel
+					{...panelOf(mats[me], undefined, piecePic(me))}
+					you
+					name={name(me)}
+					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', me)}
+					portraitBg="var(--plate-sunk)"
+					turn={myTurn}
+				/>
+			</div>
+			<div class="plate p-2">{@render handBody('side')}</div>
+		{/if}
+		{#if floatingIn('side')}
+			<div class="plate p-2">{@render floatBody('side')}</div>
+		{/if}
+		{@render actionsBody('side')}
+		{#if isAsh && pub && priv}{@render cityAside()}{/if}
+		<div
+			class="coast min-h-24 flex-1"
+			style:background-image="url({paint.rail(artRoot('emberholm', watch.art))})"
+			aria-hidden="true"
+		></div>
+	</div>
 {/snippet}
 
 <GameShell
@@ -1706,14 +1141,21 @@
 	expansions={expansionNames}
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
-	panels={[{ id: 'table', label: 'Log', icon: 'list' }]}
+	panels={[
+		{ id: 'log', label: 'Log', icon: 'list' },
+		{ id: 'players', label: 'Players', icon: 'people' }
+	]}
+	railPanels={false}
+	tone="plate"
+	theme={watch.theme}
 	{panel}
-	{aid}
+	{reference}
+	{crest}
 	{rules}
 	{side}
 	mine={sideMode ? mine : undefined}
-	mineClass={isAsh ? 'w-[24rem] 2xl:w-[27rem]' : 'w-[22rem] 2xl:w-[24rem]'}
-	railClass={sideMode ? 'w-80 2xl:w-96' : 'w-96 xl:w-[26rem]'}
+	mineClass={isAsh ? 'w-[22rem] 2xl:w-[24rem]' : 'w-[18rem] 2xl:w-[20rem]'}
+	railClass={sideMode ? 'w-[16.5rem] 2xl:w-[18rem]' : 'w-[18rem] xl:w-[20rem]'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
@@ -1740,7 +1182,7 @@
 									turn={s === pub.current}
 									over={phase === 'over'}
 									status={seatStatus(s)}
-									notes={offersOf(s).length}
+									notes={trade.offersOf(s).length}
 									onclick={() => (peek = s)}
 								/>
 							</li>
@@ -1803,7 +1245,6 @@
 				{/if}
 				{#if pub && pub.terrain.length}
 					<Board
-						{seatSkin}
 						map={mapOf(pub)}
 						terrain={pub.terrain}
 						tokens={pub.tokens}
@@ -1811,10 +1252,12 @@
 						robber={pub.robber}
 						buildings={pub.buildings}
 						roads={pub.roads}
-						corners={boardCorners}
-						sides={boardSides}
-						hexes={boardHexes}
-						picked={ashUi.spot ?? openingCorner}
+						{ash}
+						{tide}
+						corners={moves.corners}
+						sides={moves.sides}
+						hexes={moves.hexes}
+						picked={ashUi.spot ?? moves.openingCorner}
 						cornerNote={(c) => (ash ? ashNote(ash, pub.buildings, name, c) : '')}
 						hexLabel={picking?.hexLabel ??
 							(isTide ? 'Move the robber or corsair to' : 'Move the robber to')}
@@ -1823,41 +1266,24 @@
 						rolled={(phase === 'main' || phase === 'roll') && !tumbling ? lastRoll : null}
 						paying={happen.paying}
 						{fresh}
-						{oncorner}
-						{onside}
-						{onhex}
+						oncorner={(c) => moves.oncorner(c)}
+						onside={(x) => moves.onside(x)}
+						onhex={(h) => moves.onhex(h)}
 						{name}
 						sea={{ w: seaW, h: seaH, keep: keepOut }}
 						class="absolute inset-0 h-full w-full"
 					>
-						{#snippet under(geo)}
-							{#if ash}<AshLayer
-									{geo}
-									part="under"
-									{ash}
-									buildings={pub.buildings}
-									{seatSkin}
-								/>{/if}
-							{#if tide}<SeaLayer {geo} part="under" {tide} {seatSkin} />{/if}
-						{/snippet}
 						{#snippet over(geo)}
 							<YieldChips {geo} yields={happen.yields} />
-							{#if ash}<AshLayer
-									{geo}
-									part="over"
-									{ash}
-									buildings={pub.buildings}
-									{seatSkin}
-								/>{/if}
 							{#if happen.burning.length}
 								<Burning {geo} burning={happen.burning} who={(s) => (s === me ? 'You' : name(s))} />
 							{/if}
-							{#if tide}
-								<SeaLayer {geo} part="over" {tide} ghost={pending.last?.ghost ?? null} {seatSkin} />
-							{/if}
+							{#if tide}<SeaLayer {geo} ghost={pending.last?.ghost ?? null} />{/if}
 						{/snippet}
 					</Board>
 				{/if}
+				<!-- after the board, so effects draw over it (under the overlays, which sit higher) -->
+				<FxLayer player={fxPlayer} contained />
 			</div>
 		</div>
 
@@ -1869,23 +1295,25 @@
 		{/if}
 	</div>
 
-	{#if openDev?.dev}
-		{@const d = openDev}
-		{@const dev = openDev.dev}
+	{#if held.openDev?.dev}
+		{@const d = held.openDev}
+		{@const dev = held.openDev.dev}
 		<ReadCard
-			bind:open={() => viewingDev !== null, (v) => (viewingDev = v ? viewingDev : null)}
+			bind:open={
+				() => held.viewingDev !== null, (v) => (held.viewingDev = v ? held.viewingDev : null)
+			}
 			name={DEV_NAMES[dev]}
 			kind="Development card"
 			text={DEV_TEXT[dev]}
 			when={DEV_WHEN[dev]}
-			icon={DEV_ICONS[dev]}
+			img={paint.card(artRoot('emberholm', watch.art), DEV_ART[dev])}
 			color="var(--back-a)"
-			why={devWhy(d)}
+			why={held.devWhy(d)}
 			playable={dev !== 'relic'}
 			busy={rs.busy}
 			onplay={(
 				(card) => () =>
-					playById(card)
+					held.playById(card)
 			)(d.card)}
 		/>
 	{/if}
@@ -1900,7 +1328,7 @@
 			when={v.kind === 'augury'
 				? 'On your turn, before you roll.'
 				: 'On your turn, after rolling. Play as many as you like.'}
-			icon={TRACK_ICONS[t]}
+			img={paint.card(artRoot('emberholm', watch.art), v.kind)}
 			color="var(--ash-{t})"
 			why={cardWhy({ pub, me, have, busy: rs.busy, myTurn, moves: ashUi.moves }, v.card, v.kind)}
 			busy={rs.busy}
@@ -1924,16 +1352,16 @@
 				over={phase === 'over'}
 				status={seatStatus(s)}
 				event={lastDone.get(s) ?? null}
-				notes={offersOf(s).length}
+				notes={trade.offersOf(s).length}
 			>
 				{@render seatOffers(s)}
 			</OpponentMat>
-			{#if canOffer(s)}
+			{#if trade.canOffer(s)}
 				<button
 					class="btn-accent mt-3 h-11 w-full"
 					onclick={() => {
 						peek = null;
-						startTrade(s);
+						trade.start(s);
 					}}
 				>
 					<Icon name="swap" size={16} /> Offer {name(s)} a trade
@@ -1942,7 +1370,7 @@
 		</Sheet>
 	{/if}
 
-	<Sheet bind:open={() => trading && !wide.current, (v) => (trading = v)} title="Trade">
+	<Sheet bind:open={() => trade.open && !wide.current, (v) => (trade.open = v)} title="Trade">
 		{@render tradeForm()}
 	</Sheet>
 
@@ -1978,6 +1406,14 @@
 </GameShell>
 
 <style>
+	/* the painted coast under your column: pinned to its foot, its top fading into the table */
+	.coast {
+		border-radius: 1rem;
+		background-size: cover;
+		background-position: center 58%;
+		mask-image: linear-gradient(to bottom, transparent, black 22%);
+		opacity: 0.9;
+	}
 	/* the whole stage is sea: the board draws it, and this carries it round the rest */
 	.eh-stage {
 		--table: var(--eh-sea);
@@ -2090,12 +1526,16 @@
 			border-color 0.15s;
 	}
 	.dev .back {
-		display: grid;
+		display: block;
 		width: 2rem;
 		flex: none;
-		place-items: center;
-		background: linear-gradient(160deg, var(--back-a), var(--back-b));
-		color: white;
+		overflow: hidden;
+		background: var(--back-a);
+	}
+	.dev .back img {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
 	}
 	.dev > .text-sm {
 		align-self: center;
@@ -2144,12 +1584,6 @@
 		border: 1.5px solid var(--accent);
 		background: var(--surface);
 		padding: 0.75rem;
-	}
-	.more summary {
-		display: flex;
-		min-height: 2.75rem;
-		cursor: pointer;
-		align-items: center;
 	}
 	/* Ashfleet's eight goods fit a 390px phone: each tile is its own 40px wide. */
 	.tight .res-btn {

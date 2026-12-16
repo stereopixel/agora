@@ -153,6 +153,31 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # Painted art (docs/deploy.md, "Painted art"): an S3 bucket the site's pictures load from, so the
+  # web image and git carry no art. `just art-publish` uploads a set; anyone may read a file, nobody
+  # may list or write without the keys. The image's entrypoint creates the `agora-art` bucket and
+  # its read-only policy at every start (deploy/rustfs/bootstrap). Locally the art origin is
+  # http://localhost:4390/agora-art, a different origin from the site, as `art.<domain>` will be.
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${ART_S3_KEY:-agoradev}
+      RUSTFS_SECRET_KEY: ${ART_S3_SECRET:-agoradevsecret}
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://127.0.0.1:9000
+      RUSTFS_CONSOLE_ENABLE: "false"
+    ports:
+      - "127.0.0.1:4390:9000"
+    volumes:
+      - artdata:/data
+      - ./deploy/rustfs/bootstrap:/etc/rustfs/bootstrap:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    logging: *logging
+
   web:
     build:
       context: .
@@ -170,14 +195,17 @@ services:
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+      ART_ORIGIN: ${ART_ORIGIN:-http://localhost:4390/agora-art}
     ports:
       - "127.0.0.1:4380:80"
     depends_on:
       - server
       - peer
+      - rustfs
     restart: unless-stopped
     logging: *logging
 
 volumes:
   pgdata:
   backups:
+  artdata:

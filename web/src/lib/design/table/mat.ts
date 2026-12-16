@@ -38,6 +38,8 @@ export interface MatPile {
 	tone: 'back' | 'alt';
 	/** Holding more than this costs you (a 7 halves a hand over the limit). */
 	limit?: number;
+	/** What going over `limit` costs, said when it is ("a 7 makes you discard half"). */
+	overNote?: string;
 }
 
 /** One source of points ("Cities", 4), for the breakdown behind the score. */

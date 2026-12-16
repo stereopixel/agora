@@ -63,8 +63,7 @@ export const SLOTS: Record<GameId, SlotDef[]> = {
 		{ id: 'board', scope: 'room', label: 'Boards', hint: 'The city everyone plays in' }
 	],
 	emberholm: [
-		{ id: 'piece', scope: 'seat', label: 'Pieces', hint: 'The edge of your settlements and roads' },
-		{ id: 'board', scope: 'room', label: 'Islands', hint: 'The sea everyone plays on' }
+		{ id: 'style', scope: 'room', label: 'Styles', hint: 'The art and table everyone plays with' }
 	],
 	dustreach: [
 		{ id: 'marker', scope: 'seat', label: 'Markers', hint: 'The rim of your Port and farms' },
@@ -99,10 +98,7 @@ export const SLOT_VARS: Record<GameId, Record<string, readonly string[]>> = {
 			'--qs-water-2'
 		]
 	},
-	emberholm: {
-		piece: ['--piece-rim'],
-		board: ['--eh-sea', '--eh-sea-2', '--eh-surf', '--eh-shore']
-	},
+	emberholm: { style: [] },
 	dustreach: {
 		marker: ['--piece-rim'],
 		board: [
@@ -247,44 +243,9 @@ export const SKINS: Skin[] = [
 		'--qs-garden-2': ['#8aa197', '#6e857b']
 	}),
 
-	// Emberholm: piece edges (each player's own).
-	skin('emberholm', 'piece', 'edge-bone', 'Bone', true),
-	skin('emberholm', 'piece', 'edge-driftwood', 'Driftwood', true, { '--piece-rim': '#8a6a48' }),
-	skin('emberholm', 'piece', 'edge-copper', 'Copper', true, { '--piece-rim': '#b0643a' }),
-	skin('emberholm', 'piece', 'edge-sky', 'Sky', true, { '--piece-rim': '#9cc7e8' }),
-	skin('emberholm', 'piece', 'edge-coral', 'Coral', true, { '--piece-rim': '#f08c78' }),
-	skin('emberholm', 'piece', 'edge-obsidian', 'Obsidian', false, { '--piece-rim': '#1a1716' }),
-	skin('emberholm', 'piece', 'edge-gilt', 'Gilt', false, { '--piece-rim': '#e0b53e' }),
-	// Emberholm: islands (the creator's).
-	skin('emberholm', 'board', 'sea-open', 'Open sea', true),
-	skin('emberholm', 'board', 'sea-shallows', 'Shallows', true, {
-		'--eh-sea': ['#2f8a93', '#1b5a61'],
-		'--eh-sea-2': ['#1f6a73', '#103d43'],
-		'--eh-surf': ['#d6eeea', '#7fb8b4']
-	}),
-	skin('emberholm', 'board', 'sea-dusk', 'Dusk', true, {
-		'--eh-sea': ['#4a3f74', '#2c2550'],
-		'--eh-sea-2': ['#342b58', '#1c1736'],
-		'--eh-surf': ['#e2dbf3', '#9a8fc2']
-	}),
-	skin('emberholm', 'board', 'sea-glacier', 'Glacier', true, {
-		'--eh-sea': ['#4f8fb0', '#2c6584'],
-		'--eh-sea-2': ['#3a7596', '#1b4a63'],
-		'--eh-surf': ['#f1f8fb', '#b9d8e6'],
-		'--eh-shore': ['#e8eef0', '#c3ced2']
-	}),
-	skin('emberholm', 'board', 'sea-ashfall', 'Ashfall', false, {
-		'--eh-sea': ['#3d4a4c', '#232b2d'],
-		'--eh-sea-2': ['#2a3436', '#161c1e'],
-		'--eh-surf': ['#c9cbc6', '#7c827f'],
-		'--eh-shore': ['#bdb3a2', '#9a907f']
-	}),
-	skin('emberholm', 'board', 'sea-midsummer', 'Midsummer', false, {
-		'--eh-sea': ['#2a6fa0', '#18466a'],
-		'--eh-sea-2': ['#1c5280', '#0f2f4a'],
-		'--eh-surf': ['#d9ecf6', '#86b3cf'],
-		'--eh-shore': ['#ecdcab', '#c4b384']
-	}),
+	// Emberholm: the painted island everyone plays on (the room's).
+	skin('emberholm', 'style', 'storybook', 'Storybook', true, {}, { art: 'storybook' }),
+
 	// Dustreach: markers (each player's own) and continents (the room's).
 	skin('dustreach', 'marker', 'rim-bone', 'Bone', true),
 	skin('dustreach', 'marker', 'rim-copper', 'Copper', true, { '--piece-rim': '#b0643a' }),
@@ -363,20 +324,6 @@ export const PACKS: Pack[] = [
 		name: 'Winter harbour',
 		blurb: 'A frosted city with frost-rimmed markers.',
 		skins: ['quayside-rim-frost', 'quayside-board-winter']
-	},
-	{
-		id: 'emberholm-pack-ashfall',
-		game: 'emberholm',
-		name: 'Ashfall',
-		blurb: 'A grey volcanic sea with obsidian-edged pieces.',
-		skins: ['emberholm-edge-obsidian', 'emberholm-sea-ashfall']
-	},
-	{
-		id: 'emberholm-pack-midsummer',
-		game: 'emberholm',
-		name: 'Midsummer',
-		blurb: 'A bright summer sea with gilt-edged pieces.',
-		skins: ['emberholm-edge-gilt', 'emberholm-sea-midsummer']
 	}
 ];
 

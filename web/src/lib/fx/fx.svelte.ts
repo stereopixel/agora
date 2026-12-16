@@ -145,6 +145,7 @@ export class FxPlayer {
 		const def = FX[call.id];
 		const voice = this.#voice(call.seat ?? null);
 		const sound = () =>
+			!call.quiet &&
 			sfx().playAll(
 				(def.sound ?? []).map((s) => ({
 					id: s.id,

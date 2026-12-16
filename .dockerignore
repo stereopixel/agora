@@ -6,3 +6,6 @@ target
 .tools
 .git
 .env*
+# painted art sets load from the art bucket (ART_ORIGIN), not the image
+web/static/art/emberholm/*
+web/static/art/marchwall/*

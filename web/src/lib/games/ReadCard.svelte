@@ -16,6 +16,8 @@
 		when: string;
 		/** A stroked glyph on a 24-unit grid. */
 		icon?: string;
+		/** The card's painted picture, drawn large in place of the glyph (the name stays HTML). */
+		img?: string;
 		/** The card's colour (a CSS value). */
 		color: string;
 		/** Its kind, under the name ("Development card", "Science card"). */
@@ -37,6 +39,7 @@
 		text,
 		when,
 		icon,
+		img,
 		color,
 		kind,
 		why,
@@ -80,9 +83,12 @@
 
 <Sheet bind:open title={name} class="card-detail" footer={playable ? actions : undefined}>
 	<div class="flex flex-col items-center gap-4 pb-1">
-		<div class="card" style="--c: {color}">
+		<div class="card" class:painted={!!img} style="--c: {color}">
+			{#if img}<img class="art" src={img} alt="" draggable="false" />{/if}
 			<span class="kind">{kind}</span>
-			{#if icon}
+			{#if img}
+				<span class="grow"></span>
+			{:else if icon}
 				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
 			{/if}
 			<span class="name">{name}</span>
@@ -108,6 +114,27 @@
 			inset 0 0 0 3px rgb(255 255 255 / 0.25),
 			var(--shadow-float);
 		text-align: center;
+	}
+	/* a painted card: the picture fills it, the kind and name sit on bands over it */
+	.card.painted {
+		position: relative;
+		width: 11rem;
+		overflow: hidden;
+		padding: 0;
+	}
+	.card .art {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.painted .kind,
+	.painted .name {
+		position: relative;
+		align-self: stretch;
+		background: color-mix(in oklab, var(--c) 82%, transparent);
+		padding: 0.3rem 0.5rem;
 	}
 	.kind {
 		font-size: 0.65rem;

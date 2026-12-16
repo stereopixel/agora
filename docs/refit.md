@@ -4,12 +4,12 @@ Briarwood was rebuilt first, because players criticised its table most. This is 
 written as a playbook so the other tables (Taproom, Marchwall, Emberholm, Quayside, Dustreach,
 Driftwake, Hearts, then the site itself) can be remade in one pass. The rules themselves live in:
 
-| Standard         | Doc                       | Shared code                                                                                           |
-| ---------------- | ------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Table and UI     | `table-quality.md` §20–27 | `design/table/` (`SeatPanel`, `TurnBar`, `PhaseTrack`, `panel.ts`), `design/FlipCard`, `design/Sheet` |
-| Art              | `art-direction.md`        | `art/kit/` (generated sheets: `kit.py`, `<game>.py`, `compose_<game>.py`, `guides.py`, `prompts/<game>.md`)    |
-| Effects and dice | `fx.md`                   | `lib/fx/` (`FxPlayer`, `FxLayer`, `DiceRoll`, the `FX` registry)                                      |
-| Sound            | `audio.md`                | `lib/audio/` (`sfx`, `cue.ts` `voiceOf`/`outcomeCue`, `beds`), `web/scripts/sfx/`                     |
+| Standard         | Doc                       | Shared code                                                                                                 |
+| ---------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Table and UI     | `table-quality.md` §20–27 | `design/table/` (`SeatPanel`, `TurnBar`, `PhaseTrack`, `panel.ts`), `design/FlipCard`, `design/Sheet`       |
+| Art              | `art-direction.md`        | `art/kit/` (generated sheets: `kit.py`, `<game>.py`, `compose_<game>.py`, `guides.py`, `prompts/<game>.md`) |
+| Effects and dice | `fx.md`                   | `lib/fx/` (`FxPlayer`, `FxLayer`, `DiceRoll`, the `FX` registry)                                            |
+| Sound            | `audio.md`                | `lib/audio/` (`sfx`, `cue.ts` `voiceOf`/`outcomeCue`, `beds`), `web/scripts/sfx/`                           |
 
 ## What players complained about, and the rule that answers it
 
@@ -205,6 +205,70 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
 - **Map-referenced effects everywhere (`CLAUDE.md`, `docs/fx.md`):** board effects and flights always
   resolve live DOM/map anchors (`data-fx-lot`, `data-mat-seat`, `data-fx-art`) rather than
   viewport-snapshotted positions, so pan and zoom never detach animations.
+
+## What Emberholm added (base game, 2026-12-16)
+
+- **Parts placed at runtime:** the island is shuffled every game, so nothing is prebuilt per
+  layout. The kit paints whole parts (a hex per terrain in two versions, pieces, harbour badge,
+  pier, token, cards, rail panel) and `compose_emberholm.py` writes them with a `kit.json` of foot
+  points; `PaintedIsland` places them from `maps/*.json`. Which painting a hex shows comes from its
+  index (`variantOf`), never from chance at render time. Only the sea and shoreline round each base
+  map are prebuilt (`ground/<map>.webp`).
+- **Legibility over decoration:** game state must read at a glance. Tiles have no rims (a faint
+  line between hexes), every building and road is tinted whole to its seat with a dark outline,
+  roads cover only the middle of a side so corners keep a gap, and harbours are two equal piers
+  from the corners they serve to a badge (2:1 as the resource's round picture). The user rejected
+  two rounds before this; ask for the generator's whole object in one neutral grey and tint in code.
+- **Rulebook pictures from the board's parts:** `HexThumb` draws one painted hex with its token and
+  pieces (pieces at 1.35×, so they read small); `Token` is shared with the board. A rulebook picture
+  never needs its own art.
+- **Effects from events, quiet:** `fxOfEvents` maps the game's events to effects on the painted
+  parts (`data-fx-hex`, `-corner`, `-side`) and the seats' panels; they carry `quiet` because the
+  game already sounds those events with its own cues (`FxCall.quiet`).
+- **Dice in a colour token:** `DiceRoll` takes `token` (a CSS colour, `--die-yellow`) and `pip` per
+  die, so a game's dice need no seat colour.
+- **Expansions wait for their stage:** an expansion map keeps the old board and its Blender renders
+  (`renders.json`) until its own refit; delete them then, not before. Emberholm's were deleted once
+  Tidewild was painted (2026-12-16).
+- **A global `.art` leaked from the shop** (`ItemArt.svelte`) and put a shadowed box beside every
+  rulebook picture on phones. Scope `:global` rules to a class of your own.
+
+## What Ashfleet added (2026-12-16)
+
+- **An expansion is pieces on the same board:** Ashfleet plays on the base maps, so its pieces go
+  on `PaintedIsland` (`ash` prop) and its old layer (`AshLayer`) steps aside when `geo.painted`.
+  The old drawing stays only for Ashfleet on Tidewild's sea maps, until that stage.
+- **A ring around a piece is drawn in two halves:** the palisade's back stakes go behind the city
+  and its front stakes in front (`PALISADE_SPLIT`), so the city stands inside it. Tint such a ring
+  to wood, not the seat: one colour merges the ring and the piece.
+- **Idle shows in the pose, not a filter:** a guard stands when active and sits when idle, two
+  paintings of one piece, so the state reads without greying anything out.
+- **Shared symbols are asked for by name:** the event die's track faces repeat the progress card
+  backs' emblems, so the prompt names them and the generator is given the backs' sheet.
+- **The background key only removes shadow that touches the background:** deep purple paint was
+  taken for shadow and punched holes in Trade art (`kit.key`; shared, so re-run a game's clean
+  step before trusting its old output).
+- **Plates own their soft fills too:** `plate-ink` now sets `--danger-soft` and `--danger-ink`, not
+  only `--danger`; a page's pale fill under a plate's pale ink was unreadable (the hand-limit pill,
+  minus pips). Game tokens such as `--ash-danger` don't follow plates: use `--danger` on a table.
+
+## What Tidewild added (2026-12-16)
+
+- **A shoreline for land known only in play:** Tidewild's land is drawn from pools and revealed
+  from the mist, so a baked ground can't hold its shore. One `halo.webp` (the painted shore strip
+  wrapped round one hex, fading to clear) lies under every land hex; neighbours' halos fall under
+  the land, so islands of any shape get a coast. Base maps keep their baked ground.
+- **Once every map is painted, delete the drawn board whole:** the `painted` switch, `AshLayer`,
+  `Knight`, `BoardDefs`, the Blender renders and the pipeline that made them (`art/render.py`,
+  `wood.py`, `shapes.py`, `just art`) all went in one pass. Staged moves (ghosts) became
+  see-through painted pieces too, so nothing on the board is a glyph any more.
+- **Scenario spots read at a glance:** a spot shows its state in the picture (a keep fallen, kin
+  gone, the works at its highest stage) plus a count where it keeps one. A faded picture on a
+  busy tile disappears (the works' foundation on a mountain): show the first stage at full
+  strength instead.
+- **One list per page, not one per expansion:** the Play page's points and costs come from
+  `reference.ts` (`pointsFor`, `buildsFor`) for whichever expansions are on, each item naming its
+  picture, instead of a copy of the page per expansion.
 
 ## Open follow-ups from the Briarwood review
 

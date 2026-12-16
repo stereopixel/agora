@@ -1,12 +1,5 @@
 # Art sources
 
-Every model here is original work for Agora. Textures are listed below with their source and
-licence; only our own or CC0 textures are allowed.
-
-| File                         | Texture                    | Source                                | Licence |
-| ---------------------------- | -------------------------- | ------------------------------------- | ------- |
-| `textures/oak_veneer_01.jpg` | Oak Veneer 01 (1K diffuse) | https://polyhaven.com/a/oak_veneer_01 | CC0     |
-
-The wood in `art/wood.py` (Briarwood's pieces, Emberholm's pieces and knights) takes its grain from that one photograph; every other surface is
-procedural, built by its scripts. Marchwall (`art/marchwall`) uses no textures at all: its tiles and
-followers are original shapes with procedural colour.
+Every picture is original work for Agora: painted by an image generator from our own prompts
+(`art/kit/prompts/`) or drawn by our own scripts. No outside textures or models are used. Sound
+recordings and their licences are listed in `art/audio/`.

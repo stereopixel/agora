@@ -32,19 +32,28 @@ async function relayServers(): Promise<RTCIceServer[]> {
 	fetching ??= (async () => {
 		try {
 			const res = await fetch('/api/turn', { signal: AbortSignal.timeout(5000) });
-			if (!res.ok) return [];
+			if (!res.ok) return noRelay();
 			const body = (await res.json()) as { iceServers: RTCIceServer[]; expiresAt: number };
 			const servers = Array.isArray(body.iceServers) ? body.iceServers : [];
 			// Renew five minutes early: a connection made with them must still be able to refresh.
 			relay = { servers, until: body.expiresAt * 1000 - 5 * 60_000 };
 			return servers;
 		} catch {
-			return []; // No relay: direct routes still work for most players.
+			return noRelay();
 		} finally {
 			fetching = null;
 		}
 	})();
 	return fetching;
+}
+
+/**
+ * No relay this time: direct routes still work for most players. Remembered for a minute so a
+ * missing or failing API doesn't hold every new connection up for its whole timeout.
+ */
+function noRelay(): RTCIceServer[] {
+	relay = { servers: [], until: Date.now() + 60_000 };
+	return [];
 }
 
 /** STUN plus whatever relays this deployment offers (configured, or short-lived from the API). */

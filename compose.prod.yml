@@ -1,6 +1,7 @@
 # Test deployment for known users: the site, signaling and a TURN relay. No database, API,
 # accounts or sales, and nothing is saved. Dokploy: compose path `compose.prod.yml`, domain →
-# service `web`, port 80. docs/deploy.md ("Test deployment"). The full stack is compose.yml.
+# service `web`, port 80; domain `art.<domain>` → service `rustfs`, port 9000. docs/deploy.md
+# ("Test deployment", "Painted art"). The full stack is compose.yml.
 #
 # The relay has one fixed password, readable in /config.js by anyone who can open the site.
 
@@ -28,10 +29,37 @@ services:
       OPERATOR_NAME: ${OPERATOR_NAME:-}
       OPERATOR_EMAIL: ${OPERATOR_EMAIL:-}
       OPERATOR_ADDRESS: ${OPERATOR_ADDRESS:-}
+      # The art bucket's public URL: the image holds no painted art.
+      ART_ORIGIN: ${ART_ORIGIN:?set ART_ORIGIN, e.g. https://art.example.com/agora-art}
     expose:
       - "80"
     depends_on:
       - peer
+      - rustfs
+    restart: unless-stopped
+    logging: *logging
+
+  # Painted art: the `agora-art` bucket the site's pictures load from (docs/deploy.md, "Painted
+  # art"). Route `art.<domain>` to port 9000. Anyone may read a file; listing and writing need
+  # the keys, which `just art-publish` uses from your machine. The entrypoint creates the bucket
+  # and its read-only policy at every start (deploy/rustfs/bootstrap).
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${ART_S3_KEY:?set ART_S3_KEY}
+      RUSTFS_SECRET_KEY: ${ART_S3_SECRET:?set ART_S3_SECRET}
+      RUSTFS_BOOTSTRAP_ENDPOINT: http://127.0.0.1:9000
+      RUSTFS_CONSOLE_ENABLE: "false"
+    expose:
+      - "9000"
+    volumes:
+      - artdata:/data
+      - ./deploy/rustfs/bootstrap:/etc/rustfs/bootstrap:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:9000/health/ready"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
     restart: unless-stopped
     logging: *logging
 
@@ -90,3 +118,6 @@ services:
       - --simple-log
     restart: unless-stopped
     logging: *logging
+
+volumes:
+  artdata:

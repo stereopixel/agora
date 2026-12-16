@@ -1,19 +1,21 @@
 <!--
 	A roll's production on the board (`events.svelte.ts`): over each hex that paid, one chip per
-	seat it paid, in that seat's colour with the goods' glyphs and counts ("+2 🌲"). Chips come in
+	seat it paid, in that seat's colour with the goods' painted pictures and counts ("+2 🌲"). Chips come in
 	seat by seat (`delay`), hold for the beat (`hold`), then rise a little and fade; under reduced motion they just appear, and go when the table drops them. Drawn in the board's
 	`over` layer, in board units; decoration only (the log says it in words).
 -->
 <script lang="ts">
 	import type { Geometry } from './Board.types.js';
 	import type { Yield } from './events.svelte.js';
-	import { GOOD_VARS, RESOURCE_ICONS } from './art.js';
+	import { useArt } from '#lib/skins/art.js';
+	import { paint } from './paint.js';
 
 	interface Props {
 		geo: Geometry;
 		yields: (Yield & { id: number; delay: number; hold: number })[];
 	}
 	let { geo, yields }: Props = $props();
+	const artRoot = useArt('emberholm');
 
 	/** Chips stack upward from the hex's token when a hex paid several seats. */
 	const placed = $derived.by(() => {
@@ -26,8 +28,8 @@
 			const goods = y.counts.flatMap((n, g) => {
 				if (!n) return [];
 				const tw = 0.11 * `+${n}`.length;
-				const slot = { g, n, x: w, cx: w + tw + 0.16 };
-				w += tw + 0.34;
+				const slot = { g, n, x: w, cx: w + tw + 0.18 };
+				w += tw + 0.4;
 				return [slot];
 			});
 			w += 0.04;
@@ -51,36 +53,23 @@
 			>
 				<rect
 					x={-y.w / 2}
-					y="-0.17"
+					y="-0.2"
 					width={y.w}
-					height="0.34"
-					rx="0.17"
+					height="0.4"
+					rx="0.2"
 					fill="var(--seat-{y.seat})"
 					stroke="var(--eh-token)"
 					stroke-width="0.03"
 				/>
 				{#each y.goods as { g, n, x, cx } (g)}
 					<text {x} y="0.075" class="n" fill="var(--on-seat-{y.seat})">+{n}</text>
-					<circle
-						{cx}
-						cy="0"
-						r="0.12"
-						fill="var({GOOD_VARS[g]})"
-						stroke="var(--eh-token)"
-						stroke-width="0.02"
+					<image
+						href={paint.res(artRoot(), g)}
+						x={cx - 0.16}
+						y="-0.16"
+						width="0.32"
+						height="0.32"
 					/>
-					{#if g < RESOURCE_ICONS.length}
-						<g
-							transform="translate({cx - 0.084} -0.084) scale(0.007)"
-							fill="none"
-							stroke="white"
-							stroke-width="2.6"
-							stroke-linejoin="round"
-							stroke-linecap="round"
-						>
-							<path d={RESOURCE_ICONS[g]} />
-						</g>
-					{/if}
 				{/each}
 			</g>
 		</g>

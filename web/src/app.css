@@ -675,6 +675,10 @@
 	--good: var(--on-plate-good);
 	--warn: var(--on-plate-hot);
 	--danger: var(--on-plate-danger);
+	/* the soft fills sit under these inks, so they are the plate's too (a pale page fill under a
+	   pale plate ink cannot be read) */
+	--danger-soft: var(--plate-sunk);
+	--danger-ink: var(--plate);
 }
 @utility plate {
 	@apply plate-ink;

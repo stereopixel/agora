@@ -1,5 +1,10 @@
 /** The sounds of Emberholm's own pack (`static/sfx/emberholm/`); shared ones are in `audio/ids.ts`. */
 export const EMBERHOLM_SOUNDS = [
+	'emberholm.road',
+	'emberholm.settlement',
+	'emberholm.city',
+	'emberholm.harvest',
+	'emberholm.honour',
 	'emberholm.robber',
 	'emberholm.fleet',
 	'emberholm.palisade',

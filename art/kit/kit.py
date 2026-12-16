@@ -121,6 +121,11 @@ def key(img: np.ndarray, lo: float = 0.42, hi: float = 0.82) -> np.ndarray:
     # a cast shadow painted on the background is darkened magenta (red and blue well over green): background too, since the board draws its own shadows (its core can lean purple)
     lo_rb = np.minimum(rgb[..., 0], rgb[..., 2])
     shade = (m > 0.15) & (rgb[..., 1] < 0.7 * lo_rb)
+    # ...but only where it touches the background itself: deep purple paint inside an object (a
+    # purple die face, a bolt of cloth) is art, not shadow
+    lab, _ = ndimage.label(shade | (m >= hi))
+    on_bg = np.unique(lab[m >= hi])
+    shade &= np.isin(lab, on_bg[on_bg > 0])
     a = np.where(shade, 0, a)
     # anything not joined to solid art (JPEG specks in the background) goes
     solid = a > 0.5

@@ -188,7 +188,8 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 				count: p.cards,
 				label: 'resource cards',
 				tone: 'back',
-				limit: handLimitOf(pub, seat)
+				limit: handLimitOf(pub, seat),
+				overNote: 'a 7 makes you discard half'
 			},
 			ash
 				? { id: 'progress', count: ash.players[seat].held, label: 'progress cards', tone: 'alt' }

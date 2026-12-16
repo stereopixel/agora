@@ -66,6 +66,11 @@
 		 * open in a sheet from header buttons, as on phones, and the board takes the width.
 		 */
 		rail?: boolean;
+		/**
+		 * `false`: the rail holds only `side` (the other players), and the panels (log, players)
+		 * open in the sheet from header buttons at every width, as with `rail={false}`.
+		 */
+		railPanels?: boolean;
 		/** The header button and tab for `aid` (default "Summary"). */
 		aidLabel?: string;
 		/** The expansions the table plays ("Ashfleet"), tagged next to the title. */
@@ -112,6 +117,7 @@
 		aid,
 		railClass = 'w-80',
 		rail = true,
+		railPanels = true,
 		aidLabel = 'Summary',
 		expansions = [],
 		side,
@@ -212,7 +218,9 @@
 		<nav class="ml-auto flex items-center" aria-label="Table">
 			{#each panels as p (p.id)}
 				<button
-					class="head-btn inline-flex {rail ? 'lg:hidden' : ''} {many ? 'max-sm:hidden' : ''}"
+					class="head-btn inline-flex {rail && railPanels ? 'lg:hidden' : ''} {many
+						? 'max-sm:hidden'
+						: ''}"
 					onclick={() => show(p.id)}
 					title={p.label}
 				>
@@ -277,8 +285,10 @@
 				aria-label="The other players"
 			>
 				<div class="flex flex-col gap-2">{@render side()}</div>
-				<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
-				<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+				{#if railPanels}
+					<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
+					<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+				{/if}
 			</aside>
 		{:else}
 			<aside

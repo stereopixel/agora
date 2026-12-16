@@ -23,11 +23,12 @@ import { MARCHWALL_SOUNDS } from '../../src/lib/games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
 import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js';
 import { BRIARWOOD } from './recorded/briarwood.js';
+import { EMBERHOLM } from './recorded/emberholm.js';
 import { FX } from './recorded/fx.js';
 import { MARCHWALL } from './recorded/marchwall.js';
 import { QUAYSIDE } from './recorded/quayside.js';
 import { UI } from './recorded/ui.js';
-import { DRIFTWAKE, EMBERHOLM } from './recipes.js';
+import { DRIFTWAKE } from './recipes.js';
 import { RATE, type Samples } from './synth.js';
 
 /** Silence between sounds in the sprite, so encoder padding never bleeds into a neighbour. */
@@ -35,7 +36,6 @@ const PAD = 0.12;
 
 /** Synthesised packs: one function per sound. */
 const PACKS: Record<string, Record<string, () => Samples>> = {
-	emberholm: EMBERHOLM,
 	driftwake: DRIFTWAKE
 };
 /** Packs built from recordings: one recipe (maybe with variants) per sound. */
@@ -43,6 +43,7 @@ const RECORDED: Record<string, Record<string, Recipe>> = {
 	ui: UI,
 	fx: FX,
 	briarwood: BRIARWOOD,
+	emberholm: EMBERHOLM,
 	marchwall: MARCHWALL,
 	quayside: QUAYSIDE
 };

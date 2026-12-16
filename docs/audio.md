@@ -51,8 +51,9 @@ one sprite file (Ogg and MP3) plus `manifest.json`. A sound with variants is sto
 | `<game>` | only what is the game's own (Briarwood's march, horn, uprising)           |
 
 Ids live in TypeScript lists (`audio/ids.ts`, `games/<g>/sound-ids.ts`) that the player, the
-build and `packs.test.ts` share. Emberholm, Quayside and Driftwake are still synthesised
-(`recipes.ts`) until their refit.
+build and `packs.test.ts` share. Driftwake is still synthesised (`recipes.ts`) until its
+refit. Emberholm's pack is recorded, from clips already in `art/audio/src`; it
+borrows Quayside's harbour breeze for its shore and the shared medieval tracks for music.
 
 ## Playing
 

@@ -72,10 +72,12 @@ A skin is one whole art set and a table theme, for the room (everyone at the tab
   gets its own thresholds in `kit.SKIN_TUNING`, never a fork of the scripts. A style whose
   generator keeps painting towers chunkier than the guides (Low poly, after two repaints) gets a
   wider `wall_tolerance` and is fitted to the guides; check the squeezed walls on a played board.
-- **Caching:** the web build hashes each `web/static/art/<game>/<set>/` folder, and URLs built
-  with `artVersion` (`skins/art.ts`) carry it as `?v=`. nginx lets the browser keep those for a
-  year, so a rebuilt set reaches players on the next deploy and an unchanged one is never
-  fetched again. New art should build its URLs from `artRoot` plus `artVersion`.
+- **Publishing and caching:** built sets are never committed. `just art-publish <game>/<set>`
+  uploads one to the art bucket under its content hash and pins it in
+  `web/src/lib/skins/art-sets.json`; commit that file (docs/deploy.md, "Painted art"). A deployed
+  site loads `<ART_ORIGIN>/<game>/<set>/<hash>/…`, which browsers keep for good; the dev server
+  loads `web/static/art/<game>/<set>/` with a `?v=` of its local hash. New art builds its URLs
+  from `artRoot` plus `artVersion` (`skins/art.ts`), which handle both.
   Thicker painted walls also need `wall_thick` (tile units), so houses and trees keep clear of
   the wall as painted, not as guided; and painted wall pixels past the guide take the nearest
   guide pixel's depth, so what stands behind them stays hidden.
@@ -154,7 +156,7 @@ A skin is one whole art set and a table theme, for the room (everyone at the tab
 - `art/kit/prompts/<game>.md` is the prompt template, `brief.py` its styles.
 - `just art-<game> <skin>` runs guides, clean, tints and compose into
   `web/static/art/<game>/<skin>/` (the default skin is `storybook`). The build is repeatable: two
-  runs give the same files.
+  runs give the same files. `just art-publish <game>/<skin>` then ships it.
 - `art/kit/README.md` has Marchwall's full pipeline.
 
 ## A tile game: tiles in 3/4 view
@@ -168,6 +170,38 @@ Each layout in each turn is two images (`/art/marchwall/tiles/tile-<layout>-<rot
 The board draws all grounds, then the seams, then the up layers north to south (`TileArt.svelte`,
 `OVER`). A wall that ends on a tile corner ends in a tower centred on the corner, so the
 neighbour's identical tower covers the join.
+
+## A random island: parts placed at runtime (Emberholm)
+
+Emberholm's island is shuffled every game, so nothing is prebuilt per layout: the board places
+painted parts from `maps/*.json` (hexes, corners, sides, coast, landings). Signed off after three
+rounds; the rules the user held it to:
+
+1. **Ownership at a glance.** Settlements, cities and roads are painted in plain grey all over and
+   tinted *whole* to the seat colour, with a dark outline. Never tint only a roof or a banner:
+   shared white walls hide who owns what.
+2. **Quiet tiles.** No painted rim or bevel: terrain runs to the hex edge (guide hexes are flat
+   grey) and a thin dark outline is drawn between hexes. Standing things on a tile stay small and
+   clear of corners and side middles, where pieces go, and leave the centre for the number token.
+3. **Pieces never overlap.** A road covers about 60% of its side, centred, so each corner keeps a
+   gap for its building.
+4. **One shoreline.** The painted shore strip is wrapped round the whole island as one band
+   (sampled by distance from the coast and angle round the island), never one piece per side.
+   Where the land is only known in play (Tidewild's pools and mist), the same strip is wrapped
+   round one hex as a halo that fades to clear, and laid under every land hex.
+5. **Harbours** are two piers of equal length from the side's two corners to a badge set straight
+   out from the side's middle. A 3:1 badge shows "3:1"; a 2:1 badge shows the resource card's
+   subject cut into a round medallion, ringed in the resource's colour, with a "2:1" tag.
+
+Sheets: `art/kit/prompts/emberholm.md` (land on hex guides from `guides_hex.py`, pieces, road
+bar and token, sea, shore strip, harbour pier and badge, resource and development cards, the left
+rail panel; Ashfleet's guards, city works, fleet, die faces and cards; Tidewild's vein and mist
+tiles, ship, corsair, kin, loom, keeps and the works' five stages). Clean step:
+`art/kit/emberholm.py`.
+
+6. **Spots show their state in the picture.** A goal spot's painting changes with the game (a keep
+   fallen, kin gone home, the works at its highest stage), with a count beside it where it keeps
+   one. Never fade a spot to show it's unused: faded art vanishes on a busy tile.
 
 ## Reviewing art
 

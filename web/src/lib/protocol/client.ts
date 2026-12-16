@@ -32,6 +32,9 @@ import { MAX_NAME, cleanText } from '#lib/profile/clean.js';
 import { Replica } from './replica.js';
 import type { SeatRecord, SeatStore } from './store.js';
 
+/** A move slower than this to be logged is reported in the console (`reportSlow`). */
+const SLOW_MOVE_MS = 800;
+
 export type { Autoplay };
 
 export interface ClientOptions {
@@ -86,6 +89,8 @@ export class Client {
 	private link: Link | null = null;
 	private lastHeard = 0;
 	private lastSubmit = 0;
+	/** The move now on its way: when it was asked for, began signing, and went to the host. */
+	private timing: { asked: number; began: number; sent: number } | null = null;
 	private pumping: Promise<void> = Promise.resolve();
 	/** Incoming messages are handled one at a time (a welcome may wait for the engine). */
 	private inbox: Promise<void> = Promise.resolve();
@@ -399,6 +404,7 @@ export class Client {
 				break;
 			}
 		}
+		this.reportSlow();
 		const stage = this.snapshot()?.stage.kind;
 		if (!this.over && (stage === 'done' || stage === 'halted')) {
 			this.over = true;
@@ -406,6 +412,24 @@ export class Client {
 		}
 		this.opts.onChange?.();
 		this.pump();
+	}
+
+	/**
+	 * Says in the console where the time went when one of our moves took long to be logged, so a
+	 * slow "Sending" can be traced on the machine it happens on: queued behind earlier work,
+	 * signing and saving it, or the host's round trip.
+	 */
+	private reportSlow() {
+		const t = this.timing;
+		if (!t || this.busy) return;
+		this.timing = null;
+		const now = performance.now();
+		if (now - t.asked < SLOW_MOVE_MS) return;
+		const ms = (a: number, b: number) => `${Math.round(b - a)} ms`;
+		console.warn(
+			`[agora] a move took ${ms(t.asked, now)}: queued ${ms(t.asked, t.began)}, ` +
+				`signed and saved ${ms(t.began, t.sent)}, host round trip ${ms(t.sent, now)}`
+		);
 	}
 
 	/**
@@ -528,11 +552,15 @@ export class Client {
 
 	/** Signs and sends a move. Throws RuleError. */
 	act(action: unknown): Promise<void> {
+		const asked = performance.now();
 		return this.serial(async () => {
 			const r = this.replica;
 			if (!r) throw new Error('the game has not started');
 			if (this.closed) throw new Error('this seat has left the table');
-			this.submit([await r.act(action)]);
+			const began = performance.now();
+			const msg = await r.act(action);
+			this.timing = { asked, began, sent: performance.now() };
+			this.submit([msg]);
 			this.opts.onChange?.();
 		});
 	}

@@ -61,8 +61,11 @@
 	aria-hidden="true"
 >
 	{#if title}<title>{title}</title>{/if}
-	<rect x="1.5" y="1.5" width="21" height="21" rx="5" />
-	{#each PIPS[n] ?? [] as [x, y], i (i)}<circle cx={x} cy={y} r="2.1" />{/each}
+	<!-- a die with depth: its lower edge in shade, a soft light on its top, pips set in -->
+	<rect class="edge" x="1.5" y="3" width="21" height="20" rx="5" />
+	<rect class="face" x="1.5" y="1" width="21" height="20.5" rx="5" />
+	<rect class="light" x="3.5" y="2.5" width="17" height="7" rx="3.5" />
+	{#each PIPS[n] ?? [] as [x, y], i (i)}<circle cx={x} cy={y - 0.5} r="2.1" />{/each}
 </svg>
 
 <style>
@@ -72,22 +75,38 @@
 		flex: none;
 		overflow: visible;
 	}
-	.die rect {
+	.die {
+		filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.35));
+	}
+	.die .face {
 		fill: var(--surface);
 		stroke: var(--line-strong);
 		stroke-width: 1.2;
 	}
+	.die .edge {
+		fill: color-mix(in oklab, var(--surface) 70%, black);
+	}
+	.die .light {
+		fill: var(--surface);
+		opacity: 0.3;
+	}
 	.die circle {
 		fill: var(--ink);
 	}
-	.yellow rect {
+	.yellow .edge {
+		fill: color-mix(in oklab, var(--die-yellow) 62%, black);
+	}
+	.yellow .face {
 		fill: var(--die-yellow);
 		stroke: color-mix(in oklab, var(--die-yellow) 70%, black);
 	}
 	.yellow circle {
 		fill: var(--die-yellow-pip);
 	}
-	.red rect {
+	.red .edge {
+		fill: color-mix(in oklab, var(--die-red) 62%, black);
+	}
+	.red .face {
 		fill: var(--die-red);
 		stroke: color-mix(in oklab, var(--die-red) 70%, black);
 	}

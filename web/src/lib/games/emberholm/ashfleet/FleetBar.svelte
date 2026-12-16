@@ -1,7 +1,7 @@
 <!--
 	The Ashfleet's approach (A6), sized to be seen: the two strengths that decide the landing (cities
-	on the island against active guards) said in words, how many ships are left, and a track of
-	steps with the ship sitting on its own. When the fleet would win, the words change and the
+	on the island against active guards) said in words, how many ships are left, and the painted
+	sea lane with the painted longship on its step's buoy. When the fleet would win, the words change and the
 	whole track turns to a warning; one ship from landing, it pulses once. Its ⓘ explains the
 	landing with this table's numbers. `stacked` puts the words on two lines (a narrow column).
 -->
@@ -10,7 +10,8 @@
 	import type { AshView } from '#lib/engine/ashfleet.js';
 	import Icon from '#lib/design/Icon.svelte';
 	import Tip from '#lib/design/Tip.svelte';
-	import { SHIP } from '../art.js';
+	import { useArt } from '#lib/skins/art.js';
+	import { paint } from '../paint.js';
 	import { fleetText } from '../explain.js';
 
 	interface Props {
@@ -25,8 +26,16 @@
 	const losing = $derived(view.fleetStrength > view.island);
 	const left = $derived(Math.max(0, view.fleetSteps - view.fleet));
 	const near = $derived(left <= 1);
-	/** Where the ship sits along the track, 0–100%: on its step, or before the first. */
-	const at = $derived(view.fleet <= 0 ? 0 : ((view.fleet - 0.5) / view.fleetSteps) * 100);
+	const art = useArt('emberholm');
+	/**
+	 * Where the ship sits along the painted lane, 0–100%: on its step's buoy (the lane has seven,
+	 * evenly spaced from 13% to 87%), or out in the storm before the first.
+	 */
+	const at = $derived(
+		view.fleet <= 0
+			? 4
+			: 13 + ((Math.min(view.fleet, view.fleetSteps) - 1) / Math.max(1, view.fleetSteps - 1)) * 74
+	);
 	/** How many times the ship has moved while shown: each move leaves a wake. */
 	let sailed = $state(0);
 	let was: number | null = null;
@@ -58,24 +67,11 @@
 				{#if left <= 1}Next ship lands{:else}<b>{left}</b> to landing{/if}
 			</span>
 		</p>
-		<div class="track" aria-hidden="true">
-			{#each Array(view.fleetSteps) as _, i (i)}
-				<span class="step" class:past={i < view.fleet} class:last={i === view.fleetSteps - 1}
-				></span>
-			{/each}
+		<div class="track" aria-hidden="true" style="--lane: url({paint.fleetLane(art())})">
 			{#if sailed}
 				{#key sailed}<span class="wake" style="left: {at}%"></span>{/key}
 			{/if}
-			<svg class="ship" style="left: {at}%" viewBox="0 0 24 24" aria-hidden="true">
-				<path
-					d={SHIP}
-					fill="var(--surface)"
-					stroke="currentColor"
-					stroke-width="2"
-					stroke-linejoin="round"
-					stroke-linecap="round"
-				/>
-			</svg>
+			<img class="ship" style="left: {at}%" src={paint.part(art(), 'fleet')} alt="" />
 		</div>
 	</div>
 	<Tip text={fleetText(view)} label="About the fleet" class="info">
@@ -96,9 +92,9 @@
 		box-shadow: 0 0 0 1px var(--line);
 	}
 	.fleet.losing {
-		background: color-mix(in oklab, var(--ash-danger) 14%, var(--surface));
-		color: var(--ash-danger);
-		box-shadow: 0 0 0 1.5px var(--ash-danger);
+		background: color-mix(in oklab, var(--danger) 14%, var(--surface));
+		color: var(--danger);
+		box-shadow: 0 0 0 1.5px var(--danger);
 	}
 	.near {
 		animation: pulse 0.9s ease-out 2;
@@ -106,8 +102,8 @@
 	@keyframes pulse {
 		50% {
 			box-shadow:
-				0 0 0 1.5px var(--ash-danger),
-				0 0 0 6px color-mix(in oklab, var(--ash-danger) 25%, transparent);
+				0 0 0 1.5px var(--danger),
+				0 0 0 6px color-mix(in oklab, var(--danger) 25%, transparent);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
@@ -152,39 +148,26 @@
 		color: inherit;
 		font-weight: 600;
 	}
+	/* the painted sea lane: storm on the left, the island's shore on the right */
 	.track {
 		position: relative;
-		display: grid;
-		grid-auto-columns: 1fr;
-		grid-auto-flow: column;
-		gap: 0.2rem;
-		height: 1.1rem;
-		align-items: center;
+		aspect-ratio: 8 / 1;
+		min-height: 1.6rem;
+		margin-top: 0.6rem;
+		border-radius: 0.4rem;
+		background: var(--lane) center / 100% 100%;
+		box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.25);
 	}
-	.step {
-		height: 0.55rem;
-		border-radius: 0.2rem;
-		box-shadow: inset 0 0 0 1.5px var(--line-strong);
-	}
-	.step.past {
-		background: currentColor;
-		box-shadow: none;
-	}
-	.step.last {
-		height: 0.8rem;
-		box-shadow: inset 0 0 0 1.5px currentColor;
-		background: repeating-linear-gradient(
-			-45deg,
-			transparent 0 2px,
-			color-mix(in oklab, currentColor 35%, transparent) 2px 4px
-		);
+	.losing .track {
+		box-shadow: inset 0 0 0 2px var(--danger);
 	}
 	.ship {
 		position: absolute;
-		top: 50%;
-		width: 1.25rem;
-		height: 1.25rem;
-		transform: translate(-50%, -50%);
+		bottom: 8%;
+		height: 135%;
+		width: auto;
+		transform: translateX(-50%);
+		filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.45));
 		transition: left 1.2s cubic-bezier(0.45, 0, 0.2, 1);
 	}
 	/* rings on the water where the ship comes to rest */
@@ -227,19 +210,7 @@
 		font-size: 0.85rem;
 	}
 	.lg .track {
-		gap: 0.3rem;
-		height: 1.9rem;
-	}
-	.lg .step {
-		height: 0.8rem;
-		border-radius: 0.25rem;
-	}
-	.lg .step.last {
-		height: 1.1rem;
-	}
-	.lg .ship {
-		width: 1.8rem;
-		height: 1.8rem;
+		min-height: 2.2rem;
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.ship {

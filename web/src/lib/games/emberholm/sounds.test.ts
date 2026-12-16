@@ -12,9 +12,9 @@ describe('eventCues', () => {
 			{ type: 'built', seat: 3, piece: 'city', at: 4 }
 		];
 		const [mine, theirs] = eventCues(ev, 0, 4);
-		expect(mine).toMatchObject({ id: 'piece.place', gain: 1, pan: 0, rate: 1.25 });
+		expect(mine).toMatchObject({ id: 'emberholm.road', gain: 1, pan: 0 });
+		expect(theirs.id).toBe('emberholm.city');
 		expect(theirs.gain).toBeLessThan(1);
-		expect(theirs.rate).toBe(0.8);
 		expect(theirs.pan).not.toBe(0);
 	});
 
@@ -26,7 +26,7 @@ describe('eventCues', () => {
 	test('losing longest road makes no sound; taking it does', () => {
 		expect(eventCues([{ type: 'bonus', bonus: 'road', seat: null }], 0, 3)).toEqual([]);
 		expect(ids(eventCues([{ type: 'bonus', bonus: 'road', seat: 1 }], 0, 3))).toEqual([
-			'ui.notice'
+			'emberholm.honour'
 		]);
 	});
 
@@ -97,7 +97,7 @@ describe('beatCues', () => {
 		};
 		expect(beatCues(none, 0, 3)).toEqual([]);
 		const got: Beat = { ...none, mine: [1, 0, 0, 0, 0, 0, 0, 0] };
-		expect(beatCues(got, 0, 3)).toEqual([{ id: 'card.move', delay: 0.5 }]);
+		expect(beatCues(got, 0, 3)).toEqual([{ id: 'emberholm.harvest', delay: 0.5 }]);
 	});
 
 	test('a theft is panned to the thief and says nothing about the card', () => {

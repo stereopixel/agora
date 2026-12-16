@@ -21,6 +21,11 @@ export interface RuntimeConfig {
 	relayOnly: boolean;
 	/** Who runs this site, for the imprint and privacy pages (from the deployment's settings). */
 	operator: Operator;
+	/**
+	 * Where painted art sets are served from (`ART_ORIGIN`: an S3 bucket's public URL, no trailing
+	 * slash), or empty for this site's own `/art/` (the dev server). See `skins/art.ts`.
+	 */
+	artOrigin: string;
 }
 
 export interface Operator {
@@ -39,10 +44,15 @@ const DEFAULTS: RuntimeConfig = {
 	storeDemo: false,
 	skinsOpen: true,
 	relayOnly: false,
-	operator: { name: '', email: '', address: '' }
+	operator: { name: '', email: '', address: '' },
+	artOrigin: ''
 };
 
 const text = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+
+/** An http(s) URL with no query, fragment or quote, its trailing slashes dropped; else empty. */
+const origin = (v: unknown) =>
+	typeof v === 'string' && /^https?:\/\/[^\s?#'"<>\\]+$/.test(v) ? v.replace(/\/+$/, '') : '';
 
 const isKey = (k: unknown): k is ServerKey =>
 	typeof k === 'object' &&
@@ -68,7 +78,8 @@ export function runtimeConfig(): RuntimeConfig {
 			name: text(raw?.operator?.name, 200),
 			email: text(raw?.operator?.email, 200),
 			address: text(raw?.operator?.address, 500)
-		}
+		},
+		artOrigin: origin(raw?.artOrigin)
 	};
 }
 

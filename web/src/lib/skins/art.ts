@@ -6,27 +6,46 @@
  * A table provides its art root once (`provideArt`), and every component that draws a picture
  * reads it (`useArt`), so the rulebook, mats and board all follow the skin with no prop threading.
  * Only the shown set's files are ever fetched.
+ *
+ * Where they come from: with `ART_ORIGIN` set (`config.js`, the deployment's art bucket), a set
+ * loads from its published folder, `<origin>/<game>/<set>/<hash>`, the hash pinned at build time
+ * by `art-sets.json` (`scripts/art-publish.ts` writes it). That folder never changes, so the
+ * browser keeps its files for good. Without it (the dev server, tests), a set loads from this
+ * site's `/art/<game>/<set>`, built locally, with a `?v=` of its local content hash.
  */
 import { getContext, setContext } from 'svelte';
 import type { GameId } from '#lib/engine/index.js';
+import { runtimeConfig } from '#lib/config.js';
 import { themeById, type TableTheme } from '#lib/design/themes.js';
 import type { Skin } from './catalog.js';
+import PUBLISHED from './art-sets.json';
 
-const VERSIONS: Record<string, string> =
+/** The published hash of every set (`<game>/<set>`). */
+export const PUBLISHED_SETS: Readonly<Record<string, string>> = PUBLISHED;
+
+const LOCAL: Record<string, string> =
 	typeof __ART_VERSIONS__ === 'undefined' ? {} : __ART_VERSIONS__;
 
-/** The query that pins a URL under an art root (`/art/<game>/<set>`) to that set's build, so
- * the browser keeps the file for good and fetches it again only once the set is rebuilt. */
+/** The query that pins a URL under a local art root (`/art/<game>/<set>`) to that set's build.
+ * Empty under a published root: its folder name is its version already. */
 export const artVersion = (root: string): string => {
-	const v = VERSIONS[root.replace(/^\/art\//, '')];
+	const v = root.startsWith('/art/') ? LOCAL[root.slice('/art/'.length)] : undefined;
 	return v ? `?v=${v}` : '';
 };
+
+/** The deployment's art origin, read once (`config.js` is written before the page loads). */
+let origin: string | undefined;
+const artOrigin = () => (origin ??= runtimeConfig().artOrigin);
 
 /** The art set a game shows when no skin names one. */
 const DEFAULT_ART = 'storybook';
 
-/** The folder a game's art set is served from. */
-export const artRoot = (game: GameId, art: string = DEFAULT_ART) => `/art/${game}/${art}`;
+/** The folder a game's art set is served from: its published folder on the art origin when
+ * there is one, else this site's own. */
+export function artRoot(game: GameId, art: string = DEFAULT_ART): string {
+	const hash = PUBLISHED_SETS[`${game}/${art}`];
+	return artOrigin() && hash ? `${artOrigin()}/${game}/${art}/${hash}` : `/art/${game}/${art}`;
+}
 
 /** The art set the shown room skins name (the first that names one), else the default. */
 export const artOf = (seen: Record<string, Skin> | undefined): string =>

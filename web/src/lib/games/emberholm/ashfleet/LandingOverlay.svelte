@@ -15,7 +15,8 @@
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import BeatCard from '#lib/design/table/BeatCard.svelte';
 	import Icon from '#lib/design/Icon.svelte';
-	import { SHIP } from '../art.js';
+	import { useArt } from '#lib/skins/art.js';
+	import { paint } from '../paint.js';
 	import type { Happenings } from '../events.svelte.js';
 
 	interface Props {
@@ -23,6 +24,7 @@
 		me: number;
 		name: (seat: number) => string;
 	}
+	const art = useArt('emberholm');
 	let { landing, me, name }: Props = $props();
 	const still = new MediaQuery('(prefers-reduced-motion: reduce)');
 
@@ -95,9 +97,7 @@
 			{#snippet children(calm)}
 				<div class="landing" class:still={calm} class:won={!b.held}>
 					<span class="head">
-						<svg viewBox="0 0 24 24" width="18" height="18" class="ship">
-							<path d={SHIP} />
-						</svg>
+						<img class="ship" src={paint.part(art(), 'fleet')} alt="" />
 						The fleet lands
 					</span>
 
@@ -160,11 +160,8 @@
 		text-transform: uppercase;
 	}
 	.ship {
-		fill: none;
-		stroke: var(--ash-fleet);
-		stroke-width: 1.8;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+		height: 2.2rem;
+		width: auto;
 		animation: bob 1.2s ease-in-out 2 alternate;
 	}
 	.face {

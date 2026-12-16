@@ -1,66 +1,31 @@
 # Game art
 
-Pieces, tiles and cards are modelled in Blender and **rendered to 2D images** the boards draw.
-That gives lit, physical-looking pieces at no GPU cost on players' phones. Nothing here is loaded
-at runtime; the web only reads the renders.
+Every game's pictures are painted by an image generator and cut, scaled, tinted and composed by
+the scripts in `art/kit/` (see `art/kit/README.md`, `docs/art-direction.md`): one set per skin,
+written to `web/static/art/<game>/<skin>/` (`just art-<game> <skin>`). Nothing here is loaded at
+runtime; the web only reads what the scripts write. The built sets aren't committed: `just
+art-publish <game>/<skin>` uploads one to the art bucket and pins it in
+`web/src/lib/skins/art-sets.json` (docs/deploy.md, "Painted art"). The sheets in `art/kit/src/`
+are committed, so any set can be built again.
 
 ```
 art/
-  render.py              renders one game's .blend (headless, the same every time)
-  wood.py, shapes.py     the wood material and the cut-wood shapes the games' build scripts share
-  textures/              source photographs (listed in LICENSES.md), not shipped
-  <game>/<game>.blend    the models: one collection per asset
-  <game>/manifest.json   which assets to render, through which camera, at what sizes
-  LICENSES.md            where every texture came from
-  audio/                 CC0 sound recordings and their licences (docs/audio.md)
+  kit/          the generated kit: prompts, briefs, guides, cleaning and composing scripts
+  marchwall/    geometry.py, the one source of every Marchwall tile's shapes
+  taproom/      Taproom's code-drawn art
+  site/         the landing page's hero
+  audio/        CC0 sound recordings and their licences (docs/audio.md)
+  LICENSES.md   where every outside source came from
 ```
 
-Render a game: `just art emberholm` (or `blender -b art/emberholm/emberholm.blend -P art/render.py
--- --only settlement,city`). It writes `web/static/art/<game>/<id>@<size>.webp` and
-`web/src/lib/games/<game>/renders.json`, which the board reads: an asset listed there is drawn
-from its render; anything else falls back to the board's own SVG glyphs.
+## Emberholm
 
-## Modelling conventions
-
-- **One collection per asset**, named by its id (`settlement`, `hex-forest`), at the top level. A manifest asset may name its collection with `"collection"` instead (the settlement, city and road are the `village`, `town` and `trail` collections).
-- **Board units.** The asset sits on the origin, at the size it has on the board: a hex's corner
-  is 1 unit from its centre (a hex is 2 units corner to corner), a settlement is about 0.45 wide.
-  The manifest's `extent` is the square of board the render covers.
-- **Facing.** The camera looks from −Y toward +Y: a piece's front faces −Y. Up is +Z.
-- **Seat colours are not modelled.** A player's pieces (`tint: true`) are neutral white/light grey
-  with all their shading; the web multiplies them by the seat colour (`--seat-N`), so every seat,
-  colour-vision setting and skin works from one render. Keep a seat's _shape_ mark readable on
-  the piece's top or front (the web also draws it).
-- **No lights or cameras in the file.** `render.py` builds `agora.sun` and `agora.cam.*` on every
-  run so every asset shares one light (soft key from the top left) and three cameras: `piece`
-  (orthographic, 45° from straight down, so a house shows its front and roof), `tile` and `card` (straight down).
-- **Terrain hexes are flat tiles with soft relief.** A pointy-top slab (bmesh's hexagon already is: do not rotate it) (a cream rim, a top in the
-  terrain's `--eh-*` colour) with a few low, low-poly shapes hugging the rim (fir tops, clay domes,
-  tufts and sheep, furrows, faceted peaks, dunes, clouds, ore crystals), seen straight down from the
-  `tile` camera at extent 2.1. Keep the centre (radius ≈ 0.42) clear for the number token and the
-  top spot (|x| < 0.16, 0.38 < y < 0.70) clear for the board's resource glyph; nothing stands
-  tall (mountain peaks lean back like a pop-up, a little isometric), so pieces, roads and tokens read first. The mist tile's `?` is drawn by the board.
-- **Standing figures have a `foot`.** The manifest's `foot` is how far below the image centre the model's origin
-  (where it stands) lands; `render.py` moves the camera that much and writes it to `renders.json`, and
-  `Sprite` then places the image by its foot (`x, y` is where it stands).
-- **Robber** (`robber`, `tint: false`, foot 0.3): a dark hooded figure with a mask and a sack. The
-  board stands it on its hex, just in front of the token (`ROBBER_FOOT`, `art.ts`), with a contact shadow.
-- **Knights** (`knight-<rank>`, `tint: true`, foot 0.26; Ashfleet's guards): a standing knight cut
-  from wood on a round base, the same footprint at every rank. Rank changes the whole outline: militia
-  (open helm with a brim, small round shield, spear), veteran (shoulder plates, closed helm with a
-  swept plume, pointed shield, sword), champion (crowned great helm, cape, tall shield, great sword),
-  and the shield carries 1-3 chevrons; the board adds pips. Idle is drawn untinted (bare pale wood)
-  with a seat-colour outline; active is tinted with the seat colour, on an orange glow. The seat shape
-  mark sits on the front of the base. `ashfleet/Knight.svelte` draws the render, or its SVG badge
-  until it loads.
-- **Built from code.** Tiles and robber are made by `art/emberholm/build.py`, the settlement, city and
-  road by `pieces.py` and the knights by `knights.py` beside it; `render.py` runs it first, so
-  `just art emberholm` needs `emberholm.blend` only for the card and the die. The settlement, city
-  and road are the shapes once modelled by hand in that file (same corners and bevels), cut from the
-  shared wood.
-- **Low poly, small files.** Save compressed (File ▸ Save ▸ Compress). Textures: our own, or CC0
-  (e.g. Poly Haven), listed in `LICENSES.md`. No commercial game art, names or likenesses.
-- **Budget.** Each game's renders stay under 400 KB in total; a web test fails over it.
+Painted art from the generated kit (`just art-emberholm <skin>`; `art/kit/emberholm.py` and
+`compose_emberholm.py`): terrain tiles (base game, ember veins and mist), the pieces tinted per
+seat, harbours, cards, Ashfleet's and Tidewild's pieces, and the shoreline (one picture per base
+map, and a halo laid under each land hex on Tidewild's maps). The board places every part at
+runtime (`games/emberholm/PaintedIsland.svelte`). The Blender renders it had before M16 were
+removed with the code that rendered them.
 
 ## Marchwall
 
@@ -74,18 +39,3 @@ renders it had before M16 were removed once the painted tiles covered every layo
 
 Committed images in `web/static/art/briarwood/svg/` (Quayside's in `.../quayside/svg/`); the code that drew
 them was removed. Both games get new art from the generated kit (`art/kit/`, `docs/refit.md`).
-
-## Rendering on another machine
-
-Blender can run on a stronger machine than the one with the repo (the Blender MCP add-on listens
-on that machine; Claude Code's `blender` MCP server points at it with `BLENDER_HOST`). Then the
-models are built there over MCP, `render()` from `render.py` runs there (copy the sources, `wood.py`, `shapes.py` and `textures/` across, exec the file with
-`AGORA_NO_MAIN` set, call `render(manifest, out)`), and the WebPs, the `renders.json` entries and the
-saved `.blend` come back over the same connection into this repo. The result is the same as `just
-art`: same cameras, light, seed and CPU rendering.
-
-## Seeing them
-
-`/design?s=art-emberholm` is the look board: every render, the player pieces in each seat colour
-beside the SVG glyphs they replace. The board (`games/emberholm/Board.svelte`) draws a render
-through `Sprite` once `ART` (`renders.svelte.ts`) has loaded its image, and its SVG until then.
