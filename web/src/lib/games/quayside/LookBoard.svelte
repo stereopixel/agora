@@ -1,6 +1,6 @@
 <!--
-	Quayside's SVG art showcase (`/design?s=art-quayside`): the live responsive SVG harbour town,
-	all 12 trade shop tiles, and seated estate stake markers.
+	Quayside's painted art showcase (`/design?s=art-quayside`): the painted canal town, all 12
+	trade shop tiles, and the seated claim posts.
 -->
 <script lang="ts">
 	import { MAP, TRADES } from '#lib/engine/quayside.js';
@@ -14,10 +14,10 @@
 <div class="min-h-dvh bg-surface-2 p-4 text-ink sm:p-8">
 	<div class="mx-auto flex max-w-4xl flex-col gap-8">
 		<header>
-			<h1 class="text-xl font-semibold">Quayside SVG art</h1>
+			<h1 class="text-xl font-semibold">Quayside painted art</h1>
 			<p class="text-sm text-ink-soft">
-				Responsive painterly harbour town (4×2 landscape / 2×3 phone portrait), 12 trade shop
-				tiles, and seated estate stakes baked to high-DPI WebP.
+				The painted canal town (4×2 landscape / 2×3 phone portrait), 12 trade shop tiles, and seated
+				claim posts.
 			</p>
 		</header>
 
@@ -34,7 +34,7 @@
 		</section>
 
 		<section class="flex flex-col gap-3">
-			<h2 class="text-sm font-semibold text-ink-soft">Owner stakes (seats 0–4)</h2>
+			<h2 class="text-sm font-semibold text-ink-soft">Claim posts (seats 0–4)</h2>
 			<div class="flex flex-wrap gap-3">
 				{#each [0, 1, 2, 3, 4] as s (s)}
 					<div class="rounded-lg bg-surface p-2 shadow-sm">
@@ -45,7 +45,7 @@
 		</section>
 
 		<section class="flex flex-col gap-3">
-			<h2 class="text-sm font-semibold text-ink-soft">Responsive SVG harbour town</h2>
+			<h2 class="text-sm font-semibold text-ink-soft">The painted canal town</h2>
 			<div class="overflow-hidden rounded-xl shadow-md">
 				<Board lots={emptyLots} describe={(i) => `Lot ${i + 1}`} class="w-full" />
 			</div>

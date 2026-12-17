@@ -74,12 +74,9 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
    - Brief the setting and list the assets: board or table surface, pieces per seat in grey
      cloth, buildings and tokens, cards' art windows, and the surround that fills free space.
    - Enumerate any geometry-bound pieces (hex edges, roads, rivers, card frames) and guide them.
-2. **Quayside (paused at its look test):**
-   - Restart on the kit with the decisions already made: a 1970s harbour town mixing a town
-     centre and a working dock, the existing trade names, and 96-unit lots raised together on one
-     block (trees and gardens on the ground).
-   - Shops are tiles with a painted icon and the number needed to complete.
-   - Same-owner neighbours get an outline round the whole group.
+2. **Quayside:** done, a Dutch canal town (see "What Quayside's painted pass added"). Shops stay
+   square tiles with one symbol each and the number needed to complete; same-owner neighbours get
+   an outline round the whole group.
 3. **Briarwood:**
    - Its map must re-lay itself to the screen size, so it can't be one painted scene. Paint the
      parts instead, then place them from `maps/*.json` at any layout:
@@ -303,3 +300,17 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
   no palette JSON was needed.
 - ~~Shared effect gating~~: done in Marchwall (`beatFx`, `eventsFx` in `games/beats.ts`).
 - ~~Briarwood's `Edict` has two layouts behind a flag~~: split into `EdictRows` and `EdictColumns` (2026-12-17).
+
+## What Quayside's painted pass added
+
+- **Theme:** replaced the 1970s harbour town with a Dutch canal town: cobbled lanes, sandstone
+  lots in brick-edged blocks, a brick quay and wall, and the canal below. Shops were kept as
+  square tiles (not buildings) so a trade and a run of neighbours read at a glance.
+- **Shop tiles:** a Delft-style glazed tile per trade, each its own colour field and symbol; the
+  plain grey frame takes the seat colour (`tinted` in `compose_quayside.py`: only low-saturation
+  pixels), so the symbol keeps its colour. The number needed to complete is a painted plate with
+  the number drawn in code, so one picture serves every count.
+- **Town:** `town.ts` holds geometry only (rectangles in lots), `townScenery.ts` places props by
+  rule with a fixed seed, `PaintedTown.svelte` fills them with patterns and images. The layout,
+  `lotAt` and taps are unchanged.
+- **One set:** `quayside/storybook`, built by `just art-quayside`; `kit.json` is tracked.

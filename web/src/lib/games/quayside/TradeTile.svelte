@@ -1,5 +1,5 @@
 <!--
-	A shop tile: the pixel-art trade tile sprite (colour, emblem, and completion pip). Used in hands,
+	A shop tile: the painted trade tile (colour and symbol) with the number of shops that complete the trade on a plate. Used in hands,
 	offers, and the reference panel; the board draws its own at board scale.
 -->
 <script lang="ts">
@@ -32,6 +32,8 @@
 	const dims = { sm: 'size-8 rounded-md', md: 'size-12 rounded-lg', lg: 'size-14 rounded-xl' };
 	/** The count badge: [height, font size] in px. */
 	const badge = { sm: [14, 9], md: [18, 11], lg: [21, 13] };
+	/** The completion plate's side in px. */
+	const plate = { sm: 14, md: 18, lg: 21 };
 </script>
 
 <span class="inline-flex flex-col items-center gap-1 {klass}">
@@ -56,6 +58,7 @@
 			{seat}
 			class="size-full rounded-[inherit] object-contain"
 		/>
+		<span class="plate num" style="--p: {plate[size]}px" aria-hidden="true">{t.full}</span>
 		<span class="sr-only">
 			{t.name}{full ? `, complete at ${t.full}` : ''}{count > 1 ? `, ${count} of them` : ''}
 		</span>
@@ -70,6 +73,22 @@
 		box-shadow:
 			3px 3px 0 0 color-mix(in srgb, var(--trade) 65%, black),
 			3px 3px 0 1px color-mix(in srgb, var(--surface) 60%, transparent);
+	}
+	.plate {
+		position: absolute;
+		right: -3px;
+		bottom: -3px;
+		display: grid;
+		width: var(--p);
+		height: var(--p);
+		place-items: center;
+		border-radius: 999px;
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--ink) 55%, transparent);
+		font-size: calc(var(--p) * 0.6);
+		font-weight: 800;
+		line-height: 1;
 	}
 	.count {
 		position: absolute;

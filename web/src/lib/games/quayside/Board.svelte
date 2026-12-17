@@ -1,10 +1,10 @@
 <!--
-	The town as a painted 1970s harbour board (M16): six blocks of numbered raised lots on a regular
-	street grid, ground-level gardens, civic plaza & fountain garden, and the seaside promenade and
-	harbour along the bottom, surrounded seamlessly to every stage edge by repeating asphalt and sea
-	tiles. An owned lot carries its owner's stake sprite; a built lot is filled by its shop tile
-	sprite; every multi-lot business of two or more shops is framed by a luminous perimeter outline
-	in a brighter tint of the owner's seat colour.
+	The town as a painted Dutch canal town (M16): six blocks of numbered raised sandstone lots on
+	cobbled lanes, lawn gardens, the town square and park, and the brick quay and canal along the
+	bottom, run on to every stage edge. An owned lot carries its owner's claim post; a built lot is
+	filled by its shop tile (a square with the trade's symbol, its frame in the owner's colour) with
+	the number of shops that complete the business on a plate; every multi-lot business of two or
+	more shops is framed by a luminous perimeter outline in a brighter tint of the owner's colour.
 -->
 <script lang="ts">
 	import { MAP, TRADES, marksShort, type Business, type LotState } from '#lib/engine/quayside.js';
@@ -15,8 +15,8 @@
 	import { ART, lotAnchor, lotPerimeter, rimOf, towardQuay, tradeSprite, UNIT } from './px.js';
 	import type { Beat } from './beats.svelte.js';
 	import ScoreFloats from './ScoreFloats.svelte';
-	import SvgTown from './SvgTown.svelte';
-	import { getTownLayoutForAspect } from './svgTown.js';
+	import PaintedTown from './PaintedTown.svelte';
+	import { getTownLayoutForAspect } from './town.js';
 
 	interface Props {
 		lots: LotState[];
@@ -172,8 +172,7 @@
 
 {#snippet face(index: number, s: LotState, ghost = false)}
 	{@const o = lotAt[index]}
-	{@const dim =
-		highlightSeat !== null && s.owner !== highlightSeat ? 0.35 : 1}
+	{@const dim = highlightSeat !== null && s.owner !== highlightSeat ? 0.35 : 1}
 	{@const lit = highlightSeat !== null && s.owner === highlightSeat}
 	<g class="face" opacity={dim}>
 		<!-- Transparent hit-area over the painted sandstone lot -->
@@ -199,14 +198,24 @@
 				at={{ x: o.x + 0.5, y: o.y + 1 }}
 				opacity={ghost ? 0.65 : 1}
 			/>
+			<g opacity={ghost ? 0.65 : 1}>
+				<PixelSprite art={ART} id="plate" at={{ x: o.x + 0.83, y: o.y + 0.4 }} />
+				<text
+					class="lot-num"
+					x={o.x + 0.83}
+					y={o.y + 0.255}
+					text-anchor="middle"
+					dominant-baseline="central"
+					fill="var(--qs-ink)"
+					font-size="0.2"
+					aria-hidden="true"
+				>
+					{TRADES[s.shop].full}
+				</text>
+			</g>
 		{:else if s.owner !== null}
 			<g style={seatSkin(s.owner)}>
-				<PixelSprite
-					art={ART}
-					id="stake"
-					seat={s.owner}
-					at={{ x: o.x + 0.5, y: o.y + 1 }}
-				/>
+				<PixelSprite art={ART} id="stake" seat={s.owner} at={{ x: o.x + 0.5, y: o.y + 1 }} />
 			</g>
 		{/if}
 		{#if s.shop === null}
@@ -277,8 +286,8 @@
 	role="group"
 	aria-label="The town: {MAP.lots.length} lots in {MAP.quarters.length} blocks"
 >
-	<!-- Live responsive SVG harbour town (4×2 landscape / 2×3 portrait) -->
-	<SvgTown {town} {view} uid={id} />
+	<!-- The painted canal town, re-laid to the screen (4×2 landscape / 2×3 portrait) -->
+	<PaintedTown {town} {view} uid={id} />
 
 	<!-- lots -->
 	{#each MAP.lots as lot (lot.index)}
@@ -380,12 +389,7 @@
 					stroke={p.complete ? '#f5cf64' : `color-mix(in srgb, ${seat} 75%, #fff8e6)`}
 					stroke-width={p.complete ? 0.055 : 0.045}
 				/>
-				<text
-					class="focus-pay"
-					x={p.x}
-					y={p.y + 0.01}
-					fill={p.complete ? '#ffe896' : '#fff7e0'}
-				>
+				<text class="focus-pay" x={p.x} y={p.y + 0.01} fill={p.complete ? '#ffe896' : '#fff7e0'}>
 					{p.label}
 				</text>
 			{/each}
@@ -410,7 +414,12 @@
 		font-variant-numeric: tabular-nums;
 	}
 	.focus-pay {
-		font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			'Segoe UI',
+			Roboto,
+			sans-serif;
 		font-size: 0.27px;
 		font-weight: 800;
 		font-variant-numeric: tabular-nums;

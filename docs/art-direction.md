@@ -235,20 +235,21 @@ clearings with the slot pads baked where `px-layout.json` stands buildings, and 
 are drawn by the table over the clearings (suits are dealt each game), so no colour list has to
 match the painted art. The expansions (Riverfolk and Underworld) are still the baked SVG sprites.
 
-## Quayside's current art
+## Quayside's painted town
 
-Quayside still shows the images committed in `web/static/art/<game>/svg/`. The code that drew
-them (`art/pixel`, `art/briarwood/px`, `art/quayside/px`, `art/assets`) was removed on 2026-12-14,
-so they can't be rebuilt; both games get new art from the generated kit (`docs/refit.md`). Until
-then:
+Quayside is on the kit (2026-12-17), a Dutch canal town; see `art/kit/README.md` and "What
+Quayside's painted pass added" in `docs/refit.md`. The town re-lays itself to the screen, so its
+parts are painted and placed at runtime: seamless cobble, lot, lawn, brick, quay-wall and canal
+textures as SVG patterns, twelve square shop tiles (symbol on a colour field, grey frame tinted
+per seat), the claim post, a number plate and props.
 
-- **On the web:**
-  - `games/pixel.ts` `PxArt` reads a folder's `index.json`, and `href(id, seat)` picks the seat file.
-  - `fitScale` and `crispAt` hold the whole-pixel rules.
-  - `games/PixelSprite.svelte` draws a sprite (`scale`, `fit`, `box`, or `at` on a board that
-    called `setBoardPx`).
-- **Briarwood's board:**
-  - The glade layout is `board/px-layout.json`.
-  - The scene's `transform` maps map points to pixels (`board/px.ts`).
-  - Suits dealt each game are drawn by the table, not painted.
-  - What changes in play (rubble, the tower, the ferry, the Burrow) is a sprite on the scene.
+How the town is put together (`town.ts`, `townScenery.ts`, `PaintedTown.svelte`), so its parts
+meet in one scene:
+- each quarter, the town square and the park is one raised block: a kerbed top, a brick face and
+  one soft shadow on the lane, light from the top left;
+- lots are sandstone pavers whose paving lines up with their block, one repeat per lot; gardens
+  are lawn that runs on between neighbouring garden cells;
+- every prop has one size per kind (`SCALE`) and stands on a contact shadow; props only stand
+  where they hide no lot (their own garden, a lane, the quay, the water);
+- lindens line the lanes between blocks, a lamp stands at each block corner, boats moor against
+  the quay wall so they show above the bottom bar.

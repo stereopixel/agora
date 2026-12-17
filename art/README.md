@@ -35,7 +35,6 @@ shapes: it checks that each layout's meadow patches match the engine's fields, a
 `python3 art/marchwall/geometry.py`), which the tile composer and the web both read. The Blender
 renders it had before M16 were removed once the painted tiles covered every layout.
 
-## Briarwood
+## Briarwood and Quayside
 
-Committed images in `web/static/art/quayside/svg/`; the code that drew
-them was removed. Briarwood is fully painted (the `storybook` set). Quayside gets new art from the generated kit (`art/kit/`, `docs/refit.md`).
+Briarwood and Quayside are fully painted (the `storybook` sets, `art/kit/`, `docs/refit.md`).

@@ -1,7 +1,7 @@
 # The art kit
 
 Painted assets generated as sheets by an image generator (prompts: `prompts/<game>.md`, one brief per skin from `brief.py`), then cleaned,
-cut and composed by code into game art. Marchwall, Emberholm and Briarwood's base game are on it.
+cut and composed by code into game art. Marchwall, Emberholm, Briarwood and Quayside are on it.
 
 ## Steps
 
@@ -85,3 +85,12 @@ pixels (`PIECES`, `PLAIN`); small icons keep the size the old sprites took in th
 Sheets 18 to 24 are the Riverfolk and Underworld: their warriors, buildings, tokens and portraits,
 the mountain's ground and stone path, and the willow, pine and crag; the lake reuses the water tile.
 Publish with `just art-publish briarwood/storybook`.
+
+## Quayside (2026-12-17)
+
+`just art-quayside` cleans sheets 01-17 (`quayside.py`) and composes them (`compose_quayside.py`)
+into `web/static/art/quayside/storybook/`: seamless textures (cobble, canal, quay, lot, lawn,
+brickwall, quaywall), the twelve shop tiles in a neutral and eight seat versions (only the grey
+frame is tinted), the claim post (tinted whole), the number plate and the props, plus `kit.json`
+(sizes at 1x, `art_px` web pixels per art pixel) and `pilot.webp`. The town is placed at runtime
+(`web/src/lib/games/quayside/town.ts`, `PaintedTown.svelte`).

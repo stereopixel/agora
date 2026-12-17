@@ -1,17 +1,40 @@
 /**
- * Quayside's SVG→WebP art (`art/quayside/svg/`), read through the shared `PxArt`
- * (`games/pixel.ts`): the 12 painterly 1970s harbour-enamel trade shop tiles, seated estate
- * stakes, pre-baked harbour town props, and shared lot-cluster geometry helpers.
+ * Quayside's sprites, read through the shared `PxArt` (`games/pixel.ts`): the 12 shop tiles (their
+ * grey frame tinted to each seat), the claim post, the number plate and the town's props. Every
+ * sprite is painted (the `storybook` art set, `art/kit/compose_quayside.py`) and sized in art
+ * pixels from its `kit.json` entry. Also the lot geometry helpers the board and effects share.
  */
 import { MAP } from '#lib/engine/quayside.js';
+import { artRoot, artVersion } from '#lib/skins/art.js';
 import type { KeepOut, View } from '../fit.js';
 import { PxArt, type PxSprite } from '../pixel.js';
 import type { Pt } from '../svg.js';
-import index from '../../../../static/art/quayside/svg/index.json';
+import kit from '../../../../static/art/quayside/storybook/kit.json';
 
-export const ART = new PxArt('/art/quayside/svg', index as Record<string, PxSprite>);
+const { art_px: ART_PX, ...pieces } = kit as unknown as { art_px: number } & Record<
+	string,
+	{ w: number; h: number; fx: number; fy: number; seats?: boolean }
+>;
 
-export const PROP_ROOT = '/art/quayside/svg/props';
+/** Each sprite: size in art pixels, and whether each seat has its own. */
+export const PAINTED: Record<string, PxSprite> = {};
+/** Where each sprite stands on the ground, as a share of its width and height. */
+export const FOOT: Record<string, { x: number; y: number }> = {};
+for (const [id, p] of Object.entries(pieces)) {
+	PAINTED[id] = { w: p.w / ART_PX, h: p.h / ART_PX, seats: !!p.seats };
+	FOOT[id] = { x: p.fx / p.w, y: p.fy / p.h };
+}
+
+/** The painted set, in the art root the table was given. */
+class QuaysideArt extends PxArt {
+	override href(id: string, seat: number | null = null) {
+		const root = artRoot('quayside');
+		const suffix = PAINTED[id]?.seats && seat !== null ? `.seat-${((seat % 8) + 8) % 8}` : '';
+		return `${root}/${id}${suffix}@2x.webp${artVersion(root)}`;
+	}
+}
+
+export const ART = new QuaysideArt('', PAINTED);
 
 /** Logical art units across one buildable lot (`96`). */
 export const LOT_PX = 96;

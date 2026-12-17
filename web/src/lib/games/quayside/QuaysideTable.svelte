@@ -72,6 +72,7 @@
 	import { Staged } from '../staged.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import { turn, wait, work, type Status } from '../watch.svelte.js';
 	import Board from './Board.svelte';
 	import Offer from './Offer.svelte';
@@ -111,6 +112,7 @@
 		voteKick,
 		skins
 	}));
+	provideArt(() => artRoot('quayside', watch.art));
 	const { name, who, isBot, online, avatar, seatSkin } = watch;
 
 	const snap = $derived(rs.snapshot);
@@ -839,10 +841,7 @@
 
 {#snippet promptAction()}
 	{#if yearBeats.counting}
-		<PromptAction
-			label={ending ? 'Show results' : 'Skip'}
-			onclick={() => yearBeats.skip()}
-		/>
+		<PromptAction label={ending ? 'Show results' : 'Skip'} onclick={() => yearBeats.skip()} />
 	{:else if phase === 'keeping' && canKeep}
 		<StagedActions
 			label={`Keep ${keeping.size}/${pub?.keep}`}
@@ -1105,7 +1104,7 @@
 			</ul>
 		{/if}
 
-		<!-- the painted 1970s harbour town, filling the stage clear of the top year pill & bottom TurnBar -->
+		<!-- the painted canal town, filling the stage clear of the top year pill & bottom TurnBar -->
 		<Stage {news} status={yearStrip} prompt={sideMode && !shortSide ? whatNow : undefined}>
 			{#snippet children(room: StageRoom)}
 				{@render townBoard(room)}

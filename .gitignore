@@ -34,3 +34,5 @@ art/kit/guides/
 /web/static/art/briarwood/*/**
 !/web/static/art/emberholm/*/kit.json
 !/web/static/art/briarwood/*/kit.json
+/web/static/art/quayside/*/**
+!/web/static/art/quayside/*/kit.json

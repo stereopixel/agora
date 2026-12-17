@@ -327,16 +327,6 @@
 	--qs-water: #2c6672;
 	--qs-water-2: #5d939b;
 	--qs-lot: #f8f4ea;
-	--qs-pip: #ffffff;
-	/* What dresses the open ground: stone, timber, awning cloth, leaves, spray. */
-	--qs-stone: #d3cbba;
-	--qs-stone-2: #a79f8e;
-	--qs-wood: #b8905a;
-	--qs-wood-2: #7d5a36;
-	--qs-awn: #bb3b30;
-	--qs-cream: #f4ecd8;
-	--qs-leaf-d: #4b6c3c;
-	--qs-splash: #d6ecef;
 	/* Emberholm: a volcanic island in a cold sea. Terrains double as resource colours. */
 	--eh-sea: #2d6b7d;
 	--eh-sea-2: #1c4a59;
@@ -380,19 +370,23 @@
 	--qs-lot-edge: #a99e88;
 	--qs-ink: #2b2a26;
 	--qs-ink-soft: #5c5548;
-	/* Its 12 trades: one family per full size (3 blues, 4 greens, 5 ambers, 6 reds). */
-	--trade-0: #2563a6;
-	--trade-1: #4a6277;
-	--trade-2: #0e6f78;
-	--trade-3: #2c6e3f;
-	--trade-4: #5f6a14;
-	--trade-5: #1a6b56;
-	--trade-6: #985a0b;
-	--trade-7: #86502f;
-	--trade-8: #a4461c;
-	--trade-9: #b0263a;
-	--trade-10: #6d3f8c;
-	--trade-11: #962a5f;
+	/* The painted canal town's light: shadows and joints, lit stone kerbs, glints on water and stone. */
+	--qs-shade: #1c120a;
+	--qs-kerb-lit: #eadfc4;
+	--qs-glint: #fbf6e6;
+	/* Its 12 trades: one distinct hue each, matching the painted shop tiles' symbols. */
+	--trade-0: #34323a;
+	--trade-1: #3e86bd;
+	--trade-2: #0e8c80;
+	--trade-3: #7a9c1c;
+	--trade-4: #d9781a;
+	--trade-5: #7d4f28;
+	--trade-6: #c99512;
+	--trade-7: #5f6b7a;
+	--trade-8: #2b7f40;
+	--trade-9: #2a5aa3;
+	--trade-10: #74449a;
+	--trade-11: #a81c36;
 
 	/* Cards. */
 	--card: #ffffff;
@@ -445,7 +439,6 @@
 		--qs-water: #1f4b54;
 		--qs-water-2: #3f747c;
 		--qs-lot: #ebe5d8;
-		--qs-pip: #ffffff;
 		--eh-sea: #173f4b;
 		--eh-sea-2: #0e2a33;
 		--eh-sea-grid: rgb(255 255 255 / 0.07);
@@ -482,7 +475,6 @@
 	--qs-water: #1f4b54;
 	--qs-water-2: #3f747c;
 	--qs-lot: #ebe5d8;
-	--qs-pip: #ffffff;
 	--eh-sea: #173f4b;
 	--eh-sea-2: #0e2a33;
 	--eh-sea-grid: rgb(255 255 255 / 0.07);

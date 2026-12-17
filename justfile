@@ -133,6 +133,10 @@ art-briarwood skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides_glade.py && python3 art/kit/briarwood.py clean --skin {{skin}} && python3 art/kit/compose_briarwood.py --skin {{skin}} --pilot'
     @echo 'now publish it: just art-publish briarwood/{{skin}}'
 
+art-quayside skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/quayside.py clean --skin {{skin}} && python3 art/kit/compose_quayside.py --skin {{skin}} --pilot'
+    @echo 'now publish it: just art-publish quayside/{{skin}}'
+
 # Publish painted art sets (`<game>/<set>`; none: every set built here) to the deployment's art
 # bucket and pin them in web/src/lib/skins/art-sets.json; commit that file. Keys and endpoint
 # from art/.env.publish (docs/deploy.md, "Painted art").
