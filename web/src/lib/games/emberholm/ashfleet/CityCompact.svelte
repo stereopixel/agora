@@ -1,9 +1,9 @@
 <!--
-	Your Ashfleet city on your mat (wide screens), as compact tiles at one fixed height, never a
-	scroll: the three improvement tracks (level pips, the next level and its cost), your guards as
-	chips beside "Raise a militia" and the palisade, and a row below for whatever you picked: a
-	guard's actions, else your progress cards to play. Details live in tips (hover or tap a name);
-	a tapped button you can't use says why in a bubble. Phones get the full `City` in a sheet.
+	Your Ashfleet city on your mat (wide screens), as compact tiles: the three improvement tracks
+	(level pips, the next level and its cost), your guards as chips beside "Raise a militia" and
+	the palisade, a row for a picked guard's actions when one is selected, and your progress cards
+	always visible below. Details live in tips (hover or tap a name); a tapped button you can't use
+	says why in a bubble. Phones get the full `City` in a sheet.
 -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
@@ -60,11 +60,11 @@
 	const rw = $derived(raiseWhy(ctx));
 	const pw = $derived(palisadeWhy(ctx));
 
-	/** The guard picked (its actions show in the last row, and the board points it out). */
+	/** The guard picked (its actions show below the guards row, and the board points it out). */
 	let picked = $state<number | null>(null);
 	const sel = $derived(guards.find((x) => x.c === picked) ?? null);
 	$effect(() => {
-		if (picked !== null && !sel) picked = null;
+		if (picked !== null && (!sel || !myTurn)) picked = null;
 	});
 	$effect(() => {
 		ui.spot = picked;
@@ -159,7 +159,7 @@
 		</div>
 
 		<!-- guards and the palisade -->
-		<div class="row" role="group" aria-label="Guards" data-guards>
+		<div class="row wrap-row" role="group" aria-label="Guards" data-guards>
 			<Tip text={GUARDS_TEXT} label="About guards"><Icon name="shield" size={16} /></Tip>
 			{#each guards as { g, c } (c)}
 				<button
@@ -201,9 +201,9 @@
 			</button>
 		</div>
 
-		<!-- what you picked: a guard's actions, else your progress cards -->
-		<div class="row relative">
-			{#if sel}
+		<!-- the picked guard's actions -->
+		{#if sel}
+			<div class="row" role="group" aria-label="{guardName(sel.g.rank, sel.g.active)} actions">
 				{#each ACTS as a (a.id)}
 					{@const why = guardWhy(ctx, sel.c, sel.g, a.id)}
 					<button
@@ -211,7 +211,11 @@
 						class:blocked={!!why}
 						aria-disabled={why ? 'true' : undefined}
 						aria-label="{a.label} the {RANK_NAMES[sel.g.rank].toLowerCase()}{why ? `: ${why}` : ''}"
-						onclick={() => attempt(why, a.label, () => ui.guardAct(sel.c, a.id))}
+						onclick={() =>
+							attempt(why, a.label, () => {
+								ui.guardAct(sel.c, a.id);
+								picked = null;
+							})}
 					>
 						<span class="text-xs font-semibold">{a.label}</span>
 						{#if a.cost && !why}{@render cost(a.cost)}{/if}
@@ -220,46 +224,48 @@
 				<button class="chip" aria-label="Done with this guard" onclick={() => (picked = null)}>
 					<Icon name="close" size={14} />
 				</button>
-			{:else}
-				<span class="flex-none text-xs text-ink-soft tabular-nums" aria-label="Progress cards">
-					{held.length}/{HELD_LIMIT}
-				</span>
-				{#each held as h (h.card)}
-					{@const why = cardWhy(ctx, h.card, h.kind)}
-					{@const t = h.kind ? PROGRESS_TRACK[h.kind] : 'science'}
-					<button
-						class="chip card"
-						class:blocked={!!why}
-						style="--c: var(--ash-{t})"
-						aria-disabled={why ? 'true' : undefined}
-						aria-label="{h.kind ? PROGRESS_NAMES[h.kind] : 'Card'}: open card{why
-							? ` (${why})`
-							: ''}"
-						onclick={() => h.kind && (ui.viewing = { card: h.card, kind: h.kind })}
-					>
-						<img
-							class="thumb"
-							src={paint.card(art(), h.kind ?? `back-${t}`)}
-							alt=""
-							draggable="false"
-						/>
-						<span class="truncate text-xs font-semibold">
-							{h.kind ? PROGRESS_NAMES[h.kind] : '?'}
-						</span>
-					</button>
-				{:else}
-					<span class="text-xs text-ink-soft">
-						No progress cards yet: improve a track to draw them.
+			</div>
+		{/if}
+
+		<!-- your progress cards -->
+		<div class="row wrap-row" role="group" aria-label="Progress cards">
+			<span class="flex-none text-xs text-ink-soft tabular-nums" aria-label="Progress cards">
+				{held.length}/{HELD_LIMIT}
+			</span>
+			{#each held as h (h.card)}
+				{@const why = cardWhy(ctx, h.card, h.kind)}
+				{@const t = h.kind ? PROGRESS_TRACK[h.kind] : 'science'}
+				<button
+					class="chip card"
+					class:blocked={!!why}
+					style="--c: var(--ash-{t})"
+					aria-disabled={why ? 'true' : undefined}
+					aria-label="{h.kind ? PROGRESS_NAMES[h.kind] : 'Card'}: open card{why ? ` (${why})` : ''}"
+					onclick={() => h.kind && (ui.viewing = { card: h.card, kind: h.kind })}
+				>
+					<img
+						class="thumb"
+						src={paint.card(art(), h.kind ?? `back-${t}`)}
+						alt=""
+						draggable="false"
+					/>
+					<span class="truncate text-xs font-semibold">
+						{h.kind ? PROGRESS_NAMES[h.kind] : '?'}
 					</span>
-				{/each}
-			{/if}
-			{#if told}<p class="why" role="status">{told}</p>{/if}
+				</button>
+			{:else}
+				<span class="text-xs text-ink-soft">
+					No progress cards yet: improve a track to draw them.
+				</span>
+			{/each}
 		</div>
+		{#if told}<p class="why" role="status">{told}</p>{/if}
 	</div>
 </div>
 
 <style>
 	.city {
+		position: relative;
 		display: flex;
 		flex-direction: column;
 		gap: 0.45rem;
@@ -315,6 +321,9 @@
 		min-height: 2.75rem;
 		align-items: center;
 		gap: 0.35rem;
+	}
+	.wrap-row {
+		flex-wrap: wrap;
 	}
 	.go,
 	.chip {

@@ -285,11 +285,14 @@
 	{/each}
 
 	{#if ash}
-		<!-- guards on their corners: standing when active, seated when idle -->
+		<!-- guards on their corners: standing with a bright base ring when active, seated when idle -->
 		{#each ash.guards as g, c (c)}
 			{#if g}
 				{@const p = map.corners[c]}
 				{@const id = guardPiece(g.rank, g.active)}
+				{#if g.active}
+					<ellipse cx={p.x} cy={p.y + 0.12} rx="0.21" ry="0.095" class="guard-active" />
+				{/if}
 				<ellipse cx={p.x} cy={p.y + 0.12} rx="0.13" ry="0.045" class="shadow" />
 				<image
 					data-fx-corner={c}
@@ -354,6 +357,13 @@
 	}
 	.shadow {
 		fill: rgb(0 0 0 / 0.35);
+	}
+	.guard-active {
+		fill: var(--eh-vein-glint);
+		fill-opacity: 0.35;
+		stroke: var(--eh-vein-glint);
+		stroke-width: 0.045;
+		filter: drop-shadow(0 0 0.03px var(--eh-token-ink));
 	}
 	.rate {
 		fill: var(--eh-token-ink);

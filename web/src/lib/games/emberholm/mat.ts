@@ -12,7 +12,7 @@ import {
 	type PrivateView,
 	type PublicView
 } from '#lib/engine/emberholm.js';
-import { ASH_WIN_POINTS, TRACK_NAMES } from '#lib/engine/ashfleet.js';
+import { ASH_WIN_POINTS, HELD_LIMIT, TRACK_NAMES } from '#lib/engine/ashfleet.js';
 import { GOAL_WORDS, SHIPS, goalPoints } from '#lib/engine/tidewild.js';
 import { DEV_ICONS, GOAL_ICONS, SHIP, CITY, TRACK_ICONS, SETTLEMENT } from './art.js';
 
@@ -192,7 +192,14 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 				overNote: 'a 7 makes you discard half'
 			},
 			ash
-				? { id: 'progress', count: ash.players[seat].held, label: 'progress cards', tone: 'alt' }
+				? {
+						id: 'progress',
+						count: ash.players[seat].held,
+						label: 'progress cards',
+						tone: 'alt',
+						limit: HELD_LIMIT,
+						overNote: `discard down to ${HELD_LIMIT}`
+					}
 				: { id: 'devs', count: p.devs, label: 'development cards', tone: 'alt' }
 		],
 		stats,

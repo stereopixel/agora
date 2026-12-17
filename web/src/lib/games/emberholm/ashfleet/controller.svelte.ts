@@ -85,6 +85,7 @@ export class AshUi implements TableUi {
 	clear() {
 		this.target = null;
 		this.choice = null;
+		this.spot = null;
 	}
 
 	/** A held card opened to read (the table shows it, with Play). */
@@ -347,6 +348,7 @@ export class AshUi implements TableUi {
 	guardAct(corner: number, what: 'activate' | 'promote' | 'move' | 'chase') {
 		const m = this.guardMoves(corner);
 		this.choice = null;
+		this.spot = null;
 		if (what === 'activate' && m.activate) return this.g.send(ash(m.activate));
 		if (what === 'promote' && m.promote) return this.g.send(ash(m.promote));
 		if (what === 'move') this.target = { kind: 'move', from: corner };

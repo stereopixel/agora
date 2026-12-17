@@ -308,7 +308,11 @@
 	{/each}
 	{#if picked !== null && !cornerSet.has(picked)}
 		{@const p = MAP.corners[picked]}
-		<circle cx={p.x} cy={p.y} r="0.2" class="picked" aria-hidden="true" />
+		{#if buildings[picked] || ash?.guards[picked]}
+			<circle cx={p.x} cy={p.y} r="0.38" class="picked-ring" aria-hidden="true" />
+		{:else}
+			<circle cx={p.x} cy={p.y} r="0.2" class="picked" aria-hidden="true" />
+		{/if}
 	{/if}
 
 	<!-- landings, for screen readers -->
@@ -462,6 +466,13 @@
 		fill: var(--accent);
 		stroke: var(--eh-token);
 		stroke-width: 0.05;
+	}
+	.picked-ring {
+		fill: none;
+		stroke: var(--accent);
+		stroke-width: 0.08;
+		pointer-events: none;
+		filter: drop-shadow(0 0 0.03px var(--eh-token));
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.target.corner .mark {

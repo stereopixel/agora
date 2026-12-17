@@ -11,23 +11,29 @@ export function panelStats(
 	hide: ReadonlySet<string> = new Set(),
 	pic?: (id: string) => string | undefined
 ): SeatStat[] {
-	const hand = mat.piles.find((p) => p.tone === 'back');
 	return [
-		...(hand
-			? [
-					{
-						value: hand.count,
-						of: hand.limit,
-						label: hand.count === 1 ? 'card' : 'cards',
-						tip: !hand.limit
+		...mat.piles
+			.filter((p) => !hide.has(p.id))
+			.map((p) => {
+				const isHand = p.tone === 'back';
+				const heading = isHand
+					? 'Cards in hand. Hand limit'
+					: `${p.label[0].toUpperCase()}${p.label.slice(1)}. Limit`;
+				return {
+					value: p.count,
+					of: p.limit,
+					label: isHand ? (p.count === 1 ? 'card' : 'cards') : p.id,
+					pic: pic?.(p.id),
+					tip: !p.limit
+						? isHand
 							? undefined
-							: hand.count > hand.limit
-								? `Over the hand limit of ${hand.limit}: ${hand.overNote ?? 'too many cards in hand'}.`
-								: `Cards in hand. Hand limit ${hand.limit}.`,
-						warn: !!hand.limit && hand.count > hand.limit
-					}
-				]
-			: []),
+							: `${p.count} ${p.label}.`
+						: p.count > p.limit
+							? `Over the ${isHand ? 'hand ' : ''}limit of ${p.limit}: ${p.overNote ?? 'too many cards in hand'}.`
+							: `${heading} ${p.limit}.`,
+					warn: !!p.limit && p.count > p.limit
+				};
+			}),
 		...mat.stats
 			.filter((s) => !hide.has(s.id))
 			.map((s) => ({
