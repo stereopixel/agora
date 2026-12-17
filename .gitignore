@@ -31,4 +31,6 @@ art/kit/guides/
 # web/src/lib/skins/art-sets.json (`just art-publish`), never committed. Their kit.json stays.
 /web/static/art/emberholm/*/**
 /web/static/art/marchwall/*/**
+/web/static/art/briarwood/*/**
 !/web/static/art/emberholm/*/kit.json
+!/web/static/art/briarwood/*/kit.json

@@ -1,20 +1,21 @@
 import { describe, expect, test } from 'bun:test';
 import { OWNER, R } from '../board.logic.js';
 import { BOARDS } from '../data.js';
-import { ART } from '../px.js';
+import { ANIMAL, ART, portraitOf } from '../px.js';
 import LAYOUT from './px-layout.json';
-import { PX_UNIT, pathMid, pxGladeLayout, pxIdOf, pxPlaque } from './px.js';
+import { PX_UNIT, pathMid, pxGladeLayout, pxIdOf } from './px.js';
 import { extent, shapeBoard } from './shape.js';
-import { buildTerrainScene } from './svgTerrain.js';
+import { buildWoods } from './woods.js';
 
 describe('the reshapeable SVG/WebP woodland board', () => {
-	test('every biome builds a terrain scene with dense non-overlapping trees and water', () => {
-		for (const id of ['standard', 'lake', 'mountain', 'frost'] as const) {
+	test('every board builds woods with a clearing at each map glade and scenery between', () => {
+		for (const id of ['standard', 'frost', 'lake', 'mountain'] as const) {
 			const b = shapeBoard(BOARDS[id], { w: 1280, h: 800 });
-			const scene = buildTerrainScene(b, false);
-			expect(scene.clearings).toHaveLength(b.glades.length);
-			expect(scene.stamps.length).toBeGreaterThan(150);
-			if (id !== 'mountain') expect(scene.water.length).toBeGreaterThan(0);
+			const w = buildWoods(b);
+			expect(w.clearings).toHaveLength(b.glades.length);
+			expect(w.stamps.length).toBeGreaterThan(100);
+			expect(w.paths).toHaveLength(b.paths.length);
+			expect(w.lake !== null).toBe(id === 'lake');
 		}
 	});
 
@@ -30,7 +31,7 @@ describe('the reshapeable SVG/WebP woodland board', () => {
 
 	test('rubble lies on the Mountain’s curved path midpoints', () => {
 		const b = shapeBoard(BOARDS.mountain, { w: 1200, h: 900 });
-		const scene = buildTerrainScene(b, false);
+		const scene = buildWoods(b);
 		for (const [a, c] of BOARDS.mountain.closed) {
 			const mid = pathMid(scene.pathMids, b, a, c);
 			const [p, q] = [b.glades[a], b.glades[c]];
@@ -39,12 +40,6 @@ describe('the reshapeable SVG/WebP woodland board', () => {
 				span * 0.15
 			);
 		}
-	});
-
-	test('a dealt suit gets its WebP wooden plaque at the layout anchor', () => {
-		const p = pxPlaque('fox')!;
-		expect(p.src).toContain('plaque-fox.webp');
-		expect(p.y + p.h).toBeCloseTo(LAYOUT.plaque[1] * PX_UNIT);
 	});
 
 	test('a glade stands its buildings on the slot pads, warriors in front, tokens apart', () => {
@@ -65,10 +60,12 @@ describe('the reshapeable SVG/WebP woodland board', () => {
 		}
 	});
 
-	test('every board piece has its baked SVG→WebP sprite', () => {
+	test('every board piece has a sprite, painted for the base game', () => {
 		expect(pxIdOf('warrior-cat')).toBe('cat');
 		expect(pxIdOf('warrior-otter')).toBe('trader');
-		expect(ART.href('cat', 1)).toBe('/art/briarwood/svg/cat.seat-1.webp');
+		// the base game's sprites are painted; the expansions' are still the baked SVG ones
+		expect(ART.href('cat', 1)).toBe('/art/briarwood/storybook/cat.seat-1@2x.webp');
+		expect(ART.href('lizard', 1)).toContain('lizard.seat-1@2x.webp');
 		expect(ART.get(pxIdOf('mill'))?.seats).toBe(true);
 		expect(ART.get(pxIdOf('ruin'))?.seats).toBe(false);
 		const pieces = [
@@ -78,5 +75,14 @@ describe('the reshapeable SVG/WebP woodland board', () => {
 			'pawn-otter'
 		];
 		for (const p of pieces) expect(ART.get(pxIdOf(p)), p).toBeDefined();
+	});
+
+	test('every faction animal, portrait and building has a painted sprite', () => {
+		const ids = [
+			...Object.values(ANIMAL),
+			...Object.keys(ANIMAL).map((f) => portraitOf(f as keyof typeof ANIMAL)),
+			...Object.keys(OWNER).map((k) => pxIdOf(k))
+		];
+		for (const id of ids) expect(ART.get(id), id).toBeDefined();
 	});
 });

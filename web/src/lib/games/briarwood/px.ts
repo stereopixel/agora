@@ -1,14 +1,32 @@
 /**
- * Briarwood's composable SVG art (baked to high-DPI WebP sprites under `art/briarwood/svg/`),
- * read through the shared `PxArt` (`games/pixel.ts`), and which animal stands for each faction.
+ * Briarwood's sprites, read through the shared `PxArt` (`games/pixel.ts`), and which animal stands
+ * for each faction. Every sprite is painted (the `storybook` art set, the only one,
+ * `art/kit/compose_briarwood.py`) and sized in art pixels from its `kit.json` entry.
  */
 import type { Faction } from '#lib/engine/briarwood.js';
+import { artRoot, artVersion } from '#lib/skins/art.js';
 import { PxArt, type PxSprite } from '../pixel.js';
-import index from '../../../../static/art/briarwood/svg/index.json';
+import kit from '../../../../static/art/briarwood/storybook/kit.json';
 
-export const PX = '/art/briarwood/svg';
-export const SPRITES = index as Record<string, PxSprite>;
-export const ART = new PxArt(PX, SPRITES);
+/** Each sprite: size in art pixels, and whether each seat has its own. */
+const PAINTED: Record<string, PxSprite> = {};
+for (const [id, p] of Object.entries(
+	kit.pieces as Record<string, { w: number; h: number; seats?: boolean }>
+)) {
+	PAINTED[id] = { w: p.w / kit.art, h: p.h / kit.art, seats: !!p.seats };
+}
+
+/** The painted set, in the art root the table was given. */
+class BriarwoodArt extends PxArt {
+	override href(id: string, seat: number | null = null) {
+		const p = PAINTED[id];
+		const root = artRoot('briarwood');
+		const suffix = p?.seats && seat !== null ? `.seat-${((seat % 8) + 8) % 8}` : '';
+		return `${root}/${id}${suffix}@2x.webp${artVersion(root)}`;
+	}
+}
+
+export const ART = new BriarwoodArt('', PAINTED);
 
 /** The animal drawn for a faction (its warrior or pawn); its portrait is `head-<animal>`. */
 export const ANIMAL: Record<Faction, string> = {

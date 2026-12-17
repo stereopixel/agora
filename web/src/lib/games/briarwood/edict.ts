@@ -3,7 +3,15 @@
  * why a card can't be carried out, which cards are left, and what disgrace would cost. Pure, over
  * the public view; the engine's legal moves decide, this only words it.
  */
-import type { Column, EdictSlot, PublicView, Suit } from '#lib/engine/briarwood.js';
+import type {
+	Column,
+	EdictAdd,
+	EdictSlot,
+	EdictView,
+	PublicView,
+	Suit,
+	Turn
+} from '#lib/engine/briarwood.js';
 import { BOARDS, RULES, SUIT_NAME, cardOf, isWanderer } from './data.js';
 import { ruler } from './model.js';
 
@@ -165,3 +173,22 @@ export function atRisk(
 	];
 	return { adding: why(adding), placed: why(placed) };
 }
+
+/** What the Edict's two layouts (`EdictRows.svelte`, `EdictColumns.svelte`) are given. */
+export interface EdictProps {
+	edict: EdictView[];
+	/** The Eyrie's turn, while it is in its Day. */
+	turn?: Turn | null;
+	plan?: EdictAdd[];
+	/** Tapping a column (to add the picked card to it). */
+	oncolumn?: (column: EdictView['column']) => void;
+}
+
+/** The column being carried out (-1 when none is), and whether a card in a column is still to do. */
+export const resolvingColumn = (turn: Turn | null | undefined) =>
+	turn?.stage.type === 'day' ? turn.column : -1;
+export const stillToDo = (
+	turn: Turn | null | undefined,
+	col: EdictView['column'],
+	card: number | null
+) => !!turn?.todo.some((s) => s.column === col && s.card === card);

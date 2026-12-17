@@ -87,7 +87,8 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
      - clearings (one per size, guided round their slot pads);
      - path pieces guided to the lengths and bends the maps use;
      - river and lake pieces, buildings, tokens and pieces.
-   - Its pixel art stays until this pass is signed off.
+   - Briarwood is done, expansions included (see "What Briarwood's painted pass added"); its old
+     SVG sprites and terrain are gone.
 4. **The site shell** (home, lobby, store) last, from the same style sheets.
 
 ## Table and UI
@@ -270,13 +271,35 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
   `reference.ts` (`pointsFor`, `buildsFor`) for whichever expansions are on, each item naming its
   picture, instead of a copy of the page per expansion.
 
+## What Briarwood's painted pass added (2026-12-17)
+
+- **A reshaping map needs parts, not a scene.** The board spreads and stretches its glades to the
+  screen (`board/shape.ts`), so it keeps its geometry (`geometry.ts`: footpaths, river, lake) and
+  swaps flat colours for painted parts: tiles as SVG patterns, a painted clearing per slot count,
+  scenery scattered clear of glades, paths and water (`woods.ts`).
+- **Guide the one part that carries a layout.** The clearings were repainted from a guide
+  (`guides_glade.py`) so each pad sits where `px-layout.json` stands a building; clean cuts them
+  at the guide's discs, so the pad can't drift, and reports a painting more than 8% off.
+- **One painter for every board.** The lake is a polygon of the water tile; the Mountain only
+  swaps in its own ground and stone path and its own scenery pool. Rubble and tunnels are drawn by
+  the same component, so the old terrain code, its sprites and the SVG folder were deleted.
+- **Sprites keep their layout size.** Painted pieces were cut to the height the baked sprite took
+  in its layout, so nothing moved; sizes now come from `kit.json` alone.
+- **Check every board and every piece.** The dam (a base Marquise piece) and the Alliance den were
+  missed in the base sheets and only found when the expansion list was checked against the old
+  sprite index; list the old ids against the painted ones before calling a pass done.
+- **Record, then compare.** Six of 144 behaviour records differ, all at 390px where the action
+  row's "More" button groups a different number of actions; checked against the old record.
+- **Split on the way.** `Edict.svelte` became `EdictRows` and `EdictColumns` with shared helpers
+  in `edict.ts`.
+
 ## Open follow-ups from the Briarwood review
 
 - `TurnBar` repeats much of `Prompt`. Fold `phases` into `Prompt` and retire the fork before the
   third game adopts it.
-- Two colour lists are copied by hand, with comments keeping them in step:
-  - the effects' material ramps (`fx/palettes.ts`) and the painted art's colours;
-  - the suit ring colours (`--bw-ring-*`) and the colours Briarwood's map was painted with.
-    When Briarwood moves to the kit, its build should write one palette JSON that both sides read.
+- ~~Two colour lists copied by hand~~: gone with the painted base board (2026-12-17). The suit
+  rings (`--bw-ring-*`) are drawn by the table over clearings that have no ring painted in, and
+  the effects' material ramps (`fx/palettes.ts`) are generic, not matched to Briarwood's art, so
+  no palette JSON was needed.
 - ~~Shared effect gating~~: done in Marchwall (`beatFx`, `eventsFx` in `games/beats.ts`).
-- Briarwood's `Edict` has two layouts behind a flag; it should split into two components.
+- ~~Briarwood's `Edict` has two layouts behind a flag~~: split into `EdictRows` and `EdictColumns` (2026-12-17).

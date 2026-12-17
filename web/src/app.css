@@ -176,19 +176,25 @@
 	--bw-river: #4f93b5;
 	--bw-glade: #efe6cc;
 	--bw-glade-ink: #2b2a22;
-	--bw-fox: #8e4a2a;
-	--bw-rabbit: #4f8a2b;
-	--bw-mouse: #7d4fa6;
+	/* the suits, in the colours of their painted medallions */
+	--bw-fox: #b8561f;
+	--bw-rabbit: #5f8a3a;
+	--bw-mouse: #a67c12;
 	/* the suit rings painted round clearings (the colours the map was painted with), for maps whose suits
 	   are dealt each game and so are drawn by the table */
-	--bw-ring-fox: #d2552e;
-	--bw-ring-rabbit: #e6b93a;
-	--bw-ring-mouse: #8a5cc8;
-	--bw-bird: #4a5f8f;
+	--bw-ring-fox: #e0702c;
+	--bw-ring-rabbit: #86b550;
+	--bw-ring-mouse: #e8c23c;
+	--bw-ring-bird: #7fb0cc;
+	--bw-bird: #46799b;
 	--bw-ruin: #8d877a;
 	--bw-timber: #8a5a2b;
 	--bw-card: #f8f3e4;
 	--bw-card-ink: #2b2a22;
+	--bw-card-edge: #6b4a2a;
+	--bw-path-edge: #2b1c0e;
+	--bw-water-edge: #10302c;
+	--bw-tunnel: #000;
 	/* Briarwood's faction boards: each faction's own cloth, and the bands of a turn. */
 	--bw-cats: #a94f1d;
 	--bw-eagles: #2b3c70;

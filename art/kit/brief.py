@@ -207,6 +207,7 @@ EXTRA: dict[str, dict[str, str]] = {
 # Each game's pilot sheets: the first batch, signed off before the rest is painted.
 PILOT = {
     "marchwall": " Pilot first: sheets 01, 08, 12, 14 and 15.",
+    "briarwood": " Pilot first: every sheet here. Sheet 05 needs its guide attached (run `python3 art/kit/guides_glade.py`): `art/kit/guides/briarwood-clearings.png`.",
     "emberholm": " Land sheets need their guide attached (run `python3 art/kit/guides_hex.py`): sheet 01 `art/kit/guides/emberholm-land-1.png`, sheet 06 `-land-2`, sheet 07 `-land-3`, sheet 08 `-land-4`, sheet 24 `-land-5`.",
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import index from '../../../../../static/art/briarwood/svg/index.json';
+import kit from '../../../../../static/art/briarwood/storybook/kit.json';
 import { WARRIORS } from '../data.js';
 import { LEARN } from './learn.js';
 
@@ -46,6 +46,6 @@ describe('the Learn face of a faction card', () => {
 
 	test('every picture it names exists', () => {
 		const art = Object.values(LEARN).flatMap((l) => l!.pieces.flatMap((p) => p.art ?? []));
-		for (const a of art) expect(index).toHaveProperty(a);
+		for (const a of art) expect(kit.pieces).toHaveProperty(a);
 	});
 });

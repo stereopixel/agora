@@ -1,8 +1,8 @@
 <!--
-	The woods: the painted map (`board/PxTerrain.svelte`) and its glades (`board/Glade.svelte`), with
+	The woods: the painted map (`board/PaintedWoods.svelte`) and its glades (`board/Glade.svelte`), with
 	the move in hand drawn over them (`board/Marks.svelte`) and the taps on top (`board/Taps.svelte`).
 	Glades a tap can use are ringed in the accent; a planned move shows as an arrow. Positions come
-	from the layout (`board/px.ts`), and pieces are baked SVG→WebP sprites (`art/briarwood/svg`).
+	from the layout (`board/px.ts`), and pieces are painted sprites (`art/briarwood/storybook`).
 -->
 <script lang="ts">
 	import type { Move, PlotView, PublicView, Spot } from '#lib/engine/briarwood.js';
@@ -17,7 +17,7 @@
 	import Pops from './board/Pops.svelte';
 	import type { Pop } from './beats.js';
 	import { MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
-	import PxTerrain from './board/PxTerrain.svelte';
+	import PaintedWoods from './board/PaintedWoods.svelte';
 	import { PX_UNIT } from './board/px.js';
 	import { setBoardPx } from '#lib/games/pixel.js';
 	import { R, arrow } from './board.logic.js';
@@ -144,7 +144,7 @@
 	aria-label="The woods"
 	onclick={snap}
 >
-	<PxTerrain {view} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
+	<PaintedWoods {view} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
 
 	{#each board.glades as gl (gl.index)}
 		{#if pub.battle?.glade === gl.index}

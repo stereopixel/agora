@@ -10,7 +10,7 @@ import { join, relative } from 'node:path';
 
 /** The games whose art comes from the kit, one folder per set. Other `static/art/` folders
  * (covers, site, ui, the SVG sets) are small and ship with the site. */
-export const KIT_GAMES = ['emberholm', 'marchwall'] as const;
+export const KIT_GAMES = ['emberholm', 'marchwall', 'briarwood'] as const;
 
 /** `static/art`, from `web/`. */
 export const ART_DIR = join(import.meta.dirname, '..', 'static', 'art');
@@ -42,9 +42,12 @@ export function localSets(): string[] {
 	return KIT_GAMES.flatMap((game) => {
 		const dir = join(ART_DIR, game);
 		if (!existsSync(dir)) return [];
-		return readdirSync(dir)
-			.filter((set) => statSync(join(dir, set)).isDirectory())
-			.map((set) => `${game}/${set}`);
+		return (
+			readdirSync(dir)
+				// `svg` is Briarwood's older baked sprites, in git and not a painted set
+				.filter((set) => set !== 'svg' && statSync(join(dir, set)).isDirectory())
+				.map((set) => `${game}/${set}`)
+		);
 	}).sort();
 }
 

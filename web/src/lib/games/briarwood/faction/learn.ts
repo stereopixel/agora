@@ -10,7 +10,7 @@ import { DENS, UNREST, WARRIORS } from '../data.js';
 export interface Piece {
 	label: string;
 	count: number;
-	/** A pixel sprite in `/art/briarwood/svg/` (`index.json`), drawn in the seat's colour. */
+	/** A pixel sprite in the painted set (`kit.json`), drawn in the seat's colour. */
 	art?: string;
 }
 export interface Learn {

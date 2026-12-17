@@ -19,6 +19,7 @@
 	import GameShell, { type ShellPanel } from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
 	import { prefs } from '#lib/prefs.svelte.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
@@ -41,6 +42,7 @@
 	import { ofType } from './plan.js';
 	import Reading from './Reading.svelte';
 	import Reference from './Reference.svelte';
+	import Portrait from './rules/Portrait.svelte';
 	import MyMat from './seats/MyMat.svelte';
 	import Rivals from './seats/Rivals.svelte';
 	import SidePanel from './SidePanel.svelte';
@@ -72,6 +74,7 @@
 		voteKick,
 		skins
 	}));
+	provideArt(() => artRoot('briarwood', watch.art));
 	const { name, avatar } = watch;
 	const wide = new MediaQuery('(min-width: 1024px)');
 	/** Room under the board for a headline that says it all. */
@@ -157,7 +160,8 @@
 	/>
 {/snippet}
 {#snippet notice()}<StallNotice {watch} />{/snippet}
-{#snippet aid()}<Reference />{/snippet}
+{#snippet reference()}<Reference {track} seat={p.me} />{/snippet}
+{#snippet crest()}<Portrait faction="marquise" size={48} />{/snippet}
 {#snippet rules()}<HowToPlay />{/snippet}
 {#snippet side()}
 	<Rivals {watch} {p} variant="rail" pulse={feeds.pulse} onvisit={(s) => (visiting = s)} />
@@ -241,7 +245,8 @@
 	code={!practice}
 	{panels}
 	{panel}
-	{aid}
+	{reference}
+	{crest}
 	{rules}
 	rulebook
 	{side}

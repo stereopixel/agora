@@ -1,7 +1,7 @@
 # The art kit
 
 Painted assets generated as sheets by an image generator (prompts: `prompts/<game>.md`, one brief per skin from `brief.py`), then cleaned,
-cut and composed by code into game art. Marchwall is the first game on it; Briarwood's map is next.
+cut and composed by code into game art. Marchwall, Emberholm and Briarwood's base game are on it.
 
 ## Steps
 
@@ -66,3 +66,22 @@ cut and composed by code into game art. Marchwall is the first game on it; Briar
 
 Add its sheet, name its items in `SHEETS`, give it a width in tile units in the composer's
 `WIDTH`, and place it by a rule (never by hand), so every layout and turn gets it.
+
+## Briarwood (2026-12-17)
+
+The woods re-lay themselves to the screen, so nothing is painted per map. The kit paints parts
+and the table places them (`board/PaintedWoods.svelte`, `woods.ts`, `woodsArt.ts`):
+
+- Seamless tiles: ground (summer, winter), path, water (sheets 01 to 04).
+- Three clearings, one per slot count, repainted from a guide (`guides_glade.py`) so each pad sits
+  where `board/px-layout.json` stands a building (sheet 05). Clean cuts them at the guide's discs
+  and reports any painted more than 8% off.
+- Scenery (sheet 06), pieces tinted to the seat from grey (sheets 07 to 10), item icons, suit
+  badges, faction portraits, card views and emblems (sheets 11 to 15), the board's marks (a ruler's banner and the warrior count tinted to the seat, the number plate, the timber count; sheet 16) and the mouse badge repainted on a yellow field (sheet 17, replacing sheet 12's).
+
+`just art-briarwood [skin]` guides, cleans and composes, and writes `pilot.webp` (the standard map
+drawn from the parts, for the look sign-off). `compose_briarwood.py` sizes each part in art
+pixels (`PIECES`, `PLAIN`); small icons keep the size the old sprites took in their layouts.
+Sheets 18 to 24 are the Riverfolk and Underworld: their warriors, buildings, tokens and portraits,
+the mountain's ground and stone path, and the willow, pine and crag; the lake reuses the water tile.
+Publish with `just art-publish briarwood/storybook`.

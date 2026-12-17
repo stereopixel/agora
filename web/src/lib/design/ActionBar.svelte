@@ -133,7 +133,13 @@
 		const ro = new ResizeObserver(measure);
 		ro.observe(r);
 		measure();
-		return () => ro.disconnect();
+		// the buttons' widths depend on the loaded fonts, so measure again once they are in
+		let live = true;
+		void document.fonts?.ready.then(() => live && measure());
+		return () => {
+			live = false;
+			ro.disconnect();
+		};
 	});
 	const shown = $derived(fit >= ordered.length ? ordered : ordered.slice(0, fit));
 	const hidden = $derived(fit >= ordered.length ? [] : ordered.slice(fit));

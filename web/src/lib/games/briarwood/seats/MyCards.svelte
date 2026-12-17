@@ -52,6 +52,7 @@
 			toggles={p.handMode === 'discard' || p.handMode === 'keep' || supporting}
 			onpick={p.onHand}
 			rows={side}
+			roomy
 			class="mx-auto max-w-3xl px-1 pt-3 pb-2"
 		>
 			{#snippet face(c)}<CardFace face={c.face} />{/snippet}

@@ -34,8 +34,7 @@ export function shapeBoard(board: Board, area?: { w: number; h: number } | null)
 	const cx = e.x + e.w / 2;
 	const cy = e.y + e.h / 2;
 	const plain = { w: inner.w * SPREAD + 2 * MARGIN, h: inner.h * SPREAD + 2 * MARGIN };
-	const aspect =
-		area && area.w > 0 && area.h > 0 ? area.w / area.h : plain.w / plain.h;
+	const aspect = area && area.w > 0 && area.h > 0 ? area.w / area.h : plain.w / plain.h;
 	const more = (target: number, side: number) =>
 		Math.max(1, Math.min(STRETCH, (target - 2 * MARGIN) / (side * SPREAD)));
 	const sx = SPREAD * more(aspect * plain.h, inner.w);
@@ -54,7 +53,7 @@ export function shapeBoard(board: Board, area?: { w: number; h: number } | null)
 
 /**
  * The Burrow (UW0.3) as one more glade beside the map: centred below it, at the index after the
- * map's. It has no paths: tunnels link it, and `PxTerrain` draws those.
+ * map's. It has no paths: tunnels link it, and `PaintedWoods` draws those.
  */
 export function withBurrow(board: Board): Board {
 	const e = extent(board);

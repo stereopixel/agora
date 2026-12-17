@@ -7,7 +7,6 @@
 import type { Token } from '#lib/engine/briarwood.js';
 import { R } from '../board.logic.js';
 import { tokenKind, type Board, type TokenKind } from '../data.js';
-import { ART, SPRITES } from '../px.js';
 import LAYOUT from './px-layout.json';
 
 /** Board units in one logical sprite pixel. */
@@ -80,19 +79,4 @@ export function pathMid(
 	if (hit) return hit;
 	const [p, q] = [board.glades[a], board.glades[b]];
 	return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
-}
-
-/** Where a clearing's wooden suit plaque stands, from its centre in board units (`px-layout.json`). */
-export function pxPlaque(suit: string) {
-	const id = `plaque-${suit}`;
-	const s = SPRITES[id];
-	if (!s) return null;
-	const [dx, dy] = LAYOUT.plaque;
-	return {
-		src: ART.href(id),
-		x: dx * PX_UNIT - (s.w * PX_UNIT) / 2,
-		y: dy * PX_UNIT - s.h * PX_UNIT,
-		w: s.w * PX_UNIT,
-		h: s.h * PX_UNIT
-	};
 }

@@ -32,6 +32,8 @@
 		rows?: boolean;
 		/** The widest a card gets, in px. */
 		most?: number;
+		/** Cards that fit the row side by side do, as big as the row allows, instead of a tight fan. */
+		roomy?: boolean;
 		class?: string;
 	}
 	let {
@@ -48,6 +50,7 @@
 		toggles = false,
 		rows = false,
 		most = 104,
+		roomy = false,
 		class: klass = ''
 	}: Props = $props();
 
@@ -57,12 +60,20 @@
 	const spread = $derived(n <= 1 ? 0 : Math.min(5, 24 / (n - 1)));
 	/** Card width and how far apart cards sit, from the room there is: never more than 62% apart. */
 	let room = $state(360);
+	/** The widest a card can be with all of them side by side (4px apart). */
+	const apart = $derived(Math.floor((room - 24) / Math.max(n, 1)) - 4);
 	const width = $derived(
 		rows
 			? Math.max(58, Math.min(112, Math.floor((room - 32) / 3)))
-			: Math.max(58, Math.min(most, room * 0.13))
+			: Math.max(58, Math.min(most, roomy ? Math.max(room * 0.13, apart) : room * 0.13))
 	);
-	const step = $derived(n <= 1 ? width : Math.min(width * 0.66, (room - width - 24) / (n - 1)));
+	const step = $derived(
+		n <= 1
+			? width
+			: roomy && n * (width + 4) <= room - 24
+				? width + 4
+				: Math.min(width * 0.66, (room - width - 24) / (n - 1))
+	);
 
 	function arrows(e: KeyboardEvent) {
 		const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
@@ -162,8 +173,30 @@
 	}
 	.slot.sel .lift :global(.card) {
 		box-shadow:
-			0 0 0 3px var(--accent),
+			0 0 0 4px var(--accent),
+			0 0 18px 2px color-mix(in srgb, var(--accent) 60%, transparent),
 			0 10px 24px -6px rgb(0 0 0 / 0.5);
+	}
+	/* a picked card says so with more than its colour: a tick */
+	.slot.sel .lift {
+		position: relative;
+	}
+	.slot.sel .lift::after {
+		content: '✓';
+		position: absolute;
+		top: -0.55rem;
+		right: -0.45rem;
+		z-index: 3;
+		display: grid;
+		width: 1.4rem;
+		height: 1.4rem;
+		place-items: center;
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: 0.85rem;
+		font-weight: 800;
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.5);
 	}
 	.slot.dim .lift {
 		transform: translateY(0.6rem);

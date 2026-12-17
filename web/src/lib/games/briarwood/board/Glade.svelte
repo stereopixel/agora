@@ -13,7 +13,7 @@
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
 	import Piece from './Piece.svelte';
 	import { ART } from '../px.js';
-	import { PX_UNIT, pxGladeLayout, pxPlaque } from './px.js';
+	import { PX_UNIT, pxGladeLayout } from './px.js';
 
 	let {
 		pub,
@@ -70,6 +70,19 @@
 	} as const;
 </script>
 
+{#snippet mark(id: string, seat: number | null, x: number, y: number)}
+	{@const m = ART.get(id)}
+	{#if m}
+		<image
+			href={ART.href(id, seat)}
+			x={x - (m.w * PX_UNIT) / 2}
+			y={y - (m.h * PX_UNIT) / 2}
+			width={m.w * PX_UNIT}
+			height={m.h * PX_UNIT}
+		/>
+	{/if}
+{/snippet}
+
 <g transform="translate({at.x} {at.y})" aria-hidden="true">
 	<!-- where effects land, and how big an art pixel is here (docs/fx.md) -->
 	<circle r={R} fill="none" data-fx-glade={index} data-fx-art={(2 * R) / PX_UNIT} />
@@ -77,8 +90,7 @@
 		<!-- the Burrow, dug out under the map -->
 		<PixelSprite art={ART} id="burrow" at={{ x: 0, y: (ART.get('burrow')!.h * PX_UNIT) / 2 }} />
 	{:else if suitMark && g.suit}
-		{@const plaque = pxPlaque(g.suit)}
-		<!-- the dealt suit: a ring the colour the painter gives it, dark-edged, and its plaque -->
+		<!-- the dealt suit: a ring in its colour, dark-edged, and its medallion -->
 		<circle
 			r={R - 2.5 * PX_UNIT}
 			fill="none"
@@ -92,15 +104,10 @@
 			stroke="var(--bw-ring-{g.suit})"
 			stroke-width={5 * PX_UNIT}
 		/>
-		{#if plaque}
-			<image
-				href={plaque.src}
-				x={plaque.x}
-				y={plaque.y}
-				width={plaque.w}
-				height={plaque.h}
-			/>
-		{/if}
+		<!-- the suit's painted medallion, set on the ring -->
+		<g style:filter="drop-shadow(0 {2 * PX_UNIT}px {1.5 * PX_UNIT}px rgb(0 0 0 / 0.5))">
+			<SuitGlyph suit={g.suit} x={-R * 0.7} y={-R * 0.7} r={R * 0.25} />
+		</g>
 	{/if}
 
 	{#each slots as b, k (k)}
@@ -120,7 +127,7 @@
 		{@const s = seatOf(w.f)}
 		<Piece id={FIGURE[w.f]} x={p.x} y={p.y} seat={s} />
 		<g transform="translate({p.x + 22} {p.y - 56})">
-			<circle r="19" fill="var(--seat-{s})" stroke="var(--piece-rim, white)" stroke-width="3.5" />
+			{@render mark('mark-count', s, 0, 0)}
 			<text y="10" text-anchor="middle" class="count" fill="var(--on-seat-{s})">{w.n}</text>
 		</g>
 		{#if prefs.seatShapes}
@@ -158,7 +165,7 @@
 		{/if}
 		{#if t.n > 1 || t.token === 'timber'}
 			<g transform="translate({tp.x + 21} {tp.y - 6})">
-				<circle r="13" fill="var(--bw-timber)" stroke="white" stroke-width="2.5" />
+				{@render mark('mark-timber', null, 0, 0)}
 				<text y="7" text-anchor="middle" class="count small" fill="white">{t.n}</text>
 			</g>
 		{/if}
@@ -175,17 +182,7 @@
 	{#if g.ruler && pub.players.some((p) => p.faction === g.ruler)}
 		{@const s = seatOf(g.ruler)}
 		<!-- who rules it: their flag -->
-		<g transform="translate({R * 0.68} {-R * 0.6})">
-			<path d="M0 22V-30" stroke="var(--bw-glade-ink)" stroke-width="5" stroke-linecap="round" />
-			<path
-				d="M0-30h40l-10 13 10 13H0z"
-				fill="var(--seat-{s})"
-				stroke="var(--piece-rim, white)"
-				stroke-width="3"
-				stroke-linejoin="round"
-			/>
-			<path d="M6-11h18l2-11-6 5-5-7-5 7-6-5z" fill="var(--on-seat-{s})" />
-		</g>
+		<PixelSprite art={ART} id="mark-flag" seat={s} at={{ x: R * 0.7, y: -R * 0.6 + 30 }} />
 	{/if}
 	{#if burrow}
 		<g transform="translate(0 {R - 1})">
@@ -203,7 +200,7 @@
 		</g>
 	{:else}
 		<g transform="translate(0 {R - 1})">
-			<circle r="14" fill="var(--bw-glade)" stroke="var(--bw-{g.suit})" stroke-width="3" />
+			{@render mark('mark-plate', null, 0, 0)}
 			<text y="6" text-anchor="middle" class="num" fill="var(--bw-glade-ink)">{index + 1}</text>
 		</g>
 	{/if}

@@ -128,6 +128,11 @@ art-emberholm skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides_hex.py && python3 art/kit/emberholm.py clean --skin {{skin}} && python3 art/kit/compose_emberholm.py --skin {{skin}}'
     @echo 'now publish it: just art-publish emberholm/{{skin}}'
 
+# Build Briarwood's painted parts for one skin: clean the sheets, then write web/static/art/briarwood/<skin>/ (and pilot.webp, the standard map drawn from them).
+art-briarwood skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/guides_glade.py && python3 art/kit/briarwood.py clean --skin {{skin}} && python3 art/kit/compose_briarwood.py --skin {{skin}} --pilot'
+    @echo 'now publish it: just art-publish briarwood/{{skin}}'
+
 # Publish painted art sets (`<game>/<set>`; none: every set built here) to the deployment's art
 # bucket and pin them in web/src/lib/skins/art-sets.json; commit that file. Keys and endpoint
 # from art/.env.publish (docs/deploy.md, "Painted art").

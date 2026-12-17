@@ -37,5 +37,5 @@ renders it had before M16 were removed once the painted tiles covered every layo
 
 ## Briarwood
 
-Committed images in `web/static/art/briarwood/svg/` (Quayside's in `.../quayside/svg/`); the code that drew
-them was removed. Both games get new art from the generated kit (`art/kit/`, `docs/refit.md`).
+Committed images in `web/static/art/quayside/svg/`; the code that drew
+them was removed. Briarwood is fully painted (the `storybook` set). Quayside gets new art from the generated kit (`art/kit/`, `docs/refit.md`).

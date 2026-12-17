@@ -86,8 +86,11 @@
 		font-size: 0.8em;
 		color: var(--accent-ink);
 	}
+	/* done: the tick colour on its own soft ground, readable in light and dark */
 	.done .n {
-		background: var(--good);
+		background: var(--good-soft);
+		color: var(--good);
+		box-shadow: inset 0 0 0 1.5px var(--good);
 	}
 	.tag {
 		border-radius: 0.3em;

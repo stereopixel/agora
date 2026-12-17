@@ -226,9 +226,18 @@ tiles, ship, corsair, kin, loom, keeps and the works' five stages). Clean step:
 Moments (a battle, a building, points) play as effects over the art: `docs/fx.md`. Their material
 colours live in `web/src/lib/fx/palettes.ts`.
 
-## Briarwood's and Quayside's current art
+## Briarwood's painted base game
 
-Both tables still show the images committed in `web/static/art/<game>/svg/`. The code that drew
+The base game (standard and frost boards, the four base factions, items, suits, cards) is on the
+kit (2026-12-17); see `art/kit/README.md`. The board reshapes to the screen, so its parts are
+painted and placed at runtime: seamless ground, path and water tiles as SVG patterns, painted
+clearings with the slot pads baked where `px-layout.json` stands buildings, and scenery. Suit rings
+are drawn by the table over the clearings (suits are dealt each game), so no colour list has to
+match the painted art. The expansions (Riverfolk and Underworld) are still the baked SVG sprites.
+
+## Quayside's current art
+
+Quayside still shows the images committed in `web/static/art/<game>/svg/`. The code that drew
 them (`art/pixel`, `art/briarwood/px`, `art/quayside/px`, `art/assets`) was removed on 2026-12-14,
 so they can't be rebuilt; both games get new art from the generated kit (`docs/refit.md`). Until
 then:

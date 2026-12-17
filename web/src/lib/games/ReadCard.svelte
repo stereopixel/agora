@@ -5,6 +5,7 @@
 	Ashfleet's progress cards both use it.
 -->
 <script lang="ts">
+	import type { Snippet } from 'svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 
 	interface Props {
@@ -18,6 +19,8 @@
 		icon?: string;
 		/** The card's painted picture, drawn large in place of the glyph (the name stays HTML). */
 		img?: string;
+		/** The game's own card face, drawn large in place of the flat card (name and kind with it). */
+		face?: Snippet;
 		/** The card's colour (a CSS value). */
 		color: string;
 		/** Its kind, under the name ("Development card", "Science card"). */
@@ -40,6 +43,7 @@
 		when,
 		icon,
 		img,
+		face,
 		color,
 		kind,
 		why,
@@ -83,22 +87,31 @@
 
 <Sheet bind:open title={name} class="card-detail" footer={playable ? actions : undefined}>
 	<div class="flex flex-col items-center gap-4 pb-1">
-		<div class="card" class:painted={!!img} style="--c: {color}">
-			{#if img}<img class="art" src={img} alt="" draggable="false" />{/if}
-			<span class="kind">{kind}</span>
-			{#if img}
-				<span class="grow"></span>
-			{:else if icon}
-				<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
-			{/if}
-			<span class="name">{name}</span>
-		</div>
+		{#if face}
+			<div class="face">{@render face()}</div>
+			<p class="text-xs font-semibold tracking-wide text-ink-soft uppercase">{kind}</p>
+		{:else}
+			<div class="card" class:painted={!!img} style="--c: {color}">
+				{#if img}<img class="art" src={img} alt="" draggable="false" />{/if}
+				<span class="kind">{kind}</span>
+				{#if img}
+					<span class="grow"></span>
+				{:else if icon}
+					<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+				{/if}
+				<span class="name">{name}</span>
+			</div>
+		{/if}
 		<p class="max-w-[24rem] text-center text-base leading-relaxed">{text}</p>
 		<p class="max-w-[24rem] text-center text-sm text-ink-soft">{when}</p>
 	</div>
 </Sheet>
 
 <style>
+	.face {
+		width: 12.5rem;
+		filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.4));
+	}
 	.card {
 		display: flex;
 		width: 9.5rem;
