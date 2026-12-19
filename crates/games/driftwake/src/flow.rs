@@ -1052,9 +1052,10 @@ fn merc_turn(g: &mut Driftwake, ctx: &mut Ctx) {
 /// D3.2.3–D3.2.4.
 fn finish_turn(g: &mut Driftwake, ctx: &mut Ctx) {
     merc_turn(g, ctx);
+    let win = g.cfg.win_prestige.unwrap_or(rules::WIN_PRESTIGE);
     let over = match g.mode() {
         Mode::Solo => g.turn >= rules::SOLO_ROUNDS,
-        _ => g.players.iter().any(|p| p.prestige >= rules::WIN_PRESTIGE),
+        _ => g.players.iter().any(|p| p.prestige >= win),
     };
     if over {
         g.phase = Phase::Over;

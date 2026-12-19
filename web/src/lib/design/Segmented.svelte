@@ -11,6 +11,7 @@
 		label: string;
 		/** Stands in for the word where three or more options get too narrow to read. */
 		icon?: IconName;
+		disabled?: boolean;
 	}
 	interface Props {
 		options: Option[];
@@ -32,7 +33,8 @@
 		onchange
 	}: Props = $props();
 
-	function select(v: T) {
+	function select(v: T, disabled?: boolean) {
+		if (disabled) return;
 		value = v;
 		onchange?.(v);
 	}
@@ -50,9 +52,14 @@
 		const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
 		if (!d) return;
 		e.preventDefault();
-		const i = (index + d + options.length) % options.length;
-		select(options[i].value);
-		buttons[i]?.focus();
+		for (let step = 1; step <= options.length; step++) {
+			const i = (index + d * step + options.length) % options.length;
+			if (!options[i].disabled) {
+				select(options[i].value);
+				buttons[i]?.focus();
+				return;
+			}
+		}
 	}
 </script>
 
@@ -75,9 +82,11 @@
 		<button
 			type="button"
 			bind:this={buttons[i]}
+			disabled={o.disabled}
 			class="relative z-10 h-11 truncate rounded-lg {options.length > 3
 				? 'px-1'
-				: 'px-3'} text-sm font-medium transition-colors {o.value === value
+				: 'px-3'} text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 {o.value ===
+			value
 				? tone === 'table'
 					? 'text-on-table'
 					: 'text-ink'
@@ -88,7 +97,7 @@
 			aria-checked={kind === 'radio' ? o.value === value : undefined}
 			aria-selected={kind === 'tabs' ? o.value === value : undefined}
 			tabindex={o.value === value ? 0 : -1}
-			onclick={() => select(o.value)}
+			onclick={() => select(o.value, o.disabled)}
 		>
 			{#if tight && o.icon}<span class="glyph" aria-hidden="true">
 					<Icon name={o.icon} size={18} />

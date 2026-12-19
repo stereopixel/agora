@@ -69,33 +69,39 @@
 		tip={(c) => cardText(c.face)}
 		{rows}
 	>
-		{#snippet face(c)}<CardFace face={c.face} />{/snippet}
+		{#snippet face(c)}<div class="w-full" data-tut="card-{c.face}">
+				<CardFace face={c.face} />
+			</div>{/snippet}
 	</Hand>
 {/snippet}
 {#snippet choosing()}<Decision {plan} {pub} {me} {name} {busy} roomy={false} />{/snippet}
 {#snippet handView()}
-	{#if side}
-		<Zone {...HAND_ZONE} note="{priv?.hand.length ?? 0} / {mine?.handLimit ?? 0}">
+	<div data-tut="my-hand">
+		{#if side}
+			<Zone {...HAND_ZONE} note="{priv?.hand.length ?? 0} / {mine?.handLimit ?? 0}">
+				{@render cards()}
+			</Zone>
+		{:else}
 			{@render cards()}
-		</Zone>
-	{:else}
-		{@render cards()}
-	{/if}
+		{/if}
+	</div>
 {/snippet}
 {#snippet asideView()}<YourPanel {mine} {priv} compact />{/snippet}
 
-<PlayerMat
-	{placement}
-	{mat}
-	name={name(me)}
-	{avatar}
-	hand={handView}
-	aside={side ? asideView : undefined}
-	float={floating ? choosing : undefined}
-	{floating}
-	reset={pub?.seq}
-	{prompt}
-	extra={ship}
->
-	{#snippet actions()}<MyActions {plan} {side} />{/snippet}
-</PlayerMat>
+<div class={side ? 'flex min-h-0 flex-1 flex-col' : 'w-full'} data-tut="my-mat">
+	<PlayerMat
+		{placement}
+		{mat}
+		name={name(me)}
+		{avatar}
+		hand={handView}
+		aside={side ? asideView : undefined}
+		float={floating ? choosing : undefined}
+		{floating}
+		reset={pub?.seq}
+		{prompt}
+		extra={ship}
+	>
+		{#snippet actions()}<MyActions {plan} {side} />{/snippet}
+	</PlayerMat>
+</div>

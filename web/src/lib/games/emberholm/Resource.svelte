@@ -56,6 +56,9 @@
 >
 	{#if src}
 		<img {src} alt="" draggable="false" />
+		{#if size !== 'sm'}
+			<span class="res-name" aria-hidden="true">{GOOD_NAMES[resource]}</span>
+		{/if}
 	{:else}
 		<svg
 			viewBox="0 0 24 24"
@@ -108,6 +111,23 @@
 		height: 100%;
 		border-radius: inherit;
 		object-fit: cover;
+	}
+	.res-name {
+		position: absolute;
+		inset: 0 0 auto;
+		padding: 0.12rem 0.1rem 0.35rem;
+		border-radius: inherit;
+		background: linear-gradient(180deg, rgb(12 16 26 / 0.88) 0%, transparent 100%);
+		color: var(--on-night, #fff);
+		font-size: clamp(0.48rem, calc(var(--w) * 0.19), 0.65rem);
+		font-weight: 800;
+		line-height: 1.05;
+		text-align: center;
+		text-shadow: 0 1px 2px rgb(0 0 0 / 0.9);
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		pointer-events: none;
 	}
 	.res.painted.faint {
 		background: var(--surface);

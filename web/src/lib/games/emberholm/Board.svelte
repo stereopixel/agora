@@ -268,6 +268,7 @@
 		{@const hex = MAP.hexes[h]}
 		<polygon
 			class="target hex"
+			data-tut="hex:{h}"
 			points={poly(h, 0.9)}
 			role="button"
 			tabindex="0"
@@ -280,6 +281,7 @@
 		{@const e = ends(s, 0.18)}
 		<g
 			class="target side"
+			data-tut="side:{s}"
 			role="button"
 			tabindex="0"
 			aria-label="{sideLabel} {sideText(s)}"
@@ -295,6 +297,7 @@
 		<g
 			class="target corner"
 			class:on={picked === c}
+			data-tut="corner:{c}"
 			role="button"
 			tabindex="0"
 			aria-label={cornerText(c)}

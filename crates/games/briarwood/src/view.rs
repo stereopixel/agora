@@ -140,6 +140,9 @@ pub struct PublicView {
     pub events: Vec<Event>,
     pub winner: Option<Seat>,
     pub outcome: Option<Standings>,
+    /// Optional victory-point target override for short tutorial matches (omitted in normal games).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub win_points: Option<i32>,
 }
 
 fn shown(g: &Briarwood, cs: &[CardRef]) -> Vec<CardView> {
@@ -241,6 +244,7 @@ pub fn public(g: &Briarwood) -> PublicView {
         events: g.events.clone(),
         winner: g.winner,
         outcome: g.outcome.clone(),
+        win_points: g.win_points_override,
     }
 }
 

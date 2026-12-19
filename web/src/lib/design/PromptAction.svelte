@@ -10,11 +10,13 @@
 		disabled?: boolean;
 		/** A quieter button beside the main one (Back, Ship instead). */
 		quiet?: boolean;
+		/** Optional `data-tut` anchor for interactive tutorials. */
+		tut?: string;
 	}
-	let { label, onclick, disabled = false, quiet = false }: Props = $props();
+	let { label, onclick, disabled = false, quiet = false, tut }: Props = $props();
 </script>
 
-<button class="press flex h-11 items-center" class:calm={quiet} {disabled} {onclick}>
+<button class="press flex h-11 items-center" class:calm={quiet} data-tut={tut} {disabled} {onclick}>
 	<span class="face" class:quiet>{label}</span>
 </button>
 

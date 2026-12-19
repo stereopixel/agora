@@ -5,14 +5,14 @@
  */
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createPrivateKey, createPublicKey, sign } from 'node:crypto';
-import { hearts } from '#lib/engine/games/hearts.js';
+import { quayside } from '#lib/engine/games/quayside.js';
 import type { ServerKey } from '#lib/engine/index.js';
 import { MemoryNetwork } from '#lib/net/link.js';
 import { forcePaidRules, resolveLooks } from '#lib/skins/resolve.js';
 import { Room, type RoomOptions } from './room.js';
 import { botOptions, loadWasm, sleep } from './testkit.js';
 
-beforeAll(() => loadWasm('hearts', hearts));
+beforeAll(() => loadWasm('quayside', quayside));
 
 const seed = (b: number) => new Uint8Array(32).fill(b);
 
@@ -56,9 +56,7 @@ function options(net: MemoryNetwork, name: string, badge: Badge, look: string[] 
 /** Seats four browsers (seat n gets `badges[n]` and `looks[n]`), deals, waits for every Join. */
 async function table(code: string, badges: Badge[], looks: string[][] = []) {
 	const net = new MemoryNetwork();
-	const host = await Room.host(code, 'hearts', options(net, 'Ana', badges[0]!, looks[0]), {
-		targetScore: 15
-	});
+	const host = await Room.host(code, 'quayside', options(net, 'Ana', badges[0]!, looks[0]), {}, 4);
 	const rooms = [host];
 	for (const [i, name] of ['Bo', 'Cy', 'Di'].entries())
 		rooms.push(await Room.join(code, options(net, name, badges[i + 1]!, looks[i + 1])));
@@ -80,15 +78,15 @@ async function table(code: string, badges: Badge[], looks: string[][] = []) {
 describe('entitlement badges', () => {
 	test('every seat sees what each account owns; forged and copied tokens show nothing', async () => {
 		const rooms = await table('BADGE', [
-			(key) => issue(SERVER, 'k1', key, ['hearts-back-ember']),
+			(key) => issue(SERVER, 'k1', key, ['marchwall-lowpoly']),
 			// Seat 1 copied a token issued for another seat's key.
-			() => issue(SERVER, 'k1', OTHER_KEY, ['hearts-back-ember']),
+			() => issue(SERVER, 'k1', OTHER_KEY, ['marchwall-lowpoly']),
 			// Seat 2's token wasn't signed by the server.
-			(key) => issue(seed(99), 'k1', key, ['hearts-table-felt']),
+			(key) => issue(seed(99), 'k1', key, ['marchwall-steampunk']),
 			null
 		]);
 		for (const r of rooms) {
-			expect(r.state().badges).toEqual([{ items: ['hearts-back-ember'] }, null, null, null]);
+			expect(r.state().badges).toEqual([{ items: ['marchwall-lowpoly'] }, null, null, null]);
 		}
 		for (const r of rooms) r.destroy();
 	}, 60_000);
@@ -99,32 +97,25 @@ describe('looks', () => {
 	beforeAll(() => forcePaidRules(true));
 	afterAll(() => forcePaidRules(null));
 
-	test('every seat shows the same skins: free ones, owned ones, and defaults for the rest', async () => {
+	test('every seat shows the same skins: seat 0 owns a paid style, unowned styles fall back', async () => {
 		const rooms = await table(
 			'LOOKS',
-			[null, null, null, (key) => issue(SERVER, 'k1', key, ['hearts-pack-club'])],
+			[(key) => issue(SERVER, 'k1', key, ['marchwall-lowpoly']), null, null, null],
 			[
-				// The creator: a free table and a free back.
-				['hearts-table-midnight', 'hearts-back-graphite'],
-				// A free back, and a table that isn't seat 0's to pick.
-				['hearts-back-graphite', 'hearts-table-felt'],
-				// A paid back nobody bought for this seat.
-				['hearts-back-ember'],
-				// A back owned through a pack.
-				['hearts-back-lagoon']
+				// The creator owns Low poly.
+				['marchwall-lowpoly'],
+				// Guests' room-slot picks don't override seat 0's.
+				['marchwall-steampunk'],
+				[],
+				[]
 			]
 		);
 		const shown = rooms.map((r) => {
 			const s = r.state();
-			const skins = resolveLooks('hearts', 4, s.looks, s.badges);
-			return skins.shown.map((by) => [by.table!.id, by.cardBack!.id]);
+			const skins = resolveLooks('marchwall', 4, s.looks, s.badges);
+			return skins.shown.map((by) => by.style!.id);
 		});
-		const want = [
-			['hearts-table-midnight', 'hearts-back-graphite'],
-			['hearts-table-midnight', 'hearts-back-graphite'],
-			['hearts-table-midnight', 'hearts-back-iris'],
-			['hearts-table-midnight', 'hearts-back-lagoon']
-		];
+		const want = Array(4).fill('marchwall-lowpoly');
 		for (const s of shown) expect(s).toEqual(want);
 		for (const r of rooms) r.destroy();
 	}, 60_000);

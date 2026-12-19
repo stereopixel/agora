@@ -96,14 +96,10 @@
 	--on-table-hot: #ff9d8f;
 
 	/* Each game's own colour (covers, accents on its pages). */
-	--game-hearts: #b3263a;
-	--game-hearts-2: #6e1222;
 	--game-quayside: #13707a;
 	--game-quayside-2: #0b3d4a;
 	--game-emberholm: #a5442a;
 	--game-emberholm-2: #3b1d18;
-	--game-dustreach: #b0582a;
-	--game-dustreach-2: #3a1c14;
 	--game-briarwood: #4f7a3a;
 	--game-briarwood-2: #1f3320;
 	--game-driftwake: #2f5d8a;
@@ -144,28 +140,6 @@
 	--tp-guest-2: #dfe5c9;
 	--tp-regular: #8a7a5a;
 	--tp-regular-2: #e7dcc0;
-
-	/* Dustreach's board: a landlocked red continent (flats, hills, outback, waste around it) and the Sleepers' violet. */
-	--dr-waste: #8a5a3c;
-	--dr-waste-2: #7a4e34;
-	--dr-waste-3: #96643f;
-	--dr-water: #3f7f93;
-	--dr-water-2: #6fb0bf;
-	--dr-day: #f1c46b;
-	--dr-dusk: #c4713f;
-	--dr-night: #2a2140;
-	--dr-coastal: #d9c7a0;
-	--dr-outback: #c4713f;
-	--dr-hills: #8e7a55;
-	--dr-line: rgb(0 0 0 / 0.28);
-	--dr-coal: #2b2b30;
-	--dr-iron: #8a93a0;
-	--dr-gold: #e0b43a;
-	--dr-phosphate: #f0ece0;
-	--dr-ember: #ff9a45;
-	--dr-sleeper: #6b3fa0;
-	--dr-blight: #5c3b2e;
-	--dr-farm: #6f9a4a;
 
 	/* Briarwood's woods: glades on a forest floor, paths, a river; suits on the glades and cards. */
 	--bw-ground: #6f8a4e;
@@ -403,23 +377,6 @@
 		0 2px 6px light-dark(rgb(62 36 16 / 0.1), rgb(0 0 0 / 0.4));
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -6px rgb(0 0 0 / 0.35);
 
-	/* The home page's board (`design/hero`). */
-	--hero-board: light-dark(#8a5a35, #5d3c24);
-	--hero-slab: light-dark(#5e3a20, #3a2415);
-	--hero-slab-2: light-dark(#482b17, #2a190e);
-	--hero-tile: light-dark(#f8eed8, #d9c7a4);
-	--hero-tile-2: light-dark(#ecdcba, #c5b08a);
-	--hero-corner: light-dark(#3f2615, #2b1a0f);
-	--hero-plaza: light-dark(#a8764a, #744d30);
-	--hero-line: light-dark(rgb(46 29 18 / 0.28), rgb(0 0 0 / 0.35));
-	--hero-peg: light-dark(#f8eed8, #d9c7a4);
-	--hero-token: light-dark(#e2bd82, #c9a26b);
-	--hero-token-2: light-dark(#4d2f1b, #3a2415);
-	--hero-die: light-dark(#fdf6e6, #efe2c6);
-	--hero-die-2: light-dark(#eadbb9, #d3c09a);
-	--hero-die-3: light-dark(#cfbb93, #ad9871);
-	--hero-die-pip: #2e1d12;
-	--hero-shadow: light-dark(rgb(62 36 16 / 0.2), rgb(0 0 0 / 0.42));
 	color-scheme: light;
 }
 

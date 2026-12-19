@@ -106,6 +106,7 @@
 		/>
 		<button
 			class="btn-secondary btn-icon"
+			data-tut="offer-{kind}-plus"
 			aria-label="5,000 more"
 			disabled={kind === 'give' && b.money + STEP > pub.money[me]}
 			onclick={() => nudge(kind, STEP)}
@@ -171,6 +172,7 @@
 					<button
 						class="lot-pick"
 						class:on
+						data-tut="offer-{kind}-lot:{lot}"
 						aria-pressed={on}
 						aria-label="Lot {lot + 1}, {quarter(lot)}{shop !== null
 							? `, ${TRADES[shop].name}`
@@ -195,6 +197,7 @@
 						<button
 							class="tile-pick"
 							class:on
+							data-tut="offer-{kind}-tile:{t.trade}"
 							aria-pressed={on}
 							aria-label="{TRADES[t.trade].name} tile"
 							onclick={() =>
@@ -234,7 +237,12 @@
 		<p class="mt-0.5 text-xs text-ink-soft">Tap lots on the board to add them.</p>
 		<div class="mt-3">{@render fields()}</div>
 		<div class="mt-5">
-			<button class="btn-primary w-full" disabled={!ready} onclick={() => onsend(draft)}>
+			<button
+				class="btn-primary w-full"
+				data-tut="offer-send"
+				disabled={!ready}
+				onclick={() => onsend(draft)}
+			>
 				{draft.to === null ? 'Send offer to anyone' : `Send offer to ${name(draft.to)}`}
 			</button>
 		</div>

@@ -126,29 +126,42 @@ export const SCENARIO_RULES = Object.fromEntries(
 	}
 >;
 
-/** "Landfall 1, first to 14 (16 with Ashfleet)." — or "not with Ashfleet". */
-function numbers(id: Scenario): string {
+/** Points to win `id`, taking Ashfleet into account. */
+export function scenarioWinPoints(id: Scenario, withAshfleet: boolean): number {
 	const r = SCENARIO_RULES[id];
-	const ash = r.ashfleetOk ? `${r.winWithAshfleet} with Ashfleet` : 'not with Ashfleet';
-	return `Landfall ${r.landfall}, first to ${r.winPoints} (${ash}).`;
+	return withAshfleet ? r.winWithAshfleet : r.winPoints;
 }
 
-/** The scenarios as the host sheet offers them (names and lines are ours). */
-export const SCENARIOS: { id: Scenario; name: string; blurb: string; without?: string[] }[] = (
+/** Compact goal tag for a scenario (`"14 pts"` or `"16 pts"` with Ashfleet). */
+export function scenarioTag(id: Scenario, on: readonly string[]): string {
+	const r = SCENARIO_RULES[id];
+	const pts = on.includes('ashfleet') && r.ashfleetOk ? r.winWithAshfleet : r.winPoints;
+	return `First to ${pts}`;
+}
+
+/** The scenarios as the lobby offers them (names and lines are ours). */
+export const SCENARIOS: {
+	id: Scenario;
+	name: string;
+	blurb: string;
+	tag: (on: readonly string[]) => string;
+	without?: string[];
+}[] = (
 	[
-		['newShores', 'New Shores', 'A home island and islets past it.'],
-		['archipelago', 'Archipelago', 'Four islands, settle where you like.'],
-		['fogbound', 'Fogbound', 'Mist hides the sea around you.'],
-		['ashenDivide', 'Ashen Divide', 'Deserts wall off the far side.'],
-		['weavers', "Weavers' Isles", `Looms on the islets: settle beside them for cloth, 2 a point.`],
-		['lostKin', 'Lost Kin', 'Kin adrift at sea: sail to them and bring them home, 1 point each.'],
+		['newShores', 'New Shores', 'A home island and uncharted islets beyond it.'],
+		['archipelago', 'Archipelago', 'Four equal islands — settle wherever you like.'],
+		['fogbound', 'Fogbound', 'Mist hides the sea until ships sail into it.'],
+		['ashenDivide', 'Ashen Divide', 'Deserts wall off the rich far shore.'],
+		['weavers', "Weavers' Isles", 'Settle beside islet looms for cloth (2 cloth = 1 pt).'],
+		['lostKin', 'Lost Kin', 'Sail to stranded kin and bring them home (1 pt each).'],
 		['greatWorks', 'Great Works', `Build ${STAGES} stages of a wonder on the far shore.`],
-		['wolfKeeps', 'Wolf Keeps', `Raid the keeps at sea, ${WALLS} walls each. A keep is 2 points.`]
+		['wolfKeeps', 'Wolf Keeps', `Raid fortified keeps at sea (${WALLS} walls each, 2 pts).`]
 	] as const
-).map(([id, name, line]) => ({
+).map(([id, name, blurb]) => ({
 	id,
 	name,
-	blurb: `${line} ${numbers(id)}`,
+	blurb,
+	tag: (on: readonly string[]) => scenarioTag(id, on),
 	...(SCENARIO_RULES[id].ashfleetOk ? {} : { without: ['ashfleet'] })
 }));
 

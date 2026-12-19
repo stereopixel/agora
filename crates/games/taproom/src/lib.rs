@@ -23,7 +23,11 @@ use serde::{Deserialize, Serialize};
 use view::{PrivateView, PublicView};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Config {}
+pub struct Config {
+    /// Optional turn count override (1..=8) for short tutorial games.
+    #[serde(default)]
+    pub turns: Option<u8>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Zone {
@@ -250,9 +254,16 @@ pub struct Taproom {
     pub serving: Seat,
     pub scores: Vec<u16>,
     pub outcome: Option<Standings>,
+    /// Optional turn-count override from `Config::turns` (skipped in serialization to preserve state hashes).
+    #[serde(skip, default)]
+    pub(crate) turns_override: Option<u8>,
 }
 
 impl Taproom {
+    pub fn total_turns(&self) -> u8 {
+        self.turns_override.unwrap_or(cards::TURNS)
+    }
+
     pub fn top(&self, z: Zone) -> Option<CardRef> {
         self.zones.cards(z).last().copied()
     }
@@ -290,9 +301,14 @@ impl Game for Taproom {
         usize::from(cards::TURNS) * usize::from(seats) * 7 + 64
     }
 
-    fn setup(_: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Self> {
+    fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Self> {
         if !(SEATS.0..=SEATS.1).contains(&seats) {
             return Err(err("seats", "Taproom is for 2 to 4 players")); // T1.1
+        }
+        if let Some(t) = cfg.turns
+            && !(1..=cards::TURNS).contains(&t)
+        {
+            return Err(err("turns", "turns must be between 1 and 8"));
         }
         let total = cards::deck(seats).len();
         let mut zones = Zones::new(Zone::Box, total as u16);
@@ -346,6 +362,7 @@ impl Game for Taproom {
             serving: 0,
             scores: vec![0; seats as usize],
             outcome: None,
+            turns_override: cfg.turns,
         })
     }
 

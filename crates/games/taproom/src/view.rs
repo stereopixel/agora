@@ -50,6 +50,8 @@ pub struct PlayerView {
 pub struct PublicView {
     pub phase: &'static str,
     pub turn: u8,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turns: Option<u8>,
     pub start: Seat,
     pub serving: Option<Seat>,
     pub round: u8,
@@ -125,6 +127,7 @@ pub fn public(g: &Taproom, pk: &PublicKnowledge) -> PublicView {
     PublicView {
         phase: phase_name(g.phase),
         turn: g.turn,
+        turns: g.turns_override,
         start: g.start,
         serving: (g.phase == Phase::Serve).then_some(g.serving),
         round: g.round,

@@ -95,11 +95,14 @@ pub enum Piece {
 pub struct Config {
     /// The Farmers option (R13.6): herders and field scoring.
     pub farmers: bool,
+    /// Optional draw-pile cap for short/tutorial games (default: all 71 land tiles).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pile_size: Option<u8>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { farmers: true }
+        Self { farmers: true, pile_size: None }
     }
 }
 
@@ -180,6 +183,9 @@ pub struct Marchwall {
     seats: u8,
     /// The Farmers option (R13.6), fixed at setup.
     farmers: bool,
+    /// Optional draw-pile cap applied right after the setup shuffle (tutorials).
+    #[serde(skip)]
+    pile_size: Option<u8>,
     zones: Zones<Zone>,
     phase: Phase,
     turn: Seat,
@@ -377,6 +383,7 @@ impl Game for Marchwall {
         Ok(Self {
             seats,
             farmers: config.farmers,
+            pile_size: config.pile_size,
             zones,
             phase: Phase::Setup,
             turn: 0,
@@ -453,7 +460,17 @@ impl Game for Marchwall {
 
     fn resolve(&mut self, _: &[Resolved], pk: &PublicKnowledge, ctx: &mut Ctx) -> RuleResult<()> {
         match self.phase {
-            Phase::Setup => self.draw(ctx),
+            Phase::Setup => {
+                if let Some(limit) = self.pile_size {
+                    let keep = usize::from(limit).clamp(1, TILE_COUNT - 1);
+                    let tail: Vec<CardRef> =
+                        self.zones.cards(Zone::Pile).iter().skip(keep).copied().collect();
+                    for c in tail {
+                        self.zones.move_card(c, Zone::Pile, Zone::Discard)?;
+                    }
+                }
+                self.draw(ctx)
+            }
             Phase::Drawing => {
                 let card = self.drawn.ok_or_else(Self::wrong)?;
                 let id = self.face(pk)?;

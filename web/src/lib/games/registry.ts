@@ -47,10 +47,8 @@ export interface GameUi {
 
 /** Keyed by every {@link GameId}: a game without a table is a type error. */
 const GAME_UI: Record<GameId, () => Promise<GameUi>> = {
-	hearts: async () => ({ Table: (await import('./hearts/HeartsTable.svelte')).default }),
 	quayside: async () => ({ Table: (await import('./quayside/QuaysideTable.svelte')).default }),
 	emberholm: async () => ({ Table: (await import('./emberholm/EmberholmTable.svelte')).default }),
-	dustreach: async () => ({ Table: (await import('./dustreach/DustreachTable.svelte')).default }),
 	briarwood: async () => ({ Table: (await import('./briarwood/BriarwoodTable.svelte')).default }),
 	driftwake: async () => ({ Table: (await import('./driftwake/DriftwakeTable.svelte')).default }),
 	marchwall: async () => ({ Table: (await import('./marchwall/MarchwallTable.svelte')).default }),

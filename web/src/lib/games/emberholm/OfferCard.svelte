@@ -102,6 +102,7 @@
 			{#if toYou}
 				<button
 					class="btn-accent btn-sm h-11"
+					data-tut="offer-accept"
 					disabled={busy || !canPay}
 					onclick={() => onaccept(o)}
 				>

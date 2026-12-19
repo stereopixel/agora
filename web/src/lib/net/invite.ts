@@ -1,45 +1,22 @@
 /**
- * What an invite link says about its table: `/join?code=…&game=…&seats=…` and the settings. It
- * is only a preview for the invite page; the host says what the table really is. A password
- * travels separately, in the fragment (`room-code.ts`).
+ * Invite links carry only the 5-character room code (`/join?code=K7QXM`), never game details or
+ * table settings: `/join` peeks the host live so links stay short and never go stale when the
+ * host changes options in the lobby. A private table's password travels separately, in the
+ * fragment (`room-code.ts`), which no server sees.
  */
-import {
-	configFromParams,
-	configQuery,
-	gameInfo,
-	seatsOf,
-	type GameId
-} from '#lib/engine/index.js';
 import { normalizeCode } from './room-code.js';
 
 export interface Invite {
 	code: string;
-	/** Null for a bare code, typed rather than followed. */
-	game: GameId | null;
-	seats: number | undefined;
-	config: Record<string, unknown>;
 }
 
-/** The query of an invite link (also what the room page is opened with). */
-export function inviteQuery(invite: {
-	code: string;
-	game?: string | null;
-	seats?: number;
-	config?: Record<string, unknown>;
-}): string {
-	const { code, game, seats, config = {} } = invite;
-	if (!game) return `code=${code}`;
-	const size = seats ? `&seats=${seats}` : '';
-	return `code=${code}&game=${game}${size}${configQuery(config as Record<string, string>)}`;
+/** The query of an invite link (`code=K7QXM`). */
+export function inviteQuery(invite: string | { code: string }): string {
+	const raw = typeof invite === 'string' ? invite : invite.code;
+	return `code=${normalizeCode(raw)}`;
 }
 
+/** Reads the normalized room code from a `/join` URL (ignoring any legacy extra params). */
 export function parseInvite(params: { get(key: string): string | null }): Invite {
-	const code = normalizeCode(params.get('code') ?? '');
-	const info = gameInfo(params.get('game') ?? '');
-	if (!info) return { code, game: null, seats: undefined, config: {} };
-	const n = Number(params.get('seats'));
-	const config = configFromParams(info, params);
-	const [min, max] = seatsOf(info, config);
-	const fits = Number.isInteger(n) && n >= min && n <= max;
-	return { code, game: info.id, seats: fits ? n : undefined, config };
+	return { code: normalizeCode(params.get('code') ?? '') };
 }

@@ -10,8 +10,6 @@
 	import { onMount, untrack } from 'svelte';
 	import { prefs } from '#lib/prefs.svelte.js';
 	import AppHeader from '#lib/design/AppHeader.svelte';
-	import Card from '#lib/design/Card.svelte';
-	import Hand from '#lib/design/Hand.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import Logo from '#lib/design/Logo.svelte';
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
@@ -20,14 +18,10 @@
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import KitPreview from './KitPreview.svelte';
 	import {
-		heartsRoom,
 		lobbySeats,
 		quaysideRoom,
 		quaysidePayout,
-		dustreachNews,
-		heartsNews,
 		emberholmRoom,
-		dustreachRoom,
 		marchwallRoom,
 		type MarchwallState,
 		taproomRoom,
@@ -41,10 +35,8 @@
 		emberholmProduction,
 		REPORTS,
 		SHELF,
-		type HeartsState,
 		type QuaysideState,
 		type EmberholmState,
-		type DustreachState,
 		type BriarwoodState,
 		ME,
 		COIN_PRICES,
@@ -58,7 +50,7 @@
 	import Rules from '#lib/screens/Rules.svelte';
 	import { GAME_RULES } from '#lib/games/rules.js';
 	import { earnedFrom } from '#lib/profile/history.js';
-	import { gameInfo, type GameId } from '#lib/engine/index.js';
+	import { expansionLabel, expansionsOf, gameInfo, type GameId } from '#lib/engine/index.js';
 	import LookPicker from '#lib/design/LookPicker.svelte';
 	import Prompt from '#lib/design/Prompt.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
@@ -71,11 +63,8 @@
 	import { toast } from '#lib/design/toast.svelte.js';
 	import { itemName } from '#lib/skins/catalog.js';
 	import { games } from '#lib/engine/index.js';
-	import { faceOf } from '#lib/engine/hearts.js';
-	import HeartsTable from '#lib/games/hearts/HeartsTable.svelte';
 	import QuaysideTable from '#lib/games/quayside/QuaysideTable.svelte';
 	import EmberholmTable from '#lib/games/emberholm/EmberholmTable.svelte';
-	import DustreachTable from '#lib/games/dustreach/DustreachTable.svelte';
 	import BriarwoodTable from '#lib/games/briarwood/BriarwoodTable.svelte';
 	import type { Rehearsal } from '#lib/games/briarwood/turn/rehearse.js';
 	import { REHEARSALS, type Rehearsal as DwRehearsal } from '#lib/games/driftwake/turn/rehearse.js';
@@ -84,7 +73,6 @@
 	import SoundBoard from './SoundBoard.svelte';
 	import Home from '#lib/screens/Home.svelte';
 	import Invite from '#lib/screens/Invite.svelte';
-	import HostSheet from '#lib/screens/HostSheet.svelte';
 	import Lobby from '#lib/screens/Lobby.svelte';
 	import RoomProblem from '#lib/screens/RoomProblem.svelte';
 	import NetworkTest from '#lib/screens/NetworkTest.svelte';
@@ -100,27 +88,21 @@
 
 	const SCREENS: Screen[] = [
 		{ id: 'landing', group: 'Start', name: 'Home' },
-		{ id: 'invited', group: 'Start', name: 'Invite link' },
-		{ id: 'invited-code', group: 'Start', name: 'Joining with a typed code' },
+		{ id: 'invited', group: 'Start', name: 'Invite link (live preview)' },
+		{ id: 'invited-code', group: 'Start', name: 'Private table, joining by code' },
+		{ id: 'invited-loading', group: 'Start', name: 'Finding table' },
+		{ id: 'invited-missing', group: 'Start', name: 'Table not found' },
 		{ id: 'resume', group: 'Start', name: 'Home, a game to rejoin' },
-		{ id: 'picker', group: 'Start', name: 'Host a table' },
 		{ id: 'lobby-connecting', group: 'Room', name: 'Opening the table' },
 		{ id: 'lobby-host', group: 'Room', name: 'Host, waiting for players' },
+		{ id: 'lobby-options', group: 'Room', name: 'Host, expansions & scenarios' },
+		{ id: 'lobby-practice', group: 'Room', name: 'Practice lobby (with bots)' },
 		{ id: 'lobby-full', group: 'Room', name: 'Host, everyone here' },
 		{ id: 'lobby-guest', group: 'Room', name: 'Guest, waiting' },
 		{ id: 'lobby-private', group: 'Room', name: 'Host, private table, removing a player' },
 		{ id: 'lobby-card', group: 'Room', name: 'A player’s card' },
 		{ id: 'room-password', group: 'Room', name: 'Joining a private table without the password' },
 		{ id: 'room-kicked', group: 'Room', name: 'Voted off the table' },
-		{ id: 'game-passing', group: 'Hearts', name: 'Passing three cards' },
-		{ id: 'game-lead', group: 'Hearts', name: 'Your lead' },
-		{ id: 'game-playing', group: 'Hearts', name: 'Your turn, mid-trick' },
-		{ id: 'game-waiting', group: 'Hearts', name: 'Waiting for another player' },
-		{ id: 'game-away', group: 'Hearts', name: 'A player dropped out' },
-		{ id: 'game-vote', group: 'Hearts', name: 'Vote to end the game' },
-		{ id: 'game-kick', group: 'Hearts', name: 'Vote to remove a player' },
-		{ id: 'game-reconnecting', group: 'Hearts', name: 'Host lost, finding a new one' },
-		{ id: 'game-news', group: 'Hearts', name: 'Updates kept until dismissed' },
 		{ id: 'qs-keeping', group: 'Quayside', name: 'Choosing deeds (sealed)' },
 		{ id: 'qs-trading', group: 'Quayside', name: 'Trading, an offer to you' },
 		{ id: 'qs-open', group: 'Quayside', name: 'Trading, offers to anyone' },
@@ -138,13 +120,6 @@
 		{ id: 'tp-serve', group: 'Taproom', name: 'Your turn to serve' },
 		{ id: 'tp-waiting', group: 'Taproom', name: 'Another seat serves' },
 		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
-		{ id: 'dr-ports', group: 'Dustreach', name: 'Placing your Port' },
-		{ id: 'dr-main', group: 'Dustreach', name: 'Your turn: rails, farms, units' },
-		{ id: 'dr-fight', group: 'Dustreach', name: 'A fight: cubes, sanity, withdraw' },
-		{ id: 'dr-track', group: 'Dustreach', name: 'The day strip, four seats' },
-		{ id: 'dr-crowded', group: 'Dustreach', name: 'A crowded board: mines, farms, Sleepers' },
-		{ id: 'dr-news', group: 'Dustreach', name: 'Updates kept until dismissed' },
-		{ id: 'dr-finished', group: 'Dustreach', name: 'Results' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
@@ -246,21 +221,15 @@
 		{ id: 'eh-tideKin', group: 'Emberholm · Tidewild', name: 'Lost Kin: kin home, more adrift' },
 		{ id: 'eh-tideWorks', group: 'Emberholm · Tidewild', name: 'Great Works: beside the works' },
 		{ id: 'eh-tideKeeps', group: 'Emberholm · Tidewild', name: 'Wolf Keeps: a keep to raid' },
-		{ id: 'results-won', group: 'End', name: 'Results' },
-		{ id: 'results-forfeit', group: 'End', name: 'Someone left' },
-		{ id: 'results-cheat', group: 'End', name: 'Cheating caught' },
-		{ id: 'look-hearts', group: 'Looks', name: 'Hearts, skinned (club felt, three backs)' },
 		{ id: 'look-quayside', group: 'Looks', name: 'Quayside, skinned (Lantern quay, rims)' },
 		{ id: 'look-sandstone', group: 'Looks', name: 'Quayside, free Sandstone board' },
 		{ id: 'look-shallows', group: 'Looks', name: 'Emberholm, free Shallows island' },
 		{ id: 'profile', group: 'Profile', name: 'Profile, well used' },
 		{ id: 'profile-new', group: 'Profile', name: 'Profile, first visit' },
 		{ id: 'profile-achievements', group: 'Profile', name: 'Profile, achievements' },
-		{ id: 'profile-looks', group: 'Profile', name: 'Profile, collection (Hearts)' },
 		{ id: 'profile-looks-quayside', group: 'Profile', name: 'Profile, collection (Quayside)' },
 		{ id: 'profile-looks-marchwall', group: 'Profile', name: 'Profile, collection (Marchwall)' },
 		{ id: 'profile-edit', group: 'Profile', name: 'Profile, edit' },
-		{ id: 'rules-hearts', group: 'Rules', name: 'Hearts rules page' },
 		{ id: 'rules-quayside', group: 'Rules', name: 'Quayside rules page' },
 		{ id: 'rules-emberholm', group: 'Rules', name: 'Emberholm rules page' },
 		{ id: 'store', group: 'Store', name: 'Item shop' },
@@ -298,41 +267,50 @@
 	});
 
 	// Interactive bits of the lobby screens.
+	let lobbyGame = $state<GameId>('quayside');
+	let lobbySeatsCount = $state(4);
+	let lobbyConfig = $state<Record<string, unknown>>({});
 	let lobbyCount = $state(1);
-	$effect(() => {
-		lobbyCount =
-			current === 'lobby-full'
-				? 4
-				: current === 'lobby-guest' || current === 'lobby-private'
-					? 3
-					: 2;
-	});
 	let lobbyLocked = $state(false);
+	let lobbyPassword = $state<string | null>(null);
+	$effect(() => {
+		if (current === 'lobby-options') {
+			lobbyGame = 'emberholm';
+			lobbySeatsCount = 4;
+			lobbyConfig = { ashfleet: true, tidewild: 'newShores' };
+			lobbyCount = 2;
+		} else if (current === 'lobby-practice') {
+			lobbyGame = 'briarwood';
+			lobbySeatsCount = 4;
+			lobbyConfig = { ...gameInfo('briarwood')!.defaultConfig };
+			lobbyCount = 4;
+		} else {
+			lobbyGame = 'quayside';
+			lobbySeatsCount = 4;
+			lobbyConfig = {};
+			lobbyCount =
+				current === 'lobby-full'
+					? 4
+					: current === 'lobby-guest' || current === 'lobby-private'
+						? 3
+						: 2;
+		}
+		lobbyPassword = current === 'lobby-private' ? 'k7qx-m2pd-hw' : null;
+		lobbyLocked = false;
+	});
+	const lobbyInfo = $derived(gameInfo(lobbyGame)!);
+	const lobbyExpansions = $derived(
+		expansionsOf(lobbyInfo, lobbyConfig).map((x) => expansionLabel(x, lobbyConfig))
+	);
 	let card = $state<number | null>(null);
 	$effect(() => {
 		card = current === 'lobby-card' ? 1 : null;
 	});
 	let designProfile = $state({ ...PROFILES[0]! });
-	const heartsState = $derived(
-		(current?.startsWith('game-')
-			? current.slice(5)
-			: current === 'results-won'
-				? 'won'
-				: current?.slice(8)) as HeartsState
-	);
-	let hosting = $state(false);
-	$effect(() => {
-		hosting = current === 'picker';
-	});
 
 	// Gallery state.
 	let seg = $state<'one' | 'two' | 'three'>('two');
 	let sheet = $state(false);
-	let picked = $state<number[]>([]);
-	const galleryHand = [0, 9, 12, 16, 24, 29, 36, 38, 41, 47, 50, 51].map((id) => ({
-		card: id,
-		face: faceOf(id)
-	}));
 	const surfaces = ['bg', 'surface', 'surface-2', 'sunken', 'line', 'line-strong'];
 	const inks = [
 		['ink', 'bg'],
@@ -401,78 +379,135 @@
 
 {#if screen}
 	{#key screen.id}
-		{#if screen.id === 'landing' || screen.id === 'resume' || screen.id === 'picker'}
+		{#if screen.id === 'landing' || screen.id === 'resume'}
 			<Home
 				games={SHELF}
 				ongoing={screen.id === 'resume'
 					? [
-							{ code: 'K7QXM', game: 'hearts' },
+							{ code: 'K7QXM', game: 'emberholm' },
 							{ code: 'P4RTY', game: 'quayside', practice: true }
 						]
 					: []}
 				home="/design"
-				onJoin={() => goto('/design?s=lobby-guest')}
-				onHost={() => (hosting = true)}
-				onPractice={() => goto('/design?s=game-passing')}
+				onJoin={() => goto('/design?s=invited')}
+				onHost={() => goto('/design?s=lobby-host')}
+				onPractice={() => goto('/design?s=lobby-practice')}
 				onForget={() => toast('Forgotten (prototype)')}
 			/>
-			<HostSheet
-				bind:open={hosting}
-				games={games()}
-				name="Rita"
-				onOpen={() => goto('/design?s=lobby-connecting')}
-				onPractice={() => goto('/design?s=game-passing')}
-			/>
 		{:else if screen.id.startsWith('invited')}
+			{@const eh = gameInfo('emberholm')!}
 			<Invite
 				code="K7QXM"
+				status={screen.id === 'invited-loading'
+					? 'loading'
+					: screen.id === 'invited-missing'
+						? 'not-found'
+						: 'ready'}
 				game={screen.id === 'invited'
 					? {
-							id: 'hearts',
-							name: 'Hearts',
+							id: 'quayside',
+							name: 'Quayside',
 							blurb: games()[0].blurb,
 							time: games()[0].time,
-							details: '4 players · first to 100 ends it',
+							details: '4 players · six years of trading',
 							expansions: [],
-							rules: '/rules?game=hearts'
+							rules: '/rules?game=quayside',
+							hostName: 'Rita',
+							seated: 2,
+							seats: 4,
+							started: false,
+							full: false,
+							locked: false,
+							private: false
 						}
-					: null}
+					: screen.id === 'invited-code'
+						? {
+								id: 'emberholm',
+								name: eh.name,
+								blurb: eh.blurb,
+								time: eh.time,
+								details: '4 players · raiders and guards, first to 13',
+								expansions: ['Ashfleet'],
+								rules: '/rules?game=emberholm&expansion=ashfleet',
+								hostName: 'Rita',
+								seated: 2,
+								seats: 4,
+								started: false,
+								full: false,
+								locked: false,
+								private: true
+							}
+						: null}
+				needsPassword={screen.id === 'invited-code'}
 				home="/design"
+				onRetry={() => goto('/design?s=invited')}
 				onJoin={() => goto('/design?s=lobby-guest')}
 			/>
 		{:else if screen.id.startsWith('lobby-')}
+			{@const isPractice = screen.id === 'lobby-practice'}
 			<Lobby
 				code="K7QXM"
-				invite="https://agora.example/join?code=K7QXM&game=hearts"
-				game={{ id: 'hearts', name: 'Hearts', blurb: games()[0].blurb }}
-				details="first to 100 ends it"
-				seats={4}
+				invite="https://agora.example/join?code=K7QXM{lobbyPassword ? `#pw=${lobbyPassword}` : ''}"
+				game={{ id: lobbyInfo.id, name: lobbyInfo.name, blurb: lobbyInfo.blurb }}
+				info={lobbyInfo}
+				games={games()}
+				config={lobbyConfig}
+				expansions={lobbyExpansions}
+				details={`${lobbySeatsCount} ${lobbySeatsCount === 1 ? 'player' : 'players'} · ${lobbyInfo.describe(lobbyConfig, lobbySeatsCount)}`}
+				seats={lobbySeatsCount}
+				practice={isPractice}
+				rulesUrl="/rules?game={lobbyInfo.id}"
 				onPlayer={(seat) => (card = seat)}
 				players={screen.id === 'lobby-guest'
 					? lobbySeats(lobbyCount).map((p) => ({ ...p, you: p.seat === 1, host: p.seat === 0 }))
-					: lobbySeats(lobbyCount)}
+					: isPractice
+						? lobbySeats(lobbyCount).map((p) => ({ ...p, bot: p.seat > 0 }))
+						: lobbySeats(lobbyCount)}
 				isHost={screen.id !== 'lobby-guest'}
 				connecting={screen.id === 'lobby-connecting' ? 'Opening the table' : null}
-				password={screen.id === 'lobby-private' ? 'k7qx-m2pd-hw' : null}
+				isPrivate={!!lobbyPassword}
+				password={lobbyPassword}
 				locked={lobbyLocked}
 				onLock={(on) => (lobbyLocked = on)}
+				onPassword={(pw) => (lobbyPassword = pw)}
+				onRename={(n) => toast(`Renamed to ${n} (prototype)`)}
+				onConfigure={(patch) => {
+					if (patch.game && patch.game !== lobbyGame) {
+						const next = gameInfo(patch.game)!;
+						lobbyGame = next.id;
+						lobbyConfig = { ...next.defaultConfig };
+						lobbySeatsCount = next.defaultSeats ?? next.seats[1];
+						if (isPractice) lobbyCount = lobbySeatsCount;
+						else lobbyCount = Math.min(lobbyCount, lobbySeatsCount);
+						return;
+					}
+					if (patch.config) lobbyConfig = patch.config;
+					if (patch.seats) {
+						lobbySeatsCount = patch.seats;
+						if (isPractice) lobbyCount = lobbySeatsCount;
+						else lobbyCount = Math.min(lobbyCount, lobbySeatsCount);
+					}
+				}}
 				onRemove={(seat) => {
 					lobbyCount = Math.max(1, lobbyCount - 1);
 					toast(`Seat ${seat + 1} removed (prototype)`);
 				}}
-				onAddBot={() => (lobbyCount = Math.min(4, lobbyCount + 1))}
+				onAddBot={() => (lobbyCount = Math.min(lobbySeatsCount, lobbyCount + 1))}
+				onFillBots={() => (lobbyCount = lobbySeatsCount)}
 				onStart={() => goto('/design?s=game-passing')}
 				home="/design"
 			>
 				{#snippet look()}
-					<LookPicker
-						game="hearts"
-						seat={screen.id === 'lobby-guest' ? 1 : 0}
-						creator={screen.id !== 'lobby-guest'}
-						owned={ME.items}
-						store="/design?s=store"
-						prices={COIN_PRICES}
-					/>
+					{#if !isPractice}
+						<LookPicker
+							game={lobbyInfo.id}
+							seat={screen.id === 'lobby-guest' ? 1 : 0}
+							creator={screen.id !== 'lobby-guest'}
+							owned={ME.items}
+							store="/design?s=store"
+							prices={COIN_PRICES}
+						/>
+					{/if}
 				{/snippet}
 			</Lobby>
 			{#if card !== null}
@@ -530,44 +565,6 @@
 			<RoomProblem
 				title="You were voted off"
 				body="The other players voted you off the table. A bot plays your seat now."
-				home="/design"
-			/>
-		{:else if screen.id === 'game-news'}
-			{#each [heartsNews()] as r (r)}
-				<Replay before={r.before} after={r.after}>
-					{#snippet table(rs)}
-						<HeartsTable
-							{rs}
-							act={async () => toast('In the prototype, moves go nowhere')}
-							leave={() => goto('/design')}
-							voteStall={async () => toast('Vote cast (prototype)', 'good')}
-							voteKick={async () => toast('Vote cast (prototype)', 'good')}
-							home="/design"
-						/>
-					{/snippet}
-				</Replay>
-			{/each}
-		{:else if screen.id === 'dr-news'}
-			{#await dustreachNews() then r}
-				<Replay before={r.before} after={r.after}>
-					{#snippet table(rs)}
-						<DustreachTable
-							{rs}
-							act={async () => toast('In the prototype, moves go nowhere')}
-							leave={() => goto('/design')}
-							voteStall={async () => toast('Vote cast (prototype)', 'good')}
-							home="/design"
-						/>
-					{/snippet}
-				</Replay>
-			{/await}
-		{:else if screen.id.startsWith('game-') || screen.id.startsWith('results-')}
-			<HeartsTable
-				rs={heartsRoom(heartsState)}
-				act={async () => toast('In the prototype, moves go nowhere')}
-				leave={() => goto('/design')}
-				voteStall={async () => toast('Vote cast (prototype)', 'good')}
-				voteKick={async () => toast('Vote cast (prototype)', 'good')}
 				home="/design"
 			/>
 		{:else if screen.id === 'qs-payout' || screen.id === 'qs-news'}
@@ -685,16 +682,6 @@
 					home="/design"
 				/>
 			{/await}
-		{:else if screen.id.startsWith('dr-')}
-			{#await dustreachRoom(screen.id.slice(3) as DustreachState) then rs}
-				<DustreachTable
-					{rs}
-					act={async () => toast('In the prototype, moves go nowhere')}
-					leave={() => goto('/design')}
-					voteStall={async () => toast('Vote cast (prototype)', 'good')}
-					home="/design"
-				/>
-			{/await}
 		{:else if screen.id === 'art-quayside'}
 			<QuaysideLookBoard />
 		{:else if screen.id === 'art-marchwall'}
@@ -743,16 +730,7 @@
 		{:else if screen.id.startsWith('look-')}
 			{@const sk = LOOKS[screen.id]!}
 			<div class="contents" style={sk.skins.room}>
-				{#if sk.game === 'hearts'}
-					<HeartsTable
-						rs={heartsRoom('playing')}
-						act={async () => toast('In the prototype, moves go nowhere')}
-						leave={() => goto('/design')}
-						voteStall={async () => {}}
-						home="/design"
-						skins={sk.skins}
-					/>
-				{:else if sk.game === 'quayside'}
+				{#if sk.game === 'quayside'}
 					{#await quaysideRoom('building') then rs}
 						<QuaysideTable
 							{rs}
@@ -784,13 +762,11 @@
 				owned={screen.id === 'store-guest' ? [] : ME.items}
 				balance={screen.id === 'store-guest' ? null : screen.id === 'store-short' ? 120 : ME.coins}
 				now={Date.UTC(2026, 11, 15, 9, 27, 50)}
-				open={screen.id === 'store-item'
+				open={screen.id === 'store-item' || screen.id === 'store-short'
 					? 'marchwall-steampunk'
-					: screen.id === 'store-short'
-						? 'quayside-board-winter'
-						: screen.id === 'store-pack'
-							? 'hearts-pack-club'
-							: null}
+					: screen.id === 'store-pack'
+						? 'marchwall-lowpoly'
+						: null}
 				onSpend={(i) => toast(`Bought ${i.name} (prototype)`, 'good')}
 				onBuyCoins={(b) => toast(`Checkout for ${b.coins} coins opens at the merchant`)}
 				onTry={(i) => toast(`A practice game in ${i.name} (prototype)`)}
@@ -1075,27 +1051,6 @@
 					/>
 				</div>
 			</div>
-			<div class="flex flex-wrap justify-center gap-2">
-				{#each [[3, 14], [1, 12], [2, 11], [0, 10], [3, 2]] as [s, r] (s * 20 + r)}
-					<Card face={faceOf(s * 13 + r - 2)} class="w-20" />
-				{/each}
-				<Card face={null} class="w-20" />
-			</div>
-			<Hand
-				cards={galleryHand}
-				key={(c) => c.card}
-				label={(c) => String(c.card)}
-				enabled={(c) => c.face.suit !== 'spades'}
-				selected={(c) => picked.includes(c.card)}
-				active
-				toggles
-				onpick={(c) =>
-					(picked = picked.includes(c.card)
-						? picked.filter((x) => x !== c.card)
-						: [...picked, c.card])}
-			>
-				{#snippet face(c)}<Card face={c.face} class="w-full" />{/snippet}
-			</Hand>
 		</div>
 	</main>
 

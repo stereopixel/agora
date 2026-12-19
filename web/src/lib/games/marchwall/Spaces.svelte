@@ -22,6 +22,7 @@
 	<g
 		role="button"
 		tabindex="0"
+		data-tut="space:{s.x},{s.y}"
 		aria-label="Place the tile at {s.x}, {-s.y}{s.closes ? ', closes a feature' : ''}"
 		class="cell"
 		onclick={(e) => e.detail === 0 && onpick(s.x, s.y)}

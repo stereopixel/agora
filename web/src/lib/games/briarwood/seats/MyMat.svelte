@@ -53,26 +53,30 @@
 	<MyCards {p} {side} />
 {/snippet}
 {#snippet head(m: Mat)}
-	<SeatPanel
-		{...seatPanel(m)}
-		name="You"
-		you
-		turn={p.myTurn}
-		faction={faction ? FACTION_NAME[faction] : undefined}
-		onfaction={faction ? onfaction : undefined}
-		portrait={faction ? ART.href(portraitOf(faction)) : avatar}
-		class="mb-2"
-	/>
+	<div data-tut="seat:{p.me}">
+		<SeatPanel
+			{...seatPanel(m)}
+			name="You"
+			you
+			turn={p.myTurn}
+			faction={faction ? FACTION_NAME[faction] : undefined}
+			onfaction={faction ? onfaction : undefined}
+			portrait={faction ? ART.href(portraitOf(faction)) : avatar}
+			class="mb-2"
+		/>
+	</div>
 {/snippet}
 {#snippet holdings()}
-	<Holdings
-		pub={p.pub}
-		seat={p.me}
-		me={p.me}
-		compact={false}
-		pile={p.pile}
-		edictPlan={p.edictPlan}
-	/>
+	<div data-tut="my-holdings">
+		<Holdings
+			pub={p.pub}
+			seat={p.me}
+			me={p.me}
+			compact={false}
+			pile={p.pile}
+			edictPlan={p.edictPlan}
+		/>
+	</div>
 {/snippet}
 {#snippet aside()}
 	{#if side && faction}

@@ -699,17 +699,14 @@ fn an_oversized_badge_is_dropped() {
 #[test]
 fn every_seat_sees_the_same_looks() {
     let mut sim = NetSim::new(cfg(3), 14);
-    sim.tables[0].set_look(vec!["hearts-table-midnight".into(), "hearts-back-graphite".into()]);
-    sim.tables[2].set_look(vec!["hearts-back-ember".into()]);
+    sim.tables[0].set_look(vec!["marchwall-lowpoly".into()]);
+    sim.tables[2].set_look(vec!["marchwall-steampunk".into()]);
     // An odd id: the whole look is dropped before it is sent.
     sim.tables[1].set_look(vec!["Not An Id".into()]);
     let verdict = sim.run(&mut bots(3), 50).expect("looks never get in the way");
     assert_eq!(verdict, Verdict::Clean);
-    let want: Vec<Vec<String>> = vec![
-        vec!["hearts-table-midnight".into(), "hearts-back-graphite".into()],
-        vec![],
-        vec!["hearts-back-ember".into()],
-    ];
+    let want: Vec<Vec<String>> =
+        vec![vec!["marchwall-lowpoly".into()], vec![], vec!["marchwall-steampunk".into()]];
     for viewer in 0..3 {
         assert_eq!(sim.table(viewer).looks(), want);
     }

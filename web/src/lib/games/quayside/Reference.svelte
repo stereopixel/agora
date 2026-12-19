@@ -4,7 +4,7 @@
 	their tiles. The rules themselves are the Learn page (HowToPlay).
 -->
 <script lang="ts">
-	import PhaseTrack from '#lib/design/table/PhaseTrack.svelte';
+	import StepCards, { type Step } from '#lib/design/rulebook/StepCards.svelte';
 	import {
 		TRADES,
 		YEARS,
@@ -15,32 +15,43 @@
 		type Phase
 	} from '#lib/engine/quayside.js';
 	import TradeTile from './TradeTile.svelte';
-	import { yearTrack } from './track.js';
+	import { YEAR_STEPS, yearTrack } from './track.js';
 
 	interface Props {
-		players: number;
-		/** This year, 0-based (highlighted). */
-		year: number;
-		/** Current phase (lights the active step). */
+		players?: number;
+		/** This year, 0-based (highlighted when in a live game). */
+		year?: number | null;
+		/** Current phase (lights the active step when in a live game). */
 		phase?: Phase;
-		/** Shops of each trade on the board. */
-		built: number[];
+		/** Shops of each trade on the board (omitted outside a live game). */
+		built?: number[];
 	}
-	let { players, year, phase = 'trading', built }: Props = $props();
+	let { players = 4, year = null, phase, built }: Props = $props();
 
 	const years = Array.from({ length: YEARS }, (_, y) => y);
 	const sizes = [1, 2, 3, 4, 5, 6];
 	const k = marksShort;
-	const phases = $derived(yearTrack(phase));
+	const STEP_TEXT = [
+		'Choose which new lot deeds to keep and return the rest.',
+		'Buy, sell and swap lots, shops and marks freely with anyone.',
+		'Place your shop tiles on your lots, then collect income from every business.'
+	] as const;
+	const steps = $derived<Step[]>(
+		(phase ? yearTrack(phase) : YEAR_STEPS.map((label) => ({ label, state: undefined }))).map(
+			(p, i) => ({
+				title: p.label,
+				text: STEP_TEXT[i] ?? '',
+				state: p.state
+			})
+		)
+	);
 </script>
 
 <div class="rules">
-	{#if phases.length}
+	{#if steps.length}
 		<section>
 			<h3>A year, in order</h3>
-			<div class="plate track">
-				<PhaseTrack {phases} />
-			</div>
+			<StepCards {steps} />
 		</section>
 	{/if}
 
@@ -72,7 +83,9 @@
 				</tr>
 			</tbody>
 		</table>
-		<p class="soft">This year is year {year + 1}, lit in the table.</p>
+		{#if year !== null}
+			<p class="soft">This year is year {year + 1}, lit in the table.</p>
+		{/if}
 	</section>
 
 	<section>
@@ -112,7 +125,11 @@
 				<li>
 					<TradeTile trade={t.id} size="sm" />
 					<span class="name">{t.name}</span>
-					<span class="built">{built[t.id] ?? 0} built</span>
+					{#if built}
+						<span class="built">{built[t.id] ?? 0} built</span>
+					{:else}
+						<span class="built">full at {t.full}</span>
+					{/if}
 				</li>
 			{/each}
 		</ul>
@@ -120,12 +137,6 @@
 </div>
 
 <style>
-	.track {
-		width: fit-content;
-		max-width: 100%;
-		border-radius: 0.6rem;
-		padding: 0.6rem 0.75rem;
-	}
 	.now {
 		background: var(--accent-soft);
 		font-weight: 700;

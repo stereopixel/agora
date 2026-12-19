@@ -2,7 +2,7 @@
 	import type { Component } from 'svelte';
 	import { page } from '$app/state';
 	import { gameInfo, games } from '#lib/engine/index.js';
-	import { rulesFor } from '#lib/games/rules.js';
+	import { GAME_REFERENCES, rulesFor } from '#lib/games/rules.js';
 	import Rules from '#lib/screens/Rules.svelte';
 
 	const game = $derived(gameInfo(page.url.searchParams.get('game') ?? '') ?? games()[0]);
@@ -13,6 +13,14 @@
 		) ?? null
 	);
 	let body = $state<Component<Record<string, unknown>> | null>(null);
+	let reference = $state<Component<Record<string, unknown>> | null>(null);
+	$effect(() => {
+		const id = game.id;
+		reference = null;
+		GAME_REFERENCES[id]().then((c) => {
+			if (game.id === id) reference = c;
+		});
+	});
 	$effect(() => {
 		const key = `${game.id}/${expansion?.id ?? ''}`;
 		body = null;
@@ -26,4 +34,4 @@
 	<title>How to play {game.name}{expansion ? ` · ${expansion.name}` : ''} · Agora</title>
 </svelte:head>
 
-<Rules {game} expansion={expansion?.id ?? null} rules={body} />
+<Rules {game} expansion={expansion?.id ?? null} {reference} rules={body} />

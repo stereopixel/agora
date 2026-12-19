@@ -12,7 +12,13 @@ export const EMBERHOLM: Record<string, Recipe> = {
 		kind: 'world',
 		room: 0.06,
 		layers: [
-			{ src: 'rubberduck-wood-metal/wood_hit_01.ogg', to: 0.3, pitch: pitch - 2, lp: 5000, fadeOut: 0.08 },
+			{
+				src: 'rubberduck-wood-metal/wood_hit_01.ogg',
+				to: 0.3,
+				pitch: pitch - 2,
+				lp: 5000,
+				fadeOut: 0.08
+			},
 			{ src: 'tinyworlds-steps/gravel.ogg', at: 0.03, to: 0.18, gain: -9, fadeOut: 0.06 }
 		]
 	})),
@@ -56,9 +62,7 @@ export const EMBERHOLM: Record<string, Recipe> = {
 	'emberholm.honour': {
 		kind: 'world',
 		room: 0.2,
-		layers: [
-			{ src: 'spring-fanfares/fanfares.ogg', from: 13.72, to: 14.6, gain: -4, fadeOut: 0.3 }
-		]
+		layers: [{ src: 'spring-fanfares/fanfares.ogg', from: 13.72, to: 14.6, gain: -4, fadeOut: 0.3 }]
 	},
 	// the robber's heavy stone figure set down on a hex, a dull crack under it
 	'emberholm.robber': ([0, -2] as const).map((pitch): Take => ({

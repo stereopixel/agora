@@ -42,7 +42,7 @@
 			</span>
 		</button>
 	{/if}
-	<button class="pill h-11 px-0.5" {disabled} onclick={onconfirm}>
+	<button class="pill h-11 px-0.5" data-tut="prompt-confirm" {disabled} onclick={onconfirm}>
 		<span
 			class="flex h-8 items-center rounded-full bg-accent-ink px-3.5 text-sm font-semibold text-accent"
 		>

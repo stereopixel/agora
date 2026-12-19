@@ -14,6 +14,7 @@
 		{#each ofType(p.legal, 'pick') as a (a.faction)}
 			<Choice
 				disabled={p.busy}
+				tut="pick:{a.faction}"
 				title={FACTION_BLURB[a.faction]}
 				pressed={p.draft?.type === 'pick' && p.draft.faction === a.faction}
 				onclick={() => (p.draft = a)}
@@ -27,6 +28,7 @@
 			<Choice
 				class="flex items-center gap-1.5 px-3"
 				disabled={p.busy}
+				tut="char:{a.character}"
 				title="{c.special}: {c.text}"
 				pressed={p.draft?.type === 'character' && p.draft.character === a.character}
 				onclick={() => (p.draft = a)}

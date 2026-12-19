@@ -3,39 +3,29 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
-	import { expansionLabel, expansionsOf, gameInfo, seatsOf } from '#lib/engine/index.js';
+	import { expansionLabel, expansionsOf, gameInfo } from '#lib/engine/index.js';
 	import { inviteQuery, parseInvite } from '#lib/net/invite.js';
+	import { NetError } from '#lib/net/link.js';
+	import { PeerNetwork } from '#lib/net/peer.js';
 	import { isValidCode, passwordFromHash, passwordHash } from '#lib/net/room-code.js';
 	import { profile, updateProfile } from '#lib/profile/profile.svelte.js';
+	import { Room, type RoomPreview } from '#lib/protocol/room.js';
 	import { IdbStore } from '#lib/protocol/store.js';
-	import Invite, { type InviteGame } from '#lib/screens/Invite.svelte';
+	import Invite, { type InviteGame, type InviteStatus } from '#lib/screens/Invite.svelte';
 	import RoomProblem from '#lib/screens/RoomProblem.svelte';
 
 	const invite = parseInvite(page.url.searchParams);
 	const valid = isValidCode(invite.code);
-	/** The room page, with what the link said and its password (kept in the fragment). */
-	const room = `/room?${inviteQuery(invite)}`;
-	const hash = passwordHash(passwordFromHash(page.url.hash));
+	const hashPassword = passwordFromHash(page.url.hash);
 
-	function details(): InviteGame | null {
-		const info = invite.game && gameInfo(invite.game);
-		if (!info) return null;
-		const [min, max] = seatsOf(info, invite.config);
-		const size = invite.seats ?? (min === max ? min : `${min}–${max}`);
-		const xs = expansionsOf(info, invite.config);
-		return {
-			id: info.id,
-			name: info.name,
-			blurb: info.blurb,
-			time: info.time,
-			details: `${size} players · ${info.describe(invite.config, invite.seats)}`,
-			expansions: xs.map((x) => expansionLabel(x, invite.config)),
-			rules: `/rules?game=${info.id}${xs.map((x) => `&expansion=${x.id}`).join('')}`
-		};
-	}
+	/** Nothing is shown until we know this browser doesn't already hold a seat at this table. */
+	let checkedSaved = $state(false);
+	let status = $state<InviteStatus>('loading');
+	let preview = $state.raw<RoomPreview | null>(null);
+	let error = $state<string | null>(null);
+	let attempt = $state(0);
+	let closePeek: (() => void) | null = null;
 
-	/** Nothing is shown until we know this browser has no seat there already. */
-	let ready = $state(false);
 	onMount(async () => {
 		const saved = valid
 			? await Promise.resolve()
@@ -43,30 +33,116 @@
 					.catch(() => null)
 			: null;
 		if (!saved) {
-			ready = true;
+			checkedSaved = true;
 			return;
 		}
 		const { game, practice } = saved.record;
-		const query = inviteQuery({ code: invite.code, game });
-		// Replaced, so Back doesn't bounce straight to the table again.
-		void goto(`/room?${practice ? 'practice=1&' : ''}${query}${hash}`, { replaceState: true });
+		const hash = passwordHash(hashPassword);
+		void goto(`/room?${practice ? 'practice=1&' : ''}code=${invite.code}&game=${game}${hash}`, {
+			replaceState: true
+		});
 	});
 
-	function join(name: string) {
+	$effect(() => {
+		if (!valid || !checkedSaved) return;
+		void attempt;
+		let gone = false;
+		status = 'loading';
+		error = null;
+		preview = null;
+		closePeek?.();
+		closePeek = null;
+
+		Room.peek(invite.code, new PeerNetwork(), {
+			timeoutMs: 8000,
+			onUpdate: (next) => {
+				if (!gone) preview = next;
+			},
+			onClose: () => {
+				if (gone) return;
+				status = 'not-found';
+				error = 'The host closed this table.';
+			}
+		}).then(
+			({ preview: first, close }) => {
+				if (gone) return close();
+				closePeek = close;
+				preview = first;
+				status = 'ready';
+			},
+			(e) => {
+				if (gone) return;
+				if (e instanceof NetError && (e.kind === 'unavailable' || e.kind === 'timeout')) {
+					status = 'not-found';
+					error = `Nobody is hosting ${invite.code} right now. Check the code, or ask the host if the table is still open.`;
+				} else {
+					status = 'error';
+					error = e instanceof Error ? e.message : String(e);
+				}
+			}
+		);
+
+		return () => {
+			gone = true;
+			closePeek?.();
+			closePeek = null;
+		};
+	});
+
+	const game = $derived.by<InviteGame | null>(() => {
+		const p = preview;
+		if (!p) return null;
+		const info = gameInfo(p.game);
+		if (!info) return null;
+		const config = (p.config ?? info.defaultConfig) as Record<string, unknown>;
+		const xs = expansionsOf(info, config);
+		return {
+			id: info.id,
+			name: info.name,
+			blurb: info.blurb,
+			time: info.time,
+			details: `${p.seats} ${p.seats === 1 ? 'player' : 'players'} · ${info.describe(config, p.seats)}`,
+			expansions: xs.map((x) => expansionLabel(x, config)),
+			rules: `/rules?game=${info.id}${xs.map((x) => `&expansion=${x.id}`).join('')}`,
+			hostName: p.hostName,
+			seated: p.players,
+			seats: p.seats,
+			started: p.started,
+			full: p.full,
+			locked: p.locked,
+			private: p.private
+		};
+	});
+
+	function join(name: string, typedPassword?: string) {
 		if (name) updateProfile({ name });
-		void goto(`${room}${hash}`);
+		closePeek?.();
+		closePeek = null;
+		const pw = typedPassword || hashPassword;
+		void goto(`/room?${inviteQuery(invite.code)}${passwordHash(pw)}`);
 	}
 </script>
 
-<svelte:head><title>Join a table · Agora</title></svelte:head>
+<svelte:head>
+	<title>{game ? `Join ${game.name} (${invite.code})` : `Join table ${invite.code}`} · Agora</title>
+</svelte:head>
 
 {#if !valid}
 	<RoomProblem
 		title="That code doesn't look right"
 		body="Table codes are five letters or digits, like K7QXM."
 	/>
-{:else if ready}
-	<Invite code={invite.code} game={details()} name={profile.name} onJoin={join}>
+{:else if checkedSaved}
+	<Invite
+		code={invite.code}
+		{status}
+		{game}
+		{error}
+		needsPassword={!!game?.private && !hashPassword}
+		name={profile.name}
+		onJoin={join}
+		onRetry={() => (attempt += 1)}
+	>
 		{#snippet footer()}<BuildStamp />{/snippet}
 	</Invite>
 {/if}

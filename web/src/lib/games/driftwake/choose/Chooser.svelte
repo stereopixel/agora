@@ -19,9 +19,14 @@
 		/** The choice waiting for your confirm. */
 		picked?: Action;
 	} = $props();
+	const tutId = (a: Action): string => {
+		if (a.type === 'keepObjectives') return `choice-drop-${a.drop}`;
+		if (a.type === 'play') return `choice-play-${a.how.alt ? 'alt' : 'main'}`;
+		return `choice-${a.type}`;
+	};
 </script>
 
-<div class="chooser flex w-full flex-col gap-1.5 rounded-xl p-2">
+<div class="chooser flex w-full flex-col gap-1.5 rounded-xl p-2" data-tut="chooser">
 	<h3 class="text-sm font-semibold">{chooser.title}</h3>
 	<ul class="choices grid gap-1.5">
 		{#each chooser.choices as c, i (i)}
@@ -29,6 +34,7 @@
 				<button
 					type="button"
 					class="choice flex min-h-11 w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left"
+					data-tut={tutId(c.action)}
 					disabled={busy}
 					aria-pressed={picked === c.action}
 					onclick={() => onpick(c.action)}

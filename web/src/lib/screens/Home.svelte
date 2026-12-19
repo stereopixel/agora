@@ -10,10 +10,9 @@
 		id: GameId;
 		name: string;
 		blurb: string;
+		howItPlays: readonly [string, string, string];
 		seats: [number, number];
 		time: string;
-		/** Not playable yet. */
-		soon?: boolean;
 		/** Its expansions (named on its card). */
 		expansions?: { id: string; name: string; blurb: string }[];
 	}
@@ -35,15 +34,15 @@
 	import Hero from './home/Hero.svelte';
 	import Points from './home/Points.svelte';
 	import Rejoin from './home/Rejoin.svelte';
+	import GameRulebook from './GameRulebook.svelte';
 	import type { Snippet } from 'svelte';
 
 	interface Props {
 		games: HomeGame[];
 		ongoing?: Ongoing[];
 		onJoin: (code: string) => void;
-		onHost: (game?: string) => void;
-		/** No game: the player picks one (and its expansions) first. */
-		onPractice: (game?: string) => void;
+		onHost: (game: string) => void;
+		onPractice: (game: string) => void;
 		onForget?: (code: string) => void;
 		home?: string;
 		/** Shop items to show off, under the games (only while the store is open). */
@@ -65,12 +64,21 @@
 	const gameName = (id: string) => games.find((g) => g.id === id)?.name ?? id;
 	/** The game whose details are open. */
 	let open = $state<HomeGame | null>(null);
+	/** The rulebook overlay (opened from game details without leaving the landing page). */
+	let rulesOpen = $state(false);
+	let rulesGame = $state<GameId | null>(null);
+	let rulesExpansion = $state<string | null>(null);
+	function openRules(game: GameId, expansion?: string) {
+		rulesGame = game;
+		rulesExpansion = expansion ?? null;
+		rulesOpen = true;
+	}
 	const store = !!runtimeConfig().store;
 </script>
 
 <AppHeader {home} />
 
-<Hero {onJoin} onHost={() => onHost()} onPractice={() => onPractice()}>
+<Hero {onJoin}>
 	{#snippet resume()}
 		{#if ongoing.length}<Rejoin {ongoing} {gameName} {onForget} />{/if}
 	{/snippet}
@@ -94,7 +102,10 @@
 		open = null;
 		onPractice(g);
 	}}
+	onRules={openRules}
 />
+
+<GameRulebook bind:open={rulesOpen} game={rulesGame} expansion={rulesExpansion} />
 
 <footer class="mx-auto w-full max-w-6xl px-4 sm:px-8">
 	<SiteFooter class="border-t border-line py-6">

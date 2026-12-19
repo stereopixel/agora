@@ -15,6 +15,8 @@
 		onclick?: () => void;
 		/** A small number under it: Dishwasher steps it needs here. */
 		boost?: number;
+		/** Optional `data-tut` anchor for interactive tutorials. */
+		tut?: string;
 	}
 	let {
 		value,
@@ -24,7 +26,8 @@
 		dim = false,
 		label = `Die showing ${value}`,
 		onclick,
-		boost = 0
+		boost = 0,
+		tut
 	}: Props = $props();
 	const PIPS: Record<number, number[]> = {
 		1: [4],
@@ -56,6 +59,7 @@
 		type="button"
 		class="die tap"
 		{style}
+		data-tut={tut}
 		aria-label={label}
 		aria-pressed={selected}
 		{onclick}
@@ -63,7 +67,7 @@
 		{@render face()}
 	</button>
 {:else}
-	<span class="die" {style} role="img" aria-label={label}>{@render face()}</span>
+	<span class="die" {style} data-tut={tut} role="img" aria-label={label}>{@render face()}</span>
 {/if}
 
 <style>

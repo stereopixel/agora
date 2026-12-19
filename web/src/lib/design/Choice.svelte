@@ -9,6 +9,7 @@
 		disabled?: boolean;
 		title?: string;
 		label?: string;
+		tut?: string;
 		children: Snippet;
 		class?: string;
 	}
@@ -18,6 +19,7 @@
 		disabled = false,
 		title,
 		label,
+		tut,
 		children,
 		class: klass = 'px-3'
 	}: Props = $props();
@@ -27,6 +29,7 @@
 	class="btn-secondary h-11 aria-pressed:border-accent aria-pressed:bg-accent/15 {klass}"
 	aria-pressed={pressed}
 	aria-label={label}
+	data-tut={tut}
 	{title}
 	{disabled}
 	{onclick}

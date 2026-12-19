@@ -11,12 +11,21 @@
 	import { setBoardPx } from '#lib/games/pixel.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
 	import { nearest, SNAP_PX, unitsPerPixel, type Target } from '../board-hit.js';
-	import { fitView, usableAspect, type KeepOut, type View } from '../fit.js';
-	import { ART, lotAnchor, lotPerimeter, rimOf, towardQuay, tradeSprite, UNIT } from './px.js';
+	import { fitView, type KeepOut, type View } from '../fit.js';
+	import {
+		ART,
+		HAS_PORTRAIT,
+		lotAnchor,
+		lotPerimeter,
+		rimOf,
+		towardQuay,
+		tradeSprite,
+		UNIT
+	} from './px.js';
 	import type { Beat } from './beats.svelte.js';
 	import ScoreFloats from './ScoreFloats.svelte';
 	import PaintedTown from './PaintedTown.svelte';
-	import { getTownLayoutForAspect } from './town.js';
+	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
 
 	interface Props {
 		lots: LotState[];
@@ -36,6 +45,8 @@
 		describe: (lot: number) => string;
 		/** Fill a box of this size, the town running on seamlessly around the blocks, clear of overlays. */
 		sea?: { w: number; h: number; keep: KeepOut[] } | null;
+		/** Use the dedicated 2×3 vertical portrait city map when available (phones). */
+		portrait?: boolean;
 		/** Optional pan/zoom camera transform applied to the fitted viewBox. */
 		transformView?: (base: View) => View;
 		/** Seat n's own skin (`--piece-rim`), as an inline style. */
@@ -57,6 +68,7 @@
 		onlot,
 		describe,
 		sea = null,
+		portrait = false,
 		transformView,
 		seatSkin = () => '',
 		highlightSeat = null,
@@ -66,13 +78,16 @@
 
 	const id = $props.id();
 
-	/** Usable stage aspect ratio drives both topology (4×2 / 3×2 / 2×3) and street-width tuning. */
-	const town = $derived(getTownLayoutForAspect(usableAspect(sea)));
+	const usePortrait = $derived(portrait && HAS_PORTRAIT);
+	const town = $derived(usePortrait ? TOWN_PORTRAIT : TOWN_WIDE);
 
-	/** What of the box is on show: the town alone, or fitted into the stage clear of overlays. */
+	/** What of the box is on show: the full painted town, or fitted tightly on the playable core. */
 	const baseView = $derived.by(() => {
 		if (!sea) return { x: 0, y: 0, w: town.width, h: town.height };
-		const fitted = fitView(rimOf(town.width, town.height, town.seaY), sea, sea.keep);
+		const hasBottom = sea.keep.some((k) => k.y + k.h > sea.h * 0.6);
+		const core =
+			usePortrait || hasBottom ? town.core : { ...town.core, y1: Math.min(town.core.y1, 13.55) };
+		const fitted = fitView(rimOf(core), sea, sea.keep);
 		return towardQuay(fitted, town.height, sea.h, sea.keep);
 	});
 	const view = $derived(transformView ? transformView(baseView) : baseView);
@@ -83,7 +98,7 @@
 	const artPx = $derived(Math.max(0.5, zoom * UNIT));
 	setBoardPx(() => ({ unit: UNIT }));
 
-	/** Each lot's raised top-left in board units (tracks 4×2, 3×2, and 2×3 layouts cleanly). */
+	/** Each lot's exact top-left in board units on the painted Dutch canal city. */
 	const lotAt = $derived(town.lotAt);
 
 	/** When focusing on a player's profile, compute year-end income badges for every earning business
@@ -191,19 +206,29 @@
 			/>
 		{/if}
 		{#if s.shop !== null}
+			<!-- Grounded contact shadow under the glazed ceramic shop tile -->
+			<rect
+				x={o.x + 0.08}
+				y={o.y + 0.1}
+				width="0.9"
+				height="0.9"
+				rx="0.08"
+				fill="var(--qs-shade)"
+				opacity={ghost ? 0.18 : 0.34}
+			/>
 			<PixelSprite
 				art={ART}
 				id={tradeSprite(s.shop)}
 				seat={s.owner}
-				at={{ x: o.x + 0.5, y: o.y + 1 }}
+				at={{ x: o.x + 0.5, y: o.y + 0.98 }}
 				opacity={ghost ? 0.65 : 1}
 			/>
 			<g opacity={ghost ? 0.65 : 1}>
-				<PixelSprite art={ART} id="plate" at={{ x: o.x + 0.83, y: o.y + 0.4 }} />
+				<PixelSprite art={ART} id="plate" at={{ x: o.x + 0.83, y: o.y + 0.38 }} />
 				<text
 					class="lot-num"
 					x={o.x + 0.83}
-					y={o.y + 0.255}
+					y={o.y + 0.235}
 					text-anchor="middle"
 					dominant-baseline="central"
 					fill="var(--qs-ink)"
@@ -214,19 +239,27 @@
 				</text>
 			</g>
 		{:else if s.owner !== null}
+			<ellipse
+				cx={o.x + 0.52}
+				cy={o.y + 0.89}
+				rx="0.24"
+				ry="0.085"
+				fill="var(--qs-shade)"
+				opacity="0.32"
+			/>
 			<g style={seatSkin(s.owner)}>
-				<PixelSprite art={ART} id="stake" seat={s.owner} at={{ x: o.x + 0.5, y: o.y + 1 }} />
+				<PixelSprite art={ART} id="stake" seat={s.owner} at={{ x: o.x + 0.5, y: o.y + 0.96 }} />
 			</g>
 		{/if}
 		{#if s.shop === null}
 			<!-- Lot number: centered when empty, tucked top-left when staked -->
 			<text
 				x={s.owner === null ? o.x + 0.5 : o.x + 0.14}
-				y={s.owner === null ? o.y + 0.54 : o.y + 0.28}
+				y={s.owner === null ? o.y + 0.53 : o.y + 0.26}
 				text-anchor={s.owner === null ? 'middle' : 'start'}
 				dominant-baseline="central"
-				class="lot-num"
-				fill={s.owner === null ? '#2b2014' : '#3a2d1f'}
+				class="lot-num lot-empty-num"
+				fill={s.owner === null ? '#2b1e12' : '#3a2b1c'}
 				font-size={s.owner === null ? 0.34 : 0.24}
 				aria-hidden="true"
 			>
@@ -301,6 +334,7 @@
 				style:--fd={freshDelay(lot.index)}
 				data-lot={lot.index}
 				data-fx-lot={lot.index}
+				data-tut="lot:{lot.index}"
 				role="button"
 				tabindex="0"
 				aria-label={describe(lot.index)}
@@ -318,6 +352,7 @@
 				style:--fd={freshDelay(lot.index)}
 				data-lot={lot.index}
 				data-fx-lot={lot.index}
+				data-tut="lot:{lot.index}"
 				role="img"
 				aria-label={describe(lot.index)}
 			>
@@ -412,6 +447,13 @@
 	.lot-num {
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
+	}
+	.lot-empty-num {
+		paint-order: stroke;
+		stroke: var(--qs-glint);
+		stroke-width: 0.055;
+		stroke-opacity: 0.65;
+		stroke-linejoin: round;
 	}
 	.focus-pay {
 		font-family:

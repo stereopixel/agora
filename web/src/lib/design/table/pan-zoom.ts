@@ -18,6 +18,13 @@ export interface PanZoomState {
 	ty: number;
 }
 
+export interface PanBounds {
+	x0: number;
+	y0: number;
+	x1: number;
+	y1: number;
+}
+
 export const IDENTITY: PanZoomState = { scale: 1, tx: 0, ty: 0 };
 export const MIN_SCALE = 1;
 export const MAX_SCALE = 4;
@@ -25,15 +32,34 @@ export const MAX_SCALE = 4;
 /** Extra pan slack beyond the fitted edges (as a fraction of `base`), so edge lots clear controls. */
 const EDGE_SLACK = 0.12;
 
-export function clampPan(base: View, cam: PanZoomState): PanZoomState {
+export function clampPan(base: View, cam: PanZoomState, bounds?: PanBounds): PanZoomState {
 	const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale));
 	if (scale <= MIN_SCALE + 1e-3) return IDENTITY;
 	const w = base.w / scale;
 	const h = base.h / scale;
-	const maxX = (base.w - w) / 2 + base.w * EDGE_SLACK;
-	const maxY = (base.h - h) / 2 + base.h * EDGE_SLACK;
-	const tx = Math.max(-maxX, Math.min(maxX, cam.tx));
-	const ty = Math.max(-maxY, Math.min(maxY, cam.ty));
+	let tx: number;
+	let ty: number;
+	if (bounds) {
+		const cx = base.x + (base.w - w) / 2;
+		const cy = base.y + (base.h - h) / 2;
+		const bw = bounds.x1 - bounds.x0;
+		const bh = bounds.y1 - bounds.y0;
+		if (w >= bw) {
+			tx = bounds.x0 + (bw - w) / 2 - cx;
+		} else {
+			tx = Math.max(bounds.x0 - cx, Math.min(bounds.x1 - w - cx, cam.tx));
+		}
+		if (h >= bh) {
+			ty = bounds.y0 + (bh - h) / 2 - cy;
+		} else {
+			ty = Math.max(bounds.y0 - cy, Math.min(bounds.y1 - h - cy, cam.ty));
+		}
+	} else {
+		const maxX = (base.w - w) / 2 + base.w * EDGE_SLACK;
+		const maxY = (base.h - h) / 2 + base.h * EDGE_SLACK;
+		tx = Math.max(-maxX, Math.min(maxX, cam.tx));
+		ty = Math.max(-maxY, Math.min(maxY, cam.ty));
+	}
 	if (scale === cam.scale && tx === cam.tx && ty === cam.ty) return cam;
 	return { scale, tx, ty };
 }
@@ -57,17 +83,22 @@ export function panBy(
 	cam: PanZoomState,
 	box: { w: number; h: number },
 	dx: number,
-	dy: number
+	dy: number,
+	bounds?: PanBounds
 ): PanZoomState {
 	if (!box.w || !box.h || cam.scale <= MIN_SCALE + 1e-3) return IDENTITY;
 	const v = applyCamera(base, cam);
 	const ux = v.w / box.w;
 	const uy = v.h / box.h;
-	return clampPan(base, {
-		scale: cam.scale,
-		tx: cam.tx - dx * ux,
-		ty: cam.ty - dy * uy
-	});
+	return clampPan(
+		base,
+		{
+			scale: cam.scale,
+			tx: cam.tx - dx * ux,
+			ty: cam.ty - dy * uy
+		},
+		bounds
+	);
 }
 
 /** Zooms by `factor` around screen pixel `(sx, sy)` inside a stage of `box` pixels. */
@@ -77,7 +108,8 @@ export function zoomAtPoint(
 	box: { w: number; h: number },
 	sx: number,
 	sy: number,
-	factor: number
+	factor: number,
+	bounds?: PanBounds
 ): PanZoomState {
 	if (!box.w || !box.h || !Number.isFinite(factor) || factor <= 0) return cam;
 	const nextScale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, cam.scale * factor));
@@ -91,9 +123,13 @@ export function zoomAtPoint(
 	const nh = base.h / nextScale;
 	const nx = bx - fx * nw;
 	const ny = by - fy * nh;
-	return clampPan(base, {
-		scale: nextScale,
-		tx: nx - (base.x + (base.w - nw) / 2),
-		ty: ny - (base.y + (base.h - nh) / 2)
-	});
+	return clampPan(
+		base,
+		{
+			scale: nextScale,
+			tx: nx - (base.x + (base.w - nw) / 2),
+			ty: ny - (base.y + (base.h - nh) / 2)
+		},
+		bounds
+	);
 }

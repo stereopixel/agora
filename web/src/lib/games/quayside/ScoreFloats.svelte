@@ -73,7 +73,7 @@
 			<text class="amount" x={at.x} y={at.y - 0.09} fill="#fff7dc">
 				{label}
 			</text>
-			<text class="sub" x={at.x} y={at.y + 0.20} fill="color-mix(in srgb, {seatColor} 45%, #f5ebd4)">
+			<text class="sub" x={at.x} y={at.y + 0.2} fill="color-mix(in srgb, {seatColor} 45%, #f5ebd4)">
 				{sub}
 			</text>
 		</g>
@@ -143,7 +143,12 @@
 		animation-duration: 1.55s;
 	}
 	.amount {
-		font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			'Segoe UI',
+			Roboto,
+			sans-serif;
 		font-size: 0.36px;
 		font-weight: 800;
 		letter-spacing: -0.01em;
@@ -155,7 +160,12 @@
 		font-size: 0.29px;
 	}
 	.sub {
-		font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+		font-family:
+			system-ui,
+			-apple-system,
+			'Segoe UI',
+			Roboto,
+			sans-serif;
 		font-size: 0.175px;
 		font-weight: 600;
 		letter-spacing: 0.02em;

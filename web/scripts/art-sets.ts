@@ -9,8 +9,15 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /** The games whose art comes from the kit, one folder per set. Other `static/art/` folders
- * (covers, site, ui, the SVG sets) are small and ship with the site. */
-export const KIT_GAMES = ['emberholm', 'marchwall', 'briarwood'] as const;
+ * (covers, site, ui) are small and ship with the site. */
+export const KIT_GAMES = [
+	'briarwood',
+	'driftwake',
+	'emberholm',
+	'marchwall',
+	'quayside',
+	'taproom'
+] as const;
 
 /** `static/art`, from `web/`. */
 export const ART_DIR = join(import.meta.dirname, '..', 'static', 'art');
@@ -51,7 +58,10 @@ export function localSets(): string[] {
 	}).sort();
 }
 
-/** The local hash of every set built on this machine. */
+/** The local hash of every set built on this machine, plus `covers` for cache-busting box art. */
 export function localVersions(): Record<string, string> {
-	return Object.fromEntries(localSets().map((k) => [k, setHash(join(ART_DIR, k))]));
+	const versions = Object.fromEntries(localSets().map((k) => [k, setHash(join(ART_DIR, k))]));
+	const coversDir = join(ART_DIR, 'covers');
+	if (existsSync(coversDir)) versions.covers = setHash(coversDir);
+	return versions;
 }

@@ -6,8 +6,10 @@
 	from the engine snapshot; the engine checks every move.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { TableProps } from '../registry.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import Prompt from '#lib/design/Prompt.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
@@ -97,6 +99,24 @@
 	const feeds = createFeeds(() => ({ pub: p.pub, me: p.me, myTurn: p.myTurn, name }));
 	const { happen } = feeds;
 	const pub = $derived(p.pub);
+	const tutorial = useTutorial();
+
+	$effect(() => {
+		if (!tutorial?.active) return;
+		const draftState = {
+			mode: p.mode,
+			draft: p.draft,
+			from: p.from,
+			mill: p.mill,
+			picks: p.picks,
+			edictCard: p.edictCard,
+			edictPlan: p.edictPlan,
+			itemPicks: p.itemPicks,
+			reading: p.reading,
+			choosing: p.choosing
+		};
+		untrack(() => tutorial.reportDraft(draftState));
+	});
 
 	/** The woods' room the piles take: a stack down the left, or the chip in a short or slim one. */
 	const PILES = { w: 106, tall: 440, wide: 560, chip: { x: 0, y: 0, w: 110, h: 70 } };
@@ -142,8 +162,7 @@
 		{ id: 'log', label: 'Log', icon: 'list' },
 		...(wide.current && !watch.priv?.seen.length
 			? []
-			: [{ id: 'factions', label: 'Factions', icon: 'shield' } as const]),
-		{ id: 'players', label: 'Players', icon: 'users' }
+			: [{ id: 'factions', label: 'Factions', icon: 'shield' } as const])
 	]);
 </script>
 
@@ -282,7 +301,7 @@
 						wide.current && room.h >= PILES.tall && room.w >= PILES.wide ? PILES.w : 0}
 					{@const chip = (wide.current || noRailSide) && !stack}
 					{#if wide.current || noRailSide}
-						<div class="absolute top-2 left-2 z-10">
+						<div class="absolute top-2 left-2 z-10" data-tut="piles">
 							<Piles {pub} compact={chip} onopen={(tab) => (p.pileTab = tab)} />
 						</div>
 					{/if}
@@ -328,7 +347,7 @@
 		<BoardSheet {pub} bind:seat={visiting} me={p.me} {name} pile={p.pile} edictPlan={p.edictPlan} />
 	{/if}
 	<Reading {p} />
-	{#if ending}
+	{#if ending && !tutorial?.active}
 		<Results
 			headline={ending.headline}
 			message={forfeit ? eventText(forfeit, name) : ending.message}

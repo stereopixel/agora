@@ -942,7 +942,7 @@ fn d13_solo_lasts_ten_rounds() {
 
 #[test]
 fn d13_4_solo_may_drop_the_four_dice_contracts() {
-    let t = T::with(Config { no_big_contracts: true }, 1);
+    let t = T::with(Config { no_big_contracts: true, ..Default::default() }, 1);
     let all = t.g.contracts.pool.iter().chain(t.g.board.iter().flatten());
     assert!(all.clone().all(|&j| cards::contract_def(j).dice < 4));
     assert_eq!(all.count(), 36);

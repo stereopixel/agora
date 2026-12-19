@@ -195,8 +195,7 @@ fn design_views() {
             let big = view.board.len() >= 28;
             let want = match view.phase {
                 Phase::Placing if view.turn == 0 && !legal.is_empty() => {
-                    let mine =
-                        previews.iter().any(|v| v.closes.iter().any(|c| c.seats == [0]));
+                    let mine = previews.iter().any(|v| v.closes.iter().any(|c| c.seats == [0]));
                     // a placement with two or more follower spots, one on a feature held already
                     let held = previews.iter().any(|v| {
                         v.spots.iter().filter(|s| s.open).count() >= 2

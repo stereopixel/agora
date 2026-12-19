@@ -4,7 +4,7 @@
  * (wasm), real session code, in-memory network. Needs `just wasm` first.
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { hearts } from '#lib/engine/games/hearts.js';
+import { quayside } from '#lib/engine/games/quayside.js';
 import { MemoryNetwork } from '#lib/net/link.js';
 import { LINK_BURST, MAX_UNSEATED } from './host.js';
 import { hostId, type ToPeer } from './messages.js';
@@ -12,7 +12,7 @@ import { randomBot, Room } from './room.js';
 import { MemoryStore } from './store.js';
 import { FAST, loadWasm, options, sleep, snap } from './testkit.js';
 
-beforeAll(() => loadWasm('hearts', hearts));
+beforeAll(() => loadWasm('quayside', quayside));
 
 async function until(what: string, ok: () => boolean, ms = 30_000) {
 	const t0 = Date.now();
@@ -29,7 +29,7 @@ describe('private tables', () => {
 		const net = new MemoryNetwork();
 		const host = await Room.host(
 			'PRIVA',
-			'hearts',
+			'quayside',
 			options(net, 'Ana', { password: 'otter-rain' })
 		);
 		expect(host.state().private).toBe(true);
@@ -57,7 +57,7 @@ describe('private tables', () => {
 describe('removing players', () => {
 	test('the host removes someone from the lobby and they can’t come back', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('KICKL', 'hearts', options(net, 'Ana'));
+		const host = await Room.host('KICKL', 'quayside', options(net, 'Ana'));
 		const store = new MemoryStore();
 		const bo = await Room.join('KICKL', options(net, 'Bo', { store }));
 		const cy = await Room.join('KICKL', options(net, 'Cy'));
@@ -86,7 +86,7 @@ describe('removing players', () => {
 
 	test('a removed player reusing their identity is refused', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('BANNE', 'hearts', options(net, 'Ana'));
+		const host = await Room.host('BANNE', 'quayside', options(net, 'Ana'));
 		// Join through a raw link with a fixed client id, twice.
 		const hello = (client: string) => ({
 			t: 'hello' as const,
@@ -115,9 +115,13 @@ describe('removing players', () => {
 
 	test('the table votes a player off mid-game: a bot takes the seat and the game goes on', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('VOTEK', 'hearts', options(net, 'Ana', { autoplay: randomBot }), {
-			targetScore: 20
-		});
+		const host = await Room.host(
+			'VOTEK',
+			'quayside',
+			options(net, 'Ana', { autoplay: randomBot }),
+			{},
+			4
+		);
 		const guests: Room[] = [];
 		for (const name of ['Bo', 'Cy']) {
 			guests.push(await Room.join('VOTEK', options(net, name, { autoplay: randomBot })));
@@ -150,7 +154,7 @@ describe('removing players', () => {
 describe('flood limits', () => {
 	test('a host keeps at most a few strangers waiting at once', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('CROWD', 'hearts', options(net, 'Ana'));
+		const host = await Room.host('CROWD', 'quayside', options(net, 'Ana'));
 		const answers: ToPeer[][] = [];
 		for (let i = 0; i <= MAX_UNSEATED; i++) {
 			const link = await net.connect(hostId('CROWD', 0));
@@ -170,7 +174,7 @@ describe('flood limits', () => {
 
 	test('a link that floods the host is cut while the table plays on', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('FLOOD', 'hearts', options(net, 'Ana'));
+		const host = await Room.host('FLOOD', 'quayside', options(net, 'Ana'));
 		const bo = await Room.join('FLOOD', options(net, 'Bo'));
 		await until('bo seated', () => bo.state().seat === 1);
 		const link = await net.connect(hostId('FLOOD', 0));

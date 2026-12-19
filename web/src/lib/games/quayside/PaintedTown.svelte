@@ -1,14 +1,12 @@
 <!--
-	Quayside's painted canal town, placed at runtime from `town.ts` because the quarters re-lay
-	themselves to the screen. Back to front: cobbled lanes; the brick quay, its stone wall and the
-	harbour; each block's shadow, brick face and kerbed top with its sandstone lot pavers and
-	gardens; the town square and the park; then every prop on a soft contact shadow, so all of it
-	sits in one light (from the top left). Decoration only: the board draws lots' shops over it.
+	Quayside's guide-painted Dutch canal & harbour city (`town@2x.webp`), plus seamless harbour
+	water below the southern edge and delicate architectural lot seams over the 85 open sandstone
+	courtyard plots. Decoration only: `Board.svelte` draws lot numbers, stakes, shop tiles and
+	business outlines over it.
 -->
 <script lang="ts">
 	import { artVersion, useArt } from '#lib/skins/art.js';
 	import type { View } from '../fit.js';
-	import { lawnOf, paver, placed, side, TEXTURES, type Tex } from './paint.js';
 	import type { TownLayout } from './town.js';
 
 	interface Props {
@@ -20,202 +18,116 @@
 
 	const art = useArt('quayside');
 	const root = $derived(art());
+	const ver = $derived(artVersion(root));
 
-	const tile = (t: Tex) => `${root}/${t}.webp${artVersion(root)}`;
-	const fill = (t: Tex) => `url(#${uid}-${t})`;
+	const townHref = $derived(`${root}/${town.asset}@2x.webp${ver}`);
+	const waterHref = $derived(`${root}/water.webp${ver}`);
 
-	/** The ground runs on a stage's width past every edge, so panning never finds its end. */
-	const extX = $derived(view.x - view.w);
-	const extW = $derived(view.w * 3);
-	const extY = $derived(view.y - view.h);
-	const waterH = $derived(Math.max(4, view.y + view.h * 2 - town.waterY));
+	/** Extend backdrop well past the viewport so extreme aspect ratios never find an edge. */
+	const extX = $derived(Math.min(-2, view.x - view.w * 0.5));
+	const extW = $derived(Math.max(town.width + 4, view.w * 2));
+	const extY = $derived(Math.min(-2, view.y - view.h * 0.5));
+	const waterH = $derived(Math.max(6, view.y + view.h * 1.5 - town.waterY));
 
-	const stamps = $derived(town.stamps.map(placed).filter((p) => p !== null));
+	/** Inset of each engraved lot seam inside its 1×1 cell. */
+	const INSET = 0.025;
 </script>
 
 <defs>
-	{#each TEXTURES as t (t)}
-		<pattern id="{uid}-{t}" patternUnits="userSpaceOnUse" width={side(t)} height={side(t)}>
-			<image href={tile(t)} width={side(t)} height={side(t)} />
-		</pattern>
-	{/each}
-	<!-- each block's paving lines up with its lots: one repeat per lot -->
-	{#each town.plinths as { top: t }, i (i)}
-		<pattern id="{uid}-pave-{i}" patternUnits="userSpaceOnUse" x={t.x} y={t.y} width="1" height="1">
-			<image href={tile('lot')} width="1" height="1" />
-		</pattern>
-	{/each}
-	<radialGradient id="{uid}-shadow">
-		<stop offset="0" stop-color="var(--qs-shade)" stop-opacity="0.5" />
-		<stop offset="0.6" stop-color="var(--qs-shade)" stop-opacity="0.26" />
-		<stop offset="1" stop-color="var(--qs-shade)" stop-opacity="0" />
-	</radialGradient>
-	<linearGradient id="{uid}-wallshade" x1="0" y1="0" x2="0" y2="1">
-		<stop offset="0" stop-color="var(--qs-shade)" stop-opacity="0.45" />
+	<pattern id="{uid}-water" patternUnits="userSpaceOnUse" width="3.6" height="3.6">
+		<image href={waterHref} width="3.6" height="3.6" />
+	</pattern>
+	<!-- Soft seam blend from the painted harbour bottom into the tiled water extension -->
+	<linearGradient id="{uid}-water-seam" x1="0" y1="0" x2="0" y2="1">
+		<stop offset="0" stop-color="#2c6672" stop-opacity="0" />
+		<stop offset="0.55" stop-color="#2c6672" stop-opacity="0.35" />
+		<stop offset="1" stop-color="#2c6672" stop-opacity="0" />
+	</linearGradient>
+	<!-- Soft top edge shade for narrow phone viewports where the year pill reaches slightly north -->
+	<linearGradient id="{uid}-north-edge" x1="0" y1="0" x2="0" y2="1">
+		<stop offset="0" stop-color="var(--qs-shade)" stop-opacity="0.72" />
 		<stop offset="1" stop-color="var(--qs-shade)" stop-opacity="0" />
 	</linearGradient>
-	<radialGradient id="{uid}-vignette" cx="0.5" cy="0.45" r="0.75">
-		<stop offset="0.6" stop-color="var(--qs-shade)" stop-opacity="0" />
-		<stop offset="1" stop-color="var(--qs-shade)" stop-opacity="0.32" />
+	<!-- Soft side edge feathers when zoomed all the way out (`Fit`) on portrait viewports -->
+	<linearGradient id="{uid}-west-edge" x1="0" y1="0" x2="1" y2="0">
+		<stop offset="0" stop-color="#3b3026" stop-opacity="0.92" />
+		<stop offset="1" stop-color="#3b3026" stop-opacity="0" />
+	</linearGradient>
+	<linearGradient id="{uid}-east-edge" x1="1" y1="0" x2="0" y2="0">
+		<stop offset="0" stop-color="#3b3026" stop-opacity="0.92" />
+		<stop offset="1" stop-color="#3b3026" stop-opacity="0" />
+	</linearGradient>
+	<radialGradient id="{uid}-vignette" cx="0.5" cy="0.46" r="0.78">
+		<stop offset="0.65" stop-color="var(--qs-shade)" stop-opacity="0" />
+		<stop offset="1" stop-color="var(--qs-shade)" stop-opacity="0.26" />
 	</radialGradient>
-	<filter id="{uid}-soft" x="-10%" y="-10%" width="120%" height="120%">
-		<feGaussianBlur stdDeviation="0.07" />
-	</filter>
 </defs>
 
 <g aria-hidden="true">
-	<!-- the ground: lanes, then the quay, its wall and the harbour, running on past every edge -->
+	<!-- Backdrop beyond the 16:9 canvas: warm town dusk above water, matched harbour water below -->
 	<rect
 		x={extX}
 		y={extY}
 		width={extW}
-		height={Math.max(0, town.quayY - extY)}
-		fill={fill('cobble')}
+		height={Math.max(0, town.waterY - extY + 0.5)}
+		fill="#463a2f"
 	/>
-	<rect x={extX} y={town.quayY} width={extW} height={town.seaY - town.quayY} fill={fill('quay')} />
-	<rect x={extX} y={town.quayY - 0.02} width={extW} height="0.07" fill="var(--qs-kerb-lit)" />
-	<rect
-		x={extX}
-		y={town.quayY + 0.05}
-		width={extW}
-		height="0.03"
-		fill="var(--qs-shade)"
-		opacity="0.3"
-	/>
-	<rect
-		x={extX}
-		y={town.seaY}
-		width={extW}
-		height={town.waterY - town.seaY}
-		fill={fill('quaywall')}
-	/>
-	<rect x={extX} y={town.seaY - 0.03} width={extW} height="0.07" fill="var(--qs-kerb-lit)" />
-	<rect x={extX} y={town.waterY} width={extW} height={waterH} fill={fill('canal')} />
-	<rect x={extX} y={town.waterY} width={extW} height="0.34" fill="url(#{uid}-wallshade)" />
-	<rect
-		x={extX}
-		y={town.waterY + 0.015}
-		width={extW}
-		height="0.02"
-		fill="var(--qs-glint)"
-		opacity="0.4"
+	<rect x={extX} y={town.waterY} width={extW} height={waterH} fill="url(#{uid}-water)" />
+
+	<!-- The whole guide-painted Dutch canal & harbour city -->
+	<image
+		href={townHref}
+		x="0"
+		y="0"
+		width={town.width}
+		height={town.height}
+		preserveAspectRatio="none"
 	/>
 
-	<!-- each block's shadow on the lane, light from the top left -->
-	<g filter="url(#{uid}-soft)" opacity="0.55">
-		{#each town.plinths as p, i (i)}
+	<!-- Gentle edge feathers if a viewport shows past the painted canvas edges -->
+	{#if view.y < 0.02}
+		<rect x={extX} y="-0.02" width={extW} height="0.38" fill="url(#{uid}-north-edge)" />
+	{/if}
+	{#if view.x < -0.02}
+		<rect x="0" y="0" width="0.45" height={town.waterY} fill="url(#{uid}-west-edge)" />
+	{/if}
+	{#if view.x + view.w > town.width + 0.02}
+		<rect
+			x={town.width - 0.45}
+			y="0"
+			width="0.45"
+			height={town.waterY}
+			fill="url(#{uid}-east-edge)"
+		/>
+	{/if}
+	{#if view.y + view.h > town.height - 0.05}
+		<rect x={extX} y={town.height - 0.3} width={extW} height="0.55" fill="url(#{uid}-water-seam)" />
+	{/if}
+
+	<!-- Subtle architectural engraved lot seams across the 85 sandstone courtyard plots -->
+	<g fill="none">
+		{#each town.lotAt as o, i (i)}
+			{@const x0 = o.x + INSET}
+			{@const y0 = o.y + INSET}
+			{@const s = 1 - INSET * 2}
 			<rect
-				x={p.top.x + 0.1}
-				y={p.top.y + 0.14}
-				width={p.top.w + 0.04}
-				height={p.top.h + town.raise}
-				fill="var(--qs-shade)"
+				x={x0}
+				y={y0}
+				width={s}
+				height={s}
+				rx="0.03"
+				stroke="var(--qs-shade)"
+				stroke-width="0.018"
+				stroke-opacity="0.28"
+			/>
+			<path
+				d="M{x0 + 0.02} {y0 + s - 0.02}V{y0 + 0.015}H{x0 + s - 0.02}"
+				stroke="var(--qs-glint)"
+				stroke-width="0.014"
+				stroke-opacity="0.42"
 			/>
 		{/each}
 	</g>
 
-	<!-- each block: a brick face, then its top behind a stone kerb -->
-	{#each town.plinths as { kind, top: t }, i (i)}
-		<rect x={t.x} y={t.y + t.h} width={t.w} height={town.raise} fill={fill('brickwall')} />
-		<rect x={t.x} y={t.y + t.h} width={t.w} height="0.05" fill="var(--qs-shade)" opacity="0.35" />
-		<rect
-			x={t.x}
-			y={t.y + t.h + town.raise - 0.025}
-			width={t.w}
-			height="0.025"
-			fill="var(--qs-shade)"
-			opacity="0.5"
-		/>
-		<rect
-			{...{ x: t.x, y: t.y, width: t.w, height: t.h }}
-			fill={kind === 'park' ? fill('lawn') : fill('quay')}
-		/>
-		<rect
-			x={t.x + 0.02}
-			y={t.y + 0.02}
-			width={t.w - 0.04}
-			height={t.h - 0.04}
-			fill="none"
-			stroke="var(--qs-kerb-lit)"
-			stroke-width="0.04"
-		/>
-		<rect
-			x={t.x}
-			y={t.y}
-			width={t.w}
-			height={t.h}
-			fill="none"
-			stroke="var(--qs-shade)"
-			stroke-width="0.012"
-			opacity="0.6"
-		/>
-	{/each}
-
-	<!-- gardens, then the lots' sandstone pavers with a lit top-left edge and a shaded bottom-right -->
-	{#each town.gardens as g, i (i)}
-		<rect {...lawnOf(g)} fill={fill('lawn')} />
-	{/each}
-	{#each town.lotAt as o, i (i)}
-		{@const { x0, y0, x1, y1 } = paver(o)}
-		<rect
-			x={x0}
-			y={y0}
-			width={x1 - x0}
-			height={y1 - y0}
-			fill="url(#{uid}-pave-{town.lotPlinth[i]})"
-		/>
-		<path
-			d="M{x0} {y1}V{y0}H{x1}"
-			fill="none"
-			stroke="var(--qs-glint)"
-			stroke-width="0.022"
-			opacity="0.6"
-		/>
-		<path
-			d="M{x1} {y0}V{y1}H{x0}"
-			fill="none"
-			stroke="var(--qs-shade)"
-			stroke-width="0.022"
-			opacity="0.32"
-		/>
-	{/each}
-
-	<!-- the town square's round of sandstone, and the park's brick paths -->
-	{#if town.plaza}
-		{@const p = town.plaza}
-		<ellipse
-			cx={p.x + p.w / 2}
-			cy={p.y + 2.7}
-			rx={p.w / 2 - 0.42}
-			ry="1.05"
-			fill={fill('cobble')}
-		/>
-		<ellipse
-			cx={p.x + p.w / 2}
-			cy={p.y + 2.7}
-			rx={p.w / 2 - 0.42}
-			ry="1.05"
-			fill="none"
-			stroke="var(--qs-kerb-lit)"
-			stroke-width="0.05"
-		/>
-	{/if}
-	{#if town.park}
-		{@const p = town.park}
-		{@const cx = p.x + p.w / 2}
-		<g fill={fill('quay')} stroke="var(--qs-shade)" stroke-width="0.015" stroke-opacity="0.35">
-			<rect x={cx - 0.19} y={p.y + 0.04} width="0.38" height={p.h - 0.08} />
-			<rect x={p.x + 0.04} y={p.y + 2.31} width={p.w - 0.08} height="0.38" />
-			<ellipse {cx} cy={p.y + 2.5} rx="0.78" ry="0.56" />
-		</g>
-	{/if}
-
-	<!-- props, back to front, each on its own shadow -->
-	{#each stamps as s, i (i)}
-		<ellipse {...s.shadow} fill="url(#{uid}-shadow)" />
-	{/each}
-	{#each stamps as s, i (i)}
-		<image href={s.href} x={s.x} y={s.y} width={s.w} height={s.h} />
-	{/each}
 	<rect x={view.x} y={view.y} width={view.w} height={view.h} fill="url(#{uid}-vignette)" />
 </g>

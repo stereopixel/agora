@@ -10,6 +10,10 @@
 //!   `u32` little-endian length + bytes, repeated.
 //! - Errors are thrown as `Error`s whose message is JSON `{"code", "message"}`.
 
+mod scripted;
+
+pub use scripted::LocalRunner;
+
 use agora_core::{Game, Seat, SeatSet};
 use agora_crypto::sign::{PublicKeyBytes, SignatureBytes};
 use agora_crypto::{SeededEntropy, hex, unhex};
@@ -476,6 +480,26 @@ macro_rules! export_table {
             #[wasm_bindgen(js_name = botAction)]
             pub fn bot_action(&self) -> String {
                 self.0.bot_action()
+            }
+        }
+
+        /// Deterministic, crypto-free local table for scripted tutorials.
+        #[wasm_bindgen]
+        pub struct ScriptedTable($crate::LocalRunner<$game>);
+
+        #[wasm_bindgen]
+        impl ScriptedTable {
+            #[wasm_bindgen(constructor)]
+            pub fn new(setup: &str, script: &str) -> Result<ScriptedTable, JsError> {
+                Ok(Self($crate::LocalRunner::new(setup, script)?))
+            }
+
+            pub fn act(&mut self, seat: u8, action: &str) -> Result<(), JsError> {
+                Ok(self.0.act(seat, action)?)
+            }
+
+            pub fn snapshot(&self, seat: u8) -> Result<String, JsError> {
+                Ok(self.0.snapshot(seat)?)
             }
         }
     };

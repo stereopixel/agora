@@ -36,6 +36,14 @@
 <svelte:window {onkeydown} />
 
 <div class="flex items-center justify-end gap-2 whitespace-nowrap">
-	{#if back}<PromptAction label={back} quiet {disabled} onclick={onback} />{/if}
-	{#if confirm}<PromptAction label={confirm} {disabled} onclick={onconfirm} />{/if}
+	{#if back}
+		<span data-tut="turn-back">
+			<PromptAction label={back} quiet {disabled} onclick={onback} />
+		</span>
+	{/if}
+	{#if confirm}
+		<span data-tut="turn-confirm">
+			<PromptAction label={confirm} {disabled} onclick={onconfirm} />
+		</span>
+	{/if}
 </div>

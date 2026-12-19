@@ -320,7 +320,7 @@ impl Taproom {
             };
             self.players[s as usize] = fresh;
         }
-        if self.turn == cards::TURNS {
+        if self.turn == self.total_turns() {
             let shown: Vec<CardRef> = (0..self.seats)
                 .flat_map(|s| {
                     let mut v = self.zones.cards(Zone::Deck(s)).to_vec();

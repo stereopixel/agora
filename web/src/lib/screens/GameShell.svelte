@@ -117,7 +117,7 @@
 		aid,
 		railClass = 'w-80',
 		rail = true,
-		railPanels = true,
+		railPanels = false,
 		aidLabel = 'Summary',
 		expansions = [],
 		side,
@@ -272,14 +272,14 @@
 		<div
 			class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
 				? ''
-				: 'lg:ml-3'} {rail ? '' : 'lg:mr-3'}"
+				: 'lg:ml-3'} {rail && (side || railPanels) ? '' : 'lg:mr-3'}"
 		>
 			{@render children()}
 		</div>
-		{#if !rail}
-			<!-- no rail: the panels open in the sheet -->
+		{#if !rail || (!side && !railPanels)}
+			<!-- no rail: the log and panels open in the centered overlay from the header -->
 		{:else if side}
-			<!-- the other players' side of the table, then the panels, in one scroll -->
+			<!-- the other players' side of the table, then the panels if enabled -->
 			<aside
 				class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"
 				aria-label="The other players"
@@ -304,9 +304,9 @@
 	</div>
 </div>
 
-<Sheet bind:open={sheet} title={current?.label ?? ''} variant="side">
+<Sheet bind:open={sheet} title={current?.label ?? ''} variant="center">
 	{@render tabs()}
-	<div class="mt-4" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+	<div class="mt-3" role="tabpanel">{@render panel(current?.id ?? '')}</div>
 </Sheet>
 
 <Settings bind:open={settings} />

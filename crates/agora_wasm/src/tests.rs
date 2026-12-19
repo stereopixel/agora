@@ -1,17 +1,16 @@
 use super::*;
-use game_hearts::Hearts;
+use game_quayside::Quayside;
 
 #[test]
 fn build_info_round_trips() {
-    let info = build_info::<Hearts>("1.2.3");
+    let info = build_info::<Quayside>("1.2.3");
     assert_eq!(info.protocol, PROTOCOL_VERSION);
-    assert!(info.engine.ends_with("+hearts@1.2.3"), "{}", info.engine);
+    assert!(info.engine.ends_with("+quayside@1.2.3"), "{}", info.engine);
 }
 
-const SETUP: &str =
-    r#"{"room":"00112233445566778899aabbccddeeff","seats":4,"config":{"targetScore":100}}"#;
+const SETUP: &str = r#"{"room":"00112233445566778899aabbccddeeff","seats":4,"config":{}}"#;
 
-fn runners() -> Vec<Runner<Hearts>> {
+fn runners() -> Vec<Runner<Quayside>> {
     (0..4u8).map(|s| Runner::new(SETUP, s, &[s + 1; 32], &[s + 9; 32]).expect("setup")).collect()
 }
 
@@ -26,7 +25,7 @@ fn frames_round_trip() {
 }
 
 #[test]
-fn four_runners_deal_hearts_through_bytes_and_json() {
+fn four_runners_deal_quayside_through_bytes_and_json() {
     let mut r = runners();
     let mut log: Vec<Vec<u8>> = Vec::new();
     for _ in 0..50 {
@@ -47,15 +46,15 @@ fn four_runners_deal_hearts_through_bytes_and_json() {
         }
     }
     let snap: Value = serde_json::from_str(&r[0].snapshot()).expect("json");
-    assert_eq!(snap["public"]["phase"], "passing", "{snap}");
-    assert_eq!(snap["private"]["hand"].as_array().map(Vec::len), Some(13));
-    assert!(snap["private"]["hand"][0]["face"]["rank"].is_number(), "own cards are readable");
+    assert_eq!(snap["public"]["phase"], "keeping", "{snap}");
+    assert_eq!(snap["private"]["deeds"].as_array().map(Vec::len), Some(6));
+    assert!(snap["private"]["deeds"][0]["lot"].is_number(), "own deeds are readable");
     assert_eq!(snap["fingerprints"][3].as_str().map(str::len), Some(9));
     let legal = snap["legal"].as_array().expect("legal");
-    assert!(!legal.is_empty(), "seat 0 can pass");
+    assert!(!legal.is_empty(), "seat 0 can keep deeds");
 
     // A resumed seat gets back to the same place from its seed and the log.
-    let mut back = Runner::<Hearts>::new(SETUP, 2, &[3; 32], &[77; 32]).expect("setup");
+    let mut back = Runner::<Quayside>::new(SETUP, 2, &[3; 32], &[77; 32]).expect("setup");
     for m in &log {
         back.receive(m);
     }
@@ -63,8 +62,8 @@ fn four_runners_deal_hearts_through_bytes_and_json() {
     assert_eq!(back.snapshot(), r[2].snapshot());
 
     // Rule errors come back as JSON.
-    let err = r[0].act(r#"{"type":"play","card":0}"#).expect_err("not now");
-    assert_eq!(err.code, "wrong_phase", "playing during the pass");
+    let err = r[0].act(r#"{"type":"done"}"#).expect_err("not now");
+    assert_eq!(err.code, "wrong_phase", "ending trading during keeping");
     assert!(r[0].act("nonsense").is_err_and(|e| e.code == "action"));
 }
 
@@ -98,4 +97,42 @@ fn digest_with_predicts_the_digest_after_receiving() {
         rs[0].receive(j);
     }
     assert_eq!(Some(predicted), rs[0].digest_at(4));
+}
+
+#[test]
+fn local_runner_deals_scripted_quayside_and_handles_sealed_keep() {
+    let setup = r#"{"seats":4,"config":{}}"#;
+    let deeds: Vec<u16> = (0..85).collect();
+    let tiles: Vec<u16> = (85..175).collect();
+    let script = json!({ "shuffles": [tiles, deeds] }).to_string();
+    let mut r = LocalRunner::<Quayside>::new(setup, &script).expect("local runner");
+    let snap: Value = serde_json::from_str(&r.snapshot(0).expect("snap")).expect("json");
+    assert_eq!(snap["public"]["phase"], "keeping");
+    assert_eq!(snap["private"]["deeds"].as_array().map(Vec::len), Some(6));
+    assert!(snap["legal"].as_array().is_some_and(|a| !a.is_empty()));
+    let keep = snap["public"]["keep"].as_u64().expect("keep") as usize;
+
+    // All 4 seats keep their deeds in a sealed batch.
+    for seat in 0..4u8 {
+        let s: Value = serde_json::from_str(&r.snapshot(seat).expect("snap")).expect("json");
+        let kept: Vec<u64> = s["private"]["deeds"]
+            .as_array()
+            .expect("deeds")
+            .iter()
+            .take(keep)
+            .map(|c| c["card"].as_u64().expect("card"))
+            .collect();
+        let action = json!({ "type": "keep", "deeds": kept }).to_string();
+        r.act(seat, &action).expect("keep");
+    }
+    let after: Value = serde_json::from_str(&r.snapshot(0).expect("snap")).expect("json");
+    assert_eq!(after["public"]["phase"], "trading");
+}
+
+#[test]
+fn local_runner_rejects_missing_scripted_card() {
+    let setup = r#"{"seats":4,"config":{}}"#;
+    let script = json!({ "shuffles": [[999]] }).to_string();
+    let err = LocalRunner::<Quayside>::new(setup, &script).err().expect("bad card");
+    assert_eq!(err.code, "script");
 }

@@ -22,6 +22,8 @@ STYLES: dict[str, dict[str, str]] = {
         "object": "Hand-painted medieval storybook game asset sheet, warm palette, dark brown ink outlines, painterly texture",
         "wall": "a hand-painted medieval storybook game asset sheet: warm palette, dark brown ink outlines, painterly texture",
         "texture": "hand-painted storybook style",
+        "scifi_object": "Hand-painted space-opera storybook game asset sheet, warm retro-futuristic palette with brass, amber, cobalt and teal accents, dark ink outlines, rich painterly gouache texture",
+        "scifi_texture": "hand-painted space-opera storybook style, warm painterly gouache texture",
     },
     "lowpoly": {
         "object": (
@@ -209,6 +211,8 @@ PILOT = {
     "marchwall": " Pilot first: sheets 01, 08, 12, 14 and 15.",
     "briarwood": " Pilot first: every sheet here. Sheet 05 needs its guide attached (run `python3 art/kit/guides_glade.py`): `art/kit/guides/briarwood-clearings.png`.",
     "emberholm": " Land sheets need their guide attached (run `python3 art/kit/guides_hex.py`): sheet 01 `art/kit/guides/emberholm-land-1.png`, sheet 06 `-land-2`, sheet 07 `-land-3`, sheet 08 `-land-4`, sheet 24 `-land-5`.",
+    "taproom": " Pilot first: sheets 01, 02, 03, 04 and 05.",
+    "driftwake": " Pilot first: sheets 01, 02, 03, 04 and 05.",
 }
 
 HEAD = """# Art kit brief: {title}, {skin} skin

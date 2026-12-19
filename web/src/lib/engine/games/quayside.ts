@@ -1,5 +1,11 @@
 /** Quayside's engine module: its own WASM (`crates/games/quayside/wasm`). Its bot runs in Rust. */
-import init, { buildInfo, seatKey, initSync, Table } from '../pkg/quayside/quayside_wasm.js';
+import init, {
+	buildInfo,
+	seatKey,
+	initSync,
+	Table,
+	ScriptedTable
+} from '../pkg/quayside/quayside_wasm.js';
 import type { GameModule } from '../index.js';
 
 export const quayside: GameModule = {
@@ -7,5 +13,6 @@ export const quayside: GameModule = {
 	initSync: (opts) => initSync(opts),
 	buildInfo,
 	seatKey,
-	Table
+	Table,
+	ScriptedTable
 };

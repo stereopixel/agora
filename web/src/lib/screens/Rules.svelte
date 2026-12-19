@@ -14,9 +14,8 @@
 	import AppHeader from '#lib/design/AppHeader.svelte';
 	import GameCover from '#lib/design/GameCover.svelte';
 	import Icon from '#lib/design/Icon.svelte';
-	import RulesReader from '#lib/design/RulesReader.svelte';
 	import Rulebook from '#lib/design/Rulebook.svelte';
-	import { ON_RULEBOOK } from '#lib/games/rules.js';
+	import { hasTutorial } from '#lib/tutorial/registry.js';
 	import SiteFooter from '#lib/design/SiteFooter.svelte';
 
 	interface Props {
@@ -29,10 +28,17 @@
 		};
 		/** The expansion or combo shown (its id), or null for the base game. */
 		expansion?: string | null;
+		reference?: Component<Record<string, unknown>> | null;
 		rules: Component<Record<string, unknown>> | null;
 		home?: string;
 	}
-	let { game, expansion: shown = null, rules: RulesBody, home = '/' }: Props = $props();
+	let {
+		game,
+		expansion: shown = null,
+		reference: ReferenceBody = null,
+		rules: RulesBody,
+		home = '/'
+	}: Props = $props();
 	/** What the page shows: one expansion (its `ids` just itself), or a combo. */
 	const expansion = $derived(
 		game.expansions
@@ -49,6 +55,14 @@
 	]);
 	const host = $derived(expansion?.ids.map((id) => `&expansion=${id}`).join('') ?? '');
 	const practice = $derived(expansion?.ids.map((id) => `&${id}=true`).join('') ?? '');
+	let bookPage = $state('play');
+	const refProps = $derived.by<Record<string, unknown>>(() => {
+		if (game.id !== 'emberholm' || !expansion) return {};
+		return {
+			ash: expansion.ids.includes('ashfleet'),
+			tide: expansion.ids.includes('tidewild') ? 'newShores' : null
+		};
+	});
 </script>
 
 <AppHeader {home} />
@@ -68,13 +82,18 @@
 			{/if}
 			<p class="text-lg text-ink-soft">{expansion ? expansion.blurb : game.blurb}</p>
 		</div>
-		<div class="flex gap-2.5">
+		<div class="flex flex-wrap gap-2.5">
 			<a class="btn-primary" href="/?host={game.id}{host}">
 				<Icon name="plus" size={18} /> Host a table
 			</a>
 			<a class="btn-secondary" href="/room?practice=1&game={game.id}{practice}">
 				<Icon name="bot" size={18} /> Practice
 			</a>
+			{#if !expansion && hasTutorial(game.id)}
+				<a class="btn-secondary" href="/tutorial?game={game.id}">
+					<Icon name="book" size={18} /> Play tutorial
+				</a>
+			{/if}
 		</div>
 	</div>
 	{#if tabs.length > 1}
@@ -103,14 +122,27 @@
 		</div>
 	{/if}
 	<div class="mt-6">
-		{#snippet body()}
+		{#snippet playBody()}
+			{#if ReferenceBody}<ReferenceBody {...refProps} />{:else}<p class="text-ink-soft">
+					Loading…
+				</p>{/if}
+		{/snippet}
+		{#snippet learnBody()}
 			{#if RulesBody}<RulesBody />{:else}<p class="text-ink-soft">Loading…</p>{/if}
 		{/snippet}
-		{#if ON_RULEBOOK.has(game.id)}
-			<Rulebook inline game={expansion?.name ?? game.name}>{@render body()}</Rulebook>
-		{:else}
-			<RulesReader inline game={expansion?.name ?? game.name}>{@render body()}</RulesReader>
-		{/if}
+		<Rulebook
+			inline
+			bind:page={bookPage}
+			game={expansion ? `${game.name} · ${expansion.name}` : game.name}
+			pages={ReferenceBody
+				? [
+						{ id: 'play', label: 'Play', body: playBody },
+						{ id: 'learn', label: 'Learn', body: learnBody }
+					]
+				: []}
+		>
+			{@render learnBody()}
+		</Rulebook>
 	</div>
 </main>
 <footer class="mx-auto w-full max-w-5xl px-4 sm:px-8">

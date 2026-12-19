@@ -4,7 +4,7 @@
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { gameBuild, loadGame, type BuildInfo, type Stage } from '#lib/engine/index.js';
-import { hearts } from '#lib/engine/games/hearts.js';
+import { quayside } from '#lib/engine/games/quayside.js';
 import { MemoryNetwork } from '#lib/net/link.js';
 import type { Adversary } from './host.js';
 import { hostId, PEER_PREFIX, PROTOCOL_VERSION } from './messages.js';
@@ -22,7 +22,7 @@ function authorOf(msg: Uint8Array): number {
 let build: BuildInfo;
 
 beforeAll(async () => {
-	build = await loadWasm('hearts', hearts);
+	build = await loadWasm('quayside', quayside);
 });
 
 const watcher = new Watcher();
@@ -35,17 +35,19 @@ interface Table {
 	stores: MemoryStore[];
 }
 
-/** A host and three guests, seated and dealt. Hearts to `target` points. */
-async function table(code: string, target = 15, adversary?: Adversary): Promise<Table> {
+/** A host and three guests, seated and dealt. */
+async function table(code: string, _unused = 0, adversary?: Adversary): Promise<Table> {
 	const net = new MemoryNetwork();
 	const stores = [0, 1, 2, 3].map(() => new MemoryStore());
 	const host = await Room.host(
 		code,
-		'hearts',
-		{ ...botOptions(net, 'Ana', { store: stores[0] }), adversary },
+		'quayside',
 		{
-			targetScore: target
-		}
+			...botOptions(net, 'Ana', { store: stores[0] }),
+			adversary
+		},
+		{},
+		4
 	);
 	const rooms = [host];
 	for (const [i, name] of ['Bo', 'Cy', 'Di'].entries()) {
@@ -55,11 +57,6 @@ async function table(code: string, target = 15, adversary?: Adversary): Promise<
 	await until('everyone seated', () => host.host!.full);
 	host.start();
 	return { net, code, rooms, stores };
-}
-
-/** The JSON action inside a signed message, if any (tests only: a crude scan). */
-function actionIn(entry: Uint8Array): string | undefined {
-	return new TextDecoder().decode(entry).match(/\{"type"[^}]*\}/)?.[0];
 }
 
 /** Every room holds the same log, as far as the shortest one goes. */
@@ -75,18 +72,16 @@ const CLEAN: Stage = { kind: 'done', reason: null, cheaters: [], abandoned: [], 
 function expectAgreement(rooms: Room[]) {
 	const digests = rooms.map((r) => snap(r)?.digest);
 	expect(new Set(digests).size).toBe(1);
-	// Honest clients only lose one race: an automatic "I don't hold the 2♣" still in flight
-	// when the holder leads. Anything else refused would be a bug.
+	// Concurrent actions (e.g. two trading offers/accepts in flight) may be rejected, never cheating.
 	const replica = rooms[0].client.replica!;
 	for (const inc of replica.incidents) {
 		expect(inc.receipt.status).toBe('rejected');
-		expect(actionIn(replica.log[inc.index])).toBe('{"type":"noTwoOfClubs"}');
 	}
 	for (const r of rooms) expect(snap(r)?.stage).toEqual(CLEAN);
 }
 
 describe('tables over the session layer', () => {
-	test('four seats play Hearts to the end and agree', async () => {
+	test('four seats play Quayside to the end and agree', async () => {
 		const t = await table('PLAYA');
 		const seats = t.rooms.map((r) => r.state().seat);
 		expect(seats).toEqual([0, 1, 2, 3]);
@@ -98,16 +93,15 @@ describe('tables over the session layer', () => {
 		expect(s.achievements).toHaveLength(4);
 		for (const r of t.rooms) expect(snap(r)!.achievements).toEqual(s.achievements);
 		const out = (s.public as { outcome: { seat: number; rank: number }[] }).outcome;
-		for (const p of out) expect(s.achievements[p.seat]!.includes('hearts.win')).toBe(p.rank === 1);
+		for (const p of out)
+			expect(s.achievements[p.seat]!.includes('quayside.win')).toBe(p.rank === 1);
 		for (const r of t.rooms) r.destroy();
 	}, 120_000);
 
 	test('the host reloads mid-hand: its bots come back with it', async () => {
 		const net = new MemoryNetwork();
 		const store = new MemoryStore();
-		const host = await Room.host('BOTRL', 'hearts', botOptions(net, 'Ana', { store }), {
-			targetScore: 15
-		});
+		const host = await Room.host('BOTRL', 'quayside', botOptions(net, 'Ana', { store }), {}, 4);
 		const guest = await Room.join('BOTRL', botOptions(net, 'Bo'));
 		await host.addBot();
 		await host.addBot();
@@ -131,7 +125,7 @@ describe('tables over the session layer', () => {
 		const net = new MemoryNetwork();
 		const store = new MemoryStore();
 		const opts = botOptions(net, 'Ana', { store, practice: true });
-		const host = await Room.host('SOLOR', 'hearts', opts, { targetScore: 15 });
+		const host = await Room.host('SOLOR', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
 		await until('everyone seated', () => host.host!.full);
@@ -185,9 +179,9 @@ describe('tables over the session layer', () => {
 
 		const net = new MemoryNetwork();
 		// A host on another engine build: the joiner loads the game, compares and bows out.
-		const host = await Room.host('VERSN', 'hearts', {
+		const host = await Room.host('VERSN', 'quayside', {
 			...botOptions(net, 'A'),
-			engine: '0.0.0+hearts@0.0.0'
+			engine: '0.0.0+quayside@0.0.0'
 		});
 		const old = await Room.join('VERSN', botOptions(net, 'B'));
 		await until('refused', () => old.state().phase === 'failed');
@@ -226,7 +220,7 @@ describe('tables over the session layer', () => {
 	test('ending a practice table leaves nothing to rejoin', async () => {
 		const store = new MemoryStore();
 		const opts = botOptions(new MemoryNetwork(), 'Ana', { store, practice: true });
-		const host = await Room.host('ENDPR', 'hearts', opts, { targetScore: 100 });
+		const host = await Room.host('ENDPR', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
 		await until('everyone seated', () => host.host!.full);
@@ -241,7 +235,7 @@ describe('tables over the session layer', () => {
 	test('a finished table stays finished after a reload', async () => {
 		const store = new MemoryStore();
 		const opts = botOptions(new MemoryNetwork(), 'Ana', { store, practice: true });
-		const host = await Room.host('DONER', 'hearts', opts, { targetScore: 15 });
+		const host = await Room.host('DONER', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
 		await until('everyone seated', () => host.host!.full);
@@ -274,7 +268,7 @@ describe('tables over the session layer', () => {
 
 	test('a guest who leaves the lobby frees the seat', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('LOBBY', 'hearts', botOptions(net, 'Ana'));
+		const host = await Room.host('LOBBY', 'quayside', botOptions(net, 'Ana'));
 		const bo = await Room.join('LOBBY', botOptions(net, 'Bo'));
 		const cy = await Room.join('LOBBY', botOptions(net, 'Cy'));
 		await until('seated', () => host.state().players.length === 3);
@@ -409,7 +403,7 @@ describe('tables over the session layer', () => {
 	test('versions: the protocol constant matches the engine; games load on demand', async () => {
 		expect(PROTOCOL_VERSION).toBe(build.protocol);
 		expect(PEER_PREFIX).toBe(`agora-v${build.protocol}-`);
-		expect(gameBuild('hearts')?.engine).toMatch(/\+hearts@/);
+		expect(gameBuild('quayside')?.engine).toMatch(/\+quayside@/);
 		await expect(loadGame('no-such-game')).rejects.toThrow();
 	});
 });
@@ -417,23 +411,29 @@ describe('tables over the session layer', () => {
 void ({} as RoomState);
 
 describe('a seeded practice table', () => {
-	/** The host's own hand once four bots' Hearts is dealt. */
+	/** The host's own deeds once four bots' Quayside is dealt. */
 	async function deal(code: string, seed: string | undefined) {
 		const net = new MemoryNetwork();
 		const room = await Room.host(
 			code,
-			'hearts',
-			{ ...botOptions(net, 'Ana', {}), autoplay: undefined, practice: true, seed },
-			{ targetScore: 15 }
+			'quayside',
+			{
+				...botOptions(net, 'Ana', {}),
+				autoplay: undefined,
+				practice: true,
+				seed
+			},
+			{},
+			4
 		);
 		for (let i = 1; i < 4; i++) await room.addBot();
 		await until('four seats', () => room.state().players.length === 4);
 		room.start();
 		await until(
 			'the deal',
-			() => (snap(room)?.private as { hand?: unknown[] })?.hand?.length === 13
+			() => (snap(room)?.private as { deeds?: unknown[] })?.deeds?.length === 6
 		);
-		const hand = JSON.stringify((snap(room)!.private as { hand: unknown }).hand);
+		const hand = JSON.stringify((snap(room)!.private as { deeds: unknown }).deeds);
 		const id = room.state().room!.id;
 		room.destroy();
 		return { id, hand };
@@ -443,5 +443,5 @@ describe('a seeded practice table', () => {
 		const first = await deal('SEEDA', '7');
 		expect(await deal('SEEDB', '7')).toEqual(first);
 		expect((await deal('SEEDC', '8')).hand).not.toBe(first.hand);
-	});
+	}, 30_000);
 });

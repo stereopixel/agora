@@ -122,6 +122,7 @@
 						<button
 							class="deed"
 							class:on
+							data-tut={d.lot !== null ? `deed:${d.lot}` : undefined}
 							aria-pressed={on}
 							aria-label="Lot {d.lot !== null ? d.lot + 1 : '?'}{d.lot !== null
 								? `, ${quarterOf(d.lot)}`
@@ -151,6 +152,7 @@
 			<ul
 				class="tiles swipe flex min-w-0 flex-1 gap-1.5 px-1 pt-1 pb-1 sm:justify-center sm:gap-2"
 				class:compact={!side && crowded}
+				data-tut="my-tiles"
 				aria-label="Your tiles"
 			>
 				{#each tiles as t (t.trade)}
@@ -159,6 +161,7 @@
 							class="tile"
 							class:on={tradePick === t.trade}
 							class:used={t.n < 1}
+							data-tut="tile:{t.trade}"
 							aria-pressed={canBuild ? tradePick === t.trade : undefined}
 							aria-label="{TRADES[t.trade].name} tile, complete at {TRADES[t.trade].full}{t.total >
 							1

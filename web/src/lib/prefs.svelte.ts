@@ -9,7 +9,6 @@ import { readStored, writeStored } from './storage.js';
 export type Theme = 'system' | 'light' | 'dark';
 
 const THEME = 'agora.theme';
-const DECK = 'agora.fourColour';
 const RELAY = 'agora.relayOnly';
 const RULES = 'agora.rulesSize';
 const MOTTOS = 'agora.hideMottos';
@@ -21,7 +20,6 @@ const MIX = 'agora.mix';
 const MUSIC = 'agora.music';
 const AMBIENCE = 'agora.ambience';
 const NEWS = 'agora.keepNews';
-const NUMBERS = 'agora.hexNumbers';
 
 /** Default master loudness (0–1): quiet enough not to startle. */
 export const DEFAULT_VOLUME = 0.8;
@@ -33,7 +31,6 @@ const initialTheme = (): Theme => {
 
 export const prefs = $state({
 	theme: initialTheme(),
-	fourColour: typeof window !== 'undefined' && readStored(DECK) === '1',
 	/** Connect only through the relay, so other players never see this browser's address. */
 	relayOnly: typeof window !== 'undefined' && readStored(RELAY) === '1',
 	/** Text size in the rules reader: 0, 1 (default) or 2. */
@@ -49,8 +46,6 @@ export const prefs = $state({
 	seatShapes: typeof window !== 'undefined' && readStored(SHAPES) === '1',
 	/** Keep what happened at the table (who got and lost what) until you dismiss it. */
 	keepNews: typeof window !== 'undefined' && readStored(NEWS) === '1',
-	/** Number the hexes and rulers on Dustreach's board. */
-	hexNumbers: typeof window !== 'undefined' && readStored(NUMBERS) === '1',
 	/** Play sound at the table. */
 	sound: typeof window === 'undefined' || readStored(SOUND) !== '0',
 	/** Master loudness, 0–1. */
@@ -101,11 +96,6 @@ export function setKeepNews(on: boolean) {
 	writeStored(NEWS, on ? '1' : null);
 }
 
-export function setHexNumbers(on: boolean) {
-	prefs.hexNumbers = on;
-	writeStored(NUMBERS, on ? '1' : null);
-}
-
 export function setSeatShapes(on: boolean) {
 	prefs.seatShapes = on;
 	writeStored(SHAPES, on ? '1' : null);
@@ -137,9 +127,4 @@ export function setTheme(theme: Theme) {
 export function setRelayOnly(on: boolean) {
 	prefs.relayOnly = on;
 	writeStored(RELAY, on ? '1' : null);
-}
-
-export function setFourColour(on: boolean) {
-	prefs.fourColour = on;
-	writeStored(DECK, on ? '1' : null);
 }

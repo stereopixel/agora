@@ -21,6 +21,7 @@
 <button
 	class="drawn plate"
 	data-drawn
+	data-tut="drawn-tile"
 	class:yours={onturn}
 	style:--edge={seat === null ? 'var(--plate-line)' : `var(--seat-${seat % 8})`}
 	disabled={!onturn}
@@ -38,7 +39,9 @@
 		{/if}
 	{/if}
 	{#if left !== null}
-		<span class="left" aria-hidden="true"><b class="num">{left}</b> left</span>
+		<span class="left" data-tut="tiles-left" aria-hidden="true">
+			<b class="num">{left}</b> left
+		</span>
 	{/if}
 </button>
 

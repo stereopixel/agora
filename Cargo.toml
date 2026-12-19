@@ -7,14 +7,10 @@ members = [
     "crates/agora_wasm",
     "crates/agora_sim",
     "crates/agora_hex",
-    "crates/games/hearts",
-    "crates/games/hearts/wasm",
     "crates/games/quayside",
     "crates/games/quayside/wasm",
     "crates/games/emberholm",
     "crates/games/emberholm/wasm",
-    "crates/games/dustreach",
-    "crates/games/dustreach/wasm",
     "crates/games/briarwood",
     "crates/games/briarwood/wasm",
     "crates/games/driftwake",
@@ -43,10 +39,8 @@ base64 = { version = "0.22", default-features = false, features = ["alloc"] }
 curve25519-dalek = { version = "5", default-features = false, features = ["alloc", "zeroize", "precomputed-tables"] }
 agora_sim = { path = "crates/agora_sim" }
 agora_hex = { path = "crates/agora_hex" }
-game_hearts = { path = "crates/games/hearts" }
 game_quayside = { path = "crates/games/quayside" }
 game_emberholm = { path = "crates/games/emberholm" }
-game_dustreach = { path = "crates/games/dustreach" }
 game_briarwood = { path = "crates/games/briarwood" }
 game_driftwake = { path = "crates/games/driftwake" }
 game_marchwall = { path = "crates/games/marchwall" }
@@ -74,9 +68,6 @@ opt-level = 3
 opt-level = 2
 
 [profile.dev.package.game_emberholm]
-opt-level = 2
-
-[profile.dev.package.game_dustreach]
 opt-level = 2
 
 [profile.dev.package.game_briarwood]

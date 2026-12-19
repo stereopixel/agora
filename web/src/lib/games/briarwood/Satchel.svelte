@@ -66,7 +66,7 @@
 		{#if part !== 'rest'}
 			<ul class="flex gap-1" class:scroll={!compact} class:flex-wrap={compact} aria-label="Items">
 				{#each w.items as x, i (i)}
-					<li class="flex-none">
+					<li class="flex-none" data-tut="item:{i}">
 						{#if pickable}
 							<button
 								class="block min-h-11 min-w-11 rounded-md"

@@ -105,8 +105,8 @@ await run(async () => {
 	await until('the host is in the lobby', async () => (await state(host))?.phase === 'lobby');
 	if (!(await text(host)).includes(PASSWORD)) throw new Error('the host page hides its password');
 
-	// Bo follows the invite link and takes a seat.
-	const bo = await open(await ctx(), 'Bo', `${ORIGIN}/join?code=${CODE}&game=hearts${hash}`);
+	// Bo follows the bare code-only invite link (live peek fetches game details) and takes a seat.
+	const bo = await open(await ctx(), 'Bo', `${ORIGIN}/join?code=${CODE}${hash}`);
 	await until('Bo sees the invitation', async () => click(bo, 'Take a seat'));
 	await until('Bo is in the lobby', () =>
 		bo.evaluate(

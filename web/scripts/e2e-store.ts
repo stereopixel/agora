@@ -1,6 +1,6 @@
 // End to end for looks, accounts, purchases and badges, relayed through TURN only.
 //
-// The real API (server/, on the agora_test database) and real Chrome browsers, 4 seats at Hearts
+// The real API (server/, on the agora_test database) and real Chrome browsers, 4 seats at Quayside
 // with `relayOnly` on, so every connection goes through coturn with /api/turn's credentials.
 //
 // Sales open (default, STORE=true on the API and in /config.js):
@@ -138,7 +138,7 @@ await run(
 			const page = await newPage(ctx, config);
 			if (look)
 				await page.evaluateOnNewDocument(
-					(v) => localStorage.setItem('agora.look.hearts', v),
+					(v) => localStorage.setItem('agora.look.quayside', v),
 					JSON.stringify(look)
 				);
 			await page.goto(url);
@@ -173,9 +173,9 @@ await run(
 			if (/\b(store|buy|sign in)\b/i.test(home)) throw new Error('the home page mentions buying');
 			await probe.close();
 			log('/store, /account and the account API are 404; the home page never mentions buying');
-			buyer = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&host=1&bot=1&targetScore=26`);
-			guestLooks = [undefined, undefined, { cardBack: 'hearts-back-graphite' }, undefined];
-			want = { table: '#1f2b4a', backs: { 0: '#4f46e5', 2: '#4a505b' } };
+			buyer = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall`);
+			guestLooks = [undefined, undefined, undefined, undefined];
+			want = { table: '', backs: {} };
 		} else {
 			// 1. Sign in with an emailed code.
 			const email = `e2e-${randomBytes(4).toString('hex')}@example.test`;
@@ -201,27 +201,27 @@ await run(
 			);
 			log(`signed in by emailed code as ${userId}`);
 
-			// 2. Buy a pack (Polar's webhook, signed).
+			// 2. Buy a style (Polar's webhook, signed).
 			const paid = await webhook('order.paid', {
 				id: `ord_${randomBytes(4).toString('hex')}`,
 				status: 'paid',
 				total_amount: 399,
 				currency: 'eur',
 				product_id: 'prod_e2e',
-				product: { id: 'prod_e2e', metadata: { item: 'hearts-pack-hearth' } },
+				product: { id: 'prod_e2e', metadata: { item: 'marchwall-lowpoly' } },
 				customer: { external_id: userId },
 				metadata: {}
 			});
 			if (paid.outcome !== 'applied') throw new Error(`webhook: ${paid.outcome}`);
 			await buyer.reload();
 			await until('the purchase shows', () =>
-				buyer.evaluate(() => document.body.innerText.includes('Hearth pack'))
+				buyer.evaluate(() => document.body.innerText.includes('Low poly'))
 			);
-			log('order.paid applied; the account owns the Hearth pack');
-			await buyer.goto(`${ORIGIN}/room?code=${CODE}&host=1&bot=1&targetScore=26`);
-			// Seat 3 forces the pack's back without owning it.
-			guestLooks = [undefined, undefined, undefined, { cardBack: 'hearts-back-ember' }];
-			want = { table: '#5a1f2a', backs: { 0: '#d4552f', 3: '#4f46e5' } };
+			log('order.paid applied; the account owns Marchwall Low poly');
+			await buyer.goto(`${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall`);
+			// Seat 3 forces Steampunk without owning it.
+			guestLooks = [undefined, undefined, undefined, { style: 'marchwall-steampunk' }];
+			want = { table: '', backs: {} };
 		}
 
 		// 3. The creator picks in the lobby's look picker.
@@ -239,23 +239,23 @@ await run(
 		};
 		await buyer.evaluate(() =>
 			[...document.querySelectorAll('button')]
-				.find((b) => b.textContent?.includes('Your look'))
+				.find(
+					(b) =>
+						b.textContent?.includes('Table and your look') || b.textContent?.includes('Your look')
+				)
 				?.click()
 		);
 		await buyer.waitForSelector('dialog[open]');
 		if (CLOSED) {
-			await pick(buyer, 'Midnight');
+			await pick(buyer, 'Storybook');
 			const offered = await buyer.evaluate(() => document.querySelector('dialog')!.innerText);
-			if (/Ember|Claret|Get more looks/.test(offered))
+			if (/Low poly|Steampunk|More looks/.test(offered))
 				throw new Error('the picker offers paid skins with sales closed');
 		} else {
-			await pick(buyer, 'Ember');
-			await pick(buyer, 'Claret');
+			await pick(buyer, 'Low poly');
 		}
 		await buyer.keyboard.press('Escape');
-		log(
-			`creator picked ${CLOSED ? 'the free Midnight table' : 'the Hearth pack’s back and table'}`
-		);
+		log(`creator picked ${CLOSED ? 'the free Storybook style' : 'the paid Low poly style'}`);
 
 		for (let i = 1; i < 4; i++) {
 			pages.push(await open(contexts[i], `${ORIGIN}/room?code=${CODE}&bot=1`, guestLooks[i]));
@@ -277,8 +277,7 @@ await run(
 			for (const [i, p] of pages.entries()) {
 				const b = (await state(p))!.badges;
 				if (
-					JSON.stringify(b) !==
-					JSON.stringify([{ items: ['hearts-pack-hearth'] }, null, null, null])
+					JSON.stringify(b) !== JSON.stringify([{ items: ['marchwall-lowpoly'] }, null, null, null])
 				)
 					throw new Error(`seat ${i} sees badges ${JSON.stringify(b)}`);
 			}

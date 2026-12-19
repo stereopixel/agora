@@ -186,6 +186,7 @@
 		class:blocked={!!a.why}
 		class:ready={!a.why && !a.on && a.cost !== undefined}
 		class:roomy={grid && !dense}
+		data-tut={ghost ? undefined : `act:${a.id}`}
 		aria-disabled={a.why ? 'true' : undefined}
 		aria-pressed={a.on === undefined ? undefined : a.on}
 		aria-describedby={a.why && !ghost ? `why-${a.id}` : undefined}
@@ -221,6 +222,7 @@
 		class:full={grid}
 		class:on={a.on}
 		class:blocked={!!a.why}
+		data-tut={ghost ? undefined : `act:${a.id}`}
 		aria-disabled={a.why ? 'true' : undefined}
 		aria-pressed={a.on === undefined ? undefined : a.on}
 		aria-expanded={a.opens && grid ? !!a.on : undefined}

@@ -32,6 +32,9 @@ pub use view::{PrivateView, PublicView};
 #[serde(rename_all = "camelCase")]
 pub struct Config {
     pub no_big_contracts: bool,
+    /// Optional Prestige target for short/tutorial games (default: `rules::WIN_PRESTIGE`).
+    #[serde(default, skip_serializing)]
+    pub win_prestige: Option<u8>,
 }
 
 /// The game the table size plays (D2.6).
@@ -182,7 +185,7 @@ pub struct Proposal {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "type")]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type")]
 pub enum Action {
     /// D2.4, D4.4.1: put this objective under the deck.
     KeepObjectives {
@@ -598,7 +601,7 @@ impl Player {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", tag = "type")]
+#[serde(rename_all = "camelCase", rename_all_fields = "camelCase", tag = "type")]
 pub enum Event {
     FirstMissionLeader { seat: Seat, dice: Vec<Vec<u8>> },
     Turn { seat: Seat, turn: u16 },

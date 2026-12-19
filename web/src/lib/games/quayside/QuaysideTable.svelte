@@ -23,11 +23,15 @@
 	import { panelOf } from '#lib/design/table/panel.js';
 	import type { Mat } from '#lib/design/table/mat.js';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import PanZoom from '#lib/design/table/PanZoom.svelte';
+	import { IDENTITY, MAX_SCALE, type PanZoomState } from '#lib/design/table/pan-zoom.js';
+	import type { View } from '../fit.js';
 	import FxLayer from '#lib/fx/FxLayer.svelte';
 	import { FxPlayer } from '#lib/fx/fx.svelte.js';
 	import { useBed } from '#lib/audio/beds.svelte.js';
 	import { LOT, matFor, SHOP } from './mat.js';
-	import { ART } from './px.js';
+	import { ART, HAS_PORTRAIT } from './px.js';
+	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
 	import { yearTrack } from './track.js';
 	import { fxForBeat, fxForDiff } from './fx.js';
 	import type { Change } from '#lib/design/table/ChangePip.svelte';
@@ -91,6 +95,7 @@
 	import { useSounds } from '../sounds.svelte.js';
 	import { beatCues, cuesFor, PACK } from './sounds.js';
 	import TradeTile from './TradeTile.svelte';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 
 	type Props = TableProps<Action>;
 	let {
@@ -114,6 +119,7 @@
 	}));
 	provideArt(() => artRoot('quayside', watch.art));
 	const { name, who, isBot, online, avatar, seatSkin } = watch;
+	const tutorial = useTutorial();
 
 	const snap = $derived(rs.snapshot);
 	const pub = $derived(watch.pub);
@@ -348,6 +354,16 @@
 	const noRailSide = $derived(sideMode && !wide.current);
 	/** Short landscape (`≤ 540px` tall): prompt moves into the left column so the board keeps full height. */
 	const shortSide = $derived(compactLandscape.current && !wide.current);
+	/** Portrait phone / narrow portrait window: switch to the 2×3 vertical city when built. */
+	const portraitTown = $derived(!sideMode && !wide.current && HAS_PORTRAIT);
+	const activeTown = $derived(portraitTown ? TOWN_PORTRAIT : TOWN_WIDE);
+	const panBounds = $derived({ x0: 0, y0: 0, x1: activeTown.width, y1: activeTown.height });
+	function initialCamera(base: View): PanZoomState {
+		if (!portraitTown) return IDENTITY;
+		const coreW = TOWN_PORTRAIT.core.x1 - TOWN_PORTRAIT.core.x0;
+		const scale = Math.max(1, Math.min(MAX_SCALE, base.w / coreW));
+		return { scale, tx: 0, ty: 0 };
+	}
 
 	const composing = $derived(offering && wide.current && phase === 'trading' && !rs.busy);
 	$effect(() => {
@@ -715,6 +731,30 @@
 	const built = $derived(
 		TRADES.map((t) => (pub?.lots ?? []).filter((l) => l.shop === t.id).length)
 	);
+
+	$effect(() => {
+		if (!tutorial?.active) return;
+		const keptLots = dealt
+			.filter((d) => keeping.has(d.card) && d.lot !== null)
+			.map((d) => d.lot as number);
+		const tradeOfCard = (c: number) => pub?.tileTrades.find(([id]) => id === c)?.[1] ?? -1;
+		const offerGiveTrades = draft.give.tiles.map(tradeOfCard).filter((t) => t >= 0);
+		const offerTakeTrades = draft.take.tiles.map(tradeOfCard).filter((t) => t >= 0);
+		const snapDraft = {
+			keptLots,
+			offering,
+			offerTo: draft.to,
+			offerGiveLots: [...draft.give.lots],
+			offerGiveTrades,
+			offerGiveMoney: draft.give.money,
+			offerTakeLots: [...draft.take.lots],
+			offerTakeTrades,
+			tradePick,
+			planned: plan.items.map((p) => ({ lot: p.lot, trade: p.trade })),
+			counting: yearBeats.counting
+		};
+		untrack(() => tutorial.reportDraft(snapDraft));
+	});
 </script>
 
 {#snippet offerCard(o: OfferT)}
@@ -766,7 +806,7 @@
 		{/if}
 		{#each others as s (s)}
 			{@const statusNote = seatStatus(s)}
-			<div data-mat-seat={s}>
+			<div data-mat-seat={s} data-tut={s === others[0] ? 'opp-panel' : undefined}>
 				<SeatPanel
 					compact
 					{...panelOf(mats[s])}
@@ -785,6 +825,7 @@
 						{#if canOffer(s)}
 							<button
 								class="btn-ghost h-9 w-full justify-center text-xs"
+								data-tut="offer-to:{s}"
 								onclick={() => openOffer({ to: s })}
 							>
 								<Icon name="swap" size={14} /> Offer to {name(s)}
@@ -841,7 +882,11 @@
 
 {#snippet promptAction()}
 	{#if yearBeats.counting}
-		<PromptAction label={ending ? 'Show results' : 'Skip'} onclick={() => yearBeats.skip()} />
+		<PromptAction
+			label={ending ? 'Show results' : 'Skip'}
+			tut="skip-beats"
+			onclick={() => yearBeats.skip()}
+		/>
 	{:else if phase === 'keeping' && canKeep}
 		<StagedActions
 			label={`Keep ${keeping.size}/${pub?.keep}`}
@@ -857,7 +902,12 @@
 			onundo={plan.size || tradePick !== null || lotPick !== null ? undoBuild : null}
 		/>
 	{:else if phase === 'trading' && !amDone && !composing}
-		<PromptAction label="Done" disabled={rs.busy} onclick={() => send({ type: 'done' })} />
+		<PromptAction
+			label="Done"
+			tut="trading-done"
+			disabled={rs.busy}
+			onclick={() => send({ type: 'done' })}
+		/>
 	{/if}
 {/snippet}
 
@@ -884,7 +934,7 @@
 {/snippet}
 
 {#snippet myHead(m: Mat)}
-	<div data-mat-seat={me}>
+	<div data-mat-seat={me} data-tut="me-panel">
 		<SeatPanel
 			{...panelOf(m)}
 			name="You"
@@ -1003,7 +1053,7 @@
 {#snippet businesses()}
 	<div class="flex flex-col gap-2">
 		{#if hasBusinesses}
-			<section class="biz-card plate">
+			<section class="biz-card plate" data-tut="my-businesses">
 				<h3 class="biz-head">Your businesses</h3>
 				<MyBusinesses {pub} {me} />
 			</section>
@@ -1039,7 +1089,7 @@
 	<YearCard year={pub?.year ?? 0} years={pub?.years ?? YEARS} />
 {/snippet}
 
-{#snippet townBoard(room: StageRoom)}
+{#snippet townBoard(room: StageRoom, transformView?: (base: View) => View)}
 	{#if pub}
 		<Board
 			{seatSkin}
@@ -1055,6 +1105,8 @@
 			highlightSeat={shown}
 			beat={yearBeats.now}
 			sea={room}
+			portrait={portraitTown}
+			{transformView}
 			class="h-full w-full"
 		/>
 	{/if}
@@ -1107,7 +1159,14 @@
 		<!-- the painted canal town, filling the stage clear of the top year pill & bottom TurnBar -->
 		<Stage {news} status={yearStrip} prompt={sideMode && !shortSide ? whatNow : undefined}>
 			{#snippet children(room: StageRoom)}
-				{@render townBoard(room)}
+				<PanZoom
+					{room}
+					of="the town"
+					bounds={panBounds}
+					initial={initialCamera}
+					resetKey={portraitTown}
+					children={townBoard}
+				/>
 			{/snippet}
 		</Stage>
 
@@ -1168,7 +1227,7 @@
 		/>
 	{/if}
 
-	{#if ending && !yearBeats.counting}
+	{#if ending && !yearBeats.counting && !tutorial?.active}
 		<Results
 			headline={ending.headline}
 			message={ending.message}

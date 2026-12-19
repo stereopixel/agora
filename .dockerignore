@@ -6,6 +6,14 @@ target
 .tools
 .git
 .env*
-# painted art sets load from the art bucket (ART_ORIGIN), not the image
-web/static/art/emberholm/*
-web/static/art/marchwall/*
+art
+# painted art sets load from the art bucket (ART_ORIGIN), not the image; keep kit.json for builds
+web/static/art/briarwood/*/**
+web/static/art/driftwake/*/**
+web/static/art/emberholm/*/**
+web/static/art/marchwall/*/**
+web/static/art/quayside/*/**
+web/static/art/taproom/*/**
+!web/static/art/briarwood/*/kit.json
+!web/static/art/emberholm/*/kit.json
+!web/static/art/quayside/*/kit.json

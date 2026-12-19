@@ -7,18 +7,6 @@
     "coins-6500": { "price": 4999, "coins": 6500 }
   },
   "coins": {
-    "hearts-back-ember": 200,
-    "hearts-back-lagoon": 200,
-    "hearts-table-claret": 300,
-    "hearts-table-felt": 300,
-    "hearts-pack-hearth": 400,
-    "hearts-pack-club": 400,
-    "quayside-rim-copper": 200,
-    "quayside-rim-frost": 200,
-    "quayside-board-lantern": 300,
-    "quayside-board-winter": 300,
-    "quayside-pack-lantern": 400,
-    "quayside-pack-winter": 400,
     "marchwall-lowpoly": 400,
     "marchwall-steampunk": 900
   }

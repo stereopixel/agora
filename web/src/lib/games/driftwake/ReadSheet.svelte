@@ -26,11 +26,11 @@
 			<div class="mx-auto w-full max-w-xs"><ShipPartCard id={reading.shipPart} full /></div>
 			<p class="mt-3 text-sm">{shipPartHelp(reading.shipPart)}</p>
 		{:else if 'contract' in reading}
-			<div class="mx-auto h-36 w-full max-w-xs"><ContractCard id={reading.contract} /></div>
+			<div class="mx-auto aspect-[3/2] w-full max-w-xs"><ContractCard id={reading.contract} /></div>
 			<p class="mt-3 text-sm">{contractHelp(reading.contract)}</p>
 		{:else}
-			<div class="mx-auto w-40">
-				<div class="aspect-[5/7]"><CardFace face={reading.face} /></div>
+			<div class="mx-auto w-44">
+				<div class="aspect-[2/3]"><CardFace face={reading.face} /></div>
 			</div>
 			{@const crew = crewOf(reading.face)}
 			{@const kind = kindOf(reading.face)}

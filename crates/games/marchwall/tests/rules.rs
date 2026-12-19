@@ -151,7 +151,11 @@ fn r5_2_each_arm_of_a_village_is_its_own_road() {
     );
 
     let straight = id("road-straight");
-    let mut t = Table::stacked_with(&Config { farmers: false }, 2, &[straight, village]);
+    let mut t = Table::stacked_with(
+        &Config { farmers: false, ..Default::default() },
+        2,
+        &[straight, village],
+    );
     t.play(0, (1, 0, 0), Some(Piece::Road(0))).expect("road east, with a traveller");
     let open = offered(&t, (2, 0, 0), |p| matches!(p, Piece::Road(_)));
     assert_eq!(open, vec![Piece::Road(0), Piece::Road(1)], "only the west arm is taken");
@@ -311,7 +315,7 @@ fn r5_2_an_occupied_road_takes_no_second_follower() {
     let a = id("priory-road");
     let c = id("road-straight");
     // Farmers off: the new tile's fields would otherwise take a herder, which is not this rule.
-    let mut t = Table::stacked_with(&Config { farmers: false }, 2, &[a, c]);
+    let mut t = Table::stacked_with(&Config { farmers: false, ..Default::default() }, 2, &[a, c]);
     t.play(0, (1, 0, turn_for(a, Kind::Road, 3)), Some(Piece::Road(0))).expect("road, traveller");
     t.play(1, (-1, 0, turn_for(c, Kind::Road, 1)), None).expect("straight road extends west");
     // The new tile's only road is the same, occupied road, so seat 1 has nothing to deploy.
@@ -467,8 +471,23 @@ fn r13_5_a_field_scores_for_each_completed_adjacent_town() {
 #[test]
 fn r13_6_farmers_off_offers_no_herders() {
     assert!(Config::default().farmers, "Farmers is on by default");
-    let config = Config { farmers: false };
+    let config = Config { farmers: false, ..Default::default() };
     let table = Table::stacked_with(&config, 2, &[id("priory")]);
     let herders = offered(&table, (0, 1, 0), |p| matches!(p, Piece::Meadow(_))).len();
     assert_eq!(herders, 0, "no herders with Farmers off");
+}
+
+/// Optional `pile_size` caps the draw pile so short/tutorial games reach real R9.1/R10 end scoring.
+#[test]
+fn pile_size_caps_draw_pile_and_finishes() {
+    let config = Config { farmers: true, pile_size: Some(2) };
+    let cap = id("town-cap");
+    let priory = id("priory");
+    let mut table = Table::stacked_with(&config, 2, &[cap, priory]);
+    assert_eq!(table.game().zones().len(Zone::Pile), 1, "1 drawn, 1 left in pile");
+    table.play(0, (0, -1, 0), Some(Piece::Town(0))).expect("close town for 4");
+    assert_eq!(table.game().scores()[0], 4);
+    table.play(1, (0, 1, 0), Some(Piece::Priory)).expect("place priory as last tile");
+    assert_eq!(table.game().phase(), Phase::Finished);
+    assert_eq!(table.game().scores()[1], 2, "incomplete priory scores 1 + 1 neighbour at game end");
 }

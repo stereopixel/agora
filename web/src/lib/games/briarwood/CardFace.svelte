@@ -1,11 +1,12 @@
 <!--
-	A Briarwood card: the suit's woodland view with its painted medallion on the corner and the
-	card's item or emblem on the other, then its name, what kind of card it is, and its crafting
-	cost as painted suit badges. A hidden card (`face` null) shows the back. Sized by its container
-	(the hand gives each card its width); every row is one height so a hand never jumps.
+	A Briarwood card (Option B1 — Woodland Cinema, powered by shared `ArtCard`):
+	full-bleed woodland painting with painted suit medallion & item/emblem in the top corners,
+	centered bold name, kind, readable effect text, and craft-cost suit pips over a deep forest
+	scrim. A hidden card (`face` null) shows the woodland back.
 -->
 <script lang="ts">
-	import { ITEM_NAME, SUIT_NAME, cardOf } from './data.js';
+	import ArtCard from '#lib/design/ArtCard.svelte';
+	import { ITEM_NAME, SUIT_NAME, cardOf, cardText } from './data.js';
 	import SuitGlyph from './SuitGlyph.svelte';
 	import { ART } from './px.js';
 
@@ -16,7 +17,6 @@
 	}
 	let { face, small = false }: Props = $props();
 	const d = $derived(face === null ? undefined : cardOf(face));
-	/** The art window: the suit's woodland view, and the card's item or the emblem of its kind. */
 	const emblem = $derived.by(() => {
 		if (!d) return '';
 		switch (d.kind.type) {
@@ -43,121 +43,140 @@
 				return 'Dominance';
 		}
 	});
+	const effect = $derived(d ? cardText(d) : '');
 </script>
 
 {#if !d}
-	<div class="back card size-full rounded-lg" aria-hidden="true"></div>
+	<div class="back card aspect-[5/7] size-full rounded-xl" aria-hidden="true"></div>
 {:else if small}
 	<div
-		class="paper card flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold"
+		class="paper-sm card flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold"
 		style:--suit="var(--bw-{d.suit})"
 	>
 		<SuitGlyph suit={d.suit} size={20} />
 		<span class="truncate">{d.name}</span>
 	</div>
 {:else}
-	<div class="sizer size-full">
-		<div
-			class="paper card flex aspect-[5/7] size-full flex-col overflow-hidden rounded-lg"
-			style:--suit="var(--bw-{d.suit})"
-			aria-label="{d.name}, {SUIT_NAME[d.suit]}"
+	<div class="bw-card size-full" style:--suit="var(--bw-{d.suit})">
+		<ArtCard
+			art={ART.href(`card-${d.suit}`)}
+			artPos="center 22%"
+			aspect="5/7"
+			tone="var(--bw-{d.suit})"
+			scrim="14 22 16"
+			label="{d.name}, {SUIT_NAME[d.suit]}: {effect}"
 		>
-			<div class="art" aria-hidden="true">
-				<img src={ART.href(`card-${d.suit}`)} alt="" class="view" draggable="false" />
+			{#snippet topLeft()}
 				<SuitGlyph suit={d.suit} size={32} class="medal" />
+			{/snippet}
+			{#snippet topRight()}
 				<img src={ART.href(emblem)} alt="" class="emblem" draggable="false" />
-			</div>
-			<div
-				class="words flex flex-1 flex-col items-center justify-center gap-[3%] px-[6%] text-center"
-			>
-				<p class="name leading-tight font-semibold">{d.name}</p>
+			{/snippet}
+			{#snippet footer()}
+				<p class="name">{d.name}</p>
 				<p class="kind">{kind}</p>
-			</div>
-			<div class="cost flex items-center justify-center gap-[3%] px-[6%]" title="Craft cost">
-				{#each d.cost as c, i (i)}
-					{#if c === 'any'}
-						<span class="any" role="img" aria-label="any suit"></span>
-					{:else}
-						<SuitGlyph suit={c.suit} size={20} class="pip" />
-					{/if}
-				{/each}
-			</div>
-		</div>
+				{#if effect}
+					<p class="fx">{effect}</p>
+				{/if}
+				{#if d.cost.length}
+					<div class="cost-row" title="Craft cost">
+						{#each d.cost as c, i (i)}
+							{#if c === 'any'}
+								<span class="any" role="img" aria-label="any suit"></span>
+							{:else}
+								<SuitGlyph suit={c.suit} size={20} class="pip" />
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			{/snippet}
+		</ArtCard>
 	</div>
 {/if}
 
 <style>
-	.paper {
-		background: var(--bw-card);
-		color: var(--bw-card-ink);
-		border: 3px solid var(--suit);
-		box-shadow: var(--shadow-card, 0 1px 2px rgb(0 0 0 / 0.3));
-	}
-	.sizer {
-		container-type: inline-size;
-	}
-	.art {
-		position: relative;
-		flex: none;
-		height: 38%;
-		overflow: hidden;
-		border-bottom: 3px solid var(--suit);
-	}
-	.view {
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		max-width: none;
-		object-fit: cover;
-	}
-	.art :global(.medal) {
-		position: absolute;
-		top: 4%;
-		left: 4%;
-		width: clamp(22px, 30cqw, 40px);
+	.bw-card :global(.medal) {
+		width: clamp(22px, 24cqw, 34px);
 		height: auto;
-		filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.45));
+		filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.65));
 	}
 	.emblem {
-		position: absolute;
-		right: 4%;
-		bottom: 6%;
-		width: clamp(20px, 28cqw, 36px);
+		width: clamp(20px, 23cqw, 34px);
+		height: auto;
 		max-width: none;
-		filter: drop-shadow(1px 2px 1px rgb(0 0 0 / 0.45));
+		filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.65));
 	}
 	.name {
-		/* sized so the longest word fits a line: a name never breaks inside a word */
-		font-size: clamp(0.5rem, 13cqw, 0.9rem);
+		margin: 0;
+		width: 100%;
+		font-size: clamp(0.68rem, 13.5cqw, 0.96rem);
+		font-weight: 800;
+		line-height: 1.12;
+		color: var(--on-night, #fff);
+		text-shadow: 0 1px 4px rgb(0 0 0 / 0.95);
 		word-break: keep-all;
 	}
 	.kind {
-		font-size: clamp(0.55rem, 11cqw, 0.72rem);
-		color: color-mix(in srgb, var(--bw-card-ink) 70%, transparent);
+		margin: 0;
+		font-size: clamp(0.54rem, 9.5cqw, 0.66rem);
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: color-mix(in srgb, var(--suit) 55%, var(--on-night, #fff));
 	}
-	.cost {
-		min-height: clamp(20px, 22cqw, 30px);
-		padding-block: 3%;
-		background: color-mix(in srgb, var(--suit) 18%, var(--bw-card));
-		border-top: 2px solid var(--suit);
+	.fx {
+		margin: 0.14rem 0 0;
+		font-size: clamp(0.6rem, 9.8cqw, 0.74rem);
+		line-height: 1.24;
+		color: rgb(238 244 240 / 0.92);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
 	}
-	.cost :global(.pip),
+	.cost-row {
+		margin-top: 0.25rem;
+		padding: 0.15rem 0.5rem;
+		border-radius: 999px;
+		background: rgb(255 255 255 / 0.1);
+		border: 1px solid color-mix(in srgb, var(--suit) 68%, transparent);
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.2rem;
+	}
+	.cost-row :global(.pip),
 	.any {
-		width: clamp(14px, 17cqw, 24px);
-		height: clamp(14px, 17cqw, 24px);
+		width: clamp(14px, 15cqw, 20px);
+		height: clamp(14px, 15cqw, 20px);
 	}
-	/* any suit: the four medallions' colours in quarters */
 	.any {
 		display: inline-block;
 		border-radius: 50%;
-		border: 2px solid var(--bw-card-edge);
+		border: 1.5px solid var(--bw-card-edge);
 		background: conic-gradient(
 			var(--bw-fox) 0 25%,
 			var(--bw-rabbit) 0 50%,
 			var(--bw-bird) 0 75%,
 			var(--bw-mouse) 0
 		);
+	}
+	@container (max-width: 112px) {
+		.fx {
+			display: none;
+		}
+		.cost-row {
+			margin-top: 0.15rem;
+			padding: 0.1rem 0.35rem;
+		}
+	}
+	.paper-sm {
+		background: var(--night, var(--surface));
+		color: var(--on-night, var(--ink));
+		border: 1px solid color-mix(in srgb, var(--suit) 55%, var(--line));
+		border-left: 3.5px solid var(--suit);
+		box-shadow: var(--shadow-card, 0 1px 3px rgb(0 0 0 / 0.35));
 	}
 	.back {
 		background: repeating-linear-gradient(

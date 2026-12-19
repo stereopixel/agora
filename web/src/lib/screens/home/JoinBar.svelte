@@ -1,14 +1,12 @@
-<!-- The two things people come to do, on the hero's night band: join with a code, or open a table. -->
+<!-- Joining with a 5-letter table code, or jumping down to pick a game to play. -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 	import { CODE_LENGTH, isValidCode, normalizeCode } from '#lib/net/room-code.js';
 
 	interface Props {
 		onJoin: (code: string) => void;
-		onHost: () => void;
-		onPractice: () => void;
 	}
-	let { onJoin, onHost, onPractice }: Props = $props();
+	let { onJoin }: Props = $props();
 
 	let code = $state('');
 	let touched = $state(false);
@@ -21,7 +19,7 @@
 	}
 </script>
 
-<div class="mt-7 grid max-w-md gap-2.5">
+<div class="mt-7 grid max-w-md gap-3">
 	<form class="flex gap-2" onsubmit={join} novalidate>
 		<label class="sr-only" for="code">Table code</label>
 		<input
@@ -47,11 +45,10 @@
 	<p id="code-help" class="text-sm text-on-night-danger empty:hidden" aria-live="polite">
 		{#if touched && !valid}Codes are {CODE_LENGTH} letters or digits, like K7QXM.{/if}
 	</p>
-	<div class="flex flex-wrap gap-2">
-		<button class="night-btn" onclick={onHost}><Icon name="plus" size={19} /> Host a table</button>
-		<button class="night-btn" onclick={onPractice}>
-			<Icon name="bot" size={19} /> Play with bots
-		</button>
+	<div class="flex flex-wrap items-center gap-2">
+		<a class="night-btn" href="#games">
+			Browse games <Icon name="arrow-down" size={18} />
+		</a>
 	</div>
 </div>
 
@@ -64,11 +61,15 @@
 		padding: 0 1.125rem;
 		border-radius: 0.75rem;
 		border: 1px solid var(--night-line);
+		background: color-mix(in srgb, var(--night-2) 70%, transparent);
 		color: var(--on-night);
 		font-weight: 600;
-		transition: background 0.15s;
+		transition:
+			background 0.15s,
+			border-color 0.15s;
 	}
 	.night-btn:hover {
 		background: var(--night-2);
+		border-color: color-mix(in srgb, var(--on-night) 30%, transparent);
 	}
 </style>

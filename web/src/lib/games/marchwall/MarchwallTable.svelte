@@ -23,15 +23,17 @@
 	import { urgency } from '../urgency.js';
 	import { GameTable } from '../table.svelte.js';
 	import { list, work } from '../watch.svelte.js';
-	import type {
-		Action,
-		Follower,
-		Feature,
-		Event,
-		Piece,
-		PrivateView,
-		PublicView
+	import {
+		pieceKey,
+		type Action,
+		type Follower,
+		type Feature,
+		type Event,
+		type Piece,
+		type PrivateView,
+		type PublicView
 	} from '#lib/engine/marchwall.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import { barWords, turnButtons } from './bar.js';
 	import { finalPoints, followerKey } from './beats.js';
 	import { pieceName } from './geometry.js';
@@ -73,6 +75,7 @@
 		voteKick,
 		skins
 	}));
+	const tutorial = useTutorial();
 	const { name, who, isBot, online, avatar } = watch;
 	provideArt(() => artRoot('marchwall', watch.art));
 
@@ -142,7 +145,10 @@
 	let looking = $state(false);
 	/** The follower tapped on the final map. */
 	let inspected = $state.raw<Follower | null>(null);
-	const earned = $derived(looking && pub ? finalPoints(pub.events, pub.followers) : null);
+	const showFinalTally = $derived(
+		(looking || (!!tutorial?.active && pub?.phase === 'finished' && !beat.counting)) && !!pub
+	);
+	const earned = $derived(showFinalTally && pub ? finalPoints(pub.events, pub.followers) : null);
 	const inspectedEarned = $derived(
 		inspected && earned ? (earned.get(followerKey(inspected)) ?? null) : null
 	);
@@ -163,7 +169,71 @@
 		})
 	);
 
+	type MarchwallGuardUi = {
+		space?: [number, number];
+		rot?: number;
+		spot?: string | null;
+		allowTurn?: boolean;
+		allowConfirm?: boolean;
+	};
+	const guardUi = $derived((tutorial?.guard?.ui ?? null) as MarchwallGuardUi | null);
+	$effect(() => {
+		if (!tutorial?.active) return;
+		const next = {
+			move: draft.move,
+			space: draft.space,
+			turned: draft.turned,
+			chosen: draft.choice ? pieceKey(draft.choice.piece) : null
+		};
+		untrack(() => tutorial.reportDraft(next));
+	});
+
+	function tapSpace(x: number, y: number) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive) return tutorial.nudge();
+			if (guardUi?.space && (guardUi.space[0] !== x || guardUi.space[1] !== y))
+				return tutorial.nudge();
+		}
+		draft.tapSpace(x, y);
+	}
+
+	function turnTile() {
+		if (tutorial?.active && (!tutorial.interactive || guardUi?.allowTurn === false)) {
+			return tutorial.nudge();
+		}
+		draft.turn();
+	}
+
+	function tapSpot(p: Piece) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive) return tutorial.nudge();
+			if (guardUi && 'spot' in guardUi && guardUi.spot !== pieceKey(p)) return tutorial.nudge();
+		}
+		draft.tapSpot(p);
+	}
+
 	function go(deploy: Piece | null = null) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || guardUi?.allowConfirm === false) return tutorial.nudge();
+			if (
+				draft.move === 'place' &&
+				guardUi?.space &&
+				(draft.space?.x !== guardUi.space[0] || draft.space?.y !== guardUi.space[1])
+			) {
+				return tutorial.nudge();
+			}
+			if (
+				draft.move === 'place' &&
+				guardUi?.rot !== undefined &&
+				draft.space?.rot !== guardUi.rot
+			) {
+				return tutorial.nudge();
+			}
+			if (draft.move === 'deploy' && guardUi && 'spot' in guardUi) {
+				const pickedKey = deploy ? pieceKey(deploy) : null;
+				if (pickedKey !== guardUi.spot) return tutorial.nudge();
+			}
+		}
 		const action = draft.confirm(deploy);
 		if (action) void watch.play(action);
 	}
@@ -264,7 +334,7 @@
 			layout={pub?.drawn ?? justLaid?.tile ?? null}
 			rot={pub?.drawn != null ? (draft.space?.rot ?? draft.turned) : (justLaid?.rot ?? 0)}
 			seat={pub?.turn ?? null}
-			onturn={draft.move === 'place' ? draft.turn : null}
+			onturn={draft.move === 'place' ? turnTile : null}
 			left={pub?.pile ?? null}
 		/>
 		<TurnBar
@@ -357,8 +427,8 @@
 					lit={draft.choice?.feature.members ?? inspectedEarned?.members ?? shown?.members ?? null}
 					beat={beat.now}
 					{me}
-					onspace={draft.tapSpace}
-					onspot={(p: Piece) => draft.tapSpot(p)}
+					onspace={tapSpace}
+					onspot={(p: Piece) => tapSpot(p)}
 					onconfirm={() => go(buttons.confirm?.piece ?? null)}
 					tally={earned}
 					onfollower={(f: Follower) => (inspected = inspected === f ? null : f)}
@@ -367,7 +437,7 @@
 		</Stage>
 	</div>
 
-	{#if ending && !beat.counting && !looking}
+	{#if ending && !beat.counting && !looking && !tutorial?.active}
 		<Results
 			headline={ending.headline}
 			message={ending.message}

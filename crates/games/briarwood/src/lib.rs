@@ -63,6 +63,9 @@ pub struct Config {
     pub mech: MechMode,
     /// `UNDERWORLD.md`: the Underground Duchy, the Corvid Conspiracy, the Lake and Mountain maps.
     pub underworld: bool,
+    /// Optional victory-point target (1..=30) for short tutorial games.
+    #[serde(default, skip_serializing)]
+    pub win_points: Option<u8>,
 }
 
 /// MM: how the Mechanical Marquise plays.
@@ -1264,6 +1267,9 @@ pub struct Briarwood {
     pub seq: u32,
     pub outcome: Option<Standings>,
     pub winner: Option<Seat>,
+    /// Optional victory-point target override for short tutorial matches (skipped in state hash).
+    #[serde(skip, default)]
+    pub win_points_override: Option<i32>,
 }
 
 /// Reads a card's face: from public knowledge in play, from a seat's knowledge when a bot or the
@@ -1334,6 +1340,11 @@ impl Briarwood {
         }
     }
 
+    /// Points required to win (30 in a standard game; lower in short tutorial matches).
+    pub fn win_points(&self) -> i32 {
+        self.win_points_override.unwrap_or(WIN_POINTS)
+    }
+
     /// R3.1: 30 points wins at once; on a tie, the first in turn order from the current player.
     /// A broken claim ends the game before anything else (R12.1).
     pub fn check_win(&mut self) {
@@ -1344,6 +1355,7 @@ impl Briarwood {
             self.finish(None);
             return;
         }
+        let target = self.win_points();
         let n = self.order.len();
         let start =
             self.current().and_then(|s| self.order.iter().position(|&o| o == s)).unwrap_or(0);
@@ -1352,15 +1364,15 @@ impl Briarwood {
         if self.coop() {
             let mech = self.mech_seat().unwrap_or(0);
             let humans: Vec<Seat> = (0..self.seats).filter(|&s| s != mech).collect();
-            if self.players[mech as usize].score >= 30 {
+            if self.players[mech as usize].score >= target {
                 self.finish(Some(mech));
-            } else if humans.iter().all(|&s| self.players[s as usize].score >= 30) {
+            } else if humans.iter().all(|&s| self.players[s as usize].score >= target) {
                 self.finish(humans.first().copied());
             }
             return;
         }
         let winner = (0..n).map(|i| self.order[(start + i) % n]).find(|&s| {
-            self.players[s as usize].dominance.is_none() && self.players[s as usize].score >= 30
+            self.players[s as usize].dominance.is_none() && self.players[s as usize].score >= target
         });
         if let Some(w) = winner {
             self.finish(Some(w));

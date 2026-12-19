@@ -41,7 +41,11 @@ pub const MAX_SAY_CHARS: usize = 200;
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Config {}
+pub struct Config {
+    /// Override the number of years (1..=`YEARS`, default `YEARS`). Used by the tutorial.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub years: Option<u8>,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 pub enum Zone {
@@ -228,9 +232,15 @@ pub struct Quayside {
     /// Income paid to each seat, per year.
     history: Vec<Vec<u32>>,
     outcome: Option<Standings>,
+    /// Optional shorter game length (excluded from state serialization so default replays match).
+    #[serde(skip, default)]
+    years_override: Option<u8>,
 }
 
 impl Quayside {
+    pub fn years(&self) -> u8 {
+        self.years_override.unwrap_or(YEARS)
+    }
     pub fn phase(&self) -> &Phase {
         &self.phase
     }
@@ -637,7 +647,7 @@ impl Quayside {
         }
         self.history.push(paid);
         self.done = SeatSet::EMPTY;
-        if self.year + 1 >= YEARS {
+        if self.year + 1 >= self.years() {
             self.outcome = Some(self.standings());
             self.phase = Phase::Finished;
             return Ok(());
@@ -726,9 +736,14 @@ impl Game for Quayside {
         (0..CARDS as u16).map(CardId).collect()
     }
 
-    fn setup(_: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Self> {
+    fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Self> {
         if !(Self::SEATS.0..=Self::SEATS.1).contains(&seats) {
             return Err(err("seats", "Quayside is for 3 to 5 players")); // R1.1
+        }
+        if let Some(y) = cfg.years
+            && !(1..=YEARS).contains(&y)
+        {
+            return Err(err("years", format!("years must be 1 to {YEARS}")));
         }
         let mut zones = Zones::new(Zone::DeedPile, CARDS as u16);
         for c in LOTS..CARDS {
@@ -751,6 +766,7 @@ impl Game for Quayside {
             deals: Vec::new(),
             history: Vec::new(),
             outcome: None,
+            years_override: cfg.years,
         };
         game.start_year(ctx)?;
         Ok(game)
@@ -852,7 +868,7 @@ impl Game for Quayside {
             },
             seats: self.seats,
             year: self.year,
-            years: YEARS,
+            years: self.years(),
             deal,
             keep,
             kept: (0..self.seats)

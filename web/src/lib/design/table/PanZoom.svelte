@@ -20,6 +20,7 @@
 		clampPan,
 		panBy,
 		zoomAtPoint,
+		type PanBounds,
 		type PanZoomState
 	} from './pan-zoom.js';
 
@@ -30,13 +31,21 @@
 		children: Snippet<[StageRoom, (base: View) => View]>;
 		/** What it zooms into, for button labels ("the town", "the woods"). */
 		of?: string;
+		/** Optional map-space bounds to keep panning inside the painted canvas. */
+		bounds?: PanBounds;
+		/** Optional initial camera (e.g. width-fitted vertical scroll on portrait phones). */
+		initial?: (base: View, room: StageRoom) => PanZoomState;
+		/** Changing this key re-seeds the camera from `initial` (e.g. layout mode switch). */
+		resetKey?: string | number | boolean;
 	}
-	let { room, children, of = 'the board' }: Props = $props();
+	let { room, children, of = 'the board', bounds, initial, resetKey }: Props = $props();
 
 	let cam = $state.raw<PanZoomState>(IDENTITY);
 	/** Most recent fitted base view reported by the board, used for pointer-anchored zoom & pan. */
 	let lastBase: View = { x: 0, y: 0, w: 1, h: 1 };
 	let lastSize = { w: 0, h: 0 };
+	let lastKey: string | number | boolean | undefined = undefined;
+	let seeded = false;
 
 	const zoomed = $derived(cam.scale > MIN_SCALE + 1e-2);
 
@@ -45,26 +54,36 @@
 		return applyCamera(base, cam);
 	}
 
-	// On significant resize or orientation flip, re-fit cleanly so the board never gets stuck off-edge.
+	function seedCamera(): PanZoomState {
+		return initial ? clampPan(lastBase, initial(lastBase, room), bounds) : IDENTITY;
+	}
+
+	// Seed on first real measurement, on layout mode switches, and on major resize / orientation flip.
 	$effect(() => {
 		const { w, h } = room;
+		const key = resetKey;
 		if (!w || !h) return;
-		if (w === lastSize.w && h === lastSize.h) return;
 		untrack(() => {
-			if (lastSize.w && lastSize.h) {
-				const flipped = w > h !== lastSize.w > lastSize.h;
-				const bigChange =
-					Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
-					Math.abs(h - lastSize.h) / lastSize.h > 0.25;
-				if (flipped || bigChange) cam = IDENTITY;
-				else if (cam.scale > MIN_SCALE) cam = clampPan(lastBase, cam);
+			if (!seeded || key !== lastKey) {
+				seeded = true;
+				lastKey = key;
+				lastSize = { w, h };
+				cam = seedCamera();
+				return;
 			}
+			if (w === lastSize.w && h === lastSize.h) return;
+			const flipped = w > h !== lastSize.w > lastSize.h;
+			const bigChange =
+				Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
+				Math.abs(h - lastSize.h) / lastSize.h > 0.25;
+			if (flipped || bigChange) cam = seedCamera();
+			else if (cam.scale > MIN_SCALE) cam = clampPan(lastBase, cam, bounds);
 			lastSize = { w, h };
 		});
 	});
 
 	function stepZoom(factor: number) {
-		cam = zoomAtPoint(lastBase, cam, room, room.w / 2, room.h / 2, factor);
+		cam = zoomAtPoint(lastBase, cam, room, room.w / 2, room.h / 2, factor, bounds);
 	}
 	function reset() {
 		cam = IDENTITY;
@@ -113,7 +132,7 @@
 					suppressClick = true;
 					node.setPointerCapture?.(e.pointerId);
 				}
-				cam = panBy(lastBase, cam, room, now.x - was.x, now.y - was.y);
+				cam = panBy(lastBase, cam, room, now.x - was.x, now.y - was.y, bounds);
 			} else {
 				const otherEntry = [...down].find(([id]) => id !== e.pointerId);
 				if (otherEntry) {
@@ -122,9 +141,9 @@
 					const after = Math.hypot(now.x - other.x, now.y - other.y);
 					const midX = (now.x + other.x) / 2;
 					const midY = (now.y + other.y) / 2;
-					cam = panBy(lastBase, cam, room, (now.x - was.x) / 2, (now.y - was.y) / 2);
+					cam = panBy(lastBase, cam, room, (now.x - was.x) / 2, (now.y - was.y) / 2, bounds);
 					if (before > 4 && after > 4) {
-						cam = zoomAtPoint(lastBase, cam, room, midX, midY, after / before);
+						cam = zoomAtPoint(lastBase, cam, room, midX, midY, after / before, bounds);
 					}
 				}
 			}
@@ -158,7 +177,7 @@
 			// Trackpad pinch sets ctrlKey with smaller deltas; normal wheel uses larger deltas.
 			const rate = e.ctrlKey ? 0.008 : 0.0018;
 			const factor = Math.exp(-e.deltaY * rate);
-			cam = zoomAtPoint(lastBase, cam, room, p.x, p.y, factor);
+			cam = zoomAtPoint(lastBase, cam, room, p.x, p.y, factor, bounds);
 		};
 
 		node.addEventListener('pointerdown', onPointerDown);

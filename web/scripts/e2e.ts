@@ -7,10 +7,8 @@
 // (`[data-board]`) all game: the board must never change size while playing (a button or row
 // appearing in one phase must not squeeze it).
 //
-//   hearts (default): 4 browsers, the host leaves mid-hand.
-//   quayside: 3 browsers, the host leaves while everyone is trading.
+//   quayside (default): 3 browsers, the host leaves while everyone is trading.
 //   emberholm: 3 browsers, the host leaves a few turns into the game.
-//   dustreach: 3 browsers, the host leaves once the Ports are down and some time has passed.
 //   marchwall: 3 browsers, the host leaves once twenty tiles are down.
 //   taproom: 3 browsers, the host leaves once the second evening has begun.
 //   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
@@ -35,7 +33,7 @@
 //   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
 //     have been brought home.
 //
-// Usage (from web/): bun run build && bun scripts/e2e.ts [hearts|quayside|dustreach|marchwall|taproom|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Usage (from web/): bun run build && bun scripts/e2e.ts [quayside|marchwall|taproom|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
 // Env: CHROME (browser binary), HEADFUL=1 to watch.
 import type { BrowserContext, Page } from 'puppeteer-core';
 import {
@@ -51,16 +49,8 @@ import {
 
 const PEER_PORT = 9137;
 const WEB_PORT = 4317;
-const GAME = process.argv[2] ?? 'hearts';
+const GAME = process.argv[2] ?? 'quayside';
 const PLAN = {
-	hearts: {
-		seats: 4,
-		code: 'E2EHT',
-		query: '&targetScore=26',
-		/** When to close the host's tab. */
-		midGame: (s: State) => (s.snapshot?.logLen ?? 0) > 45,
-		what: 'mid-hand'
-	},
 	quayside: {
 		seats: 3,
 		code: 'E2EQS',
@@ -68,14 +58,6 @@ const PLAN = {
 		midGame: (s: State) =>
 			s.snapshot?.public?.phase === 'trading' && (s.snapshot?.public?.year ?? 0) >= 1,
 		what: 'while trading in year 2'
-	},
-	dustreach: {
-		seats: 3,
-		code: 'E2EDR',
-		query: '&game=dustreach&seats=3',
-		midGame: (s: State) =>
-			s.snapshot?.public?.phase === 'playing' && (s.snapshot?.logLen ?? 0) > 40,
-		what: 'once the Ports are down'
 	},
 	marchwall: {
 		seats: 3,

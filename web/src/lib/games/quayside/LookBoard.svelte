@@ -16,8 +16,7 @@
 		<header>
 			<h1 class="text-xl font-semibold">Quayside painted art</h1>
 			<p class="text-sm text-ink-soft">
-				The painted canal town (4×2 landscape / 2×3 phone portrait), 12 trade shop tiles, and seated
-				claim posts.
+				The painted Dutch canal &amp; harbour city, 12 trade shop tiles, and seated claim posts.
 			</p>
 		</header>
 

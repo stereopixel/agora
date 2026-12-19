@@ -1,12 +1,21 @@
 <!-- The Armory: six ship parts, three crew, the hired hands with two players or alone, and the decks. -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/driftwake.js';
+	import { tooltip } from '#lib/design/tooltip.js';
 	import CardFace from '../CardFace.svelte';
 	import ShipPartCard from '../ShipPartCard.svelte';
 	import Pile from '../Pile.svelte';
 	import { DECK_HELP } from '../explain.js';
 	import type { Reading } from '../ReadSheet.svelte';
-	import { faceName } from '../data.js';
+	import { KIND_TEXT, crewOf, faceName, kindOf } from '../data.js';
+
+	const faceTip = (face: number | null) => {
+		if (face === null) return null;
+		const cr = crewOf(face);
+		if (cr) return `${cr.name} (${cr.role}, ${cr.cost} Credits): ${cr.text}`;
+		const k = kindOf(face);
+		return k ? `${faceName(face)}: ${KIND_TEXT[k]}` : null;
+	};
 
 	interface Props {
 		pub: PublicView;
@@ -42,10 +51,10 @@
 	const armoryTitle = $derived(pub.mode === 'crew' ? 'The Armory' : 'The Armory and hired hands');
 </script>
 
-<section class="armory" aria-label={armoryTitle}>
+<section class="armory" aria-label={armoryTitle} data-tut="armory">
 	<ul class="row grid gap-2">
 		{#each pub.armory as id, slot (slot)}
-			<li class="armory-cell min-w-0">
+			<li class="armory-cell min-w-0" data-tut="armory-{slot}">
 				<ShipPartCard
 					{id}
 					onTable
@@ -64,13 +73,14 @@
 	</ul>
 	<ul class="row mt-2 grid gap-2" aria-label="Crew for hire">
 		{#each pub.crewRow as c (c.card)}
-			<li class="armory-cell min-w-0">
+			<li class="armory-cell min-w-0" data-tut="crew-{c.face}">
 				<button
 					type="button"
-					class="pick block w-full rounded-lg"
+					class="pick block w-full rounded-xl"
 					class:selected={crewPick === c.card}
 					aria-pressed={crew.has(c.card) ? crewPick === c.card : undefined}
 					aria-label={`${faceName(c.face)}`}
+					{@attach tooltip(faceTip(c.face))}
 					onclick={() =>
 						crew.has(c.card) && oncrew
 							? oncrew(c.card)
@@ -80,15 +90,21 @@
 				</button>
 			</li>
 		{/each}
+		{#each Array(Math.max(0, 3 - pub.crewRow.length)) as _, i (i)}
+			<li class="armory-cell min-w-0" aria-hidden="true">
+				<div class="empty-slot aspect-[2/3] w-full rounded-xl"></div>
+			</li>
+		{/each}
 		{#if pub.mode !== 'crew'}
 			{#each pub.mercRow as c (c.card)}
 				<li class="armory-cell min-w-0">
 					<button
 						type="button"
-						class="pick block w-full rounded-lg"
+						class="pick block w-full rounded-xl"
 						class:selected={mercPick === c.card}
 						aria-pressed={merc.has(c.card) ? mercPick === c.card : undefined}
 						aria-label={`Hired hand: ${faceName(c.face)}`}
+						{@attach tooltip(faceTip(c.face))}
 						onclick={() =>
 							merc.has(c.card) && onmerc
 								? onmerc(c.card)
@@ -129,52 +145,23 @@
 	.row {
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 	}
-	.armory-cell {
-		height: clamp(6.25rem, 18cqh, 13rem);
+	.empty-slot {
+		border: 1.5px dashed var(--dw-line);
+		background: rgb(10 16 28 / 0.25);
 	}
-	@container board (min-width: 40rem) {
+	@container board (min-width: 36rem) {
 		.row {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
 		}
 		.decks {
 			grid-column: span 3;
+			--pile-w: clamp(2.5rem, 4.5cqw, 5rem);
 		}
 	}
-	/* a narrow board: names, prices and what a ship part adds; a tap reads the rest */
-	@container board (max-width: 39.99rem) {
-		.armory-cell {
-			height: 5.5rem;
-		}
-		.armory-cell :global(.shipPart) {
-			min-height: 0;
-		}
-		.armory-cell :global(.paper .role),
-		.armory-cell :global(.paper .text),
-		.armory-cell :global(.shipPart .maker) {
-			display: none;
-		}
-		.armory-cell :global(.shipPart .text) {
-			display: none;
-		}
-	}
-	/* four contracts across there is height for a line or two of what each ship part does */
-	@container board (min-width: 28rem) and (max-width: 39.99rem) {
-		.armory-cell {
-			height: 6rem;
-		}
-		.armory-cell :global(.shipPart .text) {
-			display: -webkit-box;
-			-webkit-line-clamp: 2;
-			line-clamp: 2;
-		}
-	}
-	@container board (max-width: 39.99rem) {
+	@container board (max-width: 35.99rem) {
 		.decks {
 			gap: 0.75rem;
 		}
-	}
-	.armory-cell .pick {
-		height: 100%;
 	}
 	.pick {
 		outline: 2px solid transparent;
@@ -188,18 +175,5 @@
 	}
 	.pick.selected {
 		outline-color: var(--accent);
-	}
-	/* a short window: the cards keep their names and tap to be read in full */
-	@media (min-width: 640px) {
-		@container (max-height: 640px) {
-			.armory-cell :global(.paper .role),
-			.armory-cell :global(.paper .text) {
-				display: none;
-			}
-			.armory-cell :global(.shipPart .text) {
-				-webkit-line-clamp: 2;
-				line-clamp: 2;
-			}
-		}
 	}
 </style>

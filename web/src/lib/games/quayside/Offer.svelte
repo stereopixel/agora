@@ -146,7 +146,12 @@
 	{:else if toMe || mine}
 		<div class="flex flex-wrap gap-2 {compact ? 'mt-2' : 'mt-3'}">
 			{#if toMe}
-				<button class="btn-primary btn-sm h-11 flex-1" disabled={busy || !valid} onclick={onaccept}>
+				<button
+					class="btn-primary btn-sm h-11 flex-1"
+					data-tut="offer-accept"
+					disabled={busy || !valid}
+					onclick={onaccept}
+				>
 					Accept
 				</button>
 				<button class="btn-secondary btn-sm h-11" disabled={busy} onclick={oncounter}>

@@ -80,12 +80,25 @@
 </div>
 
 <style>
-	/* The cards grow with the stage (`cqh` of the box the table puts the board in). */
+	/* Centered board sized from the constant stage box so cards keep both ratio and size all game. */
 	.board {
 		container: board / inline-size;
+		width: 100%;
+		max-width: 132rem;
 		min-height: 100%;
+		margin-inline: auto;
 		justify-content: safe center;
 		color: var(--on-table);
+	}
+	@container stage (min-width: 40rem) {
+		.board {
+			max-width: min(132rem, max(40rem, calc((100cqh - 20.875rem) * 1.23)));
+		}
+	}
+	@container stage (min-width: 40rem) and (min-height: 902px) {
+		.board {
+			max-width: min(132rem, max(40rem, calc((100cqh - 24.375rem) * 1.22)));
+		}
 	}
 	/* While a contract is negotiated or flown it leads (phones see it without scrolling). */
 	.board.busy :global(.now) {

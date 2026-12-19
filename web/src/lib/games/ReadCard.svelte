@@ -71,6 +71,7 @@
 		{#if !blocked}
 			<button
 				class="btn-primary h-11 px-6"
+				data-tut="play-card"
 				disabled={!!why || busy}
 				onclick={() => {
 					// play first: closing can unmount the caller's block (and what it read the card from)

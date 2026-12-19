@@ -1,86 +1,59 @@
 import { describe, expect, test } from 'bun:test';
 import { MAP } from '#lib/engine/quayside.js';
-import { placed } from './paint.js';
-import { ART } from './px.js';
-import { getTownLayoutForAspect, pickTownMode, type Rect } from './town.js';
+import { ART, rimOf, towardQuay, TRADE_SPRITES } from './px.js';
+import { TOWN_PORTRAIT, TOWN_WIDE, type Rect, type TownLayout } from './town.js';
 
-const inside = (p: { x: number; y: number }, r: Rect, e = 1e-6) =>
-	p.x > r.x + e && p.x < r.x + r.w - e && p.y > r.y + e && p.y < r.y + r.h - e;
 const overlap = (a: Rect, b: Rect) =>
 	a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
-describe.each([
-	['tall', 0.6],
-	['medium', 1.0],
-	['wide', 1.6]
-] as const)('the %s town', (mode, aspect) => {
-	const town = getTownLayoutForAspect(aspect);
-	const lots = town.lotAt.map((o) => ({ ...o, w: 1, h: 1 }));
+const LAYOUTS: [string, TownLayout, number][] = [
+	['widescreen 3×2 (16:9)', TOWN_WIDE, 16 / 9],
+	['portrait 2×3 (9:16)', TOWN_PORTRAIT, 9 / 16]
+];
 
-	test('is laid out in its mode', () => {
-		expect(pickTownMode(aspect)).toBe(mode);
-		expect(town.mode).toBe(mode);
-		expect(town.width).toBeGreaterThan(0);
-		expect(town.height).toBeGreaterThan(town.waterY);
-	});
-
-	test('every lot lies on its own quarter plinth', () => {
-		expect(lots).toHaveLength(MAP.lots.length);
-		lots.forEach((l, i) => {
-			const p = town.plinths[town.lotPlinth[i]];
-			expect(p.kind).toBe('quarter');
-			expect(l.x).toBeGreaterThanOrEqual(p.top.x - 1e-9);
-			expect(l.y).toBeGreaterThanOrEqual(p.top.y - 1e-9);
-			expect(l.x + 1).toBeLessThanOrEqual(p.top.x + p.top.w + 1e-9);
-			expect(l.y + 1).toBeLessThanOrEqual(p.top.y + p.top.h + 1e-9);
-		});
-	});
-
-	test('blocks do not overlap and sit above the quay', () => {
-		const tops = town.plinths.map((p) => p.top);
-		tops.forEach((a, i) => {
-			expect(a.y + a.h + town.raise).toBeLessThanOrEqual(town.quayY);
-			tops.slice(i + 1).forEach((b) => expect(overlap(a, b)).toBe(false));
-		});
-	});
-
-	test('no prop stands on a lot', () => {
-		for (const s of town.stamps) {
-			const hit = lots.findIndex((l) => inside(s, l));
-			expect({ id: s.id, lot: hit }).toEqual({ id: s.id, lot: -1 });
-		}
-	});
-
-	test('each bike leans on a block: on its top or against its brick face', () => {
-		const bikes = town.stamps.filter((s) => s.id === 'bicycle');
-		expect(bikes.length).toBeGreaterThan(0);
-		for (const s of bikes) {
-			const leans = town.plinths.some(({ top: t }) => {
-				const foot = t.y + t.h + town.raise;
-				const across = s.x > t.x && s.x < t.x + t.w;
-				return across && (inside(s, t) || (s.y >= foot && s.y < foot + 0.2));
+describe('the painted canal town', () => {
+	test.each(LAYOUTS)(
+		'%s has exact aspect and 6 non-overlapping quarters above the quay',
+		(_, town, ratio) => {
+			expect(town.width / town.height).toBeCloseTo(ratio, 4);
+			expect(town.quarters).toHaveLength(MAP.quarters.length);
+			town.quarters.forEach((a, i) => {
+				expect(a.y + a.h).toBeLessThanOrEqual(town.quayY + 1e-6);
+				town.quarters.slice(i + 1).forEach((b) => expect(overlap(a, b)).toBe(false));
 			});
-			expect({ at: [s.x, s.y], leans }).toEqual({ at: [s.x, s.y], leans: true });
+		}
+	);
+
+	test.each(LAYOUTS)('%s places all 85 lots inside their quarter and playable core', (_, town) => {
+		expect(town.lotAt).toHaveLength(MAP.lots.length);
+		town.lotAt.forEach((o, i) => {
+			const q = town.quarters[MAP.lots[i].quarter];
+			expect(o.x).toBeGreaterThanOrEqual(q.x - 1e-9);
+			expect(o.y).toBeGreaterThanOrEqual(q.y - 1e-9);
+			expect(o.x + 1).toBeLessThanOrEqual(q.x + q.w + 1e-9);
+			expect(o.y + 1).toBeLessThanOrEqual(q.y + q.h + 1e-9);
+			expect(o.x).toBeGreaterThanOrEqual(town.core.x0);
+			expect(o.x + 1).toBeLessThanOrEqual(town.core.x1);
+			expect(o.y).toBeGreaterThanOrEqual(town.core.y0);
+			expect(o.y + 1).toBeLessThanOrEqual(town.core.y1);
+		});
+	});
+
+	test('every trade shop tile, claim stake and number plate is in the painted kit', () => {
+		for (const id of [...TRADE_SPRITES, 'stake', 'plate']) {
+			expect(ART.get(id)).toBeDefined();
 		}
 	});
 
-	test('every prop is in the painted set and stands on its spot', () => {
-		for (const s of town.stamps) {
-			expect(ART.get(s.id)).toBeDefined();
-			const p = placed(s)!;
-			expect(p.x).toBeLessThanOrEqual(s.x);
-			expect(p.x + p.w).toBeGreaterThanOrEqual(s.x);
-			expect(p.y).toBeLessThan(s.y);
-		}
-	});
-
-	test('props are drawn back to front', () => {
-		const ys = town.stamps.map((s) => s.y);
-		expect(ys).toEqual([...ys].sort((a, b) => a - b));
-	});
-
-	test('is the same every time', () => {
-		expect(getTownLayoutForAspect(aspect)).toBe(town);
-		expect(JSON.stringify(town)).toBe(JSON.stringify(getTownLayoutForAspect(aspect + 0.01)));
+	test('rimOf traces the playable core and towardQuay trims spare water without pulling y < 0', () => {
+		const spots = rimOf(TOWN_WIDE.core);
+		expect(spots.length).toBeGreaterThan(20);
+		const phoneView = { x: 6.5, y: 0.4, w: 14.2, h: 16.5 };
+		const trimmed = towardQuay(phoneView, TOWN_WIDE.height, 440, [{ x: 100, y: 0, w: 190, h: 44 }]);
+		expect(trimmed.y).toBeGreaterThanOrEqual(0);
+		expect(trimmed.y).toBeLessThan(phoneView.y);
+		// Desktop with bottom TurnBar keeps its fitted y untouched
+		const desk = towardQuay(phoneView, TOWN_WIDE.height, 840, [{ x: 0, y: 740, w: 880, h: 100 }]);
+		expect(desk.y).toBe(phoneView.y);
 	});
 });

@@ -79,6 +79,7 @@ export interface GuestView {
 export interface PublicView {
 	phase: PhaseName;
 	turn: number;
+	turns?: number;
 	start: number;
 	serving: number | null;
 	round: number;

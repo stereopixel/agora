@@ -7,7 +7,7 @@ import { cleanProfile, type PublicProfile } from '#lib/profile/clean.js';
 import { isBase64, toHex } from './bytes.js';
 
 /** Matches agora_protocol::PROTOCOL_VERSION (a test checks it against every game module). */
-export const PROTOCOL_VERSION = 11;
+export const PROTOCOL_VERSION = 12;
 
 /** Prefix of every PeerJS id we register: peers on another protocol version never meet. */
 export const PEER_PREFIX = `agora-v${PROTOCOL_VERSION}-`;
@@ -49,6 +49,25 @@ export interface RoomInfo {
 	config: unknown;
 }
 
+/**
+ * Live read-only summary of a table returned in response to `peek` before a newcomer takes a seat.
+ * Carries no secrets (no room id, password, tokens, or other players' profiles).
+ */
+export interface RoomPreview {
+	code: string;
+	game: string;
+	seats: number;
+	config: unknown;
+	/** Seated player count (people + bots). */
+	players: number;
+	/** Display name of the host (seat 0). */
+	hostName: string;
+	started: boolean;
+	locked: boolean;
+	private: boolean;
+	full: boolean;
+}
+
 export interface PlayerInfo {
 	seat: number;
 	name: string;
@@ -75,6 +94,10 @@ export type ToHost =
 			/** A private table's password (only asked of newcomers before the game starts). */
 			password?: string;
 	  }
+	/** Read-only lobby summary request (does not claim a seat). */
+	| { t: 'peek' }
+	/** Update this seated player's display name before the game starts. */
+	| { t: 'rename'; name: string }
 	| { t: 'submit'; msgs: string[] }
 	| { t: 'sync'; have: number }
 	/** Entries the player holds beyond the host's log (after a host change). */
@@ -95,6 +118,10 @@ export type ToPeer =
 			/** The host's log digest after `min(have, logLen)` entries, to check a common prefix. */
 			prefix: string | null;
 	  }
+	/** Live table preview for a newcomer peeking from `/join`. */
+	| { t: 'preview'; preview: RoomPreview }
+	/** Live lobby update when the host changes game, seats, or config before the game starts. */
+	| { t: 'room'; room: RoomInfo; engine: string; seat?: number }
 	| { t: 'roster'; players: PlayerInfo[]; started: boolean }
 	/** Log entries; `cp` is the host's signed checkpoint for the log up to the last of them. */
 	| { t: 'log'; from: number; msgs: string[]; cp?: Checkpoint }

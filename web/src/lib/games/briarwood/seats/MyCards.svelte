@@ -55,7 +55,9 @@
 			roomy
 			class="mx-auto max-w-3xl px-1 pt-3 pb-2"
 		>
-			{#snippet face(c)}<CardFace face={c.face} />{/snippet}
+			{#snippet face(c)}
+				<div data-tut="card:{c.card}"><CardFace face={c.face} /></div>
+			{/snippet}
 		</Hand>
 	{:else}
 		<p class="px-3 py-6 text-center text-sm text-ink-soft">
@@ -66,20 +68,22 @@
 
 {#if isWanderer(p.faction) && p.pub}
 	{#if side}
-		<div class="mb-2">
+		<div class="mb-2" data-tut="satchel">
 			<Zone {...ITEMS_ZONE}>{@render items()}</Zone>
 		</div>
 	{:else}
-		<div class="px-2 pt-2">{@render items()}</div>
+		<div class="px-2 pt-2" data-tut="satchel">{@render items()}</div>
 	{/if}
 {/if}
 {#if side}
-	<Zone
-		{...supporting ? SUPPORTERS_ZONE : CARDS_ZONE}
-		note={supporting ? `${p.pile.length}` : `${p.hand.length} / ${RULES.handLimit}`}
-	>
-		{@render cards()}
-	</Zone>
+	<div data-tut="my-hand">
+		<Zone
+			{...supporting ? SUPPORTERS_ZONE : CARDS_ZONE}
+			note={supporting ? `${p.pile.length}` : `${p.hand.length} / ${RULES.handLimit}`}
+		>
+			{@render cards()}
+		</Zone>
+	</div>
 {:else}
-	{@render cards()}
+	<div data-tut="my-hand">{@render cards()}</div>
 {/if}

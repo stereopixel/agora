@@ -466,6 +466,8 @@ export interface PublicView {
 	events: Event[];
 	winner: number | null;
 	outcome: Place[] | null;
+	/** Optional victory-point target override for short tutorial matches (default: 30). */
+	winPoints?: number;
 }
 
 export interface SeenHand {

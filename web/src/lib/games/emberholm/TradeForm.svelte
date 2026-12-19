@@ -158,6 +158,7 @@
 							<td>
 								<button
 									class="bank-pick give"
+									data-tut="bank-give:{r}"
 									aria-pressed={bankGive === r}
 									disabled={have[r] < ratios[r] || busy}
 									aria-label="Give {ratios[r]} {GOOD_NAMES[r].toLowerCase()}"
@@ -173,6 +174,7 @@
 							<td>
 								<button
 									class="bank-pick get"
+									data-tut="bank-take:{r}"
 									aria-pressed={bankTake === r}
 									disabled={r === bankGive || left === 0 || busy}
 									aria-label="Get {aGood(r)}, {left} in the bank"
@@ -187,6 +189,7 @@
 			</table>
 			<button
 				class="btn-secondary mt-3 h-11 w-full"
+				data-tut="bank-confirm"
 				disabled={!bankReady || busy}
 				onclick={onsendBank}
 			>

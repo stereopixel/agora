@@ -125,6 +125,7 @@ pub fn setup(cfg: &Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Briarwood> {
         seq: 0,
         outcome: None,
         winner: None,
+        win_points_override: cfg.win_points.map(|n| i32::from(n.clamp(1, 30))),
     };
     // R5.1.1 turn order; R5.3.1 the frost suits.
     ctx.random(BOUND, u32::from(seats) + 12);

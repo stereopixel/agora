@@ -31,6 +31,7 @@
 			{#each options as text, i (i)}
 				<PromptAction
 					label={text}
+					tut={`bonus:${i}`}
 					disabled={busy}
 					onclick={() => plan.send({ type: 'choose', option: i })}
 				/>
@@ -39,15 +40,22 @@
 			{#each ofType(legal, 'freeUpgrade') as a (a.tile)}
 				<PromptAction
 					label={TILE_NAME[a.tile]}
+					tut={`free-upgrade:${a.tile}`}
 					disabled={busy}
 					onclick={() => plan.send({ type: 'freeUpgrade', tile: a.tile })}
 				/>
 			{/each}
 		{/if}
 	{:else if pub.phase === 'draw'}
-		<PromptAction label="Keep" disabled={busy} onclick={() => plan.send({ type: 'keep' })} />
+		<PromptAction
+			label="Keep"
+			tut="keep"
+			disabled={busy}
+			onclick={() => plan.send({ type: 'keep' })}
+		/>
 		<PromptAction
 			label="Redo (Counter Guest)"
+			tut="redo"
 			quiet
 			disabled={busy || p.counterGuests === 0}
 			onclick={() => plan.send({ type: 'redo' })}
@@ -61,7 +69,12 @@
 			undo="cancel"
 		/>
 	{:else if pub.phase === 'plan'}
-		<PromptAction label="Ready" disabled={busy} onclick={() => plan.send({ type: 'ready' })} />
+		<PromptAction
+			label="Ready"
+			tut="ready"
+			disabled={busy}
+			onclick={() => plan.send({ type: 'ready' })}
+		/>
 	{:else if pub.phase === 'serve'}
 		{#if plan.draft}
 			<StagedActions
@@ -72,19 +85,30 @@
 				undo="cancel"
 			/>
 		{:else if plan.choices}
-			{#each plan.choices as c (c.text)}
-				<PromptAction label={c.text} disabled={busy} onclick={() => plan.choose(c)} />
+			{#each plan.choices as c, i (c.text)}
+				<PromptAction
+					label={c.text}
+					tut={`choice:${i}`}
+					disabled={busy}
+					onclick={() => plan.choose(c)}
+				/>
 			{/each}
 			<PromptAction label="Back" quiet onclick={() => plan.cancel()} />
 		{:else if p.denied > 0}
 			<PromptAction
 				label="Skip"
+				tut="skip"
 				quiet
 				disabled={busy}
 				onclick={() => plan.send({ type: 'skip' })}
 			/>
 		{:else}
-			<PromptAction label="End turn" disabled={busy} onclick={() => plan.send({ type: 'done' })} />
+			<PromptAction
+				label="End turn"
+				tut="done"
+				disabled={busy}
+				onclick={() => plan.send({ type: 'done' })}
+			/>
 		{/if}
 	{/if}
 {/if}

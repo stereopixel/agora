@@ -1,5 +1,6 @@
 /**
- * Each game's "How to play", loaded on demand: the in-game reader and the `/rules` page share it.
+ * Each game's "How to play" (Learn) and quick reference (Play), loaded on demand: the in-game
+ * rulebook, the landing/lobby/invite overlay, and the `/rules` page all share them.
  */
 import type { Component } from 'svelte';
 import type { GameId } from '#lib/engine/index.js';
@@ -7,14 +8,22 @@ import type { GameId } from '#lib/engine/index.js';
 type Rules = Component<Record<string, unknown>>;
 
 export const GAME_RULES: Record<GameId, () => Promise<Rules>> = {
-	hearts: async () => (await import('./hearts/HowToPlay.svelte')).default as Rules,
 	quayside: async () => (await import('./quayside/HowToPlay.svelte')).default as Rules,
 	emberholm: async () => (await import('./emberholm/HowToPlay.svelte')).default as Rules,
-	dustreach: async () => (await import('./dustreach/HowToPlay.svelte')).default as Rules,
 	briarwood: async () => (await import('./briarwood/HowToPlay.svelte')).default as Rules,
 	driftwake: async () => (await import('./driftwake/HowToPlay.svelte')).default as Rules,
 	marchwall: async () => (await import('./marchwall/HowToPlay.svelte')).default as Rules,
 	taproom: async () => (await import('./taproom/HowToPlay.svelte')).default as Rules
+};
+
+/** Each game's quick reference (the Rulebook's "Play" page), loaded on demand. */
+export const GAME_REFERENCES: Record<GameId, () => Promise<Rules>> = {
+	quayside: async () => (await import('./quayside/Reference.svelte')).default as Rules,
+	emberholm: async () => (await import('./emberholm/Reference.svelte')).default as Rules,
+	briarwood: async () => (await import('./briarwood/Reference.svelte')).default as Rules,
+	driftwake: async () => (await import('./driftwake/Reference.svelte')).default as Rules,
+	marchwall: async () => (await import('./marchwall/Reference.svelte')).default as Rules,
+	taproom: async () => (await import('./taproom/Reference.svelte')).default as Rules
 };
 
 /**
@@ -38,13 +47,16 @@ export const EXPANSION_RULES: Partial<Record<GameId, Record<string, () => Promis
 };
 
 /**
- * Games whose rules sit in the shared `Rulebook` frame (search, pictures, Play and Learn), on the
- * `/rules` page as in the game. The rest still use `RulesReader` until they move over.
+ * Games whose rules sit in the shared `Rulebook` frame (search, pictures, Play and Learn).
+ * All games now share it in-game and out-of-game.
  */
 export const ON_RULEBOOK: ReadonlySet<GameId> = new Set<GameId>([
+	'quayside',
+	'emberholm',
 	'briarwood',
+	'driftwake',
 	'marchwall',
-	'quayside'
+	'taproom'
 ]);
 
 /** The rules page for `expansion` (or combo) of `game`, or the base game's. */

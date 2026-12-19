@@ -6,15 +6,15 @@ import { themeById } from '#lib/design/themes.js';
 const ids = (r: ReturnType<typeof resolveLooks>, slot: string) => r.shown.map((s) => s[slot]!.id);
 
 describe('the catalog', () => {
-	test('every slot has a free default that sets nothing, and an alternative', () => {
-		// A style slot may start with its one painted set: more come as they're painted.
+	test('every game has a style slot with a free painted storybook default', () => {
 		for (const [game, slots] of Object.entries(SLOTS)) {
+			expect(slots.length).toBeGreaterThanOrEqual(1);
 			for (const sl of slots) {
 				const skins = SKINS.filter((s) => s.game === game && s.slot === sl.id);
 				expect(skins[0]!.free).toBe(true);
 				expect(skins[0]!.vars).toEqual({});
 				expect(skins[0]!.theme).toBeUndefined();
-				expect(skins.length).toBeGreaterThanOrEqual(sl.id === 'style' ? 1 : 2);
+				expect(skins.length).toBeGreaterThanOrEqual(1);
 			}
 		}
 	});
@@ -35,7 +35,7 @@ describe('the catalog', () => {
 		}
 	});
 
-	test('packs hold paid skins of their own game, and every paid skin is in a pack', () => {
+	test('packs hold paid skins of their own game, and ITEMS lists paid skins and packs', () => {
 		for (const p of PACKS) {
 			for (const id of p.skins) {
 				const s = SKINS.find((x) => x.id === id);
@@ -43,13 +43,9 @@ describe('the catalog', () => {
 				expect(s?.free).toBe(false);
 			}
 		}
-		// a style is a whole art set and theme already: it sells on its own
-		for (const s of SKINS.filter((x) => !x.free && x.slot !== 'style')) {
-			expect(PACKS.some((p) => p.skins.includes(s.id))).toBe(true);
-		}
-		expect(ITEMS).toContain('hearts-back-ember');
-		expect(ITEMS).toContain('hearts-pack-club');
-		expect(ITEMS).not.toContain('hearts-back-graphite');
+		expect(ITEMS).toContain('marchwall-lowpoly');
+		expect(ITEMS).toContain('marchwall-steampunk');
+		expect(ITEMS).not.toContain('marchwall-storybook');
 	});
 
 	test('the server prices in coins exactly what the catalog sells', async () => {
@@ -59,10 +55,9 @@ describe('the catalog', () => {
 		expect(Object.keys(list.coins).sort()).toEqual([...ITEMS].sort());
 	});
 
-	test('two-tone colours follow the theme; nothing outside the slot leaks into the style', () => {
-		const board = SKINS.find((s) => s.id === 'quayside-board-winter')!;
-		expect(skinStyle(board)).toContain('--qs-water: light-dark(#2a5a78, #1b4058)');
-		const sneaky = { ...board, vars: { ...board.vars, '--seat-0': '#000000' } };
+	test('nothing outside the slot leaks into the inline style', () => {
+		const lowpoly = SKINS.find((s) => s.id === 'marchwall-lowpoly')!;
+		const sneaky = { ...lowpoly, vars: { '--seat-0': '#000000' } };
 		expect(skinStyle(sneaky)).not.toContain('--seat-0');
 	});
 });
@@ -79,92 +74,61 @@ describe('resolving looks', () => {
 	afterAll(() => forcePaidRules(null));
 
 	test('free skins show for anyone', () => {
-		const r = resolveLooks(
-			'hearts',
-			4,
-			[['hearts-table-midnight'], ['hearts-back-graphite'], [], []],
-			[]
-		);
-		expect(ids(r, 'cardBack')).toEqual([
-			'hearts-back-iris',
-			'hearts-back-graphite',
-			'hearts-back-iris',
-			'hearts-back-iris'
-		]);
-		expect(ids(r, 'table')).toEqual(Array(4).fill('hearts-table-midnight'));
-		expect(r.room).toContain('--table: #1f2b4a');
-		expect(r.seats[1]).toContain('--back-a: #4a505b');
+		const r = resolveLooks('quayside', 4, [['quayside-storybook'], [], [], []], []);
+		expect(ids(r, 'style')).toEqual(Array(4).fill('quayside-storybook'));
+		expect(r.room).toBe('');
 		expect(r.seats[0]).toBe('');
 	});
 
 	test('a paid skin without a badge falls back to the default (a forced skin)', () => {
-		const r = resolveLooks('hearts', 2, [[], ['hearts-back-ember']], [null, null]);
-		expect(ids(r, 'cardBack')).toEqual(['hearts-back-iris', 'hearts-back-iris']);
+		const r = resolveLooks('marchwall', 2, [['marchwall-lowpoly'], []], [null, null]);
+		expect(ids(r, 'style')).toEqual(['marchwall-storybook', 'marchwall-storybook']);
 		// A badge for something else doesn't help.
 		const r2 = resolveLooks(
-			'hearts',
+			'marchwall',
 			2,
-			[[], ['hearts-back-ember']],
-			[null, { items: ['hearts-back-lagoon'] }]
+			[['marchwall-lowpoly'], []],
+			[{ items: ['marchwall-steampunk'] }, null]
 		);
-		expect(ids(r2, 'cardBack')[1]).toBe('hearts-back-iris');
+		expect(ids(r2, 'style')).toEqual(['marchwall-storybook', 'marchwall-storybook']);
 	});
 
-	test('a paid skin shows when owned on its own or through a pack', () => {
-		const looks = [['hearts-back-ember'], ['hearts-back-lagoon']];
-		const r = resolveLooks('hearts', 2, looks, [
-			{ items: ['hearts-back-ember'] },
-			{ items: ['hearts-pack-club'] }
-		]);
-		expect(ids(r, 'cardBack')).toEqual(['hearts-back-ember', 'hearts-back-lagoon']);
-		// A pack doesn't unlock skins outside it.
-		const r2 = resolveLooks(
-			'hearts',
-			1,
-			[['hearts-table-claret']],
-			[{ items: ['hearts-pack-club'] }]
+	test('a paid skin shows when owned by seat 0', () => {
+		const r = resolveLooks(
+			'marchwall',
+			2,
+			[['marchwall-steampunk'], []],
+			[{ items: ['marchwall-steampunk'] }, null]
 		);
-		expect(ids(r2, 'table')).toEqual(['hearts-table-slate']);
+		expect(ids(r, 'style')).toEqual(['marchwall-steampunk', 'marchwall-steampunk']);
 	});
 
-	test('wrong game, wrong slot or unknown ids fall back to the default', () => {
+	test('wrong game or unknown ids fall back to the default', () => {
 		const r = resolveLooks(
 			'quayside',
 			1,
-			[
-				[
-					'hearts-table-midnight',
-					'quayside-rim-brass-x',
-					'marchwall-lowpoly',
-					'quayside-board-sandstone'
-				]
-			],
-			[]
+			[['marchwall-lowpoly', 'quayside-unknown', 'quayside-storybook']],
+			[{ items: ['marchwall-lowpoly'] }]
 		);
-		expect(ids(r, 'board')).toEqual(['quayside-board-sandstone']);
-		expect(ids(r, 'marker')).toEqual([defaultSkin('quayside', 'marker').id]);
-		// A seat skin named in a room slot's place does nothing there.
-		const r2 = resolveLooks('quayside', 1, [['quayside-rim-brass']], []);
-		expect(ids(r2, 'board')).toEqual(['quayside-board-printed']);
-		expect(ids(r2, 'marker')).toEqual(['quayside-rim-brass']);
+		expect(ids(r, 'style')).toEqual([defaultSkin('quayside', 'style').id]);
 	});
 
 	test("room slots are seat 0's, whatever the others ask for", () => {
 		const r = resolveLooks(
-			'quayside',
+			'marchwall',
 			3,
-			[['quayside-board-sandstone'], ['quayside-board-lantern'], ['quayside-board-winter']],
-			[null, { items: ['quayside-pack-lantern'] }, null]
+			[['marchwall-storybook'], ['marchwall-lowpoly'], ['marchwall-steampunk']],
+			[null, { items: ['marchwall-lowpoly'] }, { items: ['marchwall-steampunk'] }]
 		);
-		expect(ids(r, 'board')).toEqual(Array(3).fill('quayside-board-sandstone'));
-		// Seat 0's paid board needs seat 0's badge.
+		expect(ids(r, 'style')).toEqual(Array(3).fill('marchwall-storybook'));
+		// Seat 0's paid style needs seat 0's badge, not another seat's.
 		const r2 = resolveLooks(
-			'quayside',
+			'marchwall',
 			2,
-			[['quayside-board-lantern'], []],
-			[null, { items: ['quayside-pack-lantern'] }]
+			[['marchwall-lowpoly'], []],
+			[null, { items: ['marchwall-lowpoly'] }]
 		);
-		expect(ids(r2, 'board')).toEqual(Array(2).fill('quayside-board-printed'));
+		expect(ids(r2, 'style')).toEqual(Array(2).fill('marchwall-storybook'));
 	});
 
 	test("a viewer may see the room in a skin of its own; the table's stays everyone's", () => {

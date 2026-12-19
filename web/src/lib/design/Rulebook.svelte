@@ -51,6 +51,10 @@
 		children?: Snippet;
 		/** The game's own picture left of the title. */
 		crest?: Snippet;
+		/** Optional bar directly under the header (e.g. expansion pills). */
+		subbar?: Snippet;
+		/** Called when the dialog closes. */
+		onclose?: () => void;
 	}
 	let {
 		open = $bindable(false),
@@ -60,7 +64,9 @@
 		pages = [],
 		page = $bindable(''),
 		children,
-		crest
+		crest,
+		subbar,
+		onclose
 	}: Props = $props();
 
 	let dialog = $state<HTMLDialogElement>();
@@ -74,6 +80,8 @@
 	let finding = $state(false);
 	/** The text-size menu is open. */
 	let sizing = $state(false);
+	/** On phones, the collapsible contents drawer is open (avoids horizontal scrolling). */
+	let tocOpen = $state(false);
 	/** Fewer rules than this need no contents list. */
 	const TOC_MIN = 4;
 	const uid = $props.id();
@@ -84,10 +92,17 @@
 	const q = $derived(needle(query));
 	const found = $derived(sections.filter((s) => s.shown).length);
 	const toc = $derived(sections.length >= TOC_MIN);
+	const activeSection = $derived(
+		sections.find((s) => s.id === reading && s.shown) ?? sections.find((s) => s.shown) ?? null
+	);
+	const activeIndex = $derived(
+		activeSection ? sections.findIndex((s) => s.id === activeSection.id) : -1
+	);
 
 	// The browser's back closes the book: opening it adds a history entry (shallow, so the table's
 	// own back guard is not asked), closing it any other way takes that entry off again.
 	let pushed = false;
+	let sawPush = false;
 	$effect(() => {
 		if (inline || !dialog) return;
 		if (open && !dialog.open) {
@@ -95,23 +110,30 @@
 			dialog.focus();
 			if (!pushed) {
 				pushed = true;
+				sawPush = false;
 				pushState('', { ...nav.state, rulebook: true });
 			}
 		} else if (!open && dialog.open) dialog.close();
 	});
 	$effect(() => {
 		const there = (nav.state as { rulebook?: boolean }).rulebook === true;
-		if (!there && pushed) {
+		if (there && pushed) sawPush = true;
+		else if (!there && pushed && sawPush) {
 			pushed = false;
+			sawPush = false;
 			open = false;
 		}
 	});
 	function closed() {
 		open = false;
+		tocOpen = false;
+		sizing = false;
 		if (pushed) {
 			pushed = false;
+			sawPush = false;
 			history.back();
 		}
+		onclose?.();
 	}
 
 	/** Reads the headings, hides the rules the search misses and lights its words. */
@@ -172,6 +194,7 @@
 
 	function turnTo(id: string) {
 		page = id;
+		tocOpen = false;
 		if (!inline) body?.scrollTo({ top: 0 });
 	}
 
@@ -214,6 +237,7 @@
 
 	function jump(id: string) {
 		reading = id;
+		tocOpen = false;
 		document.getElementById(id)?.scrollIntoView({
 			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
 			block: 'start'
@@ -301,6 +325,9 @@
 				{/if}
 			</div>
 		</header>
+		{#if subbar}
+			<div class="subbar">{@render subbar()}</div>
+		{/if}
 		{#if finding || q}
 			<div class="bar">
 				<label class="find">
@@ -323,21 +350,46 @@
 		{/if}
 		<div class="main" class:no-toc={!toc}>
 			{#if toc}
-				<nav class="toc" aria-label="Contents" bind:this={tocEl}>
-					{#each sections as s, i (s.id)}
-						{#if s.shown}
-							<button
-								class="chip"
-								data-id={s.id}
-								class:now={reading === s.id}
-								aria-current={reading === s.id ? 'location' : undefined}
-								onclick={() => jump(s.id)}
-							>
-								<span class="n">{i + 1}</span>{s.title}
-							</button>
-						{/if}
-					{/each}
-				</nav>
+				<div class="toc-wrap">
+					<button
+						type="button"
+						class="toc-toggle"
+						aria-expanded={tocOpen}
+						onclick={() => (tocOpen = !tocOpen)}
+					>
+						<span class="toc-toggle-left">
+							{#if activeSection}
+								<span class="n">{activeIndex + 1}</span>
+								<span class="truncate">{activeSection.title}</span>
+							{:else}
+								<span>Contents</span>
+							{/if}
+						</span>
+						<span class="toc-toggle-right">
+							<span class="toc-label">Jump to</span>
+							<span class="toc-chev" class:open={tocOpen} aria-hidden="true">
+								<Icon name="chevron" size={18} />
+							</span>
+						</span>
+					</button>
+					<nav class="toc" class:open={tocOpen} aria-label="Contents" bind:this={tocEl}>
+						{#each sections as s, i (s.id)}
+							{#if s.shown}
+								<button
+									type="button"
+									class="chip"
+									data-id={s.id}
+									class:now={reading === s.id}
+									aria-current={reading === s.id ? 'location' : undefined}
+									onclick={() => jump(s.id)}
+								>
+									<span class="n">{i + 1}</span>
+									<span class="chip-title">{s.title}</span>
+								</button>
+							{/if}
+						{/each}
+					</nav>
+				</div>
 			{/if}
 			<div
 				bind:this={body}
@@ -378,8 +430,8 @@
 	.rulebook {
 		margin: auto;
 		width: min(calc(100vw - 2rem), 68rem);
-		height: min(94dvh, 64rem);
-		max-height: 94dvh;
+		height: auto;
+		max-height: min(92dvh, 62rem);
 		max-width: none;
 		padding: 0;
 		border: 1px solid var(--line);
@@ -416,8 +468,18 @@
 		position: relative;
 		display: flex;
 		flex-direction: column;
-		height: 100%;
+		max-height: inherit;
 		min-height: 0;
+		overflow: hidden;
+	}
+	.subbar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.4rem 0.5rem;
+		padding: 0.55rem 1rem;
+		border-bottom: 1px solid var(--line);
+		background: color-mix(in srgb, var(--surface-2) 55%, var(--surface));
 	}
 	.head {
 		display: flex;
@@ -537,17 +599,66 @@
 		flex: 1;
 		min-height: 0;
 		grid-template-rows: auto minmax(0, 1fr);
+		overflow: hidden;
+	}
+	.toc-wrap {
+		border-bottom: 1px solid var(--line);
+		background: var(--surface);
+	}
+	.toc-toggle {
+		display: flex;
+		width: 100%;
+		min-height: 2.75rem;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.45rem 1rem;
+		font-size: 0.9375rem;
+		font-weight: 550;
+		color: var(--ink);
+		text-align: left;
+		cursor: pointer;
+	}
+	.toc-toggle-left {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.toc-toggle-right {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.8125rem;
+		font-weight: 600;
+		color: var(--ink-soft);
+	}
+	.toc-chev {
+		display: inline-flex;
+		transition: transform 0.16s var(--ease-out);
+	}
+	.toc-chev.open {
+		transform: rotate(180deg);
 	}
 	.toc {
-		display: flex;
-		gap: 0.5rem;
-		overflow-x: auto;
-		border-bottom: 1px solid var(--line);
-		padding: 0.6rem 1rem;
+		display: none;
+		flex-direction: column;
+		gap: 0.2rem;
+		max-height: min(46dvh, 18rem);
+		overflow-x: hidden;
+		overflow-y: auto;
+		border-top: 1px solid var(--line);
+		padding: 0.5rem 0.75rem 0.75rem;
 		scrollbar-width: thin;
+	}
+	.toc.open {
+		display: flex;
 	}
 	.body {
 		min-height: 0;
+		overflow-x: hidden;
 		overflow-y: auto;
 		padding: 1.25rem 1rem 2rem;
 		overscroll-behavior: contain;
@@ -560,22 +671,30 @@
 		color: var(--ink-soft);
 	}
 	.chip {
-		display: inline-flex;
-		flex-shrink: 0;
+		display: flex;
+		width: 100%;
 		align-items: center;
 		gap: 0.5rem;
 		min-height: 2.75rem;
-		border-radius: 0.75rem;
-		background: var(--surface-2);
-		padding: 0 0.75rem 0 0.5rem;
+		border-radius: 0.65rem;
+		background: none;
+		padding: 0.35rem 0.6rem;
 		font-size: 0.9375rem;
 		font-weight: 500;
-		white-space: nowrap;
 		text-align: left;
 		color: var(--ink);
+		cursor: pointer;
+	}
+	.chip:hover {
+		background: var(--surface-2);
 	}
 	.chip.now {
-		box-shadow: inset 0 0 0 2px var(--accent);
+		background: var(--accent-soft);
+		font-weight: 600;
+	}
+	.chip-title {
+		min-width: 0;
+		flex: 1;
 	}
 	.n {
 		display: grid;
@@ -593,6 +712,9 @@
 		.head {
 			padding: 0.85rem 1.5rem;
 		}
+		.subbar {
+			padding: 0.55rem 1.5rem;
+		}
 		.bar {
 			padding: 0.6rem 1.5rem;
 		}
@@ -603,25 +725,23 @@
 		.no-toc {
 			grid-template-columns: minmax(0, 1fr);
 		}
-		.toc {
+		.toc-wrap {
+			display: flex;
+			min-height: 0;
 			flex-direction: column;
-			gap: 0.15rem;
-			overflow-x: visible;
-			overflow-y: auto;
 			border-right: 1px solid var(--line);
 			border-bottom: 0;
+		}
+		.toc-toggle {
+			display: none;
+		}
+		.toc {
+			display: flex;
+			flex: 1;
+			max-height: none;
+			gap: 0.15rem;
+			border-top: 0;
 			padding: 1rem 0.6rem;
-		}
-		.chip {
-			background: none;
-			white-space: normal;
-		}
-		.chip:hover {
-			background: var(--surface-2);
-		}
-		.chip.now {
-			background: var(--accent-soft);
-			box-shadow: none;
 		}
 		.body {
 			padding: 1.75rem 2.5rem 3rem;
@@ -638,6 +758,7 @@
 			box-shadow: none;
 		}
 		.rulebook .book {
+			height: 100%;
 			padding-top: env(safe-area-inset-top);
 		}
 		.title {
@@ -654,22 +775,26 @@
 	/* inline (`/rules`): the page scrolls, the contents stay beside it */
 	.embedded {
 		height: auto;
+		max-height: none;
 		border: 1px solid var(--line);
 		border-radius: 1rem;
 		background: var(--surface);
+		overflow: visible;
+	}
+	.embedded .main {
+		overflow: visible;
 	}
 	.embedded .body {
 		overflow: visible;
 	}
-	/* the contents stay in view while the page scrolls: a row on top on phones, a column beside */
-	.embedded .toc {
+	/* the contents stay in view while the page scrolls: a jump bar on top on phones, a column beside */
+	.embedded .toc-wrap {
 		position: sticky;
 		top: 0;
 		z-index: 1;
-		background: var(--surface);
 	}
 	@media (min-width: 768px) {
-		.embedded .toc {
+		.embedded .toc-wrap {
 			align-self: start;
 			max-height: 100dvh;
 		}

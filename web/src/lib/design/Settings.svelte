@@ -6,15 +6,12 @@
 	import Segmented from './Segmented.svelte';
 	import Sheet from './Sheet.svelte';
 	import Switch from './Switch.svelte';
-	import Card from './Card.svelte';
 	import { relayAvailable, runtimeConfig } from '#lib/config.js';
 	import {
 		prefs,
 		setAmbience,
 		setConfirmMoves,
-		setFourColour,
 		setHideMottos,
-		setHexNumbers,
 		setKeepNews,
 		setRelayOnly,
 		setSeatShapes,
@@ -97,40 +94,12 @@
 
 					<ViewPicker />
 
-					<div>
-						<span class="label mb-1.5 block">Card colours</span>
-						<div class="flex flex-wrap items-center gap-3">
-							<Segmented
-								class="min-w-44 flex-1"
-								options={[
-									{ value: 'two', label: 'Two colours' },
-									{ value: 'four', label: 'Four colours' }
-								]}
-								value={prefs.fourColour ? 'four' : 'two'}
-								label="Card colours"
-								onchange={(v) => setFourColour(v === 'four')}
-							/>
-							<div class="flex gap-1.5 rounded-xl bg-table p-2">
-								<Card face={{ suit: 'clubs', rank: 9 }} class="w-9" />
-								<Card face={{ suit: 'diamonds', rank: 12 }} class="w-9" />
-								<Card face={{ suit: 'spades', rank: 14 }} class="w-9" />
-								<Card face={{ suit: 'hearts', rank: 5 }} class="w-9" />
-							</div>
-						</div>
-					</div>
-
 					<div class="space-y-2.5 border-t border-line pt-3">
 						<Switch
 							checked={prefs.seatShapes}
 							label="Shapes on player colours"
 							hint="Adds a shape (circle, square, triangle…) to player pieces and badges."
 							onchange={setSeatShapes}
-						/>
-						<Switch
-							checked={prefs.hexNumbers}
-							label="Hex numbers on Dustreach’s board"
-							hint="Numbers every hex and rules the rows and columns, as in the rule book."
-							onchange={setHexNumbers}
 						/>
 					</div>
 				</div>

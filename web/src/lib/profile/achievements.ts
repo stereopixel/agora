@@ -99,62 +99,6 @@ export const ACHIEVEMENTS: Achievement[] = [
 		icon: 'coins'
 	},
 	{
-		id: 'dustreach.survive',
-		game: 'dustreach',
-		name: 'Held the Line',
-		how: 'Finish a game of Dustreach ahead of the Sleepers.',
-		icon: 'shield'
-	},
-	{
-		id: 'dustreach.slayer',
-		game: 'dustreach',
-		name: 'Cthulhu Slayer',
-		how: 'Destroy a Cthulhu tile.',
-		icon: 'star'
-	},
-	{
-		id: 'dustreach.homestead',
-		game: 'dustreach',
-		name: 'Homesteader',
-		how: 'End a game with six un-blighted farms.',
-		icon: 'spark'
-	},
-	{
-		id: 'hearts.win',
-		game: 'hearts',
-		name: 'Lowest Wins',
-		how: 'Win a game of Hearts.',
-		icon: 'trophy'
-	},
-	{
-		id: 'hearts.moon',
-		game: 'hearts',
-		name: 'Moon Shooter',
-		how: 'Take every heart and the queen of spades in one hand.',
-		icon: 'moon'
-	},
-	{
-		id: 'hearts.clean',
-		game: 'hearts',
-		name: 'Clean Hands',
-		how: 'Finish a hand without taking a point.',
-		icon: 'spark'
-	},
-	{
-		id: 'hearts.dodge',
-		game: 'hearts',
-		name: 'Queen Dodger',
-		how: 'Win without ever taking the queen of spades.',
-		icon: 'shield'
-	},
-	{
-		id: 'hearts.comeback',
-		game: 'hearts',
-		name: 'Comeback',
-		how: 'Win from last place at the end of a hand.',
-		icon: 'refresh'
-	},
-	{
 		id: 'quayside.win',
 		game: 'quayside',
 		name: 'Harbour Baron',

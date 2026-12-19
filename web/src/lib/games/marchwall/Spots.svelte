@@ -37,6 +37,7 @@
 	<g
 		role="button"
 		tabindex="0"
+		data-tut="spot:{pieceKey(c.piece)}"
 		aria-label={c.open ? `Send a ${pieceName(c.piece)} here` : `${pieceName(c.piece)}: taken`}
 		aria-pressed={picked}
 		class="spot"

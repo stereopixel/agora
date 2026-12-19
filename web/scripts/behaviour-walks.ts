@@ -142,7 +142,10 @@ export const WALKS: Record<string, Walks> = {
 		},
 		states: {
 			place: [['s0'], ['t0', 't0'], ['s0', 'c:Cancel'], ['s0', 't0'], ['s1', 'c:Next']],
-			closing: [['s0', 'c:Next', 'p0'], ['s0', 'c:Next', 'c:No follower']],
+			closing: [
+				['s0', 'c:Next', 'p0'],
+				['s0', 'c:Next', 'c:No follower']
+			],
 			deploy: [
 				['s0', 'c:Next', 'p0'],
 				['s0', 'c:Next', 'p0', 'c:Pick another'],
@@ -211,6 +214,30 @@ export const WALKS: Record<string, Walks> = {
 			soloOver: [],
 			five: [['h0'], ['c:Hand the floor', 's0']],
 			long: []
+		}
+	},
+	taproom: {
+		prefix: 'tp',
+		lists: {
+			c: '[aria-label="The coaster in front of you"] button',
+			d: '[aria-label="Your dice"] button',
+			g: '[aria-label="Guests"] button',
+			k: '[aria-label="Tavern cards"] button',
+			s: '[data-board-seat] button'
+		},
+		states: {
+			draft: [['c0'], ['c0', 'c:Cancel']],
+			plan: [['d0'], ['d0', 's0']],
+			serve: [
+				['c:Buy a card'],
+				['c:Buy a card', 'k0'],
+				['c:Recruit a Guest'],
+				['c:Flip a tile'],
+				['c:Recruit Nobles'],
+				['c:Counter Guest']
+			],
+			waiting: [],
+			finished: []
 		}
 	}
 };

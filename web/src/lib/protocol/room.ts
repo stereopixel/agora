@@ -44,8 +44,12 @@ import {
 	type SeatProfile,
 	type RefuseCode,
 	type RoomInfo,
-	type ToMesh
+	type RoomPreview,
+	type ToMesh,
+	type ToPeer
 } from './messages.js';
+
+export type { RoomPreview };
 import { messageKey } from './replica.js';
 import { botKey, botStore, type SavedSeat, type SeatStore } from './store.js';
 
@@ -205,6 +209,8 @@ export class Room {
 	private badges: { joined: number; list: (Badge | null)[] } = { joined: -1, list: [] };
 	/** Every seat's look, re-read when another seat joins. */
 	private looks: { joined: number; list: string[][] } = { joined: -1, list: [] };
+	/** Serializes live lobby reconfigurations so WASM loads and bot updates never race. */
+	private configuring: Promise<boolean> = Promise.resolve(true);
 
 	private constructor(
 		readonly code: string,
@@ -288,6 +294,72 @@ export class Room {
 		}
 		room.becomeHost(new Host(room.hostOptions(roomInfo, 0, 0, undefined, false)));
 		return room;
+	}
+
+	/**
+	 * Fetches a live read-only preview of table `code` without taking a seat. Keeps listening for
+	 * updates (game, options, seats, privacy, started) until `close()` is called.
+	 */
+	static async peek(
+		code: string,
+		network: Network,
+		opts?: {
+			timeoutMs?: number;
+			onUpdate?: (preview: RoomPreview) => void;
+			onClose?: () => void;
+		}
+	): Promise<{ preview: RoomPreview; close: () => void }> {
+		const timeout = opts?.timeoutMs ?? 8000;
+		const link = await network.connect(hostId(code, 0), timeout);
+		let closed = false;
+		let settled = false;
+		const close = () => {
+			if (closed) return;
+			closed = true;
+			link.close();
+		};
+		const preview = await new Promise<RoomPreview>((resolve, reject) => {
+			const timer = setTimeout(() => {
+				if (settled) return;
+				settled = true;
+				close();
+				reject(new NetError('timeout', 'The table took too long to answer.'));
+			}, timeout);
+			const done = (fn: () => void) => {
+				clearTimeout(timer);
+				settled = true;
+				fn();
+			};
+			link.onMessage = (raw) => {
+				const msg = raw as ToPeer;
+				if (!msg || typeof msg !== 'object') return;
+				if (msg.t === 'ping') {
+					link.send({ t: 'ping' });
+					return;
+				}
+				if (msg.t === 'refuse') {
+					if (!settled) {
+						done(() => reject(new NetError('other', msg.reason || 'Could not reach the table.')));
+					}
+					close();
+					return;
+				}
+				if (msg.t === 'preview' && msg.preview && typeof msg.preview.game === 'string') {
+					if (!settled) done(() => resolve(msg.preview));
+					else if (!closed) opts?.onUpdate?.(msg.preview);
+				}
+			};
+			link.onClose = (reason) => {
+				if (!settled) {
+					done(() => reject(new NetError('unavailable', reason || 'Could not reach the table.')));
+				} else if (!closed) {
+					closed = true;
+					opts?.onClose?.();
+				}
+			};
+			link.send({ t: 'peek' });
+		});
+		return { preview, close };
 	}
 
 	/** Joins `code`, or resumes this browser's seat there if it has one. */
@@ -462,6 +534,111 @@ export class Room {
 	/** Stops (or allows again) newcomers joining the lobby (host only). */
 	lock(on: boolean) {
 		this.host?.lock(on);
+	}
+
+	/** Sets or clears a private table's password before the game starts (host only). */
+	setPassword(password: string | null) {
+		if (!this.host || this.host.started) return;
+		this.opts.password = password || undefined;
+		this.host.setPassword(password);
+	}
+
+	/** Updates this player's display name before the game starts. */
+	rename(name: string) {
+		this.opts.name = name;
+		this.client.rename(name);
+	}
+
+	/** Fills all remaining empty seats with local bots (host only, before start). */
+	async fillBots(): Promise<void> {
+		const host = this.host;
+		if (!host || host.started) return;
+		const empty = host.players.filter((p) => p === null).length;
+		for (let i = 0; i < empty; i++) await this.addBot();
+	}
+
+	/**
+	 * Ensures `target` local bots are seated (for Practice mode when seat count or game changes).
+	 * Trims excess bots from the highest seats down, or adds bots to reach `target`.
+	 */
+	async syncBots(target: number): Promise<void> {
+		const host = this.host;
+		if (!host || host.started) return;
+		const want = Math.max(0, Math.min(target, host.room.seats - 1));
+		while (this.bots.length > want) {
+			const victim = [...this.bots].sort((a, b) => (b.seat ?? -1) - (a.seat ?? -1))[0];
+			if (!victim) break;
+			this.bots = this.bots.filter((b) => b !== victim);
+			if (victim.seat !== null) host.dropLocalBot(victim.seat);
+			victim.close();
+		}
+		while (this.bots.length < want && !host.full) {
+			await this.addBot();
+		}
+		this.changed();
+	}
+
+	/**
+	 * Updates the lobby's game, seat count, or config before the game starts (host only).
+	 * Drops excess local bots if shrinking seats; refuses if more human players are seated than
+	 * the new game/size allows.
+	 */
+	configure(next: {
+		game?: string;
+		seats?: number;
+		config?: Record<string, unknown>;
+	}): Promise<boolean> {
+		const run = this.configuring.then(() => this.applyConfigure(next));
+		this.configuring = run.catch(() => false);
+		return run;
+	}
+
+	private async applyConfigure(next: {
+		game?: string;
+		seats?: number;
+		config?: Record<string, unknown>;
+	}): Promise<boolean> {
+		const host = this.host;
+		if (!host || host.started || this.destroyed) return false;
+		const switching = next.game !== undefined && next.game !== host.room.game;
+		const game = next.game ?? host.room.game;
+		const info = gameInfo(game);
+		if (!info) return false;
+		const config = next.config ?? (switching ? { ...info.defaultConfig } : host.room.config);
+		const [min, max] = seatsOf(info, config);
+		const humans = host.players.filter((p) => p !== null && !p.bot).length;
+		if (humans > max) return false;
+		const asked = next.seats ?? (switching ? (info.defaultSeats ?? max) : host.room.seats);
+		const seats = Math.min(max, Math.max(min, humans, asked));
+
+		if (switching) {
+			await loadGame(game);
+			if (this.destroyed || !this.host || this.host.started) return false;
+		}
+		const engine = this.opts.engine ?? gameBuild(game)?.engine ?? '';
+
+		// Drop excess local bots (preferring those above the new seat count) so shrinking fits.
+		const occupiedCount = () => host.players.filter((p) => p !== null).length;
+		while (occupiedCount() > seats && this.bots.length > 0) {
+			const victim = [...this.bots].sort((a, b) => (b.seat ?? -1) - (a.seat ?? -1))[0];
+			if (!victim) break;
+			this.bots = this.bots.filter((b) => b !== victim);
+			if (victim.seat !== null) host.dropLocalBot(victim.seat);
+			victim.close();
+		}
+
+		const nextRoom: RoomInfo = {
+			code: host.room.code,
+			id: host.room.id,
+			game,
+			seats,
+			config
+		};
+		const ok = host.configure(nextRoom, engine);
+		if (ok && this.opts.practice) {
+			await this.syncBots(seats - 1);
+		}
+		return ok;
 	}
 
 	/**
@@ -1036,7 +1213,7 @@ export class Room {
 		const game = this.client.room?.game;
 		if (!game || !this.opts.badge || this.client.started) return;
 		const look = this.opts.look?.(game) ?? [];
-		const asked = look.join(' ');
+		const asked = `${game}:${look.join(' ')}`;
 		const key = asked === this.badgeLook ? null : this.client.seatKey();
 		if (!key) return;
 		this.badgeLook = asked;

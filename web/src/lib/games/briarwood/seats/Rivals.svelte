@@ -43,27 +43,29 @@
 		{@const f = factionOf(s)}
 		{@const mat = pub ? matFor(pub, s) : null}
 		{#if mat}
-			<SeatPanel
-				{...seatPanel(mat)}
-				compact
-				name={watch.name(s)}
-				faction={f ? FACTION_NAME[f] : undefined}
-				onfaction={f ? () => onvisit(s) : undefined}
-				portrait={f ? ART.href(portraitOf(f)) : watch.avatar(s)}
-				bot={watch.isBot(s)}
-				online={online(s)}
-				turn={watch.waiting.includes(s) && pub?.phase.type !== 'over'}
-				last={lastEvent(s)}
-			>
-				<Holdings {pub} seat={s} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
-			</SeatPanel>
+			<div data-tut="seat:{s}">
+				<SeatPanel
+					{...seatPanel(mat)}
+					compact
+					name={watch.name(s)}
+					faction={f ? FACTION_NAME[f] : undefined}
+					onfaction={f ? () => onvisit(s) : undefined}
+					portrait={f ? ART.href(portraitOf(f)) : watch.avatar(s)}
+					bot={watch.isBot(s)}
+					online={online(s)}
+					turn={watch.waiting.includes(s) && pub?.phase.type !== 'over'}
+					last={lastEvent(s)}
+				>
+					<Holdings {pub} seat={s} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
+				</SeatPanel>
+			</div>
 		{/if}
 	{/each}
 {:else}
 	<ul class="bw-strip flex gap-2 overflow-x-auto px-2 pt-2 text-ink" aria-label="The other players">
 		{#each others as s (s)}
 			{@const f = factionOf(s)}
-			<li>
+			<li data-tut="seat:{s}">
 				<OpponentMat
 					variant="mini"
 					mat={matFor(pub!, s)}

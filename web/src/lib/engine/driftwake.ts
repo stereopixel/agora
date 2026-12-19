@@ -25,6 +25,8 @@ export type PhaseName =
 export interface Config {
 	/** D13.4: a solo game without the four-dice contracts. */
 	noBigContracts: boolean;
+	/** Optional Prestige target for short/tutorial games (default: 10). */
+	winPrestige?: number;
 }
 
 /** A card and its face: an action card `0..=6` (`Kind` order), crew `100 + id`, objective `200 + id`. */

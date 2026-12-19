@@ -1,6 +1,7 @@
 <!--
-	One ship, opened: its shipParts and crew in full, its claimed objectives, the numbers and what is
-	in its deck. Only public knowledge, plus your own objectives on your own ship.
+	One ship, opened (M16): a spacious centered modal showing the player's ship bay (4 sockets in
+	a 2×2 grid over the painted hull schematic), hired crew portraits, claimed & secret objectives,
+	key stats and deck breakdown.
 -->
 <script lang="ts">
 	import Sheet from '#lib/design/Sheet.svelte';
@@ -9,6 +10,7 @@
 	import CardFace from '../CardFace.svelte';
 	import ShipPartCard from '../ShipPartCard.svelte';
 	import { CREW_BASE, RULES } from '../data.js';
+	import { paint } from '../paint.js';
 	import { shipFacts } from '../ship.js';
 
 	interface Props {
@@ -27,78 +29,130 @@
 	const title = $derived(seat === null ? '' : seat === me ? 'Your ship' : `${name(seat)}’s ship`);
 </script>
 
-<Sheet bind:open={() => seat !== null, (v) => (seat = v ? seat : null)} variant="side" {title}>
+<Sheet
+	bind:open={() => seat !== null, (v) => (seat = v ? seat : null)}
+	variant="center"
+	class="dw-ship-modal"
+	{title}
+>
 	{#if p && facts && seat !== null}
 		<div class="flex flex-col gap-4 text-sm">
-			<dl class="grid grid-cols-2 gap-x-3 gap-y-1">
-				{#each facts.rows as r (r.label)}
-					<div
-						class="flex justify-between gap-2 border-b border-line py-1"
-						{@attach tooltip(r.help)}
-					>
-						<dt class="text-ink-soft">{r.label}</dt>
-						<dd class="text-right font-semibold tabular-nums">{r.value}</dd>
-					</div>
-				{/each}
-			</dl>
-			<button type="button" class="btn-secondary h-11" onclick={() => ondiscards(seat!)}>
-				Look through the discards ({p.discard.length})
-			</button>
-
-			<section aria-label="Ship Parts">
-				<h3 class="mb-1.5 font-semibold">Ship Parts ({p.shipParts.length} of {RULES.sockets})</h3>
-				<ul class="grid gap-1.5">
-					{#each p.shipParts as id (id)}<li><ShipPartCard {id} full /></li>{:else}
-						<li class="text-ink-soft">None installed.</li>
+			<div class="top-strip flex flex-wrap items-center gap-3 rounded-xl p-3">
+				<img
+					src={paint.shipPawn(seat)}
+					alt=""
+					class="size-12 shrink-0 object-contain drop-shadow"
+				/>
+				<dl class="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-1.5">
+					{#each facts.rows as r (r.label)}
+						<div class="flex flex-col" {@attach tooltip(r.help)}>
+							<dt class="text-[0.7rem] font-semibold tracking-wide text-ink-soft uppercase">
+								{r.label}
+							</dt>
+							<dd class="text-sm font-bold num">{r.value}</dd>
+						</div>
 					{/each}
-				</ul>
-			</section>
+				</dl>
+				<button
+					type="button"
+					class="btn-secondary h-11 shrink-0 px-3.5"
+					onclick={() => ondiscards(seat!)}
+				>
+					Discards ({p.discard.length})
+				</button>
+			</div>
 
-			<section aria-label="Crew">
-				<h3 class="mb-1.5 font-semibold">Crew ({p.crew.length})</h3>
-				<ul class="grid grid-cols-3 gap-1.5">
-					{#each p.crew as id (id)}<li><CardFace face={CREW_BASE + id} /></li>{:else}
-						<li class="col-span-3 text-ink-soft">None hired.</li>
-					{/each}
-				</ul>
-			</section>
-
-			<section aria-label="Objectives">
-				<h3 class="mb-1.5 font-semibold">Objectives</h3>
-				<ul class="grid gap-1">
-					{#each p.claimed as id (id)}
-						<li class="rounded-md bg-surface-2 px-2 py-1">
-							<b>{RULES.objectives[id].name}</b> · claimed
-							<span class="block text-xs text-ink-soft">{RULES.objectives[id].text}</span>
-						</li>
-					{:else}
-						<li class="text-ink-soft">None claimed yet.</li>
-					{/each}
-					{#if seat === me}
-						{#each priv?.objectives ?? [] as a (a.card)}
-							<li class="rounded-md bg-surface-2 px-2 py-1">
-								<b>{RULES.objectives[a.id].name}</b> · only you see this{a.met ? ' · met' : ''}
-								<span class="block text-xs text-ink-soft">{RULES.objectives[a.id].text}</span>
+			<div class="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
+				<section aria-label="Ship Parts" class="flex flex-col gap-2">
+					<h3 class="font-semibold">
+						Ship Parts <span class="font-normal text-ink-soft num">
+							({p.shipParts.length} / {RULES.sockets})
+						</span>
+					</h3>
+					<ul class="bay-grid grid grid-cols-1 gap-2 rounded-xl p-3 sm:grid-cols-2">
+						{#each Array(RULES.sockets) as _, i (i)}
+							<li>
+								<ShipPartCard id={p.shipParts[i] ?? null} full empty="Empty socket" />
 							</li>
 						{/each}
-					{/if}
-				</ul>
-			</section>
+					</ul>
 
-			<section aria-label="Deck">
-				<h3 class="mb-1.5 font-semibold">In the deck</h3>
-				<ul class="flex flex-wrap gap-1.5">
-					{#each facts.deck as c (c.name)}
-						<li class="rounded-full bg-surface-2 px-2.5 py-1 tabular-nums">
-							<b>{c.n}</b>
-							{c.name}
-						</li>
-					{/each}
-				</ul>
-				<p class="mt-1 text-xs text-ink-soft">
-					Where each card is now (hand, draw pile) stays secret.
-				</p>
-			</section>
+					<section aria-label="Deck" class="mt-1">
+						<h3 class="mb-1.5 font-semibold">In the deck</h3>
+						<ul class="flex flex-wrap gap-1.5">
+							{#each facts.deck as c (c.name)}
+								<li class="rounded-full bg-surface-2 px-2.5 py-1 text-xs num">
+									<b>{c.n}</b>
+									{c.name}
+								</li>
+							{/each}
+						</ul>
+						<p class="mt-1 text-xs text-ink-soft">
+							Where each card is now (hand, draw pile) stays secret.
+						</p>
+					</section>
+				</section>
+
+				<div class="flex flex-col gap-4">
+					<section aria-label="Crew">
+						<h3 class="mb-1.5 font-semibold">
+							Crew <span class="font-normal text-ink-soft num">({p.crew.length})</span>
+						</h3>
+						<ul class="grid grid-cols-3 gap-2">
+							{#each p.crew as id (id)}
+								<li><CardFace face={CREW_BASE + id} /></li>
+							{:else}
+								<li class="col-span-3 rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">
+									No crew hired yet.
+								</li>
+							{/each}
+						</ul>
+					</section>
+
+					<section aria-label="Objectives">
+						<h3 class="mb-1.5 font-semibold">Objectives</h3>
+						<ul class="grid gap-1.5">
+							{#each p.claimed as id (id)}
+								<li class="rounded-lg bg-surface-2 px-3 py-1.5">
+									<b>{RULES.objectives[id].name}</b> · claimed
+									<span class="block text-xs text-ink-soft">{RULES.objectives[id].text}</span>
+								</li>
+							{:else}
+								{#if seat !== me || !priv?.objectives.length}
+									<li class="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">
+										None claimed yet.
+									</li>
+								{/if}
+							{/each}
+							{#if seat === me}
+								{#each priv?.objectives ?? [] as a (a.card)}
+									<li class="rounded-lg bg-surface-2 px-3 py-1.5">
+										<b>{RULES.objectives[a.id].name}</b> · secret{a.met ? ' · met' : ''}
+										<span class="block text-xs text-ink-soft">{RULES.objectives[a.id].text}</span>
+									</li>
+								{/each}
+							{/if}
+						</ul>
+					</section>
+				</div>
+			</div>
 		</div>
 	{/if}
 </Sheet>
+
+<style>
+	:global(.sheet.dw-ship-modal) {
+		width: min(calc(100vw - 2rem), 56rem);
+		max-height: min(90dvh, 48rem);
+	}
+	.top-strip {
+		background: var(--surface-2);
+		border: 1px solid var(--line);
+	}
+	.bay-grid {
+		background:
+			linear-gradient(180deg, rgb(12 18 32 / 0.56), rgb(12 18 32 / 0.72)),
+			url('/art/driftwake/storybook/ship-bay.webp') center / cover no-repeat;
+		border: 1px solid var(--line);
+	}
+</style>

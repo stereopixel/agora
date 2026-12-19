@@ -243,6 +243,52 @@ function wrap(t: WasmTable): Engine {
 	};
 }
 
+/** What a game's `ScriptedTable` class provides (`export_table!`), for tutorials. */
+interface WasmScriptedTable {
+	act(seat: number, action: string): void;
+	snapshot(seat: number): string;
+	free(): void;
+}
+
+type ScriptedTableClass = new (setup: string, script: string) => WasmScriptedTable;
+
+/** A deterministic, local, crypto-free game engine for scripted tutorials. */
+export interface ScriptedEngine {
+	act(seat: number, action: unknown): void;
+	snapshot(seat: number): Snapshot;
+	free(): void;
+}
+
+export interface ScriptedSetup {
+	seats: number;
+	config: unknown;
+}
+
+export interface ScriptedData {
+	shuffles?: number[][];
+	randoms?: number[];
+}
+
+function wrapScripted(t: WasmScriptedTable): ScriptedEngine {
+	return {
+		act(seat, action) {
+			try {
+				t.act(seat, JSON.stringify(action));
+			} catch (e) {
+				rethrow(e);
+			}
+		},
+		snapshot(seat) {
+			try {
+				return JSON.parse(t.snapshot(seat)) as Snapshot;
+			} catch (e) {
+				rethrow(e);
+			}
+		},
+		free: () => t.free()
+	};
+}
+
 /** Picks a move for a seat without asking its player; null to wait. */
 export type Autoplay = (snap: Snapshot) => unknown | null;
 
@@ -255,6 +301,8 @@ export interface GameModule {
 	/** The signing key (hex) a seat's 32-byte secret makes (every module has the same one). */
 	seatKey(secret: Uint8Array): string;
 	Table: TableClass;
+	/** Optional scripted runner exported by `export_table!`, used by tutorials. */
+	ScriptedTable?: ScriptedTableClass;
 	/** Moves every client makes by itself, without asking (Hearts: "I don't hold the 2♣"). */
 	auto?: Autoplay;
 }
@@ -289,7 +337,9 @@ export interface ExpansionChoice {
 	id: string;
 	name: string;
 	blurb: string;
-	/** Other expansions it can't be played with (the host sheet turns it off beside them). */
+	/** Short dynamic badge (e.g. `"First to 14"`), given the currently enabled expansion ids. */
+	tag?: (on: readonly string[]) => string;
+	/** Other expansions it can't be played with (disabled beside them in the lobby). */
 	without?: string[];
 }
 
@@ -308,19 +358,24 @@ export interface GameCombo {
 	blurb: string;
 }
 
-/** A setting the host picks when opening a table (a key of the game's config). */
+/** A setting the host picks in the lobby (a key of the game's config). */
 export interface GameOption {
 	key: string;
 	label: string;
-	/** What the choice changes, under its control. */
+	/** Short note shown under the control (overridden by the active choice's `hint`, if any). */
 	help?: string;
 	/** An expansion (id) that must be on for this option to show; off, it is left at its default. */
 	needs?: string;
+	/** Only show this option when the table has exactly this many seats (e.g. `1` for solo). */
+	seatsOnly?: number;
 	/** Numbers, or names and switches (Briarwood's board, its advanced setup). */
 	choices: {
 		value: OptionValue;
 		label: string;
-		/** An expansion (id) this choice needs. */ needs?: string;
+		/** Short description of this choice, shown when selected. */
+		hint?: string;
+		/** An expansion (id) this choice needs. */
+		needs?: string;
 	}[];
 }
 
@@ -333,6 +388,8 @@ export interface GameInfo {
 	name: string;
 	/** One line for the game picker and lobby. */
 	blurb: string;
+	/** How the game goes, in three short steps, for the landing's game details. */
+	howItPlays: readonly [string, string, string];
 	/** How long a game takes, roughly. */
 	time: string;
 	seats: [number, number];
@@ -351,32 +408,16 @@ export interface GameInfo {
 }
 
 const GAMES = {
-	hearts: {
-		id: 'hearts' as const,
-		name: 'Hearts',
-		blurb:
-			'Four players, thirteen tricks a hand. Dodge every heart and the queen of spades, or take them all and shoot the moon.',
-		time: '20–40 min',
-		seats: [4, 4],
-		defaultConfig: { targetScore: 100 },
-		options: [
-			{
-				key: 'targetScore',
-				label: 'Game ends at',
-				choices: [
-					{ value: 50, label: '50 points' },
-					{ value: 100, label: '100 points' }
-				]
-			}
-		],
-		describe: (c) => `first to ${c.targetScore ?? 100} ends it`,
-		load: () => import('./games/hearts.js').then((m) => m.hearts)
-	},
 	quayside: {
 		id: 'quayside' as const,
 		name: 'Quayside',
 		blurb:
-			'Buy lots around the harbour, open shops next to your own and trade for everything else. Bigger businesses pay far better.',
+			'Claim lots along the canals, open shops of the same trade side by side and haggle over every deal. Bigger businesses pay far better.',
+		howItPlays: [
+			'Each year you draw new lot deeds and shop tiles.',
+			'Trade freely: lots, shops and money all change hands.',
+			'Join shops of one trade into bigger businesses; they pay far more.'
+		],
 		time: '45–60 min',
 		seats: [3, 5],
 		defaultSeats: 4,
@@ -385,24 +426,16 @@ const GAMES = {
 		describe: () => 'six years of trading',
 		load: () => import('./games/quayside.js').then((m) => m.quayside)
 	},
-	dustreach: {
-		id: 'dustreach' as const,
-		name: 'Dustreach',
-		blurb:
-			'Lay rails across a red continent, mine, farm and arm yourself while the Sleepers wake beneath it. Alone or against friends.',
-		time: '45–75 min',
-		seats: [1, 4],
-		defaultSeats: 2,
-		defaultConfig: { difficulty: 'hard' },
-		options: [],
-		describe: (_c, seats) => (seats === 1 ? 'alone against the Sleepers' : 'race the Sleepers'),
-		load: () => import('./games/dustreach.js').then((m) => m.dustreach)
-	},
 	briarwood: {
 		id: 'briarwood' as const,
 		name: 'Briarwood',
 		blurb:
-			'An uneven war for the woods: the Marquise de Cat, the Eyrie Dynasties, the Woodland Alliance and the Vagabond, each playing by its own rules.',
+			'An asymmetric war for the woods: the Marquise de Cat, the Eyrie Dynasties, the Woodland Alliance and the Vagabond, each playing by its own rules.',
+		howItPlays: [
+			'Pick a faction — each has its own rules, actions and path to victory.',
+			'Move warriors, build and battle across the glades in Dawn, Day and Dusk.',
+			'Score points your faction’s way. First to 30 wins.'
+		],
 		time: '60–90 min',
 		seats: [2, 4],
 		defaultConfig: {
@@ -417,7 +450,7 @@ const GAMES = {
 				id: 'riverfolk',
 				name: 'Riverfolk',
 				blurb:
-					'The Lizard Cult and the Riverfolk Company join, a second Vagabond may sit, and the Mechanical Marquise can play. Up to seven seats.',
+					'Adds Lizard Cult, Riverfolk Company, a second Vagabond, and Mechanical Marquise. Up to 7 players.',
 				seats: [2, 7],
 				widens: true
 			},
@@ -425,7 +458,7 @@ const GAMES = {
 				id: 'underworld',
 				name: 'Underworld',
 				blurb:
-					'The Underground Duchy and the Corvid Conspiracy join, with the Lake and Mountain maps. With the Riverfolk too, up to eight seats of nine factions.',
+					'Adds Underground Duchy, Corvid Conspiracy, and the Lake & Mountain boards. Up to 8 players with Riverfolk.',
 				seats: [2, 8],
 				widens: true
 			}
@@ -433,33 +466,56 @@ const GAMES = {
 		options: [
 			{
 				key: 'board',
-				label: 'Board',
-				help: 'Standard has fixed glade suits and suits a first game. Frost deals them at random, with a river. Lake and Mountain (with the Underworld) deal them too: a ferry across the lake, closed paths and a pass in the mountains.',
+				label: 'Map',
 				choices: [
-					{ value: 'standard', label: 'Standard' },
-					{ value: 'frost', label: 'Frost' },
-					{ value: 'lake', label: 'Lake', needs: 'underworld' },
-					{ value: 'mountain', label: 'Mountain', needs: 'underworld' }
+					{
+						value: 'standard',
+						label: 'Standard',
+						hint: 'Fixed glade suits — best for a first game.'
+					},
+					{
+						value: 'frost',
+						label: 'Frost',
+						hint: 'Random glade suits with a river running through the woods.'
+					},
+					{
+						value: 'lake',
+						label: 'Lake',
+						hint: 'Random suits with a ferry crossing the central lake.',
+						needs: 'underworld'
+					},
+					{
+						value: 'mountain',
+						label: 'Mountain',
+						hint: 'Random suits with closed paths and a contested central pass.',
+						needs: 'underworld'
+					}
 				]
 			},
 			{
 				key: 'advanced',
 				label: 'Opening hand',
-				help: 'Deal 3 is the standard setup. Draw 5 is for players who know the game.',
 				choices: [
-					{ value: false, label: 'Deal 3' },
-					{ value: true, label: 'Draw 5, keep 3' }
+					{ value: false, label: 'Deal 3', hint: 'Standard opening hand of 3 cards.' },
+					{
+						value: true,
+						label: 'Draw 5, keep 3',
+						hint: 'Draw 5 and return 2 for more opening control.'
+					}
 				]
 			},
 			{
 				key: 'mech',
 				label: 'Mechanical Marquise',
-				help: 'With the Riverfolk: a machine plays the Marquise, against the players or beside them.',
 				needs: 'riverfolk',
 				choices: [
-					{ value: 'off', label: 'Off' },
-					{ value: 'rival', label: 'Rival' },
-					{ value: 'coop', label: 'Cooperative' }
+					{ value: 'off', label: 'Off', hint: 'Human or standard bot factions only.' },
+					{ value: 'rival', label: 'Rival', hint: 'Automated Marquise competes against everyone.' },
+					{
+						value: 'coop',
+						label: 'Co-op',
+						hint: 'Everyone teams up against the automated Marquise.'
+					}
 				]
 			}
 		],
@@ -480,26 +536,34 @@ const GAMES = {
 		id: 'driftwake' as const,
 		name: 'Driftwake',
 		blurb:
-			'Free captains build their decks, haggle over every job, then fly it together. Everyone shares the danger; only the terms are binding.',
+			'Build your starship deck, bargain with rival crews over dangerous contracts, then fly them together. Everyone shares the risk; only the terms are binding.',
+		howItPlays: [
+			'Upgrade your ship and hire crew to build your action deck.',
+			'Pick a contract from Dispatch and negotiate shares with allies.',
+			'Roll hazard dice, play cards together and race to 10 Prestige.'
+		],
 		time: '45–75 min',
 		// D2.6: three to five crew; two with hired hands; one alone for ten rounds (D13).
 		seats: [1, 5],
 		defaultSeats: 4,
-		defaultConfig: { noBigJobs: false },
+		defaultConfig: { noBigContracts: false },
 		options: [
 			{
-				key: 'noBigJobs',
-				label: 'Four-dice jobs (solo)',
+				key: 'noBigContracts',
+				label: 'Four-dice contracts',
+				seatsOnly: 1,
+				help: 'Leave out the toughest 4-dice contracts for a gentler solo run.',
 				choices: [
-					{ value: false, label: 'Keep them' },
-					{ value: true, label: 'Leave them out' }
+					{ value: false, label: 'Included' },
+					{ value: true, label: 'Excluded' }
 				]
 			}
 		],
 		describe: (c, seats) => {
-			if (seats === 1) return `alone for ten rounds${c.noBigJobs ? ', no four-dice jobs' : ''}`;
+			if (seats === 1)
+				return `alone for ten rounds${c.noBigContracts ? ', no four-dice contracts' : ''}`;
 			if (seats === 2) return 'two captains and hired hands, first to 10';
-			return 'first to 10 Renown';
+			return 'first to 10 Prestige';
 		},
 		load: () => import('./games/driftwake.js').then((m) => m.driftwake)
 	},
@@ -507,7 +571,12 @@ const GAMES = {
 		id: 'emberholm' as const,
 		name: 'Emberholm',
 		blurb:
-			'Settle a volcanic island: build settlements where the land meets, trade what the dice bring and race to ten points.',
+			'Settle a volcanic island: build where the terrains meet, trade what the dice bring and grow your settlements into cities.',
+		howItPlays: [
+			'Roll the dice: every terrain with that number pays its neighbours.',
+			'Trade resources with other players or at the harbours.',
+			'Build roads, settlements and cities. First to 10 points wins.'
+		],
 		time: '60–90 min',
 		// 5–6 players play the larger island with paired turns (R1.1, R3.3).
 		seats: [3, 6],
@@ -556,7 +625,12 @@ const GAMES = {
 		id: 'marchwall' as const,
 		name: 'Marchwall',
 		blurb:
-			'Lay landscape tiles to grow roads, towns and priories across a shared board, then send followers to claim them. Two to five players.',
+			'Lay landscape tiles to grow roads, towns and priories across a shared frontier, then send followers to claim them.',
+		howItPlays: [
+			'Draw a tile and lay it so its edges match the board.',
+			'Send a follower onto a road, town, priory or field it touches.',
+			'Completed roads, towns and priories score and return your followers.'
+		],
 		time: '30–50 min',
 		seats: [2, 5],
 		defaultSeats: 3,
@@ -565,28 +639,32 @@ const GAMES = {
 			{
 				key: 'farmers',
 				label: 'Farmers',
-				help: 'Herders work the fields and score at the end: 3 points for each completed town beside a field. Off leaves them out.',
+				help: 'Followers placed in fields score 3 pts per adjacent completed town at game end.',
 				choices: [
 					{ value: true, label: 'On' },
 					{ value: false, label: 'Off' }
 				]
 			}
 		],
-		describe: (c, seats) =>
-			`${seats ? `${seats} players, ` : ''}71 tiles${c.farmers === false ? '' : ', farmers'}`,
+		describe: (c) => `71 tiles${c.farmers === false ? ', no farmers' : ', with farmers'}`,
 		load: () => import('./games/marchwall.js').then((m) => m.marchwall)
 	},
 	taproom: {
 		id: 'taproom' as const,
 		name: 'Taproom',
 		blurb:
-			'Eight evenings running a tavern: draft your dice, put them to work and turn a few coins into a famous house. Two to four players.',
+			'Eight evenings running a bustling tavern: draft dice, serve regulars and nobles, brew beer and upgrade your house.',
+		howItPlays: [
+			'Draw guests and staff from your deck until every table is full.',
+			'Draft white dice around the table and place them on your tavern.',
+			'Earn thalers and beer to upgrade equipment and attract nobles over eight evenings.'
+		],
 		time: '35–50 min',
 		seats: [2, 4],
 		defaultSeats: 4,
 		defaultConfig: {},
 		options: [],
-		describe: (_c, seats) => `${seats ? `${seats} players, ` : ''}eight evenings`,
+		describe: () => 'eight evenings',
 		load: () => import('./games/taproom.js').then((m) => m.taproom)
 	}
 } satisfies Record<string, GameInfo>;
@@ -801,6 +879,25 @@ export function createEngine(
 	if (!g) throw new RuleError('setup', `the ${game} engine isn't loaded`);
 	try {
 		return wrap(new g.module.Table(JSON.stringify(setup), seat, secret, entropy));
+	} catch (e) {
+		rethrow(e);
+	}
+}
+
+/**
+ * A local, deterministic engine for scripted tutorials. The game must be loaded.
+ */
+export function createScriptedEngine(
+	game: string,
+	setup: ScriptedSetup,
+	script: ScriptedData = {}
+): ScriptedEngine {
+	const g = loaded.get(game);
+	if (!g) throw new RuleError('setup', `the ${game} engine isn't loaded`);
+	if (!g.module.ScriptedTable)
+		throw new RuleError('setup', `${game} does not support scripted tutorials`);
+	try {
+		return wrapScripted(new g.module.ScriptedTable(JSON.stringify(setup), JSON.stringify(script)));
 	} catch (e) {
 		rethrow(e);
 	}

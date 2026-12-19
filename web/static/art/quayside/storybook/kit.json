@@ -1,226 +1,101 @@
 {
- "art_px": 2,
- "barge": {
-  "fx": 65.5,
-  "fy": 198.4,
-  "h": 200,
-  "w": 263
- },
- "barge-blue": {
-  "fx": 69.8,
-  "fy": 178.0,
-  "h": 180,
-  "w": 261
- },
- "barge-red": {
-  "fx": 59.7,
-  "fy": 198.6,
-  "h": 200,
-  "w": 194
- },
- "barrels": {
-  "fx": 21.9,
-  "fy": 70.1,
-  "h": 72,
-  "w": 73
- },
- "bench": {
-  "fx": 19.7,
-  "fy": 66.5,
-  "h": 68,
-  "w": 71
- },
- "bicycle": {
-  "fx": 13.7,
-  "fy": 66.2,
-  "h": 68,
-  "w": 73
- },
- "blossom": {
-  "fx": 88.4,
-  "fy": 218.0,
-  "h": 220,
-  "w": 183
- },
- "bollard": {
-  "fx": 25.9,
-  "fy": 42.3,
-  "h": 44,
-  "w": 44
- },
- "bush": {
-  "fx": 46.0,
-  "fy": 86.6,
-  "h": 88,
-  "w": 81
- },
- "crane": {
-  "fx": 110.8,
-  "fy": 357.9,
-  "h": 360,
-  "w": 225
- },
- "crates": {
-  "fx": 48.1,
-  "fy": 86.1,
-  "h": 88,
-  "w": 81
- },
- "fountain": {
-  "fx": 170.1,
-  "fy": 377.8,
-  "h": 380,
-  "w": 341
- },
- "handcart": {
-  "fx": 26.4,
-  "fy": 78.2,
-  "h": 80,
-  "w": 100
- },
- "lamp": {
-  "fx": 18.8,
-  "fy": 158.6,
-  "h": 160,
-  "w": 39
- },
- "linden": {
-  "fx": 90.6,
-  "fy": 238.4,
-  "h": 240,
-  "w": 179
- },
- "plate": {
-  "fx": 29.9,
-  "fy": 59.2,
-  "h": 60,
-  "w": 60
- },
- "pollard": {
-  "fx": 72.7,
-  "fy": 198.0,
-  "h": 200,
-  "w": 159
- },
- "poplar": {
-  "fx": 38.8,
-  "fy": 278.1,
-  "h": 280,
-  "w": 76
- },
- "rowboat": {
-  "fx": 30.7,
-  "fy": 98.7,
-  "h": 100,
-  "w": 141
- },
- "stake": {
-  "fx": 31.0,
-  "fy": 138.9,
-  "h": 140,
-  "seats": true,
-  "w": 72
- },
- "stall-blue": {
-  "fx": 61.9,
-  "fy": 149.5,
-  "h": 152,
-  "w": 137
- },
- "stall-red": {
-  "fx": 63.4,
-  "fy": 149.6,
-  "h": 152,
-  "w": 135
- },
- "tile-bakery": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-brewery": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-chandler": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-cooper": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-fishmonger": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-lanterns": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-ropewalk": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-sailmaker": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-shipyard": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-smokehouse": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-tavern": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tile-warehouse": {
-  "fx": 90.0,
-  "fy": 180,
-  "h": 180,
-  "seats": true,
-  "w": 180
- },
- "tulips": {
-  "fx": 81.7,
-  "fy": 78.6,
-  "h": 80,
-  "w": 122
- }
+	"art_px": 2,
+	"has_portrait": true,
+	"plate": {
+		"fx": 29.9,
+		"fy": 59.2,
+		"h": 60,
+		"w": 60
+	},
+	"stake": {
+		"fx": 31.0,
+		"fy": 138.9,
+		"h": 140,
+		"seats": true,
+		"w": 72
+	},
+	"tile-bakery": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-brewery": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-chandler": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-cooper": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-fishmonger": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-lanterns": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-ropewalk": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-sailmaker": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-shipyard": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-smokehouse": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-tavern": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	},
+	"tile-warehouse": {
+		"fx": 90.0,
+		"fy": 180,
+		"h": 180,
+		"seats": true,
+		"w": 180
+	}
 }

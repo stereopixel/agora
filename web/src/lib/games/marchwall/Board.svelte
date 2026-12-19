@@ -203,6 +203,7 @@
 						height="100"
 						fill="none"
 						data-fx-cell="{t.x},{t.y}"
+						data-tut="tile:{t.x},{t.y}"
 						data-fx-art={TILE}
 					/>
 				{/each}

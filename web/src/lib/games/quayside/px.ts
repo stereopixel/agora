@@ -1,8 +1,8 @@
 /**
  * Quayside's sprites, read through the shared `PxArt` (`games/pixel.ts`): the 12 shop tiles (their
- * grey frame tinted to each seat), the claim post, the number plate and the town's props. Every
- * sprite is painted (the `storybook` art set, `art/kit/compose_quayside.py`) and sized in art
- * pixels from its `kit.json` entry. Also the lot geometry helpers the board and effects share.
+ * grey frame tinted to each seat), the claim post and the number plate. Every sprite is painted
+ * (the `storybook` art set, `art/kit/compose_quayside.py`) and sized in art pixels from `kit.json`.
+ * Also the lot geometry & camera framing helpers the board and effects share.
  */
 import { MAP } from '#lib/engine/quayside.js';
 import { artRoot, artVersion } from '#lib/skins/art.js';
@@ -10,11 +10,19 @@ import type { KeepOut, View } from '../fit.js';
 import { PxArt, type PxSprite } from '../pixel.js';
 import type { Pt } from '../svg.js';
 import kit from '../../../../static/art/quayside/storybook/kit.json';
+import type { TownLayout } from './town.js';
 
-const { art_px: ART_PX, ...pieces } = kit as unknown as { art_px: number } & Record<
+const {
+	art_px: ART_PX,
+	has_portrait: HAS_PORTRAIT_RAW,
+	...pieces
+} = kit as unknown as { art_px: number; has_portrait?: boolean } & Record<
 	string,
 	{ w: number; h: number; fx: number; fy: number; seats?: boolean }
 >;
+
+/** Whether the dedicated 9:16 portrait city painting (`town-portrait@2x.webp`) is built in the kit. */
+export const HAS_PORTRAIT = Boolean(HAS_PORTRAIT_RAW);
 
 /** Each sprite: size in art pixels, and whether each seat has its own. */
 export const PAINTED: Record<string, PxSprite> = {};
@@ -99,36 +107,45 @@ export function lotAnchor(lots: readonly number[], lotAt: readonly Pt[]): Pt {
 	);
 }
 
-/** Points along the playable town's edge (blocks + promenade) for `fitView` to keep clear of
- * floating overlays, pushing the town tightly to the stage edges with zero wasted side margin. */
-export function rimOf(w: number, h: number, seaY: number) {
+/**
+ * Points along the playable town core (the 6 quarters + inner canals + quay & piers) for `fitView`
+ * to keep clear of floating overlays. On narrow/phone screens this frames the 3×2 core tightly; on
+ * wide desktop screens it naturally reveals the Market Square (west) and Windmill Park (east).
+ */
+export function rimOf(core: TownLayout['core']) {
 	const r = 0.08;
 	const along = (from: number, to: number) => {
 		const n = Math.max(2, Math.ceil((to - from) / 0.5));
 		return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
 	};
-	const x0 = 0.08;
-	const x1 = Math.max(x0 + 1, w - 0.08);
-	const y0 = 0.06;
-	const y1 = Math.min(h - 0.06, seaY + 0.14);
-	const xs = along(x0, x1);
-	const ys = along(y0, y1);
+	const xs = along(core.x0, core.x1);
+	const ys = along(core.y0, core.y1);
 	return [
 		...xs.flatMap((x) => [
-			{ x, y: y0, r },
-			{ x, y: y1, r }
+			{ x, y: core.y0, r },
+			{ x, y: core.y1, r }
 		]),
 		...ys.flatMap((y) => [
-			{ x: x0, y, r },
-			{ x: x1, y, r }
+			{ x: core.x0, y, r },
+			{ x: core.x1, y, r }
 		])
 	];
 }
 
-/** Cap spare sea below the harbour so the quay stays close to the bottom bar. */
-const WATER = 0.3;
-export function towardQuay(view: View, bottom: number, height: number, keep: KeepOut[]): View {
-	const spare = view.y + view.h - bottom - WATER;
-	if (spare <= 0 || keep.some((k) => k.y + k.h > height * 0.6)) return view;
-	return { ...view, y: view.y - spare };
+/**
+ * Keeps the painted city anchored inside `y >= 0` (never exposing bare space above the northern
+ * rooftops) and trims excess water below the harbour when there is no bottom overlay.
+ */
+const SPARE_WATER = 0.25;
+export function towardQuay(view: View, townHeight: number, stageH: number, keep: KeepOut[]): View {
+	let y = view.y;
+	// If the bottom bar isn't floating inside the stage (phones), cap empty water below the harbour,
+	// without ever pulling `y < 0` (spare vertical room belongs in the seamless harbour water).
+	const hasBottom = keep.some((k) => k.y + k.h > stageH * 0.6);
+	if (!hasBottom) {
+		const spare = y + view.h - townHeight - SPARE_WATER;
+		if (spare > 0) y = Math.max(0, y - spare);
+	}
+	if (y < 0 && view.h >= townHeight) y = 0;
+	return y === view.y ? view : { ...view, y };
 }

@@ -145,30 +145,40 @@ export function promptHint(c: {
 	}
 	switch (phase) {
 		case 'planning':
-			return mode
-				? 'Tap a contract on the Dispatch.'
-				: 'Tap a contract to take it alone or negotiate, or stay at base.';
+			if (mode === 'solo') return 'Tap a contract on the Dispatch to take it alone.';
+			if (mode === 'negotiate') return 'Tap a contract on the Dispatch to negotiate terms.';
+			if (mode === 'swap') return 'Tap a contract on the Dispatch to swap it for 1 Credit.';
+			return 'Tap a contract to take it alone or negotiate, or stay at base.';
 		case 'stayAtBase':
 			return 'You may replace one contract for free. Done goes on to Buying.';
 		case 'negotiate':
 			return pub.missionLeader === me
-				? 'Launch terms everyone agreed to, go alone, or give up.'
+				? pub.proposals?.length
+					? 'Launch terms everyone agreed to, go alone, or give up.'
+					: 'Propose terms with an ally, go alone, or give up.'
 				: 'Agree, or propose your own.';
 		case 'execute':
 			if (run?.stage === 'ready')
 				return 'Before the roll: claims for your ship parts are made now.';
 			{
 				const n = run?.work.find((w) => w.seat === me)?.actions ?? 0;
-				return `${n} ${n === 1 ? 'Action' : 'Actions'} left. Tap a card to play it; Done hands the floor on.`;
+				return n > 0
+					? `${n} ${n === 1 ? 'Action' : 'Actions'} left. Tap a card to play it; Done hands the floor on.`
+					: '0 Actions left. Free plays and ship parts still work; Done hands the floor on.';
 			}
 		case 'rewards':
 			return pub.bonus?.[1] !== null || pub.bonus?.[2]
 				? 'Keep it, or put it under its deck.'
 				: 'A bonus card from the ship part or crew deck.';
-		case 'buying':
-			return mode === 'swapArmory'
-				? 'Tap a ship part or crew card to swap it out.'
-				: 'Tap a ship part or crew card in the Armory to buy it.';
+		case 'buying': {
+			if (mode === 'swapArmory') return 'Tap a ship part or crew card to swap it out.';
+			if (mode === 'clear') return 'Tap an ally ship part in the Armory to clear it for free.';
+			const credits = pub.players?.[me]?.credits;
+			if (credits === 0) return 'No Credits left. Tap Done to end your turn.';
+			if (credits !== undefined)
+				return `${credits} ${credits === 1 ? 'Credit' : 'Credits'} to spend. Tap a ship part or crew card to buy, or Done.`;
+			return 'Tap a ship part or crew card in the Armory to buy it.';
+		}
 	}
 	return '';
 }

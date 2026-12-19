@@ -16,7 +16,7 @@ import {
 	type Space,
 	type Tile
 } from '#lib/engine/taproom.js';
-import { RULES, guestOf, tileOf } from './data.js';
+import { RULES, guestOf, seatedOf, tileOf } from './data.js';
 import { buyable, canPlace, canRemove, ofType, upgradable, upgradesFor, whyNot } from './plan.js';
 
 export type Mode = 'buy' | 'recruit' | 'upgrade' | 'nobles';
@@ -62,6 +62,49 @@ export class Planner {
 	private get mine() {
 		const pub = this.o.pub();
 		return pub ? pub.players[this.o.me()] : null;
+	}
+	/** True during your Serve turn when no die is picked up and no confirm/mode is open. */
+	get canDirectTap(): boolean {
+		const pub = this.o.pub();
+		const p = this.mine;
+		return (
+			this.myMove &&
+			pub?.phase === 'serve' &&
+			pub.serving === this.o.me() &&
+			this.selected === null &&
+			this.draft === null &&
+			this.choices === null &&
+			this.mode === null &&
+			(p?.denied ?? 0) === 0
+		);
+	}
+	/** Dishwasher +1 steps needed to place a die of `value` on `space` for your tavern. */
+	boostNeeded(space: Space, value: number): number {
+		const p = this.mine;
+		if (!p) return 0;
+		switch (space.type) {
+			case 'table': {
+				const t = p.tables[space.index];
+				const s = t ? seatedOf(t.face) : null;
+				return s && value < s.die ? s.die - value : 0;
+			}
+			case 'brewer':
+				return value === 1 || value === 6 ? 0 : 6 - value;
+			case 'monk':
+				return value < 5 ? 5 - value : 0;
+			default:
+				return 0;
+		}
+	}
+	/** Dishwasher +1 steps still unspent by your currently placed dice. */
+	get remainingBoosts(): number {
+		const p = this.mine;
+		if (!p) return 0;
+		let used = 0;
+		for (const d of p.dice) {
+			if (d.at) used += this.boostNeeded(d.at, d.value);
+		}
+		return Math.max(0, p.dishCap - used);
 	}
 
 	clear() {
@@ -143,13 +186,16 @@ export class Planner {
 	}
 
 	tapKind(kind: Kind) {
-		if (this.mode !== 'buy' || !buyable(this.legal).includes(kind)) return;
+		if ((this.mode !== 'buy' && !this.canDirectTap) || !buyable(this.legal).includes(kind)) return;
 		const cost = RULES.tavern.find((t) => t.kind === kind)?.cost ?? 0;
 		this.stage(`Buy a ${KIND_NAME[kind]} for ${cost} Thalers`, { type: 'buy', kind });
 	}
 
 	tapGuest(card: number, face: number | null) {
-		if (this.mode !== 'recruit' || !ofType(this.legal, 'recruit').some((a) => a.card === card)) {
+		if (
+			(this.mode !== 'recruit' && !this.canDirectTap) ||
+			!ofType(this.legal, 'recruit').some((a) => a.card === card)
+		) {
 			return;
 		}
 		const g = guestOf(face);
@@ -157,7 +203,7 @@ export class Planner {
 	}
 
 	tapTile(tile: Tile) {
-		if (this.mode !== 'upgrade') return;
+		if (this.mode !== 'upgrade' && !this.canDirectTap) return;
 		const ways = upgradesFor(this.legal, tile);
 		const opts = ways.map((a) => ({
 			action: a as Action,

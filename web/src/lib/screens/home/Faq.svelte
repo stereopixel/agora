@@ -21,7 +21,7 @@
 			? [
 					{
 						q: 'What do coins buy?',
-						a: 'Looks only: board styles, card backs, avatar frames and banners. They never change how a game plays.'
+						a: 'Looks only: painted board and table styles. They never change how a game plays.'
 					}
 				]
 			: []),

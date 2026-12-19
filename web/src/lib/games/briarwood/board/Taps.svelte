@@ -51,6 +51,7 @@
 			stroke-dasharray="18 10"
 			role="button"
 			tabindex="0"
+			data-tut="forest:{f.index}"
 			aria-label={forestLabel(board, f.index)}
 			class="march cursor-pointer outline-none focus-visible:fill-[var(--accent)]/30"
 			onclick={(e) => (e.stopPropagation(), onforest(f.index))}
@@ -67,6 +68,7 @@
 		fill="transparent"
 		role="button"
 		tabindex="0"
+		data-tut="glade:{gl.index}"
 		aria-pressed={choice ? chosen.includes(gl.index) || picked === gl.index : undefined}
 		aria-label={choice ? gladeLabel(pub, gl.index) : `${gladeLabel(pub, gl.index)}. Look`}
 		class="{choice

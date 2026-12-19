@@ -26,7 +26,7 @@
 	import { clientIdFor } from '#lib/net/identity.js';
 	import { achievement } from '#lib/profile/achievements.js';
 	import { earnedFrom, listGames, recordGame } from '#lib/profile/history.js';
-	import { profile, publicProfile } from '#lib/profile/profile.svelte.js';
+	import { profile, publicProfile, updateProfile } from '#lib/profile/profile.svelte.js';
 	import { entryFor } from '#lib/profile/record.js';
 	import { MemoryNetwork, NetError } from '#lib/net/link.js';
 	import { PeerNetwork } from '#lib/net/peer.js';
@@ -56,7 +56,7 @@
 		: normalizeCode(params.get('code') ?? '');
 	const wantsHost = practice || params.get('host') === '1';
 	/** The game a new table is opened for (`?game=`). */
-	const wantedGame = params.get('game') ?? 'hearts';
+	const wantedGame = params.get('game') ?? 'quayside';
 	/** What a guest's invite said, until the host says what the table plays. */
 	const invitedGame = params.get('game') ?? '';
 	/** `?bot=1` plays this seat automatically (demos and end-to-end tests). */
@@ -64,8 +64,10 @@
 	/** `?seats=4`: the table size, for games that take a range. */
 	const wantedSeats = Number(params.get('seats')) || undefined;
 	const valid = isValidCode(code);
-	/** A private table's password, from the link's fragment (`#pw=`), which no server sees. */
-	const password = practice ? '' : passwordFromHash(page.url.hash);
+	/** Seeded or explicitly autostarted practice tables deal immediately without pausing in the lobby. */
+	const autostartPractice = practice && (params.has('seed') || params.get('autostart') === '1');
+	/** A private table's password, from the link's fragment (`#pw=`) or toggled live in the lobby. */
+	let password = $state(practice ? '' : passwordFromHash(page.url.hash));
 	/** Joins again with the password the host asked for. */
 	function retryWithPassword(typed: string) {
 		location.hash = passwordHash(typed);
@@ -204,10 +206,11 @@
 	const seats = $derived(rs?.room?.seats ?? info?.seats[1] ?? 4);
 	const full = $derived((rs?.players.length ?? 0) >= seats);
 
-	// A practice table deals as soon as the bots are seated.
+	// Seeded/autostart practice tables deal as soon as the bots are seated; regular practice opens
+	// in the Practice Lobby so the player can tweak options and click "Start practice".
 	let dealt = false;
 	$effect(() => {
-		if (practice && rs?.phase === 'lobby' && full && !dealt) {
+		if (autostartPractice && rs?.phase === 'lobby' && full && !dealt) {
 			dealt = true;
 			room?.start();
 		}
@@ -259,16 +262,17 @@
 			unknown
 		>
 	);
-	const invite = $derived(
-		`${page.url.origin}/join?${inviteQuery({
-			code,
-			game: info?.id,
-			seats: rs?.room?.seats,
-			config: tableConfig
-		})}${passwordHash(password)}`
-	);
+	/** Code-only invite link (`/join?code=XXXXX`, plus `#pw=` in fragment when private). */
+	const invite = $derived(`${page.url.origin}/join?${inviteQuery(code)}${passwordHash(password)}`);
 	const expansions = $derived(
 		info ? expansionsOf(info, tableConfig).map((x) => expansionLabel(x, tableConfig)) : []
+	);
+	const rulesUrl = $derived(
+		info
+			? `/rules?game=${info.id}${expansionsOf(info, tableConfig)
+					.map((x) => `&expansion=${x.id}`)
+					.join('')}`
+			: undefined
 	);
 	const details = $derived.by(() => {
 		if (!info) return '';
@@ -277,8 +281,42 @@
 		const n =
 			size ??
 			(info.seats[0] === info.seats[1] ? info.seats[0] : `${info.seats[0]}–${info.seats[1]}`);
-		return `${n} players · ${info.describe(config, size)}`;
+		const label = n === 1 ? '1 player' : `${n} players`;
+		return `${label} · ${info.describe(config, size)}`;
 	});
+
+	async function configureLobby(next: {
+		game?: string;
+		seats?: number;
+		config?: Record<string, unknown>;
+	}) {
+		if (!room) return;
+		const ok = await room.configure(next);
+		if (!ok) return;
+		const cur = room.state().room;
+		if (cur) {
+			const url = new URL(location.href);
+			url.searchParams.set('game', cur.game);
+			url.searchParams.set('seats', String(cur.seats));
+			replaceState(url, {});
+		}
+	}
+
+	function setLobbyPassword(pw: string | null) {
+		const clean = pw?.trim() ?? '';
+		password = clean;
+		room?.setPassword(clean || null);
+		const url = new URL(location.href);
+		url.hash = passwordHash(clean);
+		replaceState(url, {});
+	}
+
+	function renameSeat(next: string) {
+		const clean = next.trim();
+		if (!clean) return;
+		updateProfile({ name: clean });
+		room?.rename(clean);
+	}
 
 	/** What went wrong, when we're not at the table. */
 	function problem(): { title: string; body: string } {
@@ -402,11 +440,15 @@
 		{code}
 		{invite}
 		game={{ id: game, name: info?.name ?? 'Table', blurb: info?.blurb ?? '' }}
+		{info}
+		games={games()}
+		config={tableConfig}
 		{expansions}
 		{practice}
 		{details}
 		{seats}
 		{players}
+		{rulesUrl}
 		isHost={rs?.isHost ?? wantsHost}
 		connecting={!rs
 			? practice
@@ -416,13 +458,18 @@
 					: 'Connecting'
 			: rs.phase === 'reconnecting'
 				? 'Finding your table'
-				: practice && !full
+				: autostartPractice && !full
 					? 'Seating the bots'
-					: practice
+					: autostartPractice
 						? 'Starting'
 						: null}
 		onAddBot={() => room?.addBot()}
+		onFillBots={() => room?.fillBots()}
 		onStart={() => room?.start()}
+		onConfigure={configureLobby}
+		onPassword={practice ? undefined : setLobbyPassword}
+		onRename={renameSeat}
+		isPrivate={rs?.private ?? !!password}
 		password={rs?.isHost && rs.private ? password : null}
 		locked={rs?.locked ?? false}
 		onRemove={(seat) => room?.kick(seat)}

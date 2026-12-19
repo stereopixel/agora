@@ -7,6 +7,8 @@
 	`onshow` the whole panel is a button that picks out the player's pieces on the board.
 -->
 <script lang="ts" module>
+	import type { Glyph } from './mat.js';
+
 	export interface SeatStat {
 		value: number | string;
 		/** "of 20": shown small after the value. */
@@ -18,6 +20,8 @@
 		warn?: boolean;
 		/** The game's own picture of what is counted (a painted piece), before the number. */
 		pic?: string;
+		/** A crisp SVG symbol for what is counted, before the number when `pic` is not set. */
+		glyph?: Glyph;
 	}
 </script>
 
@@ -144,7 +148,18 @@
 			{#each stats as s (s.label)}
 				{#snippet value()}
 					<span class="v">
-						{#if s.pic}<img class="pic" src={s.pic} alt="" />{/if}<b class="num">{s.value}</b>{#if s.of !== undefined}<small class="num">
+						{#if s.pic}<img class="pic" src={s.pic} alt="" />{:else if s.glyph}<svg
+								class="glyph"
+								class:fill={s.glyph.fill}
+								viewBox={s.glyph.viewBox}
+								width="15"
+								height="15"
+								aria-hidden="true"
+							>
+								<path d={s.glyph.d} />
+							</svg>{/if}<b class="num">
+							{s.value}
+						</b>{#if s.of !== undefined}<small class="num">
 								/{s.of}
 							</small>{/if}
 					</span>
@@ -369,14 +384,33 @@
 		vertical-align: -0.2rem;
 		object-fit: contain;
 	}
+	.stats .glyph {
+		display: inline-block;
+		width: 0.95rem;
+		height: 0.95rem;
+		margin-right: 0.22rem;
+		vertical-align: -0.14rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.9;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.stats .glyph.fill {
+		fill: var(--colour);
+		stroke: var(--on-plate);
+		stroke-width: 0.05;
+	}
 	.tipped {
 		display: grid;
 		text-align: left;
 	}
 	.compact .tipped {
 		display: flex;
+		min-width: 0;
+		max-width: 100%;
 		align-items: baseline;
-		gap: 0.3rem;
+		gap: 0.25rem;
 	}
 	.stats b {
 		font-size: 1.3rem;
@@ -431,12 +465,25 @@
 		gap: 0.25rem;
 	}
 	.compact .stats .well {
-		padding: 0.15rem 0.45rem;
+		min-width: 0;
+		padding: 0.15rem 0.4rem;
 	}
 	.compact .stats dd {
 		display: flex;
+		min-width: 0;
 		align-items: baseline;
-		gap: 0.3rem;
+		gap: 0.25rem;
+	}
+	.compact .stats .glyph {
+		width: 0.9rem;
+		height: 0.9rem;
+		margin-right: 0.18rem;
+		vertical-align: -0.14rem;
+	}
+	.compact .stats .label {
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 	/* the rail: limits ("/25") are on the faction card; three numbers a row */
 	.compact .stats small {

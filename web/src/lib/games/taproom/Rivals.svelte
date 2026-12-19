@@ -1,6 +1,12 @@
-<!-- The others: mats down the rail on wide screens, a strip over the board on narrow ones. Tap one to look at their tavern. -->
+<!--
+	The other seats (M16): `SeatPanel compact` in the rail on wide screens (fitting 3 opponents +
+	log at 1440×900), and compact chips in a strip over the board on narrow screens. Tap any rival
+	to inspect their tavern.
+-->
 <script lang="ts">
 	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
+	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import { panelOf } from '#lib/design/table/panel.js';
 	import type { Mat } from '#lib/design/table/mat.js';
 	import type { Action, PrivateView, PublicView } from '#lib/engine/taproom.js';
 	import type { GameTable } from '../table.svelte.js';
@@ -24,23 +30,24 @@
 
 {#if variant === 'rail'}
 	{#each seats as s (s)}
-		<OpponentMat
-			mat={mats[s]}
-			name={name(s)}
-			avatar={avatar(s)}
-			bot={isBot(s)}
-			online={isBot(s) || online(s)}
-			turn={onTurn(s)}
-			status={status(s)}
-			over={pub?.phase === 'over'}
-			onclick={() => onlook(s)}
-			action={viewing === s ? `Back to your tavern` : `Look at ${name(s)}’s tavern`}
-		/>
+		<div data-mat-seat={s} data-tut={`rival:${s}`}>
+			<SeatPanel
+				compact
+				{...panelOf(mats[s])}
+				name={name(s)}
+				bot={isBot(s)}
+				online={isBot(s) || online(s)}
+				turn={onTurn(s)}
+				last={status(s)}
+				onshow={() => onlook(s)}
+				showing={viewing === s}
+			/>
+		</div>
 	{/each}
 {:else}
 	<ul class="flex gap-2 overflow-x-auto px-2 pt-2 text-ink" aria-label="The other players">
 		{#each seats as s (s)}
-			<li>
+			<li data-mat-seat={s} data-tut={`rival:${s}`}>
 				<OpponentMat
 					variant="mini"
 					mat={mats[s]}

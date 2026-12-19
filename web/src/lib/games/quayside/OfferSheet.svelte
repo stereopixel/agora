@@ -22,7 +22,12 @@
 	<OfferForm bind:draft {pub} {me} {name} {onsend} />
 
 	{#snippet footer()}
-		<button class="btn-primary w-full" disabled={!ready} onclick={() => onsend(draft)}>
+		<button
+			class="btn-primary w-full"
+			data-tut="offer-send"
+			disabled={!ready}
+			onclick={() => onsend(draft)}
+		>
 			{draft.to === null ? 'Send offer to anyone' : `Send offer to ${name(draft.to)}`}
 		</button>
 	{/snippet}

@@ -34,8 +34,8 @@
 	const dropLast = () => (p.picks = p.picks.slice(0, -1));
 </script>
 
-{#snippet quiet(label: string, onclick: () => void, title?: string)}
-	<Choice disabled={p.busy} {title} {onclick}>{label}</Choice>
+{#snippet quiet(label: string, onclick: () => void, title?: string, tut?: string)}
+	<Choice disabled={p.busy} {title} {tut} {onclick}>{label}</Choice>
 {/snippet}
 
 {#snippet picking(need: number, confirm: () => void)}
@@ -85,7 +85,11 @@
 {:else if placing && !p.draft}
 	<span class="flex flex-wrap gap-1" role="group" aria-label="Building to place">
 		{#each [...new Set(p.pub.marquise?.toPlace ?? [])] as w (w)}
-			<Choice pressed={p.mode === `works-${w}`} onclick={() => (p.mode = `works-${w}`)}>
+			<Choice
+				pressed={p.mode === `works-${w}`}
+				tut="works:{w}"
+				onclick={() => (p.mode = `works-${w}`)}
+			>
 				{WORKS_NAME[w]}
 			</Choice>
 		{/each}
@@ -96,7 +100,8 @@
 			{@render quiet(
 				LORD_NAME[a.lord],
 				() => (p.draft = a),
-				`${LORD_TEXT[a.lord].text} Stewards: ${LORD_TEXT[a.lord].stewards.map((c) => COLUMN_NAME[c]).join(' and ')}.`
+				`${LORD_TEXT[a.lord].text} Stewards: ${LORD_TEXT[a.lord].stewards.map((c) => COLUMN_NAME[c]).join(' and ')}.`,
+				`lord:${a.lord}`
 			)}
 		{/each}
 	</span>
@@ -141,8 +146,11 @@
 		<PromptAction label="Show my hand" disabled={p.busy} onclick={() => p.send(none)} />
 	{/if}
 {:else if (prompt === 'ambush' || prompt === 'foil' || prompt === 'mend') && !p.draft}
-	{@render quiet(prompt === 'mend' ? 'Let them go' : 'No ambush', () =>
-		p.send({ type: 'decline' })
+	{@render quiet(
+		prompt === 'mend' ? 'Let them go' : 'No ambush',
+		() => p.send({ type: 'decline' }),
+		undefined,
+		'prompt-decline'
 	)}
 {:else if prompt === 'protector' && !p.draft}
 	<span class="flex flex-wrap gap-1">
@@ -178,7 +186,7 @@
 {:else if p.edicting && p.edictCard}
 	<span class="flex flex-wrap gap-1">
 		{#each COLUMNS as c (c)}
-			{@render quiet(COLUMN_NAME[c], () => p.addToEdict(c))}
+			{@render quiet(COLUMN_NAME[c], () => p.addToEdict(c), undefined, `edict-col:${c}`)}
 		{/each}
 		{@render quiet('✕', () => (p.edictCard = null))}
 	</span>
@@ -201,5 +209,10 @@
 		undo="cancel"
 	/>
 {:else if p.next}
-	<PromptAction label={p.nextLabel} disabled={p.busy} onclick={() => p.next && p.send(p.next)} />
+	<PromptAction
+		label={p.nextLabel}
+		tut="prompt-next"
+		disabled={p.busy}
+		onclick={() => p.next && p.send(p.next)}
+	/>
 {/if}

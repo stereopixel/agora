@@ -5,7 +5,7 @@ import type { SeatRecord } from './store.js';
 const NOW = 1_000_000_000;
 const record = (code: string, extra: Partial<SeatRecord> = {}): SeatRecord => ({
 	code,
-	game: 'hearts',
+	game: 'quayside',
 	setup: { room: 'r', seats: 4, config: {} },
 	seat: 0,
 	secret: '',
@@ -25,7 +25,7 @@ describe('ongoing seats', () => {
 			record('BBBBB', { over: true }),
 			record('CCCCC', { updated: NOW - 25 * 3600 * 1000 })
 		];
-		expect(ongoingSeats(all, NOW)).toEqual([{ code: 'AAAAA', game: 'hearts', practice: false }]);
+		expect(ongoingSeats(all, NOW)).toEqual([{ code: 'AAAAA', game: 'quayside', practice: false }]);
 	});
 
 	test('a practice table is offered as one', () => {

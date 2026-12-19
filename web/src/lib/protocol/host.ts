@@ -16,6 +16,7 @@ import {
 	type Checkpoint,
 	type PlayerInfo,
 	type RoomInfo,
+	type RoomPreview,
 	type ToHost,
 	type ToPeer
 } from './messages.js';
@@ -47,6 +48,8 @@ interface Member {
 	spoke: boolean;
 	/** A seat in the host's own browser (its player, local bots). */
 	local: boolean;
+	/** Read-only observer from `/join`, waiting for live table preview updates. */
+	peeking: boolean;
 	/** Against floods (remote links only). */
 	bucket: Bucket;
 }
@@ -90,7 +93,7 @@ function samePassword(given: string | undefined, want: string): boolean {
 }
 
 export class Host {
-	readonly room: RoomInfo;
+	room: RoomInfo;
 	readonly epoch: number;
 	readonly hostSeat: number;
 	players: (PlayerInfo | null)[];
@@ -167,6 +170,7 @@ export class Host {
 			lastHeard: now,
 			spoke: false,
 			local,
+			peeking: false,
 			bucket: new Bucket(LINK_RATE, LINK_BURST)
 		};
 		const unseated = [...this.members].filter((m) => m.seat < 0 && !m.local).length;
@@ -219,11 +223,101 @@ export class Host {
 	/** Stops (or allows again) newcomers joining; seated players can still reconnect. */
 	lock(on: boolean) {
 		this.locked = on;
+		this.broadcastPreview();
 		this.opts.onChange?.();
+	}
+
+	/** Sets or clears the table's password before the game starts (host only). */
+	setPassword(password: string | null) {
+		if (this.started) return;
+		const clean = password ? password.trim().slice(0, MAX_PASSWORD) : '';
+		this.password = clean || null;
+		this.broadcastPreview();
+		this.opts.onChange?.();
+	}
+
+	/** Synchronously frees a local bot's seat (used when shrinking seats in the lobby). */
+	dropLocalBot(seat: number): boolean {
+		if (this.started) return false;
+		const p = this.players[seat];
+		if (!p || !p.bot) return false;
+		const member = [...this.members].find((m) => m.seat === seat && m.local);
+		if (!member) return false;
+		this.members.delete(member);
+		member.link.close();
+		this.players[seat] = null;
+		return true;
+	}
+
+	/**
+	 * Updates the table's game, seat count, or config before the game starts. Compacts any
+	 * seated player above the new seat count into an open lower seat. Returns false if the game
+	 * already started or more players are seated than `nextRoom.seats`.
+	 */
+	configure(nextRoom: RoomInfo, engine: string): boolean {
+		if (this.started) return false;
+		const occupied = this.players.filter((p): p is PlayerInfo => p !== null);
+		if (occupied.length > nextRoom.seats) return false;
+
+		const nextPlayers: (PlayerInfo | null)[] = Array.from({ length: nextRoom.seats }, () => null);
+		const overflow: PlayerInfo[] = [];
+		for (const p of occupied) {
+			if (p.seat < nextRoom.seats) nextPlayers[p.seat] = p;
+			else overflow.push(p);
+		}
+		for (const p of overflow) {
+			const slot = nextPlayers.findIndex((s) => s === null);
+			if (slot < 0) return false;
+			const oldSeat = p.seat;
+			p.seat = slot;
+			nextPlayers[slot] = p;
+			for (const m of this.members) {
+				if (m.seat === oldSeat) m.seat = slot;
+			}
+		}
+
+		this.room = nextRoom;
+		this.opts.engine = engine;
+		this.players = nextPlayers;
+
+		for (const m of this.members) {
+			if (m.seat >= 0) {
+				this.send(m, { t: 'room', room: this.room, engine, seat: m.seat });
+			}
+		}
+		this.broadcastRoster();
+		return true;
 	}
 
 	get isPrivate(): boolean {
 		return this.password !== null;
+	}
+
+	/** Live read-only summary for `/join` peekers (never exposes secrets or other players). */
+	preview(): RoomPreview {
+		const players = this.players.filter((p) => p !== null).length;
+		const hostName = this.players[this.hostSeat]?.name ?? 'Host';
+		return {
+			code: this.room.code,
+			game: this.room.game,
+			seats: this.room.seats,
+			config: this.room.config,
+			players,
+			hostName,
+			started: this.started,
+			locked: this.locked,
+			private: this.isPrivate,
+			full: this.full
+		};
+	}
+
+	private broadcastPreview() {
+		let snap: RoomPreview | null = null;
+		for (const m of this.members) {
+			if (!m.peeking || m.seat >= 0) continue;
+			snap ??= this.preview();
+			this.send(m, { t: 'preview', preview: snap });
+		}
 	}
 
 	/** Starts the game once every seat is taken. The caller gives the host seat its replica. */
@@ -290,6 +384,7 @@ export class Host {
 		for (const m of this.members) {
 			if (m.seat >= 0) this.send(m, { t: 'roster', players, started: this.started });
 		}
+		this.broadcastPreview();
 		this.opts.onChange?.();
 	}
 
@@ -303,6 +398,10 @@ export class Host {
 		switch (msg.t) {
 			case 'hello':
 				return this.hello(member, msg);
+			case 'peek':
+				return this.peek(member);
+			case 'rename':
+				return this.rename(member, msg.name);
 			case 'ping':
 				member.spoke ||= member.seat >= 0;
 				return;
@@ -324,6 +423,20 @@ export class Host {
 				if (!Number.isInteger(msg.have) || msg.have < 0) return;
 				return this.sendLog(member, msg.have);
 		}
+	}
+
+	private peek(member: Member) {
+		if (member.seat >= 0) return;
+		member.peeking = true;
+		this.send(member, { t: 'preview', preview: this.preview() });
+	}
+
+	private rename(member: Member, raw: unknown) {
+		if (this.started || member.seat < 0 || typeof raw !== 'string') return;
+		const p = this.players[member.seat];
+		if (!p) return;
+		p.name = cleanText(raw, MAX_NAME) || `Player ${member.seat + 1}`;
+		this.broadcastRoster();
 	}
 
 	private async hello(member: Member, msg: Extract<ToHost, { t: 'hello' }>) {

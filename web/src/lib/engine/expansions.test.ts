@@ -41,7 +41,7 @@ describe('expansions', () => {
 		});
 		expect(eh.describe({ tidewild: 'newShores' }, 4)).toContain('14');
 		// Games without expansions have none.
-		expect(expansionsOf(gameInfo('hearts')!, { ashfleet: true })).toEqual([]);
+		expect(expansionsOf(gameInfo('quayside')!, { ashfleet: true })).toEqual([]);
 	});
 
 	test('two expansions together: both named, the combined points, a rules page', () => {

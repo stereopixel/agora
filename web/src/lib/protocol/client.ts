@@ -240,6 +240,10 @@ export class Client {
 		switch (msg.t) {
 			case 'welcome':
 				return this.welcome(link, msg);
+			case 'room':
+				return this.onRoom(link, msg);
+			case 'preview':
+				return;
 			case 'roster':
 				// The host checked them, but a host can't be trusted with what we render.
 				if (!Array.isArray(msg.players)) return;
@@ -332,6 +336,35 @@ export class Client {
 		this.settled('welcomed');
 		this.opts.onChange?.();
 		this.pump();
+	}
+
+	/** Updates this seat's display name before the game starts. */
+	rename(name: string) {
+		this.opts.name = name;
+		if (!this.started && this.connected) this.send({ t: 'rename', name });
+	}
+
+	private async onRoom(link: Link, msg: Extract<ToPeer, { t: 'room' }>) {
+		if (this.started || !msg.room || typeof msg.room.game !== 'string') return;
+		if (msg.room.game !== this.room?.game) {
+			let build;
+			try {
+				build = await loadGame(msg.room.game);
+			} catch {
+				return this.refuseSelf(`This table plays ${msg.room.game}, which this page can't load.`);
+			}
+			if (link !== this.link || this.started) return;
+			if (build.engine !== msg.engine) {
+				return this.refuseSelf(
+					`This table runs version ${msg.engine}; you have ${build.engine}. Reload the page to update (or ask the host to).`
+				);
+			}
+		}
+		this.room = msg.room;
+		if (Number.isInteger(msg.seat) && msg.seat! >= 0 && msg.seat! < msg.room.seats) {
+			this.seat = msg.seat!;
+		}
+		this.opts.onChange?.();
 	}
 
 	private refuseSelf(reason: string) {

@@ -9,11 +9,15 @@
 .rb-body .rules {
 	display: grid;
 	gap: 1.6em;
-	max-width: 42em;
+	width: 100%;
+	min-width: 0;
+	max-width: 44em;
 	font-size: var(--rules-size);
 	line-height: 1.62;
+	overflow-wrap: break-word;
 }
 .rb-body .rules > section {
+	min-width: 0;
 	scroll-margin-top: 1rem;
 }
 .rb-body .rules > section + section {
@@ -99,6 +103,21 @@
 	background: var(--surface-2);
 	font-weight: 500;
 	color: var(--ink-soft);
+}
+.rb-body :is(img, svg) {
+	max-width: 100%;
+}
+/* Narrow containers (phones): keep tables and row headers inside the width with zero horizontal scroll. */
+@container rb (max-width: 30rem) {
+	.rb-body .rules table {
+		font-size: 0.82em;
+	}
+	.rb-body .rules :is(th, td) {
+		padding: 0.35em 0.38em;
+	}
+	.rb-body .rules .ref-table :is(th[scope='row'], thead th:first-child) {
+		white-space: normal;
+	}
 }
 /* a hand-written example (`<p class="example">`); the `Example` component draws its own */
 .rb-body .rules p.example {

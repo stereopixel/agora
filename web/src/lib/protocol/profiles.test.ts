@@ -4,13 +4,13 @@
  * `just wasm` first.
  */
 import { beforeAll, describe, expect, test } from 'bun:test';
-import { hearts } from '#lib/engine/games/hearts.js';
+import { quayside } from '#lib/engine/games/quayside.js';
 import { MemoryNetwork } from '#lib/net/link.js';
 import { hostId, MAX_PROFILE_JSON, seatProfile } from './messages.js';
 import { Room } from './room.js';
 import { loadWasm, options, sleep } from './testkit.js';
 
-beforeAll(() => loadWasm('hearts', hearts));
+beforeAll(() => loadWasm('quayside', quayside));
 
 async function until(what: string, ok: () => boolean, ms = 10_000) {
 	const t0 = Date.now();
@@ -20,12 +20,12 @@ async function until(what: string, ok: () => boolean, ms = 10_000) {
 	}
 }
 
-const ANA = { avatar: '1.2.3.4.0', title: 'Moon Shooter', motto: 'Hearts first', pins: [] };
+const ANA = { avatar: '1.2.3.4.0', title: 'Harbour Baron', motto: 'Quayside first', pins: [] };
 
 describe('profiles at the table', () => {
 	test('every seat sees the others’ profiles; bots show none', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('PROFA', 'hearts', options(net, 'Ana', { profile: ANA }));
+		const host = await Room.host('PROFA', 'quayside', options(net, 'Ana', { profile: ANA }));
 		const bo = await Room.join(
 			'PROFA',
 			options(net, 'Bo', {
@@ -34,7 +34,7 @@ describe('profiles at the table', () => {
 					title: 'Newcomer',
 					// A direction override and a link are dropped on the way.
 					motto: 'hi‮there www.example.com',
-					pins: ['hearts.moon', 'not a pin']
+					pins: ['quayside.win', 'not a pin']
 				}
 			})
 		);
@@ -48,7 +48,7 @@ describe('profiles at the table', () => {
 				avatar: '0.0.0.0.0',
 				title: 'Newcomer',
 				motto: 'hithere',
-				pins: ['hearts.moon']
+				pins: ['quayside.win']
 			});
 			expect(bot?.bot).toBe(true);
 			expect(bot?.profile).toBeUndefined();
@@ -58,7 +58,7 @@ describe('profiles at the table', () => {
 
 	test('an oversized or malformed profile leaves just the name', async () => {
 		const net = new MemoryNetwork();
-		const host = await Room.host('PROFB', 'hearts', options(net, 'Ana'));
+		const host = await Room.host('PROFB', 'quayside', options(net, 'Ana'));
 		const join = async (client: string, name: string, profile: unknown) => {
 			const link = await net.connect(hostId('PROFB', 0));
 			link.send({

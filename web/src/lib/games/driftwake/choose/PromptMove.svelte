@@ -19,12 +19,22 @@
 		e.preventDefault();
 		plan.act(back);
 	}
+	const tutId = (b: BarButton): string | undefined => {
+		if (b.do === 'confirm') return 'confirm';
+		if (b.do === 'compose') return 'propose-terms';
+		if (b.do === 'propose') return 'send-propose';
+		if (b.do === 'press') {
+			if (b.action.type === 'claim') return b.action.cards.length ? 'btn-claim' : 'btn-claim-none';
+			return `btn-${b.action.type}`;
+		}
+		return undefined;
+	};
 </script>
 
 <svelte:window {onkeydown} />
 
 {#each plan.bar as b (b.label)}
-	<span class="flex" {@attach tooltip(help(b))}>
+	<span class="flex" data-tut={tutId(b)} {@attach tooltip(help(b))}>
 		<PromptAction
 			label={b.label}
 			quiet={b.quiet}

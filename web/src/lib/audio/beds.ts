@@ -70,6 +70,23 @@ export const BEDS: Readonly<Partial<Record<GameId, Bed>>> = {
 			{ id: 'north', title: 'Northumberland', src: '/music/briarwood/north' },
 			{ id: 'fire', title: 'A Small Fire Will Do', src: '/music/briarwood/fire' }
 		]
+	},
+	taproom: {
+		amb: 'countryside',
+		music: [
+			{ id: 'bard', title: "The Bard's Tale", src: '/music/briarwood/bard' },
+			{ id: 'fire', title: 'A Small Fire Will Do', src: '/music/briarwood/fire' },
+			{ id: 'minstrel', title: 'Minstrel Dance', src: '/music/marchwall/minstrel' },
+			{ id: 'north', title: 'Northumberland', src: '/music/briarwood/north' }
+		]
+	},
+	driftwake: {
+		amb: 'harbour',
+		music: [
+			{ id: 'explore', title: 'Exploration', src: '/music/marchwall/explore' },
+			{ id: 'north', title: 'Northumberland', src: '/music/briarwood/north' },
+			{ id: 'fire', title: 'A Small Fire Will Do', src: '/music/briarwood/fire' }
+		]
 	}
 };
 
@@ -85,9 +102,8 @@ export function resolveAmbience(
 	defaultId: string | undefined,
 	choice: string | undefined
 ): string | null {
-	const picked = choice && choice !== DEFAULT_AMBIENCE
-		? ambiences.find((a) => a.id === choice)
-		: undefined;
+	const picked =
+		choice && choice !== DEFAULT_AMBIENCE ? ambiences.find((a) => a.id === choice) : undefined;
 	if (picked) return picked.src;
 	return defaultId ? (ambiences.find((a) => a.id === defaultId)?.src ?? null) : null;
 }

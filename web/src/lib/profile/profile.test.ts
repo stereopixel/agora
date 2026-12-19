@@ -48,13 +48,13 @@ describe('profile text', () => {
 				title: 'T'.repeat(80),
 				motto: 'hi‮',
 				pins: [
-					'hearts.moon',
-					'hearts.moon',
+					'quayside.dealer',
+					'quayside.dealer',
 					'BAD id',
 					5,
 					'quayside.win',
 					'emberholm.win',
-					'hearts.win'
+					'quayside.full'
 				],
 				extra: 'ignored'
 			},
@@ -65,7 +65,7 @@ describe('profile text', () => {
 			avatar: '',
 			title: 'T'.repeat(32),
 			motto: 'hi',
-			pins: ['hearts.moon', 'quayside.win']
+			pins: ['quayside.dealer', 'quayside.win']
 		});
 		expect(p.pins.length).toBeLessThanOrEqual(MAX_PINS);
 		expect(cleanProfile(null, 'P')).toEqual({
@@ -84,7 +84,7 @@ const entry = (
 	extra: Partial<HistoryEntry> = {}
 ): HistoryEntry => ({
 	id,
-	game: 'hearts',
+	game: 'emberholm',
 	expansions: [],
 	at: Number(id.slice(1)),
 	length: 1,
@@ -113,7 +113,7 @@ describe('stats', () => {
 		entry('e1', 'won', { practice: true })
 	];
 	test('counts real games only, with streaks', () => {
-		const s = statsFor(h, 'hearts');
+		const s = statsFor(h, 'emberholm');
 		expect(s.played).toBe(7);
 		expect(s.won).toBe(5);
 		expect(s.rate).toBeCloseTo(5 / 7);
@@ -126,15 +126,15 @@ describe('stats', () => {
 	});
 	test('cross-game achievements', () => {
 		const ten = Array.from({ length: 10 }, (_, i) => entry(`e${i + 1}`, 'placed'));
-		expect(earnedFrom(ten, ['hearts', 'quayside'])).toEqual(['any.ten']);
-		expect(earnedFrom(ten.slice(1), ['hearts'])).toEqual(['any.tour']);
+		expect(earnedFrom(ten, ['emberholm', 'quayside'])).toEqual(['any.ten']);
+		expect(earnedFrom(ten.slice(1), ['emberholm'])).toEqual(['any.tour']);
 		expect(
-			earnedFrom([entry('e1', 'won', { earned: ['hearts.moon', 'made.up'] })], ['quayside'])
-		).toEqual(['hearts.moon']);
+			earnedFrom([entry('e1', 'won', { earned: ['quayside.win', 'made.up'] })], ['quayside'])
+		).toEqual(['quayside.win']);
 	});
 	test('titles unlock with achievements', () => {
 		expect(titlesFor([])).toEqual(STARTER_TITLES);
-		expect(titlesFor(['hearts.moon'])).toContain('Moon Shooter');
+		expect(titlesFor(['quayside.win'])).toContain('Harbour Baron');
 		expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(ACHIEVEMENTS.length);
 	});
 });
@@ -143,7 +143,7 @@ describe('recording a finished game', () => {
 	const base = {
 		phase: 'playing',
 		seat: 1,
-		room: { code: 'ABCDE', id: 'room-1', game: 'hearts', seats: 4, config: {} },
+		room: { code: 'ABCDE', id: 'room-1', game: 'emberholm', seats: 4, config: {} },
 		players: [0, 1, 2, 3].map((seat) => ({
 			seat,
 			name: `P${seat}`,
@@ -177,14 +177,17 @@ describe('recording a finished game', () => {
 		}) as unknown as RoomState;
 
 	test('a clean finish records places and the engine’s achievements', () => {
-		const e = entryFor(done({}, [[], ['hearts.win', 'hearts.bogus', 'quayside.win'], [], []]), {
-			practice: false,
-			startedAt: 1000,
-			now: 61_000
-		})!;
+		const e = entryFor(
+			done({}, [[], ['emberholm.win', 'emberholm.bogus', 'quayside.win'], [], []]),
+			{
+				practice: false,
+				startedAt: 1000,
+				now: 61_000
+			}
+		)!;
 		expect(e.id).toBe('room-1');
 		expect(e.result).toBe('won');
-		expect(e.earned).toEqual(['hearts.win']);
+		expect(e.earned).toEqual(['emberholm.win']);
 		expect(e.length).toBe(60_000);
 		expect(e.seats[1]).toEqual({
 			name: 'P1',
@@ -197,7 +200,7 @@ describe('recording a finished game', () => {
 	});
 
 	test('practice, forfeits and no-contest earn nothing', () => {
-		const ach = [[], ['hearts.win'], [], []];
+		const ach = [[], ['emberholm.win'], [], []];
 		expect(entryFor(done({}, ach), { practice: true, startedAt: null })!.earned).toEqual([]);
 		const left = entryFor(done({ abandoned: [1] }, ach), { practice: false, startedAt: null })!;
 		expect(left.result).toBe('left');

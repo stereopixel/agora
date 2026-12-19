@@ -4,7 +4,16 @@
  * the stats its tracks or reference card already show with their meaning.
  */
 import type { SeatStat } from './SeatPanel.svelte';
-import type { Mat } from './mat.js';
+import type { Glyph, Mat } from './mat.js';
+
+/** Default crisp 24×24 stroke glyphs for face-down hand and secondary piles. */
+const PILE_GLYPHS: Record<'back' | 'alt', Glyph> = {
+	back: { viewBox: '0 0 24 24', d: 'M12 5l8 2-3 12-8-2zM12 5L4 7l3 12 5-1.25' },
+	alt: {
+		viewBox: '0 0 24 24',
+		d: 'M12 3l2.5 5.5 6 .7-4.5 4 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4 6-.7z'
+	}
+};
 
 export function panelStats(
 	mat: Mat,
@@ -24,6 +33,7 @@ export function panelStats(
 					of: p.limit,
 					label: isHand ? (p.count === 1 ? 'card' : 'cards') : p.id,
 					pic: pic?.(p.id),
+					glyph: PILE_GLYPHS[p.tone],
 					tip: !p.limit
 						? isHand
 							? undefined
@@ -41,6 +51,7 @@ export function panelStats(
 				of: s.max,
 				label: s.id,
 				pic: pic?.(s.id),
+				glyph: s.glyph,
 				tip: s.explain ? `${s.label}. ${s.explain}` : s.label
 			}))
 	];

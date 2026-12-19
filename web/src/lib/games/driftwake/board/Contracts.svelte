@@ -18,10 +18,10 @@
 	const running = $derived(run?.slot ?? pub.negotiating);
 </script>
 
-<section aria-label="Contracts on the Dispatch">
+<section aria-label="Contracts on the Dispatch" data-tut="dispatch">
 	<ul class="contracts grid gap-2">
 		{#each pub.board as id, slot (slot)}
-			<li class="contract-cell min-w-0">
+			<li class="contract-cell min-w-0" data-tut="contract-{slot}">
 				{#if id !== null}
 					<ContractCard
 						{id}
@@ -35,7 +35,7 @@
 							: () => onread({ contract: id })}
 					/>
 				{:else}
-					<div class="empty h-full rounded-lg"></div>
+					<div class="empty aspect-[3/2] w-full rounded-xl"></div>
 				{/if}
 			</li>
 		{/each}
@@ -46,38 +46,13 @@
 	.contracts {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
-	.contract-cell {
-		height: clamp(5.75rem, 14.5cqh, 11rem);
+	.empty {
+		border: 1.5px dashed var(--dw-line);
+		background: rgb(10 16 28 / 0.25);
 	}
 	@container board (min-width: 28rem) {
 		.contracts {
 			grid-template-columns: repeat(4, minmax(0, 1fr));
-		}
-	}
-	/* narrow cards (a phone's two columns, four in a narrow board): the kind makes way */
-	@container board (max-width: 39.99rem) {
-		.contract-cell :global(.contract) {
-			gap: 0.1rem;
-			padding-block: 0.3rem;
-		}
-		.contract-cell :global(.contract .kind) {
-			display: none;
-		}
-	}
-	@container board (min-width: 28rem) and (max-width: 39.99rem) {
-		.contract-cell {
-			height: 5.75rem;
-		}
-		.contract-cell :global(.contract) {
-			padding-inline: 0.35rem;
-		}
-		.contract-cell :global(.contract .chip) {
-			padding-inline: 0.2rem;
-		}
-	}
-	@container board (max-width: 27.99rem) {
-		.contract-cell {
-			height: 4.9rem;
 		}
 	}
 </style>

@@ -15,8 +15,5 @@
 		{#if operator.email}<a href="mailto:{operator.email}">{operator.email}</a>{/if}
 	</p>
 	<h2>Games</h2>
-	<p>
-		The games here are written for this site, with their own names, maps, rules text and art. Hearts
-		is a traditional card game.
-	</p>
+	<p>The games here are written for this site, with their own names, maps, rules text and art.</p>
 </LegalPage>

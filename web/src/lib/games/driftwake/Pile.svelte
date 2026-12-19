@@ -1,6 +1,7 @@
-<!-- A deck beside the Dispatch: a small stack of backs with how many are left in it. -->
+<!-- A deck beside the Dispatch (M16): painted guild-crest card back stack with `num` count. -->
 <script lang="ts">
 	import { tooltip } from '#lib/design/tooltip.js';
+	import { paint } from './paint.js';
 
 	let { n, label, help }: { n: number; label: string; help?: string } = $props();
 </script>
@@ -11,19 +12,30 @@
 	aria-label="{n} {label} in the deck"
 	{@attach tooltip(help)}
 >
-	<span class="pile grid h-14 w-10 place-items-center rounded-md text-sm font-bold tabular-nums">
-		{n}
+	<span class="pile relative grid aspect-[2/3] place-items-center overflow-hidden rounded-md">
+		<img src={paint.cardBack()} alt="" class="absolute inset-0 size-full object-cover opacity-85" />
+		<span class="count num relative z-10">{n}</span>
 	</span>
-	<span class="text-xs capitalize">{label}</span>
+	<span class="label text-xs capitalize">{label}</span>
 </span>
 
 <style>
 	.pile {
-		background: var(--dw-panel);
-		border: 1.5px solid var(--dw-card);
+		width: var(--pile-w, 2.5rem);
+		background: var(--dw-space);
+		border: 1.5px solid color-mix(in srgb, var(--dw-prestige) 65%, transparent);
 		box-shadow:
-			3px 3px 0 -1px var(--dw-panel),
-			3px 3px 0 0 var(--dw-card);
-		color: var(--on-table);
+			3px 3px 0 -1px var(--dw-space),
+			3px 3px 0 0 color-mix(in srgb, var(--dw-prestige) 50%, transparent);
+	}
+	.count {
+		padding: 0.05rem 0.3rem;
+		border-radius: 0.3rem;
+		background: rgb(12 18 32 / 0.85);
+		color: #fff;
+		font-size: 0.85rem;
+	}
+	.label {
+		color: var(--on-plate-soft, var(--on-table));
 	}
 </style>

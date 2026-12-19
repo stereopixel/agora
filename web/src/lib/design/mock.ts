@@ -5,8 +5,7 @@ import type { HistoryEntry } from '#lib/profile/history.js';
  * without a network or an engine. Only the prototype imports this.
  */
 import type { Me } from '#lib/account/api.js';
-import type { GameId, Snapshot, Stage } from '#lib/engine/index.js';
-import { faceOf, type HandCard, type PrivateView, type PublicView } from '#lib/engine/hearts.js';
+import { games, type GameId, type Snapshot, type Stage } from '#lib/engine/index.js';
 import type { NetReport } from '#lib/net/diagnose.js';
 import type { RoomState } from '#lib/protocol/room.js';
 import type { Bundle } from '#lib/screens/shop/CoinBundles.svelte';
@@ -16,195 +15,9 @@ import { BOARDS } from '#lib/games/briarwood/data.js';
 import type { HomeGame } from '#lib/screens/Home.svelte';
 import type { LobbySeat } from '#lib/screens/Lobby.svelte';
 
-export const SHELF: HomeGame[] = [
-	{
-		id: 'hearts',
-		name: 'Hearts',
-		blurb:
-			'Four players, thirteen tricks a hand. Dodge every heart and the queen of spades, or take them all and shoot the moon.',
-		seats: [4, 4],
-		time: '20–40 min'
-	},
-	{
-		id: 'quayside',
-		name: 'Quayside',
-		blurb:
-			'Buy lots around the harbour, open shops next to your own and trade for everything else. Bigger businesses pay far better.',
-		seats: [3, 5],
-		time: '45–60 min'
-	},
-	{
-		id: 'emberholm',
-		name: 'Emberholm',
-		blurb:
-			'Settle a volcanic island: build settlements where the land meets, trade what the dice bring and race to ten points.',
-		seats: [3, 6],
-		time: '60–90 min'
-	}
-];
+export const SHELF: HomeGame[] = games();
 
 export const NAMES = ['You', 'Ada', 'Basil', 'Cleo'];
-
-const card = (id: number): HandCard => ({ card: id, face: faceOf(id) });
-const c = (suit: number, rank: number) => suit * 13 + rank - 2;
-const C = 0,
-	D = 1,
-	S = 2,
-	H = 3;
-
-export type HeartsState =
-	| 'passing'
-	| 'playing'
-	| 'waiting'
-	| 'lead'
-	| 'away'
-	| 'vote'
-	| 'kick'
-	| 'reconnecting'
-	| 'won'
-	| 'forfeit'
-	| 'cheat';
-
-export function heartsRoom(state: HeartsState): RoomState {
-	const passing = state === 'passing';
-	const hand = passing
-		? [
-				c(C, 3),
-				c(C, 9),
-				c(C, 13),
-				c(D, 4),
-				c(D, 11),
-				c(D, 14),
-				c(S, 5),
-				c(S, 12),
-				c(S, 14),
-				c(H, 2),
-				c(H, 7),
-				c(H, 10),
-				c(H, 13)
-			]
-		: [c(C, 9), c(C, 13), c(D, 4), c(D, 11), c(S, 5), c(S, 12), c(H, 7), c(H, 10), c(H, 13)];
-	const done = state === 'won' || state === 'forfeit' || state === 'cheat';
-	const trick =
-		state === 'lead' || passing
-			? []
-			: [
-					{ seat: 2, face: faceOf(c(C, 6)) },
-					{ seat: 3, face: faceOf(c(C, 12)) }
-				];
-	const pub: PublicView = {
-		phase: passing ? 'passing' : done && state === 'won' ? 'finished' : 'playing',
-		declined: [false, false, false, false],
-		handNumber: passing ? 2 : 3,
-		passDirection: 'left',
-		handSizes: passing ? [13, 13, 13, 13] : [9, 9, 8, 8],
-		passed: [false, true, false, true],
-		turn: passing ? null : 0,
-		trick,
-		tricksDone: passing ? 0 : 4,
-		heartsBroken: !passing,
-		handPoints: passing ? [0, 0, 0, 0] : [0, 1, 0, 2],
-		scores: state === 'won' ? [38, 51, 50, 43] : [18, 24, 6, 4],
-		lastTrick: null,
-		history:
-			state === 'won'
-				? [
-						{ points: [3, 13, 6, 4], moon: null, revoke: null },
-						{ points: [26, 0, 26, 26], moon: 1, revoke: null },
-						{ points: [0, 17, 4, 5], moon: null, revoke: null },
-						{ points: [9, 8, 9, 0], moon: null, revoke: null },
-						{ points: [0, 13, 5, 8], moon: null, revoke: null }
-					]
-				: [
-						{ points: [3, 13, 6, 4], moon: null, revoke: null },
-						{ points: [15, 11, 0, 0], moon: null, revoke: null }
-					],
-		outcome:
-			state === 'won'
-				? [
-						{ seat: 0, score: 38, rank: 1 },
-						{ seat: 3, score: 43, rank: 2 },
-						{ seat: 2, score: 50, rank: 3 },
-						{ seat: 1, score: 51, rank: 4 }
-					]
-				: null
-	};
-	const priv: PrivateView = { seat: 0, hand: hand.map(card), passing: null };
-	const legal = passing
-		? [{ type: 'pass', cards: [hand[0], hand[1], hand[2]] }]
-		: state === 'playing' || state === 'away' || state === 'vote'
-			? [
-					{ type: 'play', card: c(C, 9) },
-					{ type: 'play', card: c(C, 13) }
-				]
-			: state === 'lead'
-				? hand.map((card) => ({ type: 'play', card }))
-				: [];
-	const stage: Stage =
-		state === 'won'
-			? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
-			: state === 'forfeit'
-				? {
-						kind: 'done',
-						reason: 'seat 2: left the table',
-						cheaters: [],
-						abandoned: [2],
-						noContest: false
-					}
-				: state === 'cheat'
-					? { kind: 'done', reason: null, cheaters: [3], abandoned: [], noContest: false }
-					: { kind: 'playing' };
-	const snapshot: Snapshot = {
-		me: 0,
-		stage,
-		activity: done ? 'done' : 'playing',
-		waitingOn: passing
-			? [0, 2]
-			: state === 'away' || state === 'vote' || state === 'waiting'
-				? [1]
-				: [0],
-		logLen: 120,
-		digest: 'mock',
-		fingerprints: ['RIVER-OAK-71', 'MOSS-LARK-12', 'DUNE-FERN-40', 'SALT-PINE-09'],
-		public: pub,
-		private: priv,
-		legal: state === 'away' || state === 'vote' || state === 'waiting' ? [] : legal,
-		rejections: [],
-		rejectionCount: 0,
-		achievements: [],
-		handedOver: [],
-		stall: state === 'vote' ? { seats: [1], voted: [2], needed: [0, 2, 3] } : null,
-		kicked: [],
-		kick: state === 'kick' ? { seat: 3, voted: [2], needed: [0, 1, 2] } : null
-	};
-	return {
-		phase: state === 'reconnecting' ? 'reconnecting' : 'playing',
-		code: 'K7QXM',
-		isHost: false,
-		epoch: 0,
-		hostSeat: 2,
-		seat: 0,
-		room: { code: 'K7QXM', id: 'mock', game: 'hearts', seats: 4, config: { targetScore: 50 } },
-		players: NAMES.map((name, seat) => ({
-			seat,
-			name: seat === 0 ? 'Rita' : name,
-			online: !(seat === 1 && (state === 'away' || state === 'vote')),
-			bot: false,
-			token: ''
-		})),
-		snapshot,
-		busy: false,
-		message: null,
-		refusal: null,
-		private: false,
-		locked: false,
-		mesh: [1, 2, 3],
-		deposed: [],
-		badges: [],
-		looks: [],
-		trace: []
-	};
-}
 
 export function lobbySeats(n: number): LobbySeat[] {
 	const all: LobbySeat[] = [
@@ -640,30 +453,22 @@ export async function emberholmLanding(
 
 export const ME: Me = {
 	user: { id: 'u1', email: 'ada@example.com', name: '' },
-	items: ['hearts-back-ember', 'hearts-pack-club', 'marchwall-lowpoly'],
+	items: ['marchwall-lowpoly'],
 	coins: 640,
 	orders: [
 		{
-			id: 'o2',
-			item: 'hearts-pack-club',
+			id: 'o1',
+			item: 'marchwall-lowpoly',
 			status: 'paid',
 			amount: 399,
 			currency: 'eur',
 			paidAt: '2026-11-20T10:00:00Z'
 		},
 		{
-			id: 'o1',
-			item: 'hearts-back-ember',
-			status: 'paid',
-			amount: 199,
-			currency: 'eur',
-			paidAt: '2026-11-02T18:30:00Z'
-		},
-		{
 			id: 'o0',
-			item: 'quayside-rim-copper',
+			item: 'marchwall-steampunk',
 			status: 'refunded',
-			amount: 199,
+			amount: 899,
 			currency: 'eur',
 			paidAt: '2026-10-28T09:15:00Z'
 		}
@@ -672,16 +477,7 @@ export const ME: Me = {
 
 /** Every paid skin and pack, priced in coins like `server/store-prices.json`. */
 export const COIN_PRICES: Record<string, number> = Object.fromEntries(
-	ITEMS.map((item) => [
-		item,
-		item === 'marchwall-steampunk'
-			? 900
-			: item.includes('-pack-') || item.startsWith('marchwall-')
-				? 400
-				: /-(table|board|sea)-/.test(item)
-					? 300
-					: 200
-	])
+	ITEMS.map((item) => [item, item === 'marchwall-steampunk' ? 900 : 400])
 );
 
 /** The coin bundles on sale. */
@@ -697,46 +493,17 @@ export const BUNDLES: Bundle[] = [
 const owned = (...items: string[]) => ({ items });
 /** Skinned tables for `/design`: what every seat would show, from looks and verified badges. */
 export const LOOKS: Record<string, { game: GameId; skins: Skins }> = {
-	'look-hearts': {
-		game: 'hearts',
-		skins: resolveLooks(
-			'hearts',
-			4,
-			[
-				['hearts-table-felt', 'hearts-back-lagoon'],
-				['hearts-back-ember'],
-				['hearts-back-graphite'],
-				[]
-			],
-			[owned('hearts-pack-club'), owned('hearts-pack-hearth'), null, null]
-		)
-	},
 	'look-quayside': {
 		game: 'quayside',
-		skins: resolveLooks(
-			'quayside',
-			4,
-			[
-				['quayside-board-lantern', 'quayside-rim-copper'],
-				['quayside-rim-brass'],
-				['quayside-rim-frost'],
-				[]
-			],
-			[owned('quayside-pack-lantern'), null, owned('quayside-rim-frost'), null]
-		)
+		skins: resolveLooks('quayside', 4, [['quayside-storybook']], [])
 	},
 	'look-sandstone': {
-		game: 'quayside',
-		skins: resolveLooks('quayside', 4, [['quayside-board-sandstone'], ['quayside-rim-brass']], [])
+		game: 'marchwall',
+		skins: resolveLooks('marchwall', 3, [['marchwall-lowpoly']], [owned('marchwall-lowpoly')])
 	},
 	'look-shallows': {
 		game: 'emberholm',
-		skins: resolveLooks(
-			'emberholm',
-			4,
-			[['emberholm-sea-shallows', 'emberholm-edge-driftwood']],
-			[]
-		)
+		skins: resolveLooks('emberholm', 4, [['emberholm-storybook']], [])
 	}
 };
 
@@ -745,9 +512,9 @@ export const PROFILES: PublicProfile[] = [
 	{
 		name: 'Rita',
 		avatar: '0.1.5.1.1',
-		title: 'Moon Shooter',
-		motto: 'Never passes the queen',
-		pins: ['hearts.clean', 'quayside.dealer']
+		title: 'Harbour Baron',
+		motto: 'Every lot has a price',
+		pins: ['quayside.win', 'quayside.dealer']
 	},
 	{
 		name: 'Ada',
@@ -784,18 +551,6 @@ const seatsOf = (
 /** A well-used profile's history (newest first). */
 export const HISTORY: HistoryEntry[] = [
 	{
-		id: 'h1',
-		game: 'hearts',
-		expansions: [],
-		at: T0,
-		length: 31 * 60e3,
-		practice: false,
-		me: 0,
-		seats: seatsOf([38, 64, 71, 102], [1, 2, 3, 4]),
-		result: 'won',
-		earned: ['hearts.win', 'hearts.moon']
-	},
-	{
 		id: 'h2',
 		game: 'quayside',
 		expansions: [],
@@ -820,30 +575,6 @@ export const HISTORY: HistoryEntry[] = [
 		earned: ['emberholm.win']
 	},
 	{
-		id: 'h4',
-		game: 'hearts',
-		expansions: [],
-		at: T0 - 3 * DAY,
-		length: 28 * 60e3,
-		practice: false,
-		me: 0,
-		seats: seatsOf([55, 40, 101, 77], [2, 1, 4, 3]),
-		result: 'placed',
-		earned: ['hearts.clean']
-	},
-	{
-		id: 'h5',
-		game: 'hearts',
-		expansions: [],
-		at: T0 - 5 * DAY,
-		length: 25 * 60e3,
-		practice: true,
-		me: 0,
-		seats: seatsOf([20, 66, 101, 90], [1, 2, 4, 3]),
-		result: 'won',
-		earned: []
-	},
-	{
 		id: 'h6',
 		game: 'quayside',
 		expansions: [],
@@ -856,96 +587,6 @@ export const HISTORY: HistoryEntry[] = [
 		earned: ['quayside.win', 'quayside.shops']
 	}
 ];
-
-export type DustreachState = 'ports' | 'main' | 'fight' | 'finished' | 'track' | 'crowded';
-
-/**
- * Seat 0 at four moments of one real two-player game (`dustreach-views.json`, made by the engine:
- * `DUMP_VIEWS=1 cargo test -p game_dustreach --test sim design_views`).
- */
-export async function dustreachRoom(state: DustreachState): Promise<RoomState> {
-	const views = (await import('./dustreach-views.json')).default as unknown as Record<
-		DustreachState,
-		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
-	>;
-	const rs = await quaysideRoom('trading');
-	let v = views[state === 'track' || state === 'crowded' ? 'main' : state];
-	if (state === 'track') {
-		// four seats on the strip, three on one day, the Sleepers further on
-		const pub = v.public as {
-			players: unknown[];
-			pos: number[];
-			scores: number[];
-			old: number;
-			turn: number;
-			seats: number;
-		};
-		const pl = pub.players;
-		v = {
-			...v,
-			public: {
-				...pub,
-				seats: 4,
-				players: [pl[0], pl[1], pl[0], pl[1]],
-				pos: [17, 17, 17, 31],
-				scores: [3, 5, 2, 8],
-				old: 26,
-				turn: 2
-			}
-		};
-	}
-	if (state === 'crowded') {
-		// a mine with a farm and three Sleepers, a Port with a farm and two, three alone, two with a mine
-		type Hex = {
-			tiles: { face: number | null; damage: number; late: boolean }[];
-			farm: unknown;
-			resources: number[];
-		};
-		const pub = v.public as { hexes: Hex[]; players: { port: number | null }[] };
-		const hexes = pub.hexes.map((h) => ({ ...h }));
-		const tile = (face: number | null, damage = 0) => ({ face, damage, late: false });
-		const mine = hexes.findIndex((h) => h.resources.some((r) => r > 0) && !h.tiles.length);
-		const mines = hexes
-			.map((h, i) => (h.resources.some((r) => r > 0) && !h.tiles.length ? i : -1))
-			.filter((i) => i >= 0);
-		const port = pub.players[0].port ?? 0;
-		hexes[mines[0] ?? mine] = {
-			...hexes[mines[0] ?? mine],
-			tiles: [tile(0, 1), tile(null), tile(3)],
-			farm: { seat: 0, kind: 1, blighted: false }
-		};
-		hexes[port] = {
-			...hexes[port],
-			tiles: [tile(3, 1), tile(null)],
-			farm: { seat: 1, kind: 0, blighted: true }
-		};
-		hexes[mines[1]] = { ...hexes[mines[1]], tiles: [tile(0), tile(null), tile(3)] };
-		hexes[mines[2]] = { ...hexes[mines[2]], tiles: [tile(3), tile(null)] };
-		v = { ...v, public: { ...pub, hexes } };
-	}
-	const done = state === 'finished';
-	return {
-		...rs,
-		room: {
-			...rs.room!,
-			game: 'dustreach',
-			seats: state === 'track' ? 4 : 2,
-			config: { difficulty: 'hard' }
-		},
-		players: state === 'track' ? rs.players.slice(0, 4) : rs.players.slice(0, 2),
-		snapshot: {
-			...rs.snapshot!,
-			stage: done
-				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
-				: { kind: 'playing' },
-			activity: done ? 'done' : 'playing',
-			waitingOn: v.waitingOn,
-			public: v.public,
-			private: v.private,
-			legal: v.legal
-		}
-	};
-}
 
 export type MarchwallState = 'place' | 'closing' | 'deploy' | 'waiting' | 'finished';
 
@@ -1268,42 +909,6 @@ export async function driftwakeBeat(
 			...after.snapshot!,
 			public: { ...pub, seq: pub.seq - (pub.events.length - Math.max(0, at)) }
 		}
-	};
-	return { before, after };
-}
-
-/** Dustreach before and after the others' stores and scores changed, for the kept updates. */
-export async function dustreachNews(): Promise<{ before: RoomState; after: RoomState }> {
-	const before = await dustreachRoom('main');
-	const pub = before.snapshot!.public as {
-		seq: number;
-		scores: number[];
-		players: { stock: number[] }[];
-	};
-	const after: RoomState = {
-		...before,
-		snapshot: {
-			...before.snapshot!,
-			public: {
-				...pub,
-				seq: pub.seq + 1,
-				scores: pub.scores.map((n, s) => (s === 1 ? n + 1 : n)),
-				players: pub.players.map((p, s) =>
-					s === 1 ? { ...p, stock: p.stock.map((n, g) => (g < 2 ? n + 2 : n)) } : p
-				)
-			}
-		}
-	};
-	return { before, after };
-}
-
-/** Hearts before and after a trick with the queen in it, for the kept updates. */
-export function heartsNews(): { before: RoomState; after: RoomState } {
-	const before = heartsRoom('playing');
-	const pub = before.snapshot!.public as { handPoints: number[] };
-	const after: RoomState = {
-		...before,
-		snapshot: { ...before.snapshot!, public: { ...pub, handPoints: [0, 15, 0, 2] } }
 	};
 	return { before, after };
 }

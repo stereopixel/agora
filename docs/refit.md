@@ -314,3 +314,17 @@ Each game's refit follows "How the work ran" with the art steps above. In order:
   rule with a fixed seed, `PaintedTown.svelte` fills them with patterns and images. The layout,
   `lotAt` and taps are unchanged.
 - **One set:** `quayside/storybook`, built by `just art-quayside`; `kit.json` is tracked.
+
+## What Taproom added (2026-12-17)
+
+- **Responsive painted tile grid:** replaced the fixed `724×452` `transform: scale(...)` pixelated board with a responsive `5×2` (`2×5` on phone) CSS grid of painted base/upgraded equipment tiles over a seamless honey-oak floor (`floor.webp`) and dark walnut/stone surround (`surround.webp`), keeping labels `≥ 0.8125rem` and tap targets `≥ 44px` at `390px`.
+- **Direct-tap Serve & live modifiers:** affordable Market cards and unflipped tiles can be tapped directly during Serve without toggling modes first (placed dice take priority on tiles); Special Offer discounts show struck-through live prices on tiles, and the Dishwasher `+1` budget shows live on both the tile and the dice tray.
+- **Stable mobile height (`e2e:taproom`):** keeping `PhaseTrack` mounted across active evening phases and `.tray` single-row (`overflow-x: auto`) on bottom placement eliminates mid-game Stage height jumps at `390×844`.
+- **Complete storybook set (`just art-taproom`):** 13 sheets cleaned and composed into `web/static/art/taproom/storybook/` (3 seamless textures, 17 base/upgraded equipment tiles, 18 card portraits + card back, seat-tinted Monastery monk pawns, Counter Guest, Moon, Beer Mug, Coaster, chips, Empty Table mat); legacy `board.png` and SVG card silhouettes deleted.
+
+## What Driftwake added (2026-12-18)
+
+- **Sci-fi storybook style slots in `brief.py`:** added `scifi_object` and `scifi_texture` to `STYLES["storybook"]` so space-opera games share the warm gouache + dark-ink storybook cohesion without affecting medieval games.
+- **Complete 12-sheet storybook set (`just art-driftwake`):** 45 assets cleaned and composed into `web/static/art/driftwake/storybook/` (seamless star-chart `surround.webp` & bridge console `deck.webp`, top-down `ship-bay.webp` schematic, 7 action card windows + guild crest card back, 20 individual crew portraits, 4 contract kind banners, 5 manufacturer badges, seat-tinted `ship-pawn.seat-N`, Mission Leader badge, Prestige/Credits/Bonus tokens); legacy `Space.svelte` and `ShipButton.svelte` deleted.
+- **M16 plate table, effects & rulebook:** moved to `GameShell tone="plate"`, `SeatPanel compact` with seat-tinted ship portraits and inline SVG stat glyphs, `TurnBar` + `PhaseTrack` (`track.ts`), `FxLayer contained` driven by `fxOfEvents` (`fx.ts`), `DiceRoll` (`faces="root"`, `token="--dw-hazard"`) in `BeatView`, M16 `StepCards`/`PointCards`/`Rule` rulebook, and `useBed('driftwake')`.
+- **Log as top-bar overlay & centered opponent inspection (general rule):** `GameShell` now defaults `railPanels = false` so the right rail holds opponents only and the **Log** button in the top header opens a centered overlay across all games (removing redundant `Yours` and `Players` tabs). Driftwake's `ShipSheet` now opens as a spacious centered modal (`variant="center"`) with a 2×2 ship-bay grid, crew portraits, objectives, and deck breakdown instead of a narrow side drawer.

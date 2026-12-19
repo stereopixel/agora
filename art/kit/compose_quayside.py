@@ -1,14 +1,16 @@
-"""Quayside's painted parts for the web. The town re-lays itself to the screen's shape
-(`svgTown.ts`), so nothing is prebuilt per layout: the table places these parts at runtime.
+"""Quayside's painted assets for the web.
 
 Reads the cleaned kit (`art/kit/clean/quayside/<skin>/`, from `quayside.py clean`) and writes
 `web/static/art/quayside/<skin>/`:
 
-- `cobble.webp`, `canal.webp`, `quay.webp`, `lot.webp`: seamless tiles (SVG patterns);
-- `tile-<trade>.seat-N.webp` (and `@2x`): a shop tile, its grey frame tinted to seat N;
-- `<prop>.webp` (and `@2x`): trees, boats, lamps placed on the town;
-- `kit.json`: sizes and foot points, in pixels at 1x (`art_px`: web pixels per art pixel);
-- `pilot.webp` (with `--pilot`): a corner of the town drawn from these parts, for sign-off.
+- `town.webp` (1920x1080) and `town@2x.webp` (native 2688x1512): the whole painted canal & harbour city;
+- `water.webp`: seamless harbour water continuation matched to `town.webp`'s southern edge;
+- `tile-<trade>.webp` & `tile-<trade>.seat-N.webp` (and `@2x`): shop tiles with seat-tinted frames;
+- `stake.webp` & `stake.seat-N.webp` (and `@2x`): claim posts tinted whole per seat;
+- `plate.webp` (and `@2x`): completion-count number plate;
+- `preview.webp`: cropped town swatch with sample shops for the look picker & store;
+- `pilot.webp` (with `--pilot`): full city with sample shops, stakes & lot numbers for sign-off;
+- `kit.json`: sprite sizes and foot points at 1x (`art_px`: web pixels per art pixel).
 
     python3 compose_quayside.py [--skin storybook] [--pilot]
 """
@@ -28,14 +30,10 @@ from compose_emberholm import outlined, save  # noqa: E402
 from followers_marchwall import seat_colours  # noqa: E402
 
 ART = 2  # web pixels per art pixel at 1x
-LOT = 96  # art px across one lot (`px.ts` LOT_PX)
-TILES = {"cobble": 512, "canal": 512, "quay": 512, "lot": 576, "lawn": 512, "brickwall": 512, "quaywall": 512}
-SHOP = 90  # a shop tile's width in art px: a lot with a thin margin
-PROPS = {"linden": 120, "barge": 100, "lamp": 80, "blossom": 110, "poplar": 140, "pollard": 100, "bush": 44,
-         "tulips": 40, "bench": 34, "stall-red": 76, "stall-blue": 76, "crates": 44, "barrels": 36, "handcart": 40,
-         "bicycle": 34, "bollard": 22, "fountain": 190, "crane": 180, "barge-red": 100, "rowboat": 50,
-         "barge-blue": 90, "plate": 30}  # height in art px
-SEAT_PROPS = {"stake": 70}  # grey, tinted whole to the seat
+SHOP = 90  # a shop tile's width in art px: one lot (`LOT_PX = 96`) with a thin margin
+PROPS = {"plate": 30}
+SEAT_PROPS = {"stake": 70}
+GUIDES = Path(__file__).parent / "guides"
 
 
 def tinted(a: np.ndarray, colour: np.ndarray) -> np.ndarray:
@@ -54,126 +52,145 @@ def resized(a: np.ndarray, h_art: float, k: int) -> Image.Image:
     return im.resize((max(1, round(im.width * h / im.height)), h), Image.Resampling.LANCZOS)
 
 
-def write(web: Path, name: str, ims: list[Image.Image]) -> None:
+def write(web: Path, name: str, ims: list[Image.Image], written: set[str]) -> None:
     for im, suffix in zip(ims, ("", "@2x")):
-        save(im, web / f"{name}{suffix}.webp")
+        fname = f"{name}{suffix}.webp"
+        save(im, web / fname)
+        written.add(fname)
 
 
-def build(clean: Path, web: Path) -> dict:
+def build(clean: Path, web: Path) -> tuple[dict, set[str]]:
     index = json.loads((clean / "kit.json").read_text())
     sizes: dict = {"art_px": ART}
-    for name, px in TILES.items():
-        if name in index:
-            save(Image.open(clean / f"{name}.png").convert("RGB").resize((px, px), Image.Resampling.LANCZOS), web / f"{name}.webp", 84)
+    written: set[str] = set()
+
+    if "town" in index:
+        town = Image.open(clean / "town.png").convert("RGB")
+        town_1x = town.resize((1920, round(1920 * town.height / town.width)), Image.Resampling.LANCZOS)
+        save(town_1x, web / "town.webp", 88)
+        save(town, web / "town@2x.webp", 90)
+        written.update({"town.webp", "town@2x.webp"})
+
+    if "town-portrait" in index:
+        ptown = Image.open(clean / "town-portrait.png").convert("RGB")
+        ptown_1x = ptown.resize((1080, round(1080 * ptown.height / ptown.width)), Image.Resampling.LANCZOS)
+        save(ptown_1x, web / "town-portrait.webp", 88)
+        save(ptown, web / "town-portrait@2x.webp", 90)
+        written.update({"town-portrait.webp", "town-portrait@2x.webp"})
+        sizes["has_portrait"] = True
+
+    if "water" in index:
+        water = Image.open(clean / "water.png").convert("RGB").resize((512, 512), Image.Resampling.LANCZOS)
+        save(water, web / "water.webp", 84)
+        written.add("water.webp")
+
     colours = seat_colours()
     for name, h in {**{n: SHOP for n in index if n.startswith("tile-")}, **{p: h for p, h in PROPS.items() if p in index}}.items():
         a = kit.load(clean / f"{name}.png")
         meta = index[name]
         if name.startswith("tile-"):
-            write(web, name, [resized(a, h, k) for k in (1, 2)])  # the neutral frame: lists, trays
+            write(web, name, [resized(a, h, k) for k in (1, 2)], written)
             for s, colour in enumerate(colours):
                 ims = [resized(tinted(a, colour), h, k) for k in (1, 2)]
-                write(web, f"{name}.seat-{s}", ims)
+                write(web, f"{name}.seat-{s}", ims, written)
             sizes[name] = {"w": ims[0].width, "h": ims[0].height, "fx": ims[0].width / 2, "fy": ims[0].height, "seats": True}
         else:
             ims = [resized(a, h, k) for k in (1, 2)]
-            write(web, name, ims)
+            write(web, name, ims, written)
             fx, fy = meta.get("foot", (a.shape[1] / 2, a.shape[0]))
             s = ims[0].height / a.shape[0]
             sizes[name] = {"w": ims[0].width, "h": ims[0].height, "fx": round(fx * s, 1), "fy": round(fy * s, 1)}
+
     for name, h in SEAT_PROPS.items():
         if name not in index:
             continue
         a = kit.load(clean / f"{name}.png")
         fx, fy = index[name].get("foot", (a.shape[1] / 2, a.shape[0]))
-        write(web, name, [outlined(resized(a, h, k), k)[0] for k in (1, 2)])
+        write(web, name, [outlined(resized(a, h, k), k)[0] for k in (1, 2)], written)
         for s, colour in enumerate(colours):
             lum = a[..., :3].mean(-1, keepdims=True)
             t = np.dstack([np.clip(colour * (0.45 + lum), 0, 1), a[..., 3:]])
-            ims = []
-            for k in (1, 2):
-                im, pad = outlined(resized(t, h, k), k)
-                ims.append(im)
-            write(web, f"{name}.seat-{s}", ims)
+            ims = [outlined(resized(t, h, k), k)[0] for k in (1, 2)]
+            write(web, f"{name}.seat-{s}", ims, written)
         sc = (h * ART) / a.shape[0]
         sizes[name] = {"w": round(a.shape[1] * sc), "h": h * ART, "fx": round(fx * sc, 1), "fy": round(fy * sc, 1), "seats": True}
-    return sizes
+
+    return sizes, written
 
 
-def pilot(web: Path, sizes: dict) -> None:
-    """Two blocks of lots with a cobbled lane between, a brick quay and the canal below."""
-    L = LOT * ART  # 1x px per lot
-    cols, rows = 9, 4
-    W, H = L * (cols + 1), L * (rows + 2) + L * 2
-    img = Image.new("RGBA", (W, H))
-
-    def tiled(name: str, box: tuple[int, int, int, int]) -> None:
-        t = Image.open(web / f"{name}.webp").convert("RGBA")
-        x0, y0, x1, y1 = box
-        for ty in range(y0, y1, t.height):
-            for tx in range(x0, x1, t.width):
-                img.paste(t, (tx, ty))
-
-    qy, cy = L * (rows + 1) + L // 2, L * (rows + 1) + L // 2 + L * 2 // 3
-    tiled("cobble", (0, 0, W, qy))
-    tiled("quay", (0, qy, W, cy))
-    tiled("canal", (0, cy, W, H))
+def compose_demo(web: Path) -> Image.Image:
+    """Full painted town with engraved lot seams, sample shops, and claim stakes."""
+    geo = json.loads((GUIDES / "quayside-town.json").read_text())
+    img = Image.open(web / "town@2x.webp").convert("RGBA")
+    sx = img.width / geo["width"]
+    sy = img.height / geo["height"]
     d = ImageDraw.Draw(img)
-    d.rectangle((0, qy, W, qy + 6), fill=(60, 40, 28, 255))
-    font = ImageFont.load_default(L // 4)
+    font = ImageFont.load_default(round(sx * 0.28))
 
-    def lots(x0: int, cols_: int, nums: list[int]) -> list[tuple[int, int]]:
-        bx, by = x0 - 10, L // 2 - 10
-        shadow = Image.new("RGBA", img.size)
-        ImageDraw.Draw(shadow).rounded_rectangle((bx + 4, by + 8, bx + cols_ * L + 24, by + rows * L + 28), 14, fill=(0, 0, 0, 90))
-        img.alpha_composite(shadow.filter(ImageFilter.GaussianBlur(6)))
-        d.rounded_rectangle((bx, by, bx + cols_ * L + 20, by + rows * L + 20), 12, fill=(150, 62, 44, 255), outline=(60, 28, 20, 255), width=3)
-        slab = Image.open(web / "lot.webp").convert("RGBA")
-        out = []
-        for r in range(rows):
-            for c in range(cols_):
-                x, y = x0 + c * L, L // 2 + r * L
-                img.paste(slab.crop((x % 400, y % 400, x % 400 + L - 4, y % 400 + L - 4)), (x + 2, y + 2))
-                d.rectangle((x + 1, y + 1, x + L - 2, y + L - 2), outline=(120, 100, 76, 255), width=2)
-                out.append((x, y))
-        for i, (x, y) in enumerate(out):
-            d.text((x + L // 2, y + L // 2), str(nums[i % len(nums)] + i), fill=(60, 44, 28, 255), font=font, anchor="mm")
-        return out
+    # Subtle architectural lot seams + numbers on empty lots
+    sample_shops = {
+        2: ("tile-bakery", 0), 3: ("tile-bakery", 0), 6: ("tile-shipyard", 1), 7: ("tile-tavern", 1),
+        19: ("tile-fishmonger", 2), 20: ("tile-fishmonger", 2), 22: ("tile-cooper", 0),
+        31: ("tile-lanterns", 3), 32: ("tile-lanterns", 3), 34: ("tile-brewery", 2),
+        47: ("tile-sailmaker", 0), 48: ("tile-sailmaker", 0), 49: ("tile-sailmaker", 0),
+        61: ("tile-warehouse", 1), 62: ("tile-warehouse", 1), 64: ("tile-ropewalk", 3),
+        75: ("tile-shipyard", 2), 76: ("tile-shipyard", 2), 79: ("tile-smokehouse", 0),
+    }
+    sample_stakes = {10: 0, 16: 1, 28: 2, 52: 3, 66: 0, 80: 1}
 
-    left = lots(L // 2, 4, [1])
-    right = lots(L // 2 + 5 * L, 4, [17])
-    colours = seat_colours()
+    for i, o in enumerate(geo["lotAt"]):
+        x0, y0 = round(o["x"] * sx), round(o["y"] * sy)
+        x1, y1 = round((o["x"] + 1) * sx), round((o["y"] + 1) * sy)
+        d.rectangle((x0 + 2, y0 + 2, x1 - 2, y1 - 2), outline=(72, 54, 36, 72), width=2)
+        if i not in sample_shops and i not in sample_stakes:
+            d.text((round((o["x"] + 0.5) * sx), round((o["y"] + 0.52) * sy)),
+                   str(i + 1), fill=(52, 38, 24, 210), font=font, anchor="mm")
 
-    def tile(name: str, seat: int, x: int, y: int) -> None:
-        s = sizes[name]
-        t = Image.open(web / f"{name}.seat-{seat}@2x.webp")
-        t = t.resize((s["w"] * 1, s["h"] * 1), Image.Resampling.LANCZOS)
-        img.alpha_composite(t, (x + L // 2 - t.width // 2, y + L - t.height - 3))
+    for i, (tile_name, seat) in sample_shops.items():
+        o = geo["lotAt"][i]
+        tw = round(sx * 0.92)
+        t = Image.open(web / f"{tile_name}.seat-{seat}@2x.webp").convert("RGBA")
+        t = t.resize((tw, round(t.height * tw / t.width)), Image.Resampling.LANCZOS)
+        px = round((o["x"] + 0.5) * sx - t.width / 2)
+        py = round((o["y"] + 0.5) * sy - t.height / 2)
+        # Soft grounded shadow under the ceramic tile
+        sh = Image.new("RGBA", (t.width + 16, t.height + 16), (0, 0, 0, 0))
+        ImageDraw.Draw(sh).rounded_rectangle((8, 10, t.width + 8, t.height + 10), 10, fill=(28, 18, 10, 95))
+        sh = sh.filter(ImageFilter.GaussianBlur(4))
+        img.alpha_composite(sh, (px - 6, py - 4))
+        img.alpha_composite(t, (px, py))
 
-    # a few shops: owners side by side so the grouping reads
-    plan = [(left, 5, "tile-bakery", 0), (left, 6, "tile-bakery", 0), (left, 9, "tile-shipyard", 1), (left, 10, "tile-tavern", 1),
-            (left, 13, "tile-tavern", 2), (right, 1, "tile-shipyard", 3), (right, 2, "tile-shipyard", 3), (right, 5, "tile-bakery", 2),
-            (right, 6, "tile-tavern", 0), (right, 10, "tile-tavern", 0)]
-    for grid, i, name, seat in plan:
-        x, y = grid[i]
-        tile(name, seat, x, y)
+    for i, seat in sample_stakes.items():
+        o = geo["lotAt"][i]
+        st = Image.open(web / f"stake.seat-{seat}@2x.webp").convert("RGBA")
+        sh_h = round(sy * 0.72)
+        st = st.resize((round(st.width * sh_h / st.height), sh_h), Image.Resampling.LANCZOS)
+        img.alpha_composite(st, (round((o["x"] + 0.5) * sx - st.width / 2), round((o["y"] + 0.94) * sy - st.height)))
 
-    def prop(name: str, x: int, y: int) -> None:
-        s = sizes[name]
-        p = Image.open(web / f"{name}.webp").convert("RGBA")
-        img.alpha_composite(p, (round(x - s["fx"]), round(y - s["fy"])))
+    return img
 
-    for y in (L * 2, L * 4):
-        prop("lamp", L * 5, y)
-    prop("linden", L * 5, L * 3 + 20)
-    prop("barge", L * 3, cy + L)
-    prop("barge", L * 7, cy + L + 24)
-    img.crop((0, 0, W, H)).convert("RGB").save(web / "pilot.webp", "WEBP", quality=88)
+
+def main() -> None:
+    paths = kit.paths("quayside")
+    sizes, written = build(paths.clean, paths.web)
+    if (paths.web / "town@2x.webp").exists():
+        demo = compose_demo(paths.web)
+        # Look-picker & store preview swatch: central canal crossing, bridges, customs & shops
+        w, h = demo.size
+        crop = demo.crop((round(w * 0.36), round(h * 0.28), round(w * 0.72), round(h * 0.76)))
+        crop.resize((640, round(640 * crop.height / crop.width)), Image.Resampling.LANCZOS).convert("RGB").save(
+            paths.web / "preview.webp", "WEBP", quality=86
+        )
+        written.add("preview.webp")
+        if "--pilot" in sys.argv:
+            demo.convert("RGB").save(paths.web / "pilot.webp", "WEBP", quality=88)
+            written.add("pilot.webp")
+    # Clean up obsolete webp files from the retired collage kit
+    for old in paths.web.glob("*.webp"):
+        if old.name not in written:
+            old.unlink()
+    (paths.web / "kit.json").write_text(json.dumps(sizes, indent=1, sort_keys=True) + "\n")
 
 
 if __name__ == "__main__":
-    paths = kit.paths("quayside")
-    sizes = build(paths.clean, paths.web)
-    (paths.web / "kit.json").write_text(json.dumps(sizes, indent=1, sort_keys=True) + "\n")
-    if "--pilot" in sys.argv:
-        pilot(paths.web, sizes)
+    main()

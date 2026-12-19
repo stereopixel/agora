@@ -11,7 +11,7 @@
 	let { year, years }: Props = $props();
 </script>
 
-<div class="year-pill plate" aria-label="Year {year + 1} of {years}">
+<div class="year-pill plate" data-tut="year-pill" aria-label="Year {year + 1} of {years}">
 	<span class="label">Year</span>
 	<ol class="years">
 		{#each { length: years }, i (i)}

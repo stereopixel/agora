@@ -47,23 +47,25 @@
 {/snippet}
 
 {#snippet panel(p: Player)}
-	<SeatPanel
-		seat={p.seat}
-		name={p.seat === me ? 'You' : p.name}
-		score={p.score}
-		portrait={followerHref(art(), p.seat)}
-		you={p.seat === me}
-		turn={p.turn}
-		last={p.seat === me ? null : p.last}
-		bot={p.bot}
-		online={p.online}
-		compact
-		class="box"
-		showing={spotlit === p.seat}
-		onshow={() => onspotlight(p.seat)}
-	>
-		{@render home(p)}
-	</SeatPanel>
+	<div data-tut="seat:{p.seat}">
+		<SeatPanel
+			seat={p.seat}
+			name={p.seat === me ? 'You' : p.name}
+			score={p.score}
+			portrait={followerHref(art(), p.seat)}
+			you={p.seat === me}
+			turn={p.turn}
+			last={p.seat === me ? null : p.last}
+			bot={p.bot}
+			online={p.online}
+			compact
+			class="box"
+			showing={spotlit === p.seat}
+			onshow={() => onspotlight(p.seat)}
+		>
+			{@render home(p)}
+		</SeatPanel>
+	</div>
 {/snippet}
 
 <div class="corners" aria-label="Players">
@@ -77,7 +79,12 @@
 
 <ul class="chips" aria-label="Players">
 	{#each players as p (p.seat)}
-		<li class="chip plate" class:turn={p.turn} style="--colour: var(--seat-{p.seat % 8})">
+		<li
+			class="chip plate"
+			class:turn={p.turn}
+			data-tut="seat:{p.seat}"
+			style="--colour: var(--seat-{p.seat % 8})"
+		>
 			<button
 				aria-pressed={spotlit === p.seat}
 				aria-label="{p.seat === me

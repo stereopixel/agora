@@ -1,6 +1,6 @@
 /** What can be tapped on the board, and the move a tap there offers. Pure. */
 import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
-import { crewOf, faceName, shipPartDef } from '../data.js';
+import { KIND_NAME, crewOf, faceName, shipPartDef } from '../data.js';
 import { crewMoves, modeMoves, armoryMoves } from '../moves.js';
 import { ABILITY_SHIP_PART, abilityLabel, howLabel, ofType, playsOf } from '../plan.js';
 import type { ChooserState, TapMode } from '../table.types.js';
@@ -102,13 +102,15 @@ export function buyChoices(pub: PublicView, legal: Action[]): ChooserState {
 		choices: [
 			...ofType(legal, 'buyShipPart').map((a) => {
 				const m = shipPartDef(pub.armory[a.slot]!);
-				return { label: m.name, note: `${m.cost} Credits. ${m.text}`, action: a as Action };
+				const adds = m.adds.length ? ` Adds ${m.adds.map((k) => KIND_NAME[k]).join(', ')}.` : '';
+				return { label: m.name, note: `${m.cost} Credits. ${m.text}${adds}`, action: a as Action };
 			}),
 			...ofType(legal, 'buyCrew').map((a) => {
 				const f = pub.crewRow.find((x) => x.card === a.card)!.face;
+				const def = crewOf(f);
 				return {
 					label: faceName(f),
-					note: `${crewOf(f)?.cost} Credits`,
+					note: def ? `${def.cost} Credits. ${def.text}` : undefined,
 					face: f,
 					action: a as Action
 				};
@@ -125,8 +127,10 @@ export function shipPartChoices(legal: Action[], shipParts: number[]): ChooserSt
 			const m = shipParts.find(
 				(id) => shipPartDef(id).ability === ABILITY_SHIP_PART[a.ability.type]
 			);
+			const def = m !== undefined ? shipPartDef(m) : null;
 			return {
-				label: `${m !== undefined ? shipPartDef(m).name : 'Ship Part'}: ${abilityLabel(a.ability)}`,
+				label: `${def ? def.name : 'Ship Part'}: ${abilityLabel(a.ability)}`,
+				note: def?.text,
 				action: a
 			};
 		})

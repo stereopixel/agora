@@ -111,6 +111,7 @@
 	import { News } from '../news.svelte.js';
 	import { newsOf } from './news.js';
 	import ReadCard from '../ReadCard.svelte';
+	import EmberCard from './EmberCard.svelte';
 	import { cardWhy } from './ashfleet/reasons.js';
 	import { PROGRESS_TRACK } from './ashfleet/tracks.js';
 	import Flights from '#lib/design/table/Flights.svelte';
@@ -144,9 +145,10 @@
 	import TideWithAsh from './tidewild/WithAshfleet.svelte';
 	import { tideText } from './tidewild/log.js';
 
-	import { Moves } from './moves.svelte.js';
+	import { Moves, type Mode } from './moves.svelte.js';
 	import { Hand } from './hand.svelte.js';
 	import { Trade } from './trade.svelte.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import { hintOf, statusOf, stepsOf, type PromptCtx } from './prompt.js';
 	import { actionItems as itemsOf } from './actions.js';
 	import { flightViews, partLook } from './looks.js';
@@ -341,6 +343,100 @@
 		name,
 		send: (a) => void send(a)
 	});
+	const tutorial = useTutorial();
+	const tutUi = $derived(
+		tutorial?.active
+			? (tutorial.guard?.ui as
+					| {
+							corner?: number;
+							side?: number;
+							hex?: number;
+							mode?: Mode;
+							buy?: boolean;
+							trade?: boolean;
+							dev?: Dev;
+					  }
+					| undefined)
+			: undefined
+	);
+	$effect(() => {
+		if (!tutorial?.active) return;
+		const draft = {
+			openingCorner: moves.openingCorner,
+			mode: moves.mode,
+			pending: !!pending.last,
+			viewingDev: held.openDev?.dev ?? null,
+			tradeOpen: trade.open,
+			bankGive: trade.bankGive,
+			bankTake: trade.bankTake
+		};
+		untrack(() => tutorial.reportDraft(draft));
+	});
+	function tutCorner(c: number) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || (tutUi?.corner !== undefined && tutUi.corner !== c)) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		moves.oncorner(c);
+	}
+	function tutSide(s: number) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || (tutUi?.side !== undefined && tutUi.side !== s)) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		moves.onside(s);
+	}
+	function tutHex(h: number) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || (tutUi?.hex !== undefined && tutUi.hex !== h)) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		moves.onhex(h);
+	}
+	function tutStartMode(m: Mode) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || (tutUi?.mode !== undefined && tutUi.mode !== m)) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		moves.startMode(m);
+	}
+	function tutBuy() {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || !tutUi?.buy) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		moves.buy();
+	}
+	function tutToggleTrade(offerTo: number | null) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || !tutUi?.trade) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		if (trade.open && wide.current) trade.open = false;
+		else trade.start(offerTo);
+	}
+	function tutOpenDev(d: DevCard) {
+		if (tutorial?.active) {
+			if (!tutorial.interactive || (tutUi?.dev !== undefined && tutUi.dev !== d.dev)) {
+				tutorial.nudge();
+				return;
+			}
+		}
+		held.viewingDev = d.card;
+	}
+
 	const book = trade.book;
 	const second = $derived(trade.second);
 	const lastRoll = $derived(pub?.dice ? pub.dice[0] + pub.dice[1] : null);
@@ -480,8 +576,8 @@
 			wide: wide.current,
 			mode: moves.mode,
 			targets: (m) => moves.targetsFor(m),
-			startMode: (m) => moves.startMode(m),
-			buy: () => moves.buy(),
+			startMode: (m) => tutStartMode(m),
+			buy: () => tutBuy(),
 			guards: { ready: guardsReady, raising: ashUi.target?.kind === 'raise', show: showGuards },
 			tide: isTide
 				? {
@@ -503,7 +599,7 @@
 				open: trade.open,
 				offerTo,
 				name,
-				toggle: () => (trade.open && wide.current ? (trade.open = false) : trade.start(offerTo))
+				toggle: () => tutToggleTrade(offerTo)
 			}
 		});
 	});
@@ -671,7 +767,7 @@
 		{/if}
 		{#each others as s (s)}
 			{@const theirs = trade.offersOf(s)}
-			<div data-mat-seat={s}>
+			<div data-mat-seat={s} data-tut="seat:{s}">
 				<SeatPanel
 					compact
 					{...panelOf(mats[s], undefined, piecePic(s))}
@@ -833,9 +929,14 @@
 			onclick={() => (moves.seaRoute = !moves.seaRoute)}
 		/>
 	{:else if canClaim}
-		<PromptAction label="Win" disabled={rs.busy} onclick={() => held.claim()} />
+		<PromptAction label="Win" tut="prompt-win" disabled={rs.busy} onclick={() => held.claim()} />
 	{:else if can('roll')}
-		<PromptAction label="Roll" disabled={rs.busy} onclick={() => send({ type: 'roll' })} />
+		<PromptAction
+			label="Roll"
+			tut="prompt-roll"
+			disabled={rs.busy}
+			onclick={() => send({ type: 'roll' })}
+		/>
 	{:else if owe && can('discard')}
 		{#if total(held.discarding)}
 			<PromptAction label="Clear" quiet onclick={() => (held.discarding = [...ZERO])} />
@@ -850,7 +951,12 @@
 	{:else if main && moves.mode}
 		<PromptAction label="Cancel" quiet onclick={() => (moves.mode = null)} />
 	{:else if main && can('end')}
-		<PromptAction label="End turn" disabled={rs.busy} onclick={() => send({ type: 'end' })} />
+		<PromptAction
+			label="End turn"
+			tut="prompt-end"
+			disabled={rs.busy}
+			onclick={() => send({ type: 'end' })}
+		/>
 	{:else if moves.openingCorner !== null}
 		<PromptAction label="Back" quiet onclick={() => (moves.openingCorner = null)} />
 	{/if}
@@ -1049,23 +1155,19 @@
 								class="dev"
 								class:relic={d.dev === 'relic'}
 								class:blocked={!held.playable(d)}
+								data-tut={d.dev ? `dev:${d.dev}` : undefined}
 								aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card"
 								disabled={!d.dev}
-								onclick={() => (held.viewingDev = d.card)}
+								onclick={() => tutOpenDev(d)}
 							>
-								<span class="back" aria-hidden="true">
-									<img
-										src={paint.card(
-											artRoot('emberholm', watch.art),
-											d.dev ? DEV_ART[d.dev] : 'back'
-										)}
-										alt=""
-										draggable="false"
-									/>
-								</span>
-								<span class="text-sm font-semibold whitespace-nowrap">
-									{d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
-								</span>
+								<EmberCard
+									art={paint.card(artRoot('emberholm', watch.art), d.dev ? DEV_ART[d.dev] : 'back')}
+									name={d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
+									kind={d.dev === 'relic' ? 'Relic' : 'Development'}
+									text={d.dev ? DEV_TEXT[d.dev as Dev] : ''}
+									tone="var(--back-a)"
+									dim={!held.playable(d) && d.dev !== 'relic'}
+								/>
 								{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
 							</button>
 						</li>
@@ -1111,7 +1213,7 @@
 {#snippet mine()}
 	<div class="my-rail flex h-full min-h-0 flex-col gap-2 overflow-y-auto pb-3">
 		{#if pub && mats[me]}
-			<div data-mat-seat={me}>
+			<div data-mat-seat={me} data-tut="seat:{me}">
 				<SeatPanel
 					{...panelOf(mats[me], undefined, piecePic(me))}
 					you
@@ -1121,7 +1223,7 @@
 					turn={myTurn}
 				/>
 			</div>
-			<div class="plate p-2">{@render handBody('side')}</div>
+			<div class="plate p-2" data-tut="hand">{@render handBody('side')}</div>
 		{/if}
 		{#if floatingIn('side')}
 			<div class="plate p-2">{@render floatBody('side')}</div>
@@ -1141,11 +1243,7 @@
 	expansions={expansionNames}
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
-	panels={[
-		{ id: 'log', label: 'Log', icon: 'list' },
-		{ id: 'players', label: 'Players', icon: 'people' }
-	]}
-	railPanels={false}
+	panels={[{ id: 'log', label: 'Log', icon: 'list' }]}
 	tone="plate"
 	theme={watch.theme}
 	{panel}
@@ -1170,7 +1268,7 @@
 				{#if pub}
 					<ul class="strip swipe flex min-w-0 flex-1 gap-2 py-2" aria-label="The other players">
 						{#each others as s (s)}
-							<li>
+							<li data-tut="seat:{s}">
 								<OpponentMat
 									variant="mini"
 									pulse={pulseOf(s)}
@@ -1266,9 +1364,9 @@
 						rolled={(phase === 'main' || phase === 'roll') && !tumbling ? lastRoll : null}
 						paying={happen.paying}
 						{fresh}
-						oncorner={(c) => moves.oncorner(c)}
-						onside={(x) => moves.onside(x)}
-						onhex={(h) => moves.onhex(h)}
+						oncorner={(c) => tutCorner(c)}
+						onside={(x) => tutSide(x)}
+						onhex={(h) => tutHex(h)}
 						{name}
 						sea={{ w: seaW, h: seaH, keep: keepOut }}
 						class="absolute inset-0 h-full w-full"
@@ -1315,7 +1413,17 @@
 				(card) => () =>
 					held.playById(card)
 			)(d.card)}
-		/>
+		>
+			{#snippet face()}
+				<EmberCard
+					art={paint.card(artRoot('emberholm', watch.art), DEV_ART[dev])}
+					name={DEV_NAMES[dev]}
+					kind={dev === 'relic' ? 'Relic' : 'Development'}
+					text={DEV_TEXT[dev]}
+					tone="var(--back-a)"
+				/>
+			{/snippet}
+		</ReadCard>
 	{/if}
 	{#if pub && ashUi.viewing}
 		{@const v = ashUi.viewing}
@@ -1336,7 +1444,17 @@
 				(card, kind) => () =>
 					ashUi.play(card, kind)
 			)(v.card, v.kind)}
-		/>
+		>
+			{#snippet face()}
+				<EmberCard
+					art={paint.card(artRoot('emberholm', watch.art), v.kind)}
+					name={PROGRESS_NAMES[v.kind]}
+					kind={TRACK_NAMES[t]}
+					text={PROGRESS_TEXT[v.kind]}
+					tone="var(--ash-{t})"
+				/>
+			{/snippet}
+		</ReadCard>
 	{/if}
 	{#if pub && peek !== null}
 		{@const s = peek}
@@ -1389,7 +1507,7 @@
 		</Sheet>
 	{/if}
 
-	{#if ending}
+	{#if ending && !tutorial?.active}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
@@ -1507,50 +1625,21 @@
 			transform: translateY(-0.5rem) scale(0.7);
 		}
 	}
-	/* a development card in your hand: as tall as a resource card, with the deck's back as its
-	   face strip, so it reads as a card you hold (and stands out from the buttons around it) */
+	/* a development card in your hand: full-bleed E3 painted card */
 	.dev {
-		display: flex;
-		height: 3.125rem;
-		align-items: stretch;
-		gap: 0.55rem;
-		overflow: hidden;
-		border-radius: 0.6rem;
-		border: 1.5px solid var(--line-strong);
-		background: var(--surface);
-		padding: 0 0.75rem 0 0;
-		color: var(--ink);
-		box-shadow: var(--shadow-card);
-		transition:
-			transform 0.15s,
-			border-color 0.15s;
-	}
-	.dev .back {
 		display: block;
-		width: 2rem;
-		flex: none;
-		overflow: hidden;
-		background: var(--back-a);
-	}
-	.dev .back img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	.dev > .text-sm {
-		align-self: center;
-	}
-	.dev.relic {
-		border-style: dashed;
-	}
-	.dev.blocked {
-		box-shadow: none;
-	}
-	.dev.blocked:not(.relic) .back {
-		opacity: 0.6;
+		width: 5.5rem;
+		height: 8.25rem;
+		padding: 0;
+		border: 0;
+		border-radius: 0.72rem;
+		background: transparent;
+		cursor: pointer;
+		transition: transform 0.15s;
 	}
 	.dev:hover:not(:disabled) {
-		border-color: var(--accent);
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.dev:hover:not(:disabled) {
