@@ -199,6 +199,7 @@
 	}
 	.count {
 		position: absolute;
+		z-index: 4;
 		right: -0.18rem;
 		bottom: -0.18rem;
 		border-radius: 999px;
@@ -211,6 +212,7 @@
 	}
 	.got {
 		position: absolute;
+		z-index: 4;
 		left: -0.18rem;
 		top: -0.22rem;
 	}

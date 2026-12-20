@@ -9,7 +9,7 @@
 	let { p }: { p: Planner } = $props();
 </script>
 
-<span class="flex flex-wrap justify-center gap-1">
+<div class="choice-grid">
 	{#if p.setup?.type === 'pick'}
 		{#each ofType(p.legal, 'pick') as a (a.faction)}
 			<Choice
@@ -42,4 +42,4 @@
 			</Choice>
 		{/each}
 	{/if}
-</span>
+</div>

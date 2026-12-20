@@ -165,7 +165,8 @@
 	.act {
 		display: flex;
 		flex: none;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
+		align-items: center;
 		justify-content: flex-end;
 		gap: 0.4rem;
 		max-width: 55%;
@@ -173,6 +174,7 @@
 	.bar.stacked {
 		height: auto;
 		min-height: 6.5rem;
+		padding-block: 0.65rem;
 	}
 	.bar.stacked .main {
 		flex-direction: column;
@@ -180,6 +182,7 @@
 	}
 	.bar.stacked .act {
 		max-width: none;
+		flex-wrap: wrap;
 		justify-content: flex-start;
 	}
 	@media (prefers-reduced-motion: no-preference) {

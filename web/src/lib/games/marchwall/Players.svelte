@@ -6,12 +6,15 @@
 -->
 <script lang="ts">
 	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import { followerHref } from './px.js';
 	import { useArt } from '#lib/skins/art.js';
 
 	export interface Player {
 		seat: number;
 		name: string;
+		avatar?: string | null;
+		profile?: PublicProfile | null;
 		bot: boolean;
 		online: boolean;
 		score: number;
@@ -52,6 +55,8 @@
 			seat={p.seat}
 			name={p.seat === me ? 'You' : p.name}
 			score={p.score}
+			avatar={p.avatar ?? null}
+			profile={p.profile ?? null}
 			portrait={followerHref(art(), p.seat)}
 			you={p.seat === me}
 			turn={p.turn}

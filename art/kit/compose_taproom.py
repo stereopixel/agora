@@ -31,7 +31,7 @@ from followers_marchwall import seat_colours  # noqa: E402
 TILES = {"floor": 512, "surround": 512, "monastery": 512}
 # Target height in CSS px at 1x (`@2x` is 2x this)
 TILE_H = 180
-CARD_H = 180
+CARD_H = 450  # 1x; @2x (900) is the painted master's native size
 PIECE_H = {
     "counter-guest": 72,
     "moon": 64,

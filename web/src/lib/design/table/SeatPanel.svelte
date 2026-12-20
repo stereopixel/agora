@@ -27,8 +27,12 @@
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Avatar from '../Avatar.svelte';
+	import Icon from '../Icon.svelte';
+	import PlayerCard from '../PlayerCard.svelte';
 	import Tip from '../Tip.svelte';
 	import Deco from './Deco.svelte';
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 
 	interface Props {
 		seat: number;
@@ -45,7 +49,11 @@
 		/** Points only you can see (hidden relics): "1 hidden" under the score. */
 		hidden?: number;
 		stats?: SeatStat[];
-		/** A picture for the portrait (a pixel head), drawn crisp. */
+		/** Player's profile avatar code (primary portrait in Option C). */
+		avatar?: string | null;
+		/** Optional public profile: tapping a human player's avatar opens their `PlayerCard`. */
+		profile?: PublicProfile | null;
+		/** A game piece or faction picture (shown as a corner badge when `avatar`/`bot` is primary). */
 		portrait?: string | null;
 		/** The colour behind the portrait (a token). */
 		portraitBg?: string;
@@ -72,6 +80,8 @@
 		scoreLabel,
 		scoreTip,
 		stats = [],
+		avatar = null,
+		profile = null,
 		portrait = null,
 		portraitBg = 'var(--plate-sunk)',
 		you = false,
@@ -86,10 +96,13 @@
 		onshow,
 		showing = false
 	}: Props = $props();
+	let cardOpen = $state(false);
 	const colour = $derived(`var(--seat-${seat % 8})`);
 	const progress = $derived(
 		goal && typeof score === 'number' ? Math.min(100, Math.max(0, (score / goal) * 100)) : 0
 	);
+	const avatarPrimary = $derived(bot || avatar !== null || !portrait);
+	const canOpenProfile = $derived(!!profile && !bot);
 </script>
 
 <section
@@ -112,9 +125,39 @@
 		></button>
 	{/if}
 	<header>
-		<div class="portrait" style="background: {portraitBg}">
-			{#if portrait}<img src={portrait} alt="" />{/if}
-			{#if !online}<span class="away" title="Not connected">away</span>{/if}
+		<div class="portrait-wrap">
+			{#snippet portraitInner()}
+				{#if avatarPrimary}
+					{#if bot}
+						<Icon name="bot" size={compact ? 22 : 26} />
+					{:else}
+						<Avatar code={avatar} {name} size={compact ? 36 : 42} />
+					{/if}
+				{:else if portrait}
+					<img src={portrait} alt="" />
+				{/if}
+				{#if !online}<span class="away" title="Not connected">away</span>{/if}
+			{/snippet}
+			{#if canOpenProfile}
+				<button
+					type="button"
+					class="portrait tap"
+					style="background: {portraitBg}"
+					aria-label="View {you ? 'your' : `${name}'s`} profile"
+					onclick={() => (cardOpen = true)}
+				>
+					{@render portraitInner()}
+				</button>
+			{:else}
+				<div class="portrait" style="background: {portraitBg}">
+					{@render portraitInner()}
+				</div>
+			{/if}
+			{#if avatarPrimary && portrait}
+				<span class="piece-badge" aria-hidden="true">
+					<img src={portrait} alt="" />
+				</span>
+			{/if}
 		</div>
 		<div class="who">
 			<p class="name">
@@ -181,6 +224,10 @@
 	<Deco part="panel" />
 </section>
 
+{#if canOpenProfile && profile}
+	<PlayerCard bind:open={cardOpen} {seat} {profile} {you} />
+{/if}
+
 <style>
 	.cover {
 		position: absolute;
@@ -232,21 +279,64 @@
 		align-items: center;
 		gap: 0.7rem;
 	}
+	.portrait-wrap {
+		position: relative;
+		width: 3.25rem;
+		height: 3.25rem;
+		flex: none;
+	}
 	.portrait {
 		position: relative;
 		display: flex;
-		width: 3.25rem;
-		height: 3.25rem;
+		width: 100%;
+		height: 100%;
 		align-items: center;
 		justify-content: center;
 		overflow: hidden;
 		border: 2px solid var(--plate-edge);
 		border-radius: var(--plate-radius-sm);
+		padding: 0;
+		color: var(--on-plate);
 		box-shadow: inset 0 0 0 2px var(--colour);
+	}
+	.portrait.tap {
+		z-index: 2;
+		cursor: pointer;
+		transition: transform 0.12s;
+	}
+	.portrait.tap:hover {
+		transform: scale(1.04);
+	}
+	.portrait.tap:focus-visible {
+		outline: 2px solid var(--on-plate-hot);
+		outline-offset: 2px;
 	}
 	.portrait img {
 		max-width: 88%;
 		max-height: 88%;
+		width: auto;
+		height: auto;
+		object-fit: contain;
+	}
+	.piece-badge {
+		position: absolute;
+		right: -5px;
+		bottom: -5px;
+		z-index: 3;
+		pointer-events: none;
+		display: flex;
+		width: 1.4rem;
+		height: 1.4rem;
+		align-items: center;
+		justify-content: center;
+		border-radius: 999px;
+		border: 1.5px solid var(--plate-edge);
+		background: var(--plate-2);
+		box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+	}
+	.piece-badge img {
+		max-width: 82%;
+		max-height: 82%;
 		width: auto;
 		height: auto;
 		object-fit: contain;
@@ -448,9 +538,15 @@
 	.compact header {
 		gap: 0.55rem;
 	}
-	.compact .portrait {
+	.compact .portrait-wrap {
 		width: 2.6rem;
 		height: 2.6rem;
+	}
+	.compact .piece-badge {
+		width: 1.25rem;
+		height: 1.25rem;
+		right: -4px;
+		bottom: -4px;
 	}
 	.compact .name {
 		font-size: 1rem;

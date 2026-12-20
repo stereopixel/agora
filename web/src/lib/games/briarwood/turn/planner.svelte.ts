@@ -299,7 +299,7 @@ export class Planner extends Holder {
 	waitingFor = $derived.by(() =>
 		waitingFor(this.mode, this.targets.size + this.forests.size > 0, this.from)
 	);
-	/** Choices too many for the bar under the board: beside the board they top your column. */
+	/** Choices too many for the bar under the board: float in `Stage.tray` above `TurnBar`. */
 	crowded = $derived.by(() => {
 		if (!this.myTurn) return false;
 		const p = this.myPrompt?.type;
@@ -309,6 +309,7 @@ export class Planner extends Holder {
 			p === 'allies' ||
 			p === 'effects' ||
 			p === 'losses' ||
+			p === 'loot' ||
 			(this.edicting && !!this.edictCard) ||
 			this.lordChoices.length > 0 ||
 			(s?.type === 'faction' && s.faction === 'marquise' && this.pub?.marquise?.dam !== null)

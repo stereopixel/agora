@@ -255,6 +255,8 @@
 		seats.map((s, seat) => ({
 			seat,
 			name: s.name,
+			avatar: s.avatar,
+			profile: watch.publicProfile(seat),
 			bot: s.bot,
 			online: s.online,
 			score: s.score,

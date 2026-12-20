@@ -115,14 +115,14 @@
 						</span>
 					</div>
 					<div
-						class="played-strip flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden sm:h-9"
+						class="played-strip flex h-11 min-w-0 shrink-0 items-center gap-1 overflow-hidden sm:h-9"
 						aria-label="Played"
 					>
 						{#if played.length}
 							{#each played as c (c.card)}
 								<button
 									type="button"
-									class="played flex min-h-11 w-28 shrink-0 cursor-pointer items-center text-left sm:min-h-8"
+									class="played flex min-h-11 w-28 min-w-0 shrink basis-28 cursor-pointer items-center text-left sm:min-h-8"
 									aria-label="Read {faceName(c.face)}"
 									onclick={() => onread({ face: c.face })}
 								>
@@ -219,8 +219,8 @@
 		}
 	}
 	.played-strip {
-		scrollbar-width: thin;
-		scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+		/* never a horizontal scrollbar: the played cards shrink to share the row */
+		overflow-x: hidden;
 	}
 	.played {
 		animation: arrive 0.45s ease-out;

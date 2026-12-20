@@ -11,6 +11,7 @@
 	import type { TableProps } from '../registry.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
+	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import Flights from '#lib/design/table/Flights.svelte';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
@@ -152,6 +153,12 @@
 	const sideMode = $derived(tableSideMat.current);
 	const noRailSide = $derived(sideMode && !wide.current);
 	const shortSide = $derived(compactLandscape.current && !wide.current);
+	const showTray = $derived(
+		!shortSide &&
+			p.crowded &&
+			(sideMode || !p.choosing) &&
+			(!p.draft || p.choosing || p.myPrompt?.type === 'effects')
+	);
 
 	/**
 	 * Beside the board the others' mats already show their sides, and the column is narrow: the
@@ -184,11 +191,13 @@
 {#snippet side()}
 	<Rivals {watch} {p} variant="rail" pulse={feeds.pulse} onvisit={(s) => (visiting = s)} />
 {/snippet}
-{#snippet action()}<TurnActions {p} side={sideMode} />{/snippet}
-{#snippet whatNow(pressable: boolean, stacked: boolean, big: boolean)}
+{#snippet action(mode: 'all' | 'bar' = 'bar')}<TurnActions {p} side={sideMode} {mode} />{/snippet}
+{#snippet actionBar()}{@render action('bar')}{/snippet}
+{#snippet actionAll()}{@render action('all')}{/snippet}
+{#snippet whatNow(stacked: boolean, big: boolean)}
 	<TurnBar
 		headline={status.text}
-		hint={!pressable ? 'Your choices are at the top of your column, on the left.' : hint}
+		{hint}
 		tone={status.tone}
 		seats={status.tone === 'wait' ? watch.waiting : []}
 		phases={track}
@@ -196,13 +205,21 @@
 		urgency={big && !stacked
 			? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn })
 			: undefined}
-		action={pressable ? action : undefined}
+		action={stacked ? actionAll : actionBar}
 		notice={watch.notice ? notice : undefined}
 	/>
 {/snippet}
-{#snippet inMat()}{@render whatNow(true, false, true)}{/snippet}
-{#snippet inColumn()}{@render whatNow(true, true, false)}{/snippet}
-{#snippet underBoard()}{@render whatNow(!p.crowded, false, true)}{/snippet}
+{#snippet inMat()}{@render whatNow(false, true)}{/snippet}
+{#snippet inColumn()}{@render whatNow(true, false)}{/snippet}
+{#snippet underBoard()}{@render whatNow(false, true)}{/snippet}
+{#snippet crowdedTray()}
+	<ChoiceTray
+		title={status.text}
+		oncancel={p.edicting && p.edictCard ? () => (p.edictCard = null) : undefined}
+	>
+		<TurnActions {p} side={sideMode} mode="tray" />
+	</ChoiceTray>
+{/snippet}
 {#snippet beats()}
 	{#if happen.beat && pub}
 		{#key happen.beat.id}
@@ -240,7 +257,8 @@
 		mat={feeds.myMat(pub ? matFor(pub, p.me) : undefined)}
 		{name}
 		avatar={avatar(p.me)}
-		prompt={placement === 'bottom' ? inMat : p.crowded || shortSide ? inColumn : undefined}
+		profile={watch.publicProfile(p.me)}
+		prompt={placement === 'bottom' ? inMat : shortSide ? inColumn : undefined}
 		onfaction={() => (visiting = p.me)}
 	/>
 {/snippet}
@@ -281,6 +299,7 @@
 			class="bw-stage"
 			news={feeds.news}
 			prompt={sideMode && !shortSide ? underBoard : undefined}
+			tray={showTray ? crowdedTray : undefined}
 			over={beats}
 		>
 			{#snippet children(room)}

@@ -7,6 +7,7 @@ import { untrack } from 'svelte';
 import { toast } from '#lib/design/toast.svelte.js';
 import { cue } from './sounds.svelte.js';
 import { RuleError } from '#lib/engine/index.js';
+import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 import type { RoomState } from '#lib/protocol/room.js';
 
 /** Seconds before a missing player is mentioned, and before the game can be ended without them. */
@@ -94,6 +95,18 @@ export class TableWatch {
 	who = (seat: number) => (seat === this.me ? 'You' : this.name(seat));
 	/** Their avatar code, from the profile they sent (none for bots). */
 	avatar = (seat: number) => (this.isBot(seat) ? null : this.player(seat)?.profile?.avatar || null);
+	/** Their public profile for `PlayerCard` (null for bots). */
+	publicProfile = (seat: number): PublicProfile | null => {
+		if (this.isBot(seat)) return null;
+		const p = this.player(seat)?.profile;
+		return {
+			name: this.name(seat),
+			avatar: p?.avatar ?? '',
+			title: p?.title ?? '',
+			motto: p?.motto ?? '',
+			pins: p?.pins ?? []
+		};
+	};
 	online = (seat: number) => this.player(seat)?.online ?? false;
 	isBot = (seat: number) =>
 		(this.player(seat)?.bot ?? false) || (this.snap?.handedOver.includes(seat) ?? false);

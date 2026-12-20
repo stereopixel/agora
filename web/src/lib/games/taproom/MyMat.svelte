@@ -12,6 +12,7 @@
 	import type { Mat } from '#lib/design/table/mat.js';
 	import { panelOf } from '#lib/design/table/panel.js';
 	import type { PublicView } from '#lib/engine/taproom.js';
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import Die from './Die.svelte';
 	import { loose } from './plan.js';
 	import type { Planner } from './planner.svelte.js';
@@ -24,9 +25,10 @@
 		mat: Mat | null;
 		name: string;
 		avatar: string | null;
+		profile?: PublicProfile | null;
 		prompt?: Snippet;
 	}
-	let { placement, plan, pub, me, mat, name, avatar, prompt }: Props = $props();
+	let { placement, plan, pub, me, mat, name, avatar, profile = null, prompt }: Props = $props();
 	const mine = $derived(pub?.players[me]);
 	const side = $derived(placement === 'side');
 	const drafting = $derived(pub?.phase === 'draft');
@@ -38,7 +40,7 @@
 
 {#snippet myHead(m: Mat)}
 	<div data-mat-seat={me} data-tut="my-mat">
-		<SeatPanel {...panelOf(m)} name="You" you compact turn={plan.myMove} />
+		<SeatPanel {...panelOf(m)} name="You" {avatar} {profile} you compact turn={plan.myMove} />
 	</div>
 {/snippet}
 

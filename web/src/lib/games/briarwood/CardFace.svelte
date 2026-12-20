@@ -61,7 +61,7 @@
 {:else}
 	<div class="bw-card size-full" style:--suit="var(--bw-{d.suit})">
 		<ArtCard
-			art={ART.href(`card-${d.suit}`)}
+			art={ART.href(`cardart-${d.suit}`)}
 			artPos="center 22%"
 			aspect="5/7"
 			tone="var(--bw-{d.suit})"

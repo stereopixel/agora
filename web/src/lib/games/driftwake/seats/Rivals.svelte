@@ -38,6 +38,7 @@
 					stats: p.stats.map((st) => (st.label === 'shipParts' ? { ...st, label: 'parts' } : st))
 				},
 				avatar: avatar(s),
+				profile: watch.publicProfile(s),
 				portrait: paint.shipPawn(s),
 				bot: isBot(s),
 				online: isBot(s) || online(s),

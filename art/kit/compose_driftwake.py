@@ -32,7 +32,7 @@ from followers_marchwall import seat_colours  # noqa: E402
 
 TILES = {"surround": 512, "deck": 512}
 # Target height in CSS px at 1x (`@2x` is 2x this; sized so 4K/2160p cards stay crisp)
-CARD_H = 300
+CARD_H = 450
 CONTRACT_H = 220
 MAKER_H = 112
 PIECE_H = {

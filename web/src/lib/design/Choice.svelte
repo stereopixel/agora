@@ -26,7 +26,7 @@
 </script>
 
 <button
-	class="btn-secondary h-11 aria-pressed:border-accent aria-pressed:bg-accent/15 {klass}"
+	class="btn-secondary min-h-11 justify-center text-center aria-pressed:border-accent aria-pressed:bg-accent/15 {klass}"
 	aria-pressed={pressed}
 	aria-label={label}
 	data-tut={tut}

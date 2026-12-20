@@ -80,7 +80,15 @@
 		aria-hidden={label ? undefined : true}
 	>
 		<div class="card back" class:dim class:glow class:selected>
-			<img src={back} alt="" class="art-bg" draggable="false" />
+			<img
+				src={back}
+				srcset={back.includes('@2x') || !back.includes('.webp')
+					? undefined
+					: `${back} 1x, ${back.replace('.webp', '@2x.webp')} 2x`}
+				alt=""
+				class="art-bg"
+				draggable="false"
+			/>
 			{#if backNote}<b class="back-note num">{backNote}</b>{/if}
 		</div>
 	</div>
@@ -129,6 +137,9 @@
 		container-type: inline-size;
 		width: 100%;
 		aspect-ratio: var(--ac-aspect, 2 / 3);
+		/* The card's layered corners and footer (z-index 2–3) stay inside it, so a count or
+		   badge a game pins on top of the card is never hidden behind them. */
+		isolation: isolate;
 	}
 	.card {
 		position: relative;

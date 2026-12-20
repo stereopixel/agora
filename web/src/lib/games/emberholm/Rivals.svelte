@@ -10,6 +10,7 @@
 	import type { Mat } from '#lib/design/table/mat.js';
 	import { panelOf } from '#lib/design/table/panel.js';
 	import type { PublicView } from '#lib/engine/emberholm.js';
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import { artRoot } from '#lib/skins/art.js';
 	import { paint } from './paint.js';
 	import { piecePicFor } from './panel.js';
@@ -20,6 +21,8 @@
 		seats: number[];
 		mats: Mat[];
 		name: (seat: number) => string;
+		avatar: (seat: number) => string | null;
+		profile: (seat: number) => PublicProfile | null;
 		isBot: (seat: number) => boolean;
 		online: (seat: number) => boolean;
 		seatStatus: (seat: number) => string | null;
@@ -35,6 +38,8 @@
 		seats,
 		mats,
 		name,
+		avatar,
+		profile,
 		isBot,
 		online,
 		seatStatus,
@@ -52,6 +57,8 @@
 			name: name(s),
 			mat: mats[s],
 			panel: panelOf(mats[s], undefined, piecePicFor(art, pub, s)),
+			avatar: avatar(s),
+			profile: profile(s),
 			portrait: paint.piece(root, 'settlement', s),
 			portraitBg: 'var(--plate-sunk)',
 			bot: isBot(s),

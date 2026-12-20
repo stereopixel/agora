@@ -192,13 +192,18 @@ export async function quaysideRoom(state: QuaysideState): Promise<RoomState> {
 		hostSeat: 2,
 		seat: 0,
 		room: { code: 'K7QXM', id: 'mock', game: 'quayside', seats: 4, config: {} },
-		players: NAMES.map((name, seat) => ({
-			seat,
-			name: seat === 0 ? 'Rita' : name,
-			online: true,
-			bot: false,
-			token: ''
-		})),
+		players: NAMES.map((name, seat) => {
+			const p = PROFILES[seat];
+			const bot = seat === 2;
+			return {
+				seat,
+				name: seat === 0 ? 'Rita' : name,
+				online: true,
+				bot,
+				token: '',
+				...(p && !bot ? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } } : {})
+			};
+		}),
 		snapshot,
 		busy: false,
 		message: null,
@@ -372,7 +377,19 @@ export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 			config
 		},
 		players: six
-			? LARGE_NAMES.map((name, seat) => ({ seat, name, online: true, bot: false, token: '' }))
+			? LARGE_NAMES.map((name, seat) => {
+					const p = PROFILES[seat % PROFILES.length];
+					return {
+						seat,
+						name,
+						online: true,
+						bot: false,
+						token: '',
+						...(p?.avatar
+							? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } }
+							: {})
+					};
+				})
 			: rs.players,
 		snapshot: {
 			...rs.snapshot!,
@@ -898,7 +915,20 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 		...rs,
 		seat: v.me,
 		room: { ...rs.room!, game: 'driftwake', seats: pub.seats, config: { noBigContracts: false } },
-		players: names.map((name, seat) => ({ seat, name, online: true, bot: false, token: '' })),
+		players: names.map((name, seat) => {
+			const p = PROFILES[seat % PROFILES.length];
+			const bot = seat === 2;
+			return {
+				seat,
+				name,
+				online: true,
+				bot,
+				token: '',
+				...(p?.avatar && !bot
+					? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } }
+					: {})
+			};
+		}),
 		hostSeat: 0,
 		snapshot: {
 			...rs.snapshot!,

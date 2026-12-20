@@ -5,6 +5,7 @@
 	optional `extra` snippet for per-rival body content (e.g. Briarwood's `Holdings`).
 -->
 <script lang="ts" module>
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import type { DeltaPulse } from './Delta.svelte';
 	import type { Mat } from './mat.js';
 	import { panelOf } from './panel.js';
@@ -18,6 +19,7 @@
 		/** Optional custom SeatPanel projection; defaults to `panelOf(mat)`. */
 		panel?: RivalPanel;
 		avatar?: string | null;
+		profile?: PublicProfile | null;
 		portrait?: string | null;
 		portraitBg?: string;
 		faction?: string;
@@ -77,6 +79,8 @@
 					name={r.name}
 					faction={r.faction}
 					onfaction={r.onfaction}
+					avatar={r.avatar ?? null}
+					profile={r.profile ?? null}
 					portrait={r.portrait ?? undefined}
 					portraitBg={r.portraitBg}
 					bot={r.bot}

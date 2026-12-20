@@ -14,6 +14,7 @@
 	import { takeLapsed } from '#lib/engine/trade.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
+	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import PlayerMat from '#lib/design/table/PlayerMat.svelte';
@@ -780,22 +781,12 @@
 <!-- the other players' side of the table, beside the board on wide screens -->
 {#snippet side()}
 	{#if pub}
-		{#if composing && !sideMode}
-			<div class="composer" in:fade={{ duration: 120 * motion }}>
-				<OfferForm
-					bind:draft
-					{pub}
-					{me}
-					{name}
-					onsend={sendOffer}
-					oncancel={() => (offering = false)}
-				/>
-			</div>
-		{/if}
 		<Rivals
 			seats={others}
 			{mats}
 			{name}
+			{avatar}
+			profile={watch.publicProfile}
 			{isBot}
 			{online}
 			{waitingOnlyOn}
@@ -910,6 +901,8 @@
 		<SeatPanel
 			{...panelOf(m)}
 			name="You"
+			avatar={avatar(me)}
+			profile={watch.publicProfile(me)}
 			you
 			portrait={ART.href('stake', me)}
 			turn={needsMe}
@@ -934,6 +927,21 @@
 	</button>
 {/snippet}
 
+{#snippet offerTray()}
+	{#if pub}
+		<ChoiceTray title="Make an offer" oncancel={() => (offering = false)}>
+			<OfferForm
+				bind:draft
+				{pub}
+				{me}
+				{name}
+				onsend={sendOffer}
+				oncancel={() => (offering = false)}
+			/>
+		</ChoiceTray>
+	{/if}
+{/snippet}
+
 <!-- your side of the table: what happens now, and what you hold -->
 {#snippet myMat(placement: 'bottom' | 'side')}
 	{@const side = placement === 'side'}
@@ -947,26 +955,14 @@
 		name={name(me)}
 		avatar={avatar(me)}
 		aside={hasBusinesses || noRailSide ? businesses : undefined}
-		floating={side
-			? composing
-			: !!pub &&
-				phase === 'trading' &&
-				!wide.current &&
-				(book.toMe.length > 0 || book.toPick.length > 0)}
+		floating={!side &&
+			!!pub &&
+			phase === 'trading' &&
+			!wide.current &&
+			(book.toMe.length > 0 || book.toPick.length > 0)}
 	>
 		{#snippet float()}
-			{#if side}
-				<div class="composer plate" in:fade={{ duration: 120 * motion }}>
-					<OfferForm
-						bind:draft
-						pub={pub!}
-						{me}
-						{name}
-						onsend={sendOffer}
-						oncancel={() => (offering = false)}
-					/>
-				</div>
-			{:else if pub}
+			{#if !side && pub}
 				{#each (book.toMe.length ? book.toMe : book.toPick).slice(0, 1) as o (o.id)}
 					<div class="w-full" in:fly={{ y: 12, duration: 200 * motion }}>
 						<Offer
@@ -1129,7 +1125,12 @@
 		{/if}
 
 		<!-- the painted canal town, filling the stage clear of the top year pill & bottom TurnBar -->
-		<Stage {news} status={yearStrip} prompt={sideMode && !shortSide ? whatNow : undefined}>
+		<Stage
+			{news}
+			status={yearStrip}
+			prompt={sideMode && !shortSide ? whatNow : undefined}
+			tray={composing ? offerTray : undefined}
+		>
 			{#snippet children(room: StageRoom)}
 				<PanZoom
 					{room}
@@ -1233,10 +1234,6 @@
 	}
 	.swipe::-webkit-scrollbar {
 		display: none;
-	}
-	.composer {
-		padding: 0.75rem;
-		border-color: var(--on-plate-hot);
 	}
 	.biz-card {
 		padding: 0.65rem 0.75rem;

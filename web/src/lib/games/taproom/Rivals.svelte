@@ -30,6 +30,7 @@
 			name: name(s),
 			mat: mats[s],
 			avatar: avatar(s),
+			profile: watch.publicProfile(s),
 			bot: isBot(s),
 			online: isBot(s) || online(s),
 			turn: onTurn(s),

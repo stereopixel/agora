@@ -23,17 +23,20 @@
 	import { ART, portraitOf } from '../px.js';
 	import { seatPanel } from './panel.js';
 
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
+
 	interface Props {
 		p: Planner;
 		placement: 'bottom' | 'side';
 		mat: Mat | null;
 		name: (seat: number) => string;
 		avatar: string | null | undefined;
+		profile?: PublicProfile | null;
 		prompt: Snippet | undefined;
 		/** Opens your faction board. */
 		onfaction: () => void;
 	}
-	let { p, placement, mat, name, avatar, prompt, onfaction }: Props = $props();
+	let { p, placement, mat, name, avatar, profile = null, prompt, onfaction }: Props = $props();
 	const side = $derived(placement === 'side');
 	const faction = $derived(p.faction);
 	/** The warriors in the move being planned, to send fewer. */
@@ -57,12 +60,14 @@
 		<SeatPanel
 			{...seatPanel(m)}
 			name="You"
+			{avatar}
+			{profile}
 			you
 			compact
 			turn={p.myTurn}
 			faction={faction ? FACTION_NAME[faction] : undefined}
 			onfaction={faction ? onfaction : undefined}
-			portrait={faction ? ART.href(portraitOf(faction)) : avatar}
+			portrait={faction ? ART.href(portraitOf(faction)) : null}
 			class="mb-2"
 		/>
 	</div>

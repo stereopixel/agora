@@ -8,12 +8,15 @@
 	import Icon from '#lib/design/Icon.svelte';
 	import RivalsList, { type RivalEntry } from '#lib/design/table/RivalsList.svelte';
 	import type { Mat } from '#lib/design/table/mat.js';
+	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import { ART } from './px.js';
 
 	interface Props {
 		seats: number[];
 		mats: Mat[];
 		name: (seat: number) => string;
+		avatar: (seat: number) => string | null;
+		profile: (seat: number) => PublicProfile | null;
 		isBot: (seat: number) => boolean;
 		online: (seat: number) => boolean;
 		waitingOnlyOn: (seat: number) => boolean;
@@ -29,6 +32,8 @@
 		seats,
 		mats,
 		name,
+		avatar,
+		profile,
 		isBot,
 		online,
 		waitingOnlyOn,
@@ -46,6 +51,8 @@
 			seat: s,
 			name: name(s),
 			mat: mats[s],
+			avatar: avatar(s),
+			profile: profile(s),
 			portrait: ART.href('stake', s),
 			bot: isBot(s),
 			online: isBot(s) || online(s),

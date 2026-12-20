@@ -32,6 +32,12 @@
 		statusWidth?: string;
 		/** The prompt along the bottom, when your mat is a column beside the board. */
 		prompt?: Snippet;
+		/**
+		 * Transient floating tray anchored above `prompt` (multi-option choices, decisions,
+		 * composers). Decoupled from `promptH` / `room.bottom` so opening it never resizes the
+		 * board or spawns scrollbars.
+		 */
+		tray?: Snippet;
 		news: News;
 		/** Beats over the middle. */
 		over?: Snippet;
@@ -44,6 +50,7 @@
 		status,
 		statusWidth = 'max-content',
 		prompt,
+		tray,
 		news,
 		over,
 		fx,
@@ -97,6 +104,17 @@
 		<div class="pointer-events-none absolute inset-x-0 top-0" style:bottom="{lift}px">
 			<div class="pointer-events-auto">
 				<NewsSlot {news} bind:width={newsW} bind:height={newsH} />
+			</div>
+		</div>
+	{/if}
+	{#if tray}
+		<div
+			data-stage-tray
+			class="pointer-events-none absolute inset-x-0 z-20 flex justify-center px-3"
+			style:bottom="{lift + 8}px"
+		>
+			<div class="pointer-events-auto w-full max-w-2xl">
+				{@render tray()}
 			</div>
 		</div>
 	{/if}

@@ -10,6 +10,7 @@
 	import Icon from '#lib/design/Icon.svelte';
 	import { earlySideMat } from '#lib/design/table/placement.svelte.js';
 	import Stage from '#lib/design/table/Stage.svelte';
+	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import FxLayer from '#lib/fx/FxLayer.svelte';
 	import { FxPlayer } from '#lib/fx/fx.svelte.js';
@@ -45,7 +46,7 @@
 	import { matFor } from './mat.js';
 	import { newsBetween } from './news.js';
 	import { paint } from './paint.js';
-	import { spacesFor } from './plan.js';
+	import { ofType, spacesFor } from './plan.js';
 	import { Planner } from './planner.svelte.js';
 	import { cuesFor } from './sounds.js';
 	import { eveningTrack } from './track.js';
@@ -192,6 +193,14 @@
 			plan.selected === null &&
 			plan.mode === null
 	);
+	const showTray = $derived(
+		!!pub &&
+			plan.myMove &&
+			((pub.phase === 'bonus' &&
+				!TURN_TRACK[pub.turn - 1]?.options &&
+				ofType(plan.legal, 'freeUpgrade').length > 2) ||
+				(pub.phase === 'serve' && !plan.draft && !!plan.choices?.length))
+	);
 
 	// ---- what this browser saw ---------------------------------------------------------------
 
@@ -231,7 +240,17 @@
 {#snippet rules()}<HowToPlay />{/snippet}
 {#snippet crest()}<img src={paint.mug()} alt="" class="size-10 object-contain" />{/snippet}
 {#snippet action()}
-	{#if pub}<PromptMove {plan} {pub} {me} busy={rs.busy} />{/if}
+	{#if pub}<PromptMove {plan} {pub} {me} busy={rs.busy} mode="bar" />{/if}
+{/snippet}
+{#snippet choiceTray()}
+	{#if pub}
+		<ChoiceTray
+			title={status.text}
+			oncancel={pub.phase === 'serve' && plan.choices ? () => plan.cancel() : undefined}
+		>
+			<PromptMove {plan} {pub} {me} busy={rs.busy} mode="tray" />
+		</ChoiceTray>
+	{/if}
 {/snippet}
 {#snippet side()}
 	<Rivals variant="rail" {watch} seats={others} {mats} viewing={shown} onlook={look} />
@@ -257,6 +276,7 @@
 		mat={mats[me] ?? null}
 		name={name(me)}
 		avatar={avatar(me)}
+		profile={watch.publicProfile(me)}
 		prompt={placement === 'bottom' ? whatNow : undefined}
 	/>
 {/snippet}
@@ -325,7 +345,12 @@
 		{#if !wide.current && pub && others.length}
 			<Rivals variant="strip" {watch} seats={others} {mats} viewing={shown} onlook={look} />
 		{/if}
-		<Stage class="tp-table" {news} prompt={sideMode ? whatNow : undefined}>
+		<Stage
+			class="tp-table"
+			{news}
+			prompt={sideMode ? whatNow : undefined}
+			tray={showTray ? choiceTray : undefined}
+		>
 			{#snippet children(room)}
 				{#if pub}
 					<div
@@ -428,28 +453,32 @@
 		color: var(--on-plate);
 	}
 	.rival-frame {
+		position: relative;
 		display: flex;
 		flex-direction: column;
-		gap: 0.65rem;
 		height: 100%;
-		padding: 0.75rem;
 		border-radius: 1rem;
-		border: 4px solid var(--rival-colour);
-		background: color-mix(in srgb, var(--rival-colour) 18%, rgb(18 11 7 / 0.62));
 		box-shadow:
-			0 0 0 3px color-mix(in srgb, var(--rival-colour) 35%, transparent),
+			inset 0 0 0 3px var(--rival-colour),
 			0 10px 28px rgb(0 0 0 / 0.45);
 	}
 	.rival-bar {
+		position: absolute;
+		top: 0.55rem;
+		left: 50%;
+		z-index: 15;
+		translate: -50% 0;
 		display: flex;
-		flex-wrap: wrap;
+		flex-wrap: nowrap;
 		align-items: center;
 		gap: 0.55rem;
-		padding: 0.4rem 0.7rem;
-		border-radius: 0.65rem;
-		background: color-mix(in srgb, var(--rival-colour) 32%, var(--plate-fill));
+		padding: 0.3rem 0.65rem;
+		border-radius: 999px;
+		background: color-mix(in srgb, var(--rival-colour) 28%, var(--plate-fill));
 		border: 2px solid var(--rival-colour);
-		font-size: 0.9rem;
+		box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
+		font-size: 0.85rem;
+		white-space: nowrap;
 		color: var(--on-plate);
 	}
 	.rival-dot {

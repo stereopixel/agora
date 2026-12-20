@@ -10,7 +10,7 @@
 
 {#if side}
 	<Zone {...ACTIONS_ZONE}>
-		<ActionBar items={plan.tiles} label="What you can do" grid />
+		<ActionBar items={plan.tiles} label="What you can do" grid dense />
 	</Zone>
 {:else}
 	<ActionBar items={plan.tiles} label="What you can do" />

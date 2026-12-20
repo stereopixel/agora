@@ -210,8 +210,10 @@
 {#snippet side()}
 	<Rivals variant="rail" {watch} seats={others} {mats} onship={look.openShip} />
 {/snippet}
+{#snippet decisionTray()}
+	<Decision {plan} {pub} {me} {name} busy={rs.busy} roomy />
+{/snippet}
 {#snippet whatNow()}
-	{#if sideMode}<Decision {plan} {pub} {me} {name} busy={rs.busy} roomy />{/if}
 	<TurnBar
 		headline={status.text}
 		{hint}
@@ -281,7 +283,13 @@
 			<Rivals variant="strip" {watch} seats={others} {mats} onship={look.openShip} />
 		{/if}
 		<!-- Painted deep-space star-chart surround: cards and Dispatch lie over it -->
-		<Stage class="dw-table" news={feeds.news} prompt={sideMode ? whatNow : undefined} over={beats}>
+		<Stage
+			class="dw-table"
+			news={feeds.news}
+			prompt={sideMode ? whatNow : undefined}
+			tray={sideMode && (plan.move || plan.shown || plan.composing) ? decisionTray : undefined}
+			over={beats}
+		>
 			{#snippet children(room)}
 				{#if pub}
 					<TableBoard

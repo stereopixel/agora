@@ -20,6 +20,7 @@
 	import type { TableProps } from '../registry.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
+	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import ActionBar, { type ActionItem } from '#lib/design/ActionBar.svelte';
@@ -670,14 +671,12 @@
 	provideArt(() => artRoot('emberholm', watch.art));
 	/** Each development card's painting (`cards/<name>.webp`). */
 
-	/** Something to answer floats over your hand (a chooser, an offer to you, the trade form). */
+	/** Something to answer floats over your hand on bottom mats, or in the stage tray on side mats. */
+	const sideTrayOpen = $derived(
+		moves.robberHex !== null || !!held.choosing || veinOwed > 0 || ashChooser
+	);
 	const floatingIn = (placement: 'bottom' | 'side') =>
-		moves.robberHex !== null ||
-		!!held.choosing ||
-		veinOwed > 0 ||
-		ashChooser ||
-		((book.toMe.length > 0 || book.toPick.length > 0) && !wide.current) ||
-		(trade.open && placement === 'side');
+		sideTrayOpen || ((book.toMe.length > 0 || book.toPick.length > 0) && !wide.current && placement === 'bottom');
 </script>
 
 {#snippet costChips(cost: unknown, dense: boolean)}
@@ -737,21 +736,14 @@
 <!-- the other players' side of the table, beside the board on wide screens -->
 {#snippet side()}
 	{#if pub}
-		{#if trade.open && wide.current && !sideMode}
-			<div class="composer" in:fade={{ duration: 120 * motion }}>
-				<div class="mb-2 flex items-center">
-					<h3 class="flex-1 text-sm font-semibold">Trade</h3>
-					<button class="btn-ghost btn-sm h-11" onclick={() => (trade.open = false)}>Close</button>
-				</div>
-				{@render tradeForm()}
-			</div>
-		{/if}
 		<Rivals
 			{pub}
 			art={watch.art}
 			seats={others}
 			{mats}
 			{name}
+			{avatar}
+			profile={watch.publicProfile}
 			{isBot}
 			{online}
 			{seatStatus}
@@ -993,10 +985,10 @@
 	{:else if moves.robberHex !== null}
 		<div class="chooser">
 			<p class="text-sm font-medium">Take a card from</p>
-			<div class="flex flex-wrap justify-center gap-2">
+			<div class="choice-grid">
 				{#each moves.victimsAt(moves.robberHex) as v (v)}
 					<button
-						class="btn-secondary h-11"
+						class="btn-secondary min-h-11 justify-center text-center"
 						disabled={rs.busy}
 						onclick={() => {
 							const h = moves.robberHex as number;
@@ -1007,7 +999,7 @@
 						<SeatMark seat={v} size={12} />{name(v)} · {pub?.players[v].cards ?? 0} cards
 					</button>
 				{/each}
-				<button class="btn-ghost h-11" onclick={() => (moves.robberHex = null)}>
+				<button class="btn-ghost min-h-11 justify-center text-center" onclick={() => (moves.robberHex = null)}>
 					Another hex
 				</button>
 			</div>
@@ -1047,14 +1039,6 @@
 		<div class="w-full max-w-md">{@render offerCard(book.toMe[0], true)}</div>
 	{:else if book.toPick.length && !wide.current}
 		<div class="w-full max-w-md">{@render offerCard(book.toPick[0], true)}</div>
-	{:else if trade.open && placement === 'side'}
-		<div class="composer" in:fade={{ duration: 120 * motion }}>
-			<div class="mb-2 flex items-center">
-				<h3 class="flex-1 text-sm font-semibold">Trade</h3>
-				<button class="btn-ghost btn-sm h-11" onclick={() => (trade.open = false)}> Close </button>
-			</div>
-			{@render tradeForm()}
-		</div>
 	{/if}
 {/snippet}
 
@@ -1208,15 +1192,14 @@
 					you
 					compact
 					name={name(me)}
+					avatar={avatar(me)}
+					profile={watch.publicProfile(me)}
 					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', me)}
 					portraitBg="var(--plate-sunk)"
 					turn={myTurn}
 				/>
 			</div>
 			<div class="plate p-1.5" data-tut="hand">{@render handBody('side')}</div>
-		{/if}
-		{#if floatingIn('side')}
-			<div class="plate p-2">{@render floatBody('side')}</div>
 		{/if}
 		{@render actionsBody('side')}
 		{#if isAsh && pub && priv}{@render cityAside()}{/if}
@@ -1367,6 +1350,16 @@
 				{/if}
 				<!-- after the board, so effects draw over it (under the overlays, which sit higher) -->
 				<FxLayer player={fxPlayer} contained />
+				{#if sideMode && sideTrayOpen}
+					<div
+						data-stage-tray
+						class="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-3"
+					>
+						<div class="pointer-events-auto w-full max-w-2xl">
+							<ChoiceTray>{@render floatBody('side')}</ChoiceTray>
+						</div>
+					</div>
+				{/if}
 			</div>
 		</div>
 
@@ -1420,7 +1413,7 @@
 		</Sheet>
 	{/if}
 
-	<Sheet bind:open={() => trade.open && !wide.current, (v) => (trade.open = v)} title="Trade">
+	<Sheet bind:open={() => trade.open, (v) => (trade.open = v)} title="Trade">
 		{@render tradeForm()}
 	</Sheet>
 

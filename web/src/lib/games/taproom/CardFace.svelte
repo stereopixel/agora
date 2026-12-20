@@ -109,7 +109,7 @@
 	{#if back}
 		<ArtCard back={paint.cardBack()} backNote={note} tone="var(--tp-paper)" {label} />
 	{:else}
-		<ArtCard art={artSrc} artPos="50% 18%" tone={toneVar} scrim="24 14 8" {dim} {glow} {label}>
+		<ArtCard art={artSrc} art2x={artSrc?.replace('.webp', '@2x.webp')} artPos="50% 18%" tone={toneVar} scrim="24 14 8" {dim} {glow} {label}>
 			{#snippet topLeft()}
 				{#if tavern}
 					<span class="tp-chip num">

@@ -277,7 +277,7 @@ def medallion(clean: Path, web: Path, r: str) -> None:
 def card(clean: Path, web: Path, name: str) -> None:
     c = img(clean, f"card-{name}").convert("RGB")
     for k, suffix in ((1, ""), (2, "@2x")):
-        h = 180 * k
+        h = 360 * k  # 720 px at @2x: close to the painted masters' native height
         save(c.resize((round(c.width * h / c.height), h), Image.Resampling.LANCZOS), web / "cards" / f"{name}{suffix}.webp", 84)
 
 

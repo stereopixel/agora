@@ -100,6 +100,14 @@ def build(clean: Path, web: Path) -> dict:
         if name in have:
             ims, sizes[name] = sprite(clean, name, h, None)
             write(web, name, ims)
+    # Full-resolution suit paintings for the big card faces (`cardart-<suit>`); the small
+    # `card-<suit>` icons above stay tiny for the panels that use them as glyphs.
+    for suit in ("fox", "mouse", "rabbit", "bird"):
+        name = f"card-{suit}"
+        if name in have:
+            a = Image.open(clean / f"{name}.png").convert("RGB")
+            ims = [a.resize((round(a.width * 184 * k / a.height), 184 * k), Image.Resampling.LANCZOS) for k in (1, 2)]
+            write(web, f"cardart-{suit}", ims)
     for s, colour in enumerate(seat_colours()):
         for name in SEAT_PIECES:
             if name in have:

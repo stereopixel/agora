@@ -18,6 +18,7 @@
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import KitPreview from './KitPreview.svelte';
 	import IconAudit from './IconAudit.svelte';
+	import AvatarOptions from './AvatarOptions.svelte';
 	import {
 		lobbySeats,
 		quaysideRoom,
@@ -105,6 +106,7 @@
 		{ id: 'room-password', group: 'Room', name: 'Joining a private table without the password' },
 		{ id: 'room-kicked', group: 'Room', name: 'Voted off the table' },
 		{ id: 'audit-icons', group: 'Design', name: 'Cross-game icon & tile audit' },
+		{ id: 'audit-avatars', group: 'Design', name: 'Player avatar layout options (A / B / C)' },
 		{ id: 'qs-keeping', group: 'Quayside', name: 'Choosing deeds (sealed)' },
 		{ id: 'qs-trading', group: 'Quayside', name: 'Trading, an offer to you' },
 		{ id: 'qs-open', group: 'Quayside', name: 'Trading, offers to anyone' },
@@ -559,6 +561,8 @@
 			/>
 		{:else if screen.id === 'audit-icons'}
 			<IconAudit />
+		{:else if screen.id === 'audit-avatars'}
+			<AvatarOptions />
 		{:else if screen.id.startsWith('rules-')}
 			{#await GAME_RULES[screen.id.slice(6) as GameId]() then body}
 				<Rules game={gameInfo(screen.id.slice(6))!} rules={body} home="/design" />

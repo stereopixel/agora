@@ -148,16 +148,22 @@
 {/snippet}
 
 {#if placement === 'side'}
+	{@const sideFloating = !!float && floating}
 	<section class="side-mat player-mat-side" aria-label="Your side of the table">
 		{#if prompt}<div class="side-prompt">{@render prompt()}</div>{/if}
 		{#if mat}
 			{#if head}{@render head(mat)}{:else}{@render header(mat)}{/if}
-			{#if float && floating}
-				<div class="side-float" data-float>{@render float()}</div>
-			{:else}
-				{#if hand}<div class="w-full">{@render hand()}</div>{/if}
-				{#if actions}<div class="w-full">{@render actions()}</div>{/if}
-			{/if}
+			<div class="side-body">
+				<div class="side-hold" class:covered={sideFloating} inert={sideFloating}>
+					{#if hand}<div class="w-full">{@render hand()}</div>{/if}
+					{#if actions}<div class="w-full">{@render actions()}</div>{/if}
+				</div>
+				{#if sideFloating && float}
+					<div class="side-float" data-float transition:fade={{ duration: 120 * motion }}>
+						{@render float()}
+					</div>
+				{/if}
+			</div>
 			{#if aside}<div class="side-aside">{@render aside()}</div>{/if}
 		{/if}
 	</section>
@@ -250,11 +256,28 @@
 		padding-right: 0;
 		mask-image: none;
 	}
+	.side-body {
+		position: relative;
+		width: 100%;
+	}
+	.side-hold {
+		display: flex;
+		width: 100%;
+		flex-direction: column;
+		gap: 0.75rem;
+	}
+	.side-hold.covered {
+		visibility: hidden;
+	}
 	.side-float {
+		position: absolute;
+		inset: 0;
 		display: flex;
 		flex-direction: column;
 		align-items: stretch;
 		gap: 0.5rem;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 	}
 	.side-aside {
 		border-top: 1px solid var(--line);
@@ -359,34 +382,25 @@
 		gap: 0.5rem;
 		padding-inline: 0.25rem;
 	}
-	/* more than fits (Ashfleet's tracks on a phone) scrolls sideways */
+	/* more than fits (Ashfleet's tracks, a narrow side panel) wraps to a second row: never a
+	   sideways scroll or a clipped stat */
 	.stats {
 		display: flex;
+		flex-wrap: wrap;
 		min-width: 0;
-		gap: 0.6rem;
-		overflow-x: auto;
-		scrollbar-width: none;
+		gap: 0.2rem 0.6rem;
 		margin-left: 0.25rem;
-		padding-right: 1rem;
-		mask-image: linear-gradient(to right, black calc(100% - 1rem), transparent);
 	}
-	.stats::-webkit-scrollbar {
-		display: none;
+	.head {
+		flex-wrap: wrap;
+		row-gap: 0.35rem;
 	}
-	/* Wrap stats cleanly onto a second row on phones so nothing clips or scrolls sideways */
+	/* on phones the stats always take their own full row */
 	@media (max-width: 639px) {
-		.head {
-			flex-wrap: wrap;
-			row-gap: 0.35rem;
-		}
 		.stats {
 			order: 3;
 			flex-basis: 100%;
-			flex-wrap: wrap;
-			overflow: visible;
 			margin-left: 0;
-			padding-right: 0;
-			mask-image: none;
 		}
 	}
 	.score {
