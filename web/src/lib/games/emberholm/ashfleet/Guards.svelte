@@ -1,15 +1,19 @@
 <!--
 	Your guards (A5), on your mat: raising a new one (its cost, and why not when you can't), then
-	one row per guard you have out, saying what it is and where, with every thing it could do as a
-	button that stays put. A button you can't use says why when tapped. Hovering or focusing a row
-	points the guard out on the board; Move and Chase hand over to the board.
+	one row per guard you have out, saying what it is and where, with every thing it could do as an
+	`ActionTile` that stays put. Costs stay visible even when blocked (with lacking chips faded),
+	affordable paid actions glow in the accent, and free/utility actions show a crisp solid border.
+	Hovering or focusing a row points the guard out on the board; Move and Chase hand over to the board.
 -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 	import Tip from '#lib/design/Tip.svelte';
+	import ActionTile from '#lib/design/ActionTile.svelte';
+	import type { ActionItem } from '#lib/design/ActionBar.svelte';
+	import { useBlockedFeedback } from '#lib/design/blocked.svelte.js';
 	import { ASH_COSTS, type Guard } from '#lib/engine/ashfleet.js';
 	import type { Counts, PublicView } from '#lib/engine/emberholm.js';
-	import Resource from '../Resource.svelte';
+	import { costTokens } from '../CostChips.svelte';
 	import { GUARDS_TEXT, cornerPlace, guardName } from '../explain.js';
 	import { useArt } from '#lib/skins/art.js';
 	import { guardPiece, paint } from '../paint.js';
@@ -42,42 +46,53 @@
 	type Act = GuardAct;
 	const why = (c: number, g: Guard, what: Act) => guardWhy(ctx, c, g, what);
 
-	/** The reason on show (a tapped button you can't use), and where. */
-	let told = $state<{ key: string; text: string } | null>(null);
-	let timer: ReturnType<typeof setTimeout> | undefined;
-	function tell(key: string, text: string) {
-		told = { key, text };
-		clearTimeout(timer);
-		timer = setTimeout(() => (told = null), 3000);
+	const feedback = useBlockedFeedback(3000);
+
+	function handleTap(item: ActionItem) {
+		if (item.why) return feedback.tell(item.id, item.why);
+		feedback.clear();
+		item.onclick();
 	}
-	function act(c: number, g: Guard, what: Act) {
-		const w = why(c, g, what);
-		if (w) return tell(`${c}`, `${what[0].toUpperCase()}${what.slice(1)}: ${w}`);
-		told = null;
-		ui.guardAct(c, what);
-		if (what === 'move' || what === 'chase') onboard?.();
-	}
-	function raise() {
-		if (raiseWhy) return tell('raise', raiseWhy);
-		told = null;
-		ui.raise();
-		onboard?.();
-	}
+
+	const raiseItem = $derived<ActionItem>({
+		id: 'ash-raise',
+		label: 'Raise a militia',
+		art: paint.piece(art(), 'militia', me),
+		tokens: costTokens(ASH_COSTS.guard, have, art()),
+		note: `${of(1)} of 2 out`,
+		why: raiseWhy,
+		on: ui.target?.kind === 'raise',
+		onclick: () => {
+			ui.raise();
+			onboard?.();
+		}
+	});
+
 	const ACTS: { id: Act; label: string; cost?: number[] }[] = [
 		{ id: 'activate', label: 'Activate', cost: ASH_COSTS.activate },
 		{ id: 'promote', label: 'Promote', cost: ASH_COSTS.promote },
 		{ id: 'move', label: 'Move' },
 		{ id: 'chase', label: 'Chase' }
 	];
-</script>
 
-{#snippet cost(c: number[])}
-	<span class="flex gap-0.5" aria-hidden="true">
-		{#each c as n, r (r)}
-			{#each Array(n) as _, k (k)}<Resource resource={r} size="sm" />{/each}
-		{/each}
-	</span>
-{/snippet}
+	function guardItem(c: number, g: Guard, a: (typeof ACTS)[number]): ActionItem {
+		const w = why(c, g, a.id);
+		return {
+			id: `guard-${c}-${a.id}`,
+			label: a.label,
+			tokens: a.cost ? costTokens(a.cost, have, art()) : undefined,
+			why: w ? `${a.label}: ${w}` : null,
+			onclick: () => {
+				ui.guardAct(c, a.id);
+				if (a.id === 'move' || a.id === 'chase') onboard?.();
+			}
+		};
+	}
+
+	function canAct(c: number, g: Guard): boolean {
+		return ACTS.some((a) => !why(c, g, a.id));
+	}
+</script>
 
 <section aria-labelledby="ash-guards" data-guards>
 	<h4 id="ash-guards" class="flex items-center gap-1.5 text-sm font-semibold">
@@ -90,60 +105,50 @@
 	</h4>
 
 	<div class="relative mt-2">
-		<button
-			class="act raise"
-			class:blocked={!!raiseWhy}
-			class:on={ui.target?.kind === 'raise'}
-			aria-disabled={raiseWhy ? 'true' : undefined}
-			aria-pressed={ui.target?.kind === 'raise'}
-			aria-describedby={raiseWhy ? 'raise-why' : undefined}
-			onclick={raise}
-		>
-			<img class="fig" src={paint.piece(art(), 'militia', me)} alt="" />
-			{#if raiseWhy}<Icon name="lock" size={13} />{:else}<Icon name="plus" size={15} />{/if}
-			<span class="font-semibold">Raise a militia</span>
-			{@render cost(ASH_COSTS.guard)}
-			<span class="ml-auto text-xs text-ink-soft">{of(1)} of 2 out</span>
-		</button>
-		{#if raiseWhy}<span id="raise-why" class="sr-only">{raiseWhy}</span>{/if}
-		{#if told?.key === 'raise'}<p class="why" role="status">{told.text}</p>{/if}
+		<ActionTile
+			item={raiseItem}
+			variant="compact"
+			toldText={feedback.told?.id === raiseItem.id ? feedback.told.text : null}
+			ontap={handleTap}
+			class="raise-tile"
+		/>
 	</div>
 
 	{#if mine.length}
 		<ul class="mt-2 space-y-1.5">
 			{#each mine as { g, c } (c)}
+				{@const ready = canAct(c, g)}
 				<li
 					class="guard"
 					class:active={g.active}
+					class:ready
 					class:spot={ui.spot === c}
 					onpointerenter={() => (ui.spot = c)}
 					onpointerleave={() => ui.spot === c && (ui.spot = null)}
 					onfocusin={() => (ui.spot = c)}
 					onfocusout={() => ui.spot === c && (ui.spot = null)}
 				>
-					<p class="flex items-baseline gap-1.5 text-sm">
+					<p class="flex items-center gap-1.5 text-sm">
 						<img class="fig" src={paint.piece(art(), guardPiece(g.rank, g.active), me)} alt="" />
 						<span class="font-semibold">{guardName(g.rank, g.active)}</span>
+						{#if ready}
+							<span class="ready-dot" title="Can act this turn" aria-label="Ready"></span>
+						{/if}
+						<span class="ml-auto truncate text-xs text-ink-soft">{cornerPlace(pub, c)}</span>
 					</p>
-					<p class="truncate text-xs text-ink-soft">{cornerPlace(pub, c)}</p>
-					<div class="mt-1 grid grid-cols-4 gap-1">
+					<div class="mt-1.5 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
 						{#each ACTS as a (a.id)}
-							{@const w = why(c, g, a.id)}
-							<button
-								class="act small"
-								class:blocked={!!w}
-								aria-disabled={w ? 'true' : undefined}
-								aria-label="{a.label} this {guardName(g.rank, g.active).toLowerCase()}{w
-									? `: ${w}`
-									: ''}"
-								onclick={() => act(c, g, a.id)}
-							>
-								<span class="text-xs font-semibold">{a.label}</span>
-								{#if a.cost && !w}{@render cost(a.cost)}{/if}
-							</button>
+							{@const item = guardItem(c, g, a)}
+							<span class="relative flex">
+								<ActionTile
+									{item}
+									variant="compact"
+									toldText={feedback.told?.id === item.id ? feedback.told.text : null}
+									ontap={handleTap}
+								/>
+							</span>
 						{/each}
 					</div>
-					{#if told?.key === `${c}`}<p class="why" role="status">{told.text}</p>{/if}
 				</li>
 			{/each}
 		</ul>
@@ -156,51 +161,19 @@
 </section>
 
 <style>
-	.act {
-		display: flex;
-		min-height: 2.75rem;
-		align-items: center;
-		justify-content: center;
-		gap: 0.4rem;
-		border-radius: 0.75rem;
-		border: 1.5px solid var(--line-strong);
-		background: var(--surface);
-		padding: 0.2rem 0.6rem;
-		color: var(--ink);
-		font-size: 0.85rem;
-	}
-	.act:hover:not(.blocked) {
-		border-color: var(--ink-soft);
-	}
-	.act:focus-visible {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-	.act.raise {
-		width: 100%;
-		justify-content: flex-start;
-	}
-	.act.on {
-		border-color: var(--accent);
-		background: var(--accent-soft);
-	}
-	.act.blocked {
-		border-style: dashed;
-		background: transparent;
-		color: var(--ink-soft);
-		cursor: help;
-	}
-	.act.small {
-		flex-direction: column;
-		gap: 0.1rem;
-		padding: 0.15rem 0.2rem;
+	:global(.raise-tile) {
+		flex-direction: row !important;
+		justify-content: space-between !important;
+		padding-inline: 0.65rem !important;
 	}
 	.guard {
 		border-radius: 0.875rem;
 		border: 1px solid var(--line);
 		background: var(--surface);
-		padding: 0.4rem 0.5rem 0.5rem;
-		transition: box-shadow 0.15s;
+		padding: 0.45rem 0.55rem 0.55rem;
+		transition:
+			box-shadow 0.15s,
+			border-color 0.15s;
 	}
 	.guard.active {
 		border-color: var(--ash-politics);
@@ -208,18 +181,18 @@
 	.guard.spot {
 		box-shadow: 0 0 0 2px var(--accent);
 	}
+	.ready-dot {
+		width: 0.45rem;
+		height: 0.45rem;
+		flex: none;
+		border-radius: 999px;
+		background: var(--accent);
+		box-shadow: 0 0 6px var(--accent);
+	}
 	/* the guard as its painted piece: standing when active, seated when idle */
 	.fig {
 		height: 2rem;
 		width: auto;
 		flex: none;
-	}
-	.why {
-		margin-top: 0.35rem;
-		border-radius: 0.5rem;
-		background: var(--ink);
-		padding: 0.3rem 0.55rem;
-		color: var(--bg);
-		font-size: 0.78rem;
 	}
 </style>

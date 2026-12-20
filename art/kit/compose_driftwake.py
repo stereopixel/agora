@@ -40,6 +40,7 @@ PIECE_H = {
     "tok-prestige": 44,
     "tok-credits": 44,
     "tok-bonus": 48,
+    "tok-objective": 44,
 }
 SEAT_PIECES = {"ship-pawn": 64}
 

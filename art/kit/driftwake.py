@@ -49,6 +49,7 @@ ITEMS = {
     "sheet-09-crew-b": ["crew-5", "crew-6", "crew-7", "crew-8", "crew-9"],
     "sheet-10-crew-c": ["crew-10", "crew-11", "crew-12", "crew-13", "crew-14"],
     "sheet-11-crew-d": ["crew-15", "crew-16", "crew-17", "crew-18", "crew-19"],
+    "sheet-13-objective-token": ["tok-objective"],
 }
 
 TEXTURES = {

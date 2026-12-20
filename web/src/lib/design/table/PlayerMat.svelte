@@ -373,6 +373,22 @@
 	.stats::-webkit-scrollbar {
 		display: none;
 	}
+	/* Wrap stats cleanly onto a second row on phones so nothing clips or scrolls sideways */
+	@media (max-width: 639px) {
+		.head {
+			flex-wrap: wrap;
+			row-gap: 0.35rem;
+		}
+		.stats {
+			order: 3;
+			flex-basis: 100%;
+			flex-wrap: wrap;
+			overflow: visible;
+			margin-left: 0;
+			padding-right: 0;
+			mask-image: none;
+		}
+	}
 	.score {
 		display: flex;
 		align-items: baseline;

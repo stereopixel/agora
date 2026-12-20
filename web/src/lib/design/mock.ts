@@ -225,6 +225,7 @@ export type EmberholmState =
 	| 'large'
 	| 'second'
 	| 'ashMain'
+	| 'ashMaxGuards'
 	| 'ashNear'
 	| 'ashAnswer'
 	| 'ashSecond'
@@ -251,7 +252,7 @@ const LARGE_NAMES = [...NAMES, 'Dara', 'Emil'];
  */
 export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 	const views = (await import('./emberholm-views.json')).default as unknown as Record<
-		Exclude<EmberholmState, 'open' | 'taking' | 'ashCity' | 'ashHeld' | 'ashLost'>,
+		Exclude<EmberholmState, 'open' | 'taking' | 'ashCity' | 'ashMaxGuards' | 'ashHeld' | 'ashLost'>,
 		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
 	>;
 	const rs = await quaysideRoom('trading');
@@ -261,13 +262,56 @@ export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 				? 'main'
 				: state === 'taking'
 					? 'offer'
-					: state === 'ashCity'
+					: state === 'ashCity' || state === 'ashMaxGuards'
 						? 'ashMain'
 						: state === 'ashHeld' || state === 'ashLost'
 							? 'ashNear'
 							: state
 		];
 	const pub = v.public as { offers: unknown[]; current: number };
+	if (state === 'ashMaxGuards') {
+		// Showcase: all 6 guards (2 Militia, 2 Veterans, 2 Champions) + 4 progress cards in hand.
+		const fullPub = v.public as {
+			buildings: (unknown | null)[];
+			ashfleet?: {
+				guards: (unknown | null)[];
+				players: { strength: number }[];
+			};
+		};
+		const fullPriv = v.private as {
+			ashfleet?: { held: { card: number; kind: string | null }[] };
+		};
+		if (fullPub.ashfleet) {
+			const guards = [...fullPub.ashfleet.guards];
+			const free: number[] = [];
+			for (let c = 0; c < guards.length && free.length < 6; c++) {
+				if (guards[c] == null && fullPub.buildings[c] == null) free.push(c);
+			}
+			const sample = [
+				{ owner: 0, rank: 1, active: true, acted: false },
+				{ owner: 0, rank: 1, active: false, acted: false },
+				{ owner: 0, rank: 2, active: true, acted: false },
+				{ owner: 0, rank: 2, active: false, acted: false },
+				{ owner: 0, rank: 3, active: true, acted: false },
+				{ owner: 0, rank: 3, active: false, acted: false }
+			];
+			free.forEach((c, i) => (guards[c] = sample[i]));
+			const players = fullPub.ashfleet.players.map((p, i) =>
+				i === 0 ? { ...p, strength: 6 } : p
+			);
+			const held = [
+				{ card: 901, kind: 'wharf' },
+				{ card: 902, kind: 'envoy' },
+				{ card: 903, kind: 'augury' },
+				{ card: 904, kind: 'mason' }
+			];
+			v = {
+				...v,
+				public: { ...fullPub, ashfleet: { ...fullPub.ashfleet, guards, players } },
+				private: { ...fullPriv, ashfleet: { ...fullPriv.ashfleet, held } }
+			};
+		}
+	}
 	if (state === 'open')
 		// Your offer to anyone, which two players would take.
 		v = {

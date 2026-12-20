@@ -39,6 +39,7 @@ ITEMS = {
     "sheet-09-harbours": ["pier", "badge"],
     "sheet-10-resource-cards": ["card-lumber", "card-brick", "card-wool", "card-grain", "card-ore"],
     "sheet-11-dev-cards": ["card-knight", "card-trailblazers", "card-harvest", "card-market", "card-relic", "card-back"],
+    "sheet-28-resource-back": ["card-back-resource"],
     # Ashfleet (stage B)
     "sheet-13-guards": ["militia", "veteran", "champion", "militia-idle", "veteran-idle", "champion-idle"],
     "sheet-14-city-works": ["palisade", "metro-trade", "metro-politics", "metro-science"],

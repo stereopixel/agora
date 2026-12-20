@@ -3,7 +3,7 @@
  * the turn's steps. Pure: the table gathers what they read into a {@link PromptCtx}.
  */
 import type { PublicView } from '#lib/engine/emberholm.js';
-import type { PromptStep } from '#lib/design/Prompt.svelte';
+import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 import { turn, wait, work, type Status } from '../watch.svelte.js';
 import type { Mode } from './moves.svelte.js';
 
@@ -97,24 +97,24 @@ export function hintOf(c: PromptCtx): string {
 	return '';
 }
 
-export function stepsOf(c: PromptCtx): PromptStep[] {
+export function stepsOf(c: PromptCtx): TrackPhase[] {
 	if (!c.myTurn) return [];
 	const phase = phaseOf(c);
 	if (phase === 'opening') {
 		const v = c.openingCorner === null;
 		return [
-			{ label: 'Settlement', now: v, done: !v },
-			{ label: c.isTide ? 'Road or ship' : 'Road', now: !v }
+			{ label: 'Settlement', state: v ? 'now' : 'done' },
+			{ label: c.isTide ? 'Road or ship' : 'Road', state: v ? undefined : 'now' }
 		];
 	}
 	if (c.second)
-		return phase === 'main' ? [{ label: 'Build', now: true }, { label: 'End turn' }] : [];
+		return phase === 'main' ? [{ label: 'Build', state: 'now' }, { label: 'End turn' }] : [];
 	// A 7's discards and the robber belong to the roll; roads, answers and picks to the turn.
 	const rolling = ['roll', 'discard', 'robber'].includes(phase);
 	if (!rolling && !['main', 'roads', 'answer', 'pick'].includes(phase)) return [];
 	return [
-		{ label: 'Roll', now: rolling, done: !rolling },
-		{ label: c.isAsh ? 'Build, trade, improve' : 'Trade and build', now: !rolling },
+		{ label: 'Roll', state: rolling ? 'now' : 'done' },
+		{ label: c.isAsh ? 'Build, trade, improve' : 'Trade and build', state: rolling ? undefined : 'now' },
 		{ label: 'End turn' }
 	];
 }

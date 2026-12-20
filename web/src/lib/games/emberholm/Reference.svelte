@@ -7,7 +7,7 @@
 	the sea gets a section (`tidewild/TidePlay.svelte`).
 -->
 <script lang="ts">
-	import type { PromptStep } from '#lib/design/Prompt.svelte';
+	import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 	import StepCards, { type Step } from '#lib/design/rulebook/StepCards.svelte';
 	import PointCards from '#lib/design/rulebook/PointCards.svelte';
 	import { HAND_LIMIT, WIN_POINTS } from '#lib/engine/emberholm.js';
@@ -22,7 +22,7 @@
 
 	interface Props {
 		/** The turn bar's steps on your turn (`stepsOf`); empty otherwise. */
-		track?: PromptStep[];
+		track?: TrackPhase[];
 		seat?: number;
 		/** Ashfleet is on. */
 		ash?: boolean;
@@ -38,7 +38,7 @@
 	const steps = $derived<Step[]>(
 		(ash ? ASH_STEPS : STEPS).map(([title, text], i) => {
 			const t = track.length === 3 ? track[i] : undefined;
-			return { title, text, state: t?.now ? 'now' : t?.done ? 'done' : undefined };
+			return { title, text, state: t?.state };
 		})
 	);
 	const points = $derived(pointsFor(ash, tide));

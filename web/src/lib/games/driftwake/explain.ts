@@ -33,7 +33,7 @@ export const REQ_HELP: Record<Req, string> = {
 };
 
 /** The objectives that count a maker's ship parts (D10.6). */
-function makerObjectives(maker: Maker): string[] {
+export function makerObjectives(maker: Maker): string[] {
 	const name = MAKER_NAME[maker].split(' ')[0];
 	return RULES.objectives
 		.filter(

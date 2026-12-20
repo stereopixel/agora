@@ -30,6 +30,7 @@ export interface ActionSpec {
 	note: string;
 	on: boolean;
 	opens?: boolean;
+	emphasis?: 'primary' | 'secondary';
 	/** Null: it can be done now. */
 	why: string | null;
 	/** A few words on the tile when it is blocked. */
@@ -45,7 +46,8 @@ export function actionsFor(s: ActionState): ActionSpec[] {
 			label: 'Keep deeds',
 			icon: 'cards',
 			note: s.canKeep ? `${s.keeping}/${s.keep}` : '',
-			on: s.canKeep,
+			on: s.canKeep && s.keeping < s.keep,
+			emphasis: 'primary',
 			why: s.canKeep
 				? s.keeping === s.keep
 					? null
@@ -77,6 +79,7 @@ export function actionsFor(s: ActionState): ActionSpec[] {
 			icon: 'plus',
 			note: s.canBuild && s.planned ? `${s.planned} planned` : '',
 			on: s.canBuild && s.picking,
+			emphasis: 'primary',
 			why: s.canBuild
 				? s.planned
 					? null

@@ -22,6 +22,12 @@ export interface SoundOptions<E> {
 	view: () => Eventful<E> | null;
 	/** Cues for events no beat covers, oldest first. Must use public information only. */
 	map: (events: E[]) => Cue[];
+	/** Optional game outcome standings; when they appear, plays `endCue(myRank)`. */
+	outcome?: () => readonly { seat: number; rank: number }[] | null | undefined;
+	/** This player's seat index (used with `outcome`). */
+	me?: () => number;
+	/** Maps the player's final rank to a victory/defeat cue. */
+	endCue?: (rank: number | undefined) => Cue;
 }
 
 export function useSounds<E>(o: SoundOptions<E>) {
@@ -44,6 +50,22 @@ export function useSounds<E>(o: SoundOptions<E>) {
 		if (was === false && now) player.play({ id: 'ui.turn' });
 		was = now;
 	});
+
+	if (o.outcome && o.endCue) {
+		let ended = false;
+		const getOutcome = o.outcome;
+		const cueFor = o.endCue;
+		$effect(() => {
+			const out = getOutcome();
+			const done = !!out;
+			if (done && !ended) {
+				const me = o.me?.();
+				const rank = me === undefined ? undefined : out.find((p) => p.seat === me)?.rank;
+				player.play(cueFor(rank));
+			}
+			ended = done;
+		});
+	}
 }
 
 /** One-off sound from a handler (a tap, a confirm). */

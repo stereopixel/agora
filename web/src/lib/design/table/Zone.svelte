@@ -34,17 +34,18 @@
 		min-width: 0;
 		flex-direction: column;
 		gap: 0.35rem;
-		border-radius: 0.9rem;
-		border: 1px solid var(--line);
-		background: var(--surface);
-		padding: 0.35rem 0.4rem 0.5rem;
+		border-radius: var(--plate-radius, 0.9rem);
+		border: var(--plate-frame, 1px solid var(--line));
+		background: var(--plate-fill, var(--surface));
+		color: var(--on-plate, var(--ink));
+		padding: 0.35rem 0.45rem 0.5rem;
 	}
 	header {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 1px solid var(--plate-line, var(--line));
 		padding: 0 0.15rem 0.15rem;
 	}
 	.title {
@@ -63,14 +64,14 @@
 		height: 1rem;
 		place-items: center;
 		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		color: var(--ink-soft);
+		border: 1px solid var(--plate-line, var(--line-strong));
+		color: var(--on-plate-soft, var(--ink-soft));
 		font-size: 0.65rem;
 		letter-spacing: 0;
 	}
 	.note {
 		font-size: 0.75rem;
-		color: var(--ink-soft);
+		color: var(--on-plate-soft, var(--ink-soft));
 		font-variant-numeric: tabular-nums;
 	}
 </style>

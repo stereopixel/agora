@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import ArtCard from '#lib/design/ArtCard.svelte';
+	import CardStrip from '#lib/design/CardStrip.svelte';
 	import Glyph from './Glyph.svelte';
 	import { KIND_NAME, KIND_TEXT, crewOf, faceColor, kindOf, reqOfKind } from './data.js';
 	import { paint } from './paint.js';
@@ -13,8 +14,11 @@
 		face: number | null;
 		/** One line: the play area, the discard pile, a chooser. */
 		small?: boolean;
+		glow?: boolean;
+		dim?: boolean;
+		selected?: boolean;
 	}
-	let { face, small = false }: Props = $props();
+	let { face, small = false, glow = false, dim = false, selected = false }: Props = $props();
 	const kind = $derived(face === null ? null : kindOf(face));
 	const crew = $derived(face === null ? null : crewOf(face));
 	const glyph = $derived(kind ? (reqOfKind(kind) ?? 'miss') : 'crew');
@@ -26,14 +30,11 @@
 {#if face === null}
 	<ArtCard back={paint.cardBack()} tone="var(--dw-prestige)" />
 {:else if small}
-	<div
-		class="paper-sm flex h-8 min-w-0 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold"
-		style:--tone={color}
-	>
-		<img src={art} alt="" class="thumb size-5 shrink-0 rounded-sm object-cover object-top" />
-		<span class="tone shrink-0"><Glyph name={glyph} size={14} /></span>
-		<span class="truncate">{name}</span>
-	</div>
+	<CardStrip {name} thumb={art} tone={color} {glow} {dim} {selected} class="w-full">
+		{#snippet lead()}
+			<span class="tone"><Glyph name={glyph} size={14} /></span>
+		{/snippet}
+	</CardStrip>
 {:else}
 	<div class="paper w-full" style:--tone={color}>
 		<ArtCard
@@ -41,6 +42,9 @@
 			artPos="50% 22%"
 			tone={color}
 			scrim="9 14 24"
+			{glow}
+			{dim}
+			{selected}
 			label={crew ? `${crew.name}, crew: ${crew.text}` : `${name}: ${kind ? KIND_TEXT[kind] : ''}`}
 		>
 			{#snippet topLeft()}
@@ -154,16 +158,6 @@
 			min-width: 1.1rem;
 			padding: 0 0.24rem;
 		}
-	}
-	.paper-sm {
-		background: var(--dw-panel);
-		color: var(--dw-band-ink);
-		border: 1px solid color-mix(in srgb, var(--tone) 55%, var(--dw-line));
-		border-left: 3.5px solid var(--tone);
-		box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
-	}
-	.thumb {
-		border: 1px solid color-mix(in srgb, var(--tone) 55%, transparent);
 	}
 	.tone {
 		color: color-mix(in srgb, var(--tone) 82%, var(--dw-band-ink));

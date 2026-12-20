@@ -234,17 +234,22 @@
 	}
 	.portrait {
 		position: relative;
-		display: grid;
+		display: flex;
 		width: 3.25rem;
 		height: 3.25rem;
-		place-items: center;
+		align-items: center;
+		justify-content: center;
 		overflow: hidden;
 		border: 2px solid var(--plate-edge);
 		border-radius: var(--plate-radius-sm);
 		box-shadow: inset 0 0 0 2px var(--colour);
 	}
 	.portrait img {
-		width: 88%;
+		max-width: 88%;
+		max-height: 88%;
+		width: auto;
+		height: auto;
+		object-fit: contain;
 	}
 	.away {
 		position: absolute;

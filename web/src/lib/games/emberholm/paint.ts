@@ -174,5 +174,6 @@ export const paint = {
 	res: (root: string, r: number) => `${root}/res-${GOOD_ART[r]}.webp${artVersion(root)}`,
 	fleetLane: (root: string) => `${root}/fleet-lane.webp${artVersion(root)}`,
 	card: (root: string, name: string) => `${root}/cards/${name}.webp${artVersion(root)}`,
+	card2x: (root: string, name: string) => `${root}/cards/${name}@2x.webp${artVersion(root)}`,
 	rail: (root: string) => `${root}/rail.webp${artVersion(root)}`
 };

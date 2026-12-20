@@ -13,10 +13,8 @@ import type { Mat } from '#lib/design/table/mat.js';
 import { pulseOf, type PartLook } from '#lib/design/table/pulse.js';
 import type { Event, PublicView } from '#lib/engine/briarwood.js';
 import { FxPlayer } from '#lib/fx/fx.svelte.js';
-import { prefs } from '#lib/prefs.svelte.js';
-import { watchChange } from '../changes.svelte.js';
-import { News } from '../news.svelte.js';
-import { cue, useSounds } from '../sounds.svelte.js';
+import { applyMatDeltas, useNewsFeed } from '../feeds.svelte.js';
+import { useSounds } from '../sounds.svelte.js';
 import type { Part } from './beats.js';
 import { eventText } from './eventText.logic.js';
 import { Happenings, type Flight } from './events.svelte.js';
@@ -67,41 +65,22 @@ export function createFeeds(table: () => Table) {
 			const { pub } = table();
 			return pub ? { seq: pub.logged, events: pub.events } : null;
 		},
-		map: (events: Event[]) => eventCues(events, table().me, table().pub?.seats ?? 2)
+		map: (events: Event[]) => eventCues(events, table().me, table().pub?.seats ?? 2),
+		outcome: () => table().pub?.outcome ?? null,
+		me: () => table().me,
+		endCue
 	});
-	watchChange(
-		() => table().pub?.outcome ?? null,
-		(was, now) => {
-			if (!was && now) {
-				const { id, ...rest } = endCue(now.find((p) => p.seat === table().me)?.rank);
-				cue(id, rest);
-			}
-		}
-	);
 
 	/** If you keep updates: what changed hands, queued until you've read it. */
-	const news = new News();
-	let read: number | null = null;
-	$effect(() => {
-		const { pub, name } = table();
-		if (!pub) return;
-		untrack(() => {
-			if (read !== null && pub.logged < read) {
-				news.clear();
-				read = null;
-			}
-			if (prefs.keepNews && read !== null) {
-				const n = newsOf(pub.events, pub.logged - read, {
-					who: name,
-					text: (e) => eventText(e, name)
-				});
-				if (n) news.add(n);
-			}
-			read = pub.logged;
-		});
-	});
-	$effect(() => {
-		if (!prefs.keepNews) untrack(() => news.clear());
+	const news = useNewsFeed({
+		seq: () => table().pub?.logged ?? null,
+		events: () => table().pub?.events ?? [],
+		build: (_fresh, count) => {
+			const { pub, name } = table();
+			return pub
+				? newsOf(pub.events, count, { who: name, text: (e) => eventText(e, name) })
+				: null;
+		}
 	});
 
 	const flights = $derived<FlightView[]>(
@@ -126,19 +105,9 @@ export function createFeeds(table: () => Table) {
 			pulseOf(happen.gains[seat], (p) => PART_LOOK[p.kind]),
 		/** Your own mat: the change takes your score's (or your supporters') place for a moment. */
 		myMat(mat: Mat | undefined): Mat | null {
-			const g = happen.gains[table().me];
-			if (!mat || !g) return mat ?? null;
-			const change = (kind: Part['kind']) => {
-				const n = g.parts.find((p) => p.kind === kind)?.n;
-				return n ? { n, key: g.id, delay: g.delay, hold: g.hold } : null;
-			};
-			return {
-				...mat,
-				change: change('point'),
-				stats: mat.stats.map((x) =>
-					x.id === 'supporters' ? { ...x, change: change('supporter') } : x
-				)
-			};
+			return applyMatDeltas(mat, happen.gains[table().me], (p) => p.kind === 'point', {
+				supporters: (p) => p.kind === 'supporter'
+			});
 		}
 	};
 }

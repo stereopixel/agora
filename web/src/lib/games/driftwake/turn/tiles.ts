@@ -1,7 +1,9 @@
 /** The tiles on your mat: what a turn always offers (answers are in the prompt bar). Pure. */
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { CostToken } from '#lib/design/cost-chips.js';
 import type { Action, PublicView } from '#lib/engine/driftwake.js';
 import { RULES } from '../data.js';
+import { paint } from '../paint.js';
 import { ofType } from '../plan.js';
 import type { ChooserState, TapMode } from '../table.types.js';
 import { buyChoices, hireChoices, shipPartChoices } from './taps.js';
@@ -41,37 +43,43 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	const notPlanning = missionLeader
 		? 'Only while you plan your turn'
 		: 'Only the Mission Leader picks a contract';
+	const oneCredit: CostToken[] = [
+		{
+			id: 'credits',
+			img: paint.credits(),
+			label: 'Credits',
+			need: 1,
+			have: mine.credits,
+			shape: 'plain'
+		}
+	];
 	const out: ActionItem[] = [];
 	const target = (
 		id: 'solo' | 'negotiate' | 'swap',
 		label: string,
-		icon: ActionItem['icon'],
-		cost: string,
+		extra: Partial<ActionItem>,
 		has: boolean,
 		need: string
 	) =>
 		out.push({
 			id,
 			label,
-			icon,
-			cost,
+			...extra,
 			why: why(has, need, planning),
 			on: mode === id,
 			onclick: () => h.tapMode(id)
 		});
 	target(
 		'solo',
-		'Take a contract alone',
-		'play',
-		'free',
+		'Take solo',
+		{ art: paint.leader(), note: 'free', emphasis: 'primary' },
 		ofType(legal, 'solo').length > 0,
 		planning ? 'No contract you can take' : notPlanning
 	);
 	target(
 		'negotiate',
-		'Negotiate a contract',
-		'users',
-		'free',
+		'Negotiate',
+		{ icon: 'users', note: 'free', emphasis: 'primary' },
 		ofType(legal, 'negotiate').length > 0,
 		planning
 			? pub.mode === 'solo'
@@ -81,17 +89,16 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	);
 	target(
 		'swap',
-		'Swap a contract',
-		'swap',
-		'1 Credits',
+		'Swap contract',
+		{ icon: 'swap', tokens: oneCredit },
 		ofType(legal, 'swapContract').length > 0,
 		planning ? (pub.swapped ? 'Once a turn' : 'Needs 1 Credits') : notPlanning
 	);
 	out.push({
 		id: 'shipPart',
-		label: 'Use a ship part',
+		label: 'Ship part',
 		icon: 'spark',
-		cost: 'free',
+		note: 'free',
 		opens: true,
 		why: why(
 			ofType(legal, 'use').length > 0,
@@ -103,9 +110,9 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	if (pub.mode !== 'crew')
 		out.push({
 			id: 'hire',
-			label: 'Hire a hand',
+			label: 'Hire hand',
 			icon: 'users',
-			cost: 'from your share',
+			note: 'from share',
 			opens: true,
 			why: why(
 				ofType(legal, 'hire').length > 0,
@@ -122,9 +129,10 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	out.push({
 		id: 'buy',
 		label: 'Buy',
-		icon: 'plus',
-		cost: 'its cost',
+		art: paint.credits(),
+		note: 'Armory',
 		opens: true,
+		emphasis: 'primary',
 		why: why(
 			ofType(legal, 'buyShipPart').length + ofType(legal, 'buyCrew').length > 0,
 			buying ? 'Not enough Credits' : 'Only in your Buying step',
@@ -137,9 +145,9 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	});
 	out.push({
 		id: 'swapArmory',
-		label: 'Swap the Armory',
+		label: 'Swap Armory',
 		icon: 'swap',
-		cost: '1 Credits',
+		tokens: oneCredit,
 		why: why(
 			ofType(legal, 'swapShipPart').length + ofType(legal, 'swapCrew').length > 0,
 			buying ? (pub.swapped ? 'Once a turn' : 'Needs 1 Credits') : 'Only in your Buying step',
@@ -151,9 +159,9 @@ export function actionTiles(c: TileContext, h: TileHandlers): ActionItem[] {
 	if (pub.mode === 'solo')
 		out.push({
 			id: 'clear',
-			label: 'Clear a ship part',
+			label: 'Clear part',
 			icon: 'trash',
-			cost: 'free',
+			note: 'free',
 			why: why(
 				ofType(legal, 'clear').length > 0,
 				buying ? 'Only ship parts that mention allies' : 'Only in your Buying step',

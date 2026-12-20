@@ -5,6 +5,7 @@
  * (`prefs.confirmMoves`). What is allowed always comes from the engine's legal moves (`plan.ts`).
  */
 import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import { paint } from './paint.js';
 import { prefs } from '#lib/prefs.svelte.js';
 import {
 	KIND_NAME,
@@ -251,46 +252,85 @@ export class Planner {
 				'Buy a card',
 				buyable(legal).length ? null : p.bought.every(Boolean) ? 'All bought' : 'Need more Thalers',
 				{
-					icon: 'coins',
-					note: '1 of each type',
+					art: paint.card({ kind: 'brewer' }),
+					tokens: [
+						{
+							id: 'thaler',
+							img: paint.chip('thaler'),
+							label: 'Thalers',
+							need: 3,
+							have: p.thalers,
+							lacking: buyable(legal).length === 0 && !p.bought.every(Boolean),
+							shape: 'plain'
+						}
+					],
 					on: this.mode === 'buy',
 					onclick: () => this.toggle('buy')
 				}
 			),
 			act(
 				'recruit',
-				'Recruit a Guest',
+				'Recruit Guest',
 				p.recruited
 					? 'One a turn'
 					: ofType(legal, 'recruit').length
 						? null
 						: (whyNot(p.beer, 3, 'Beer') ?? 'Nothing you can afford'),
 				{
-					icon: 'people',
-					note: '1 a turn',
+					art: paint.card({ type: 'guest', cost: 3 }),
+					tokens: [
+						{
+							id: 'beer',
+							img: paint.chip('beer'),
+							label: 'Beer',
+							need: 3,
+							have: p.beer,
+							lacking: !p.recruited && ofType(legal, 'recruit').length === 0,
+							shape: 'plain'
+						}
+					],
 					on: this.mode === 'recruit',
 					onclick: () => this.toggle('recruit')
 				}
 			),
 			act('upgrade', 'Flip a tile', upgradable(legal).length ? null : 'Need more Thalers', {
-				icon: 'star',
-				note: 'a Noble each',
+				art: paint.tile('bartender', true) ?? undefined,
+				tokens: [
+					{
+						id: 'thaler',
+						img: paint.chip('thaler'),
+						label: 'Thalers',
+						need: 5,
+						have: p.thalers,
+						lacking: upgradable(legal).length === 0,
+						shape: 'plain'
+					}
+				],
 				on: this.mode === 'upgrade',
 				onclick: () => this.toggle('upgrade')
 			}),
 			act(
 				'nobles',
-				'Recruit Nobles',
+				'Recruit Noble',
 				ofType(legal, 'nobles').length ? null : whyNot(p.beer, 9, 'Beer'),
 				{
-					icon: 'crown',
-					note: '9 / 14 / 18 Beer',
+					art: paint.card({ type: 'noble' }),
+					tokens: [
+						{
+							id: 'beer',
+							img: paint.chip('beer'),
+							label: 'Beer',
+							need: 9,
+							have: p.beer,
+							shape: 'plain'
+						}
+					],
 					on: this.mode === 'nobles',
 					onclick: () => this.toggle('nobles')
 				}
 			),
 			act('counter', 'Counter Guest', p.counterGuests > 0 ? null : 'None left', {
-				icon: 'users',
+				art: paint.counterGuest(),
 				note: `${p.counterGuests} left`,
 				onclick: () => this.useCounter()
 			})

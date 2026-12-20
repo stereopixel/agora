@@ -58,6 +58,7 @@
 			{...seatPanel(m)}
 			name="You"
 			you
+			compact
 			turn={p.myTurn}
 			faction={faction ? FACTION_NAME[faction] : undefined}
 			onfaction={faction ? onfaction : undefined}
@@ -113,9 +114,8 @@
 		{@render card(false)}
 	{/if}
 {/snippet}
-{#snippet costView(c: unknown)}<span class="text-xs tabular-nums">{c}</span>{/snippet}
 {#snippet bar()}
-	<ActionBar items={p.tiles} {costView} label="What you can do" grid={side} dense />
+	<ActionBar items={p.tiles} label="What you can do" grid={side} dense />
 {/snippet}
 
 <PlayerMat

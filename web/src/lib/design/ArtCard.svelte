@@ -9,6 +9,8 @@
 	interface Props {
 		/** Painted artwork URL (null falls back to `back` or solid surface). */
 		art?: string | null;
+		/** Optional high-DPI (`@2x`) artwork URL for crisp rendering on retina / large views. */
+		art2x?: string | null;
 		/** `object-position` for the artwork; defaults to framing portraits cleanly. */
 		artPos?: string;
 		/** Native card aspect ratio. */
@@ -29,6 +31,8 @@
 		glow?: boolean;
 		/** Selected state. */
 		selected?: boolean;
+		/** Optional status tag in the top-left corner (e.g. "New", "VP") when `topLeft` is unused. */
+		badge?: string | null;
 		/** Accessible label for the card. */
 		label?: string;
 		class?: string;
@@ -42,6 +46,7 @@
 
 	let {
 		art = null,
+		art2x = null,
 		artPos = '50% 20%',
 		aspect = '2/3',
 		tone = 'var(--accent)',
@@ -52,6 +57,7 @@
 		dim = false,
 		glow = false,
 		selected = false,
+		badge = null,
 		label,
 		class: klass = '',
 		topLeft,
@@ -89,13 +95,23 @@
 	>
 		<div class="card" class:split={frame === 'split'} class:dim class:glow class:selected>
 			{#if art}
-				<img src={art} alt="" class="art-bg" style:object-position={artPos} draggable="false" />
+				<img
+					src={art}
+					srcset={art2x ? `${art} 1x, ${art2x} 2x` : undefined}
+					alt=""
+					class="art-bg"
+					style:object-position={artPos}
+					draggable="false"
+				/>
 			{/if}
 			{#if topLeft}
 				<span class="corner tl">{@render topLeft()}</span>
 			{/if}
 			{#if topRight}
 				<span class="corner tr">{@render topRight()}</span>
+			{/if}
+			{#if badge}
+				<span class="corner br"><span class="ac-badge">{badge}</span></span>
 			{/if}
 			{#if header}
 				<div class="hdr">{@render header()}</div>
@@ -154,6 +170,11 @@
 	.tr {
 		right: 0.35rem;
 	}
+	.br {
+		top: auto;
+		bottom: 0.28rem;
+		right: 0.28rem;
+	}
 	.hdr {
 		position: relative;
 		z-index: 2;
@@ -209,29 +230,124 @@
 		opacity: 0.52;
 	}
 	.glow {
+		border-color: var(--accent);
 		box-shadow:
-			0 0 0 3px var(--accent),
+			0 0 0 2.5px var(--accent),
+			0 0 16px color-mix(in oklab, var(--accent) 55%, transparent),
 			var(--shadow-card, 0 6px 16px rgb(0 0 0 / 0.5));
 	}
 	.selected {
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
-	@container (max-width: 96px) {
-		.corner {
-			top: 0.24rem;
+	.ac-badge {
+		display: inline-flex;
+		align-items: center;
+		padding: 0.08rem 0.36rem;
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: clamp(0.5rem, 9cqw, 0.68rem);
+		font-weight: 800;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.55);
+	}
+	/* Shared typography & medallion classes available to all game cards inside ArtCard */
+	.card :global(.ac-sub) {
+		margin: 0;
+		font-size: clamp(0.5rem, 8.5cqw, 0.66rem);
+		font-weight: 800;
+		letter-spacing: 0.07em;
+		text-transform: uppercase;
+		color: color-mix(in srgb, var(--ac-tone) 62%, var(--on-night, #fff));
+		text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
+		line-height: 1.05;
+	}
+	.card :global(.ac-title) {
+		margin: 0;
+		max-width: 100%;
+		font-size: clamp(0.66rem, 13.5cqw, 1.05rem);
+		font-weight: 800;
+		line-height: 1.12;
+		color: var(--on-night, #fff);
+		text-shadow: 0 1px 4px rgb(0 0 0 / 0.95);
+		text-wrap: balance;
+	}
+	.card :global(.ac-fx) {
+		margin: 0.1rem 0 0;
+		font-size: clamp(0.56rem, 9.4cqw, 0.78rem);
+		line-height: 1.22;
+		color: rgb(238 242 248 / 0.94);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.card :global(.ac-fx-box) {
+		width: 100%;
+		padding: clamp(0.2rem, 3cqw, 0.34rem) clamp(0.28rem, 4cqw, 0.46rem);
+		border-radius: 0.48rem;
+		background: rgb(var(--ac-scrim, 12 16 26) / 0.88);
+		border: 1px solid color-mix(in srgb, var(--ac-tone) 60%, rgb(255 255 255 / 0.2));
+		font-size: clamp(0.56rem, 9.4cqw, 0.76rem);
+		line-height: 1.22;
+		color: var(--on-night, #f1f5f9);
+		display: -webkit-box;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		-webkit-box-orient: vertical;
+		overflow: hidden;
+	}
+	.card :global(.ac-pill) {
+		min-width: clamp(1.15rem, 20cqw, 1.75rem);
+		height: clamp(1.15rem, 20cqw, 1.75rem);
+		padding: 0 clamp(0.24rem, 4cqw, 0.45rem);
+		border-radius: 999px;
+		background: rgb(var(--ac-scrim, 15 18 28) / 0.92);
+		border: 1.5px solid var(--ac-tone, var(--accent));
+		color: var(--on-night, #fff);
+		font-size: clamp(0.64rem, 12cqw, 0.88rem);
+		font-weight: 800;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.16rem;
+		box-shadow: 0 2px 6px rgb(0 0 0 / 0.65);
+	}
+	@container (min-width: 200px) {
+		.card :global(.ac-fx),
+		.card :global(.ac-fx-box) {
+			-webkit-line-clamp: unset;
+			line-clamp: unset;
+			overflow: visible;
+		}
+	}
+	@container (max-width: 72px) {
+		.corner:not(.br) {
+			top: 0.22rem;
+		}
+		.br {
+			bottom: 0.2rem;
+			right: 0.2rem;
 		}
 		.tl {
-			left: 0.24rem;
+			left: 0.22rem;
 		}
 		.tr {
-			right: 0.24rem;
+			right: 0.22rem;
 		}
 		.hdr {
-			padding: 0.22rem 0.3rem 0.45rem;
+			padding: 0.2rem 0.26rem 0.4rem;
 		}
 		.ftr {
-			padding: 1.1rem 0.3rem 0.32rem;
+			padding: 0.9rem 0.26rem 0.26rem;
+		}
+		.card :global(.ac-sub),
+		.card :global(.ac-fx),
+		.card :global(.ac-fx-box) {
+			display: none;
 		}
 	}
 </style>

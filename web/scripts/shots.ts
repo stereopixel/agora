@@ -40,6 +40,36 @@ function audit(phone: boolean): string[] {
 		`<${e.tagName.toLowerCase()}> "${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().slice(0, 40)}"`;
 	if (document.documentElement.scrollWidth > innerWidth + 1)
 		out.push(`overflow: page is ${document.documentElement.scrollWidth}px wide at ${innerWidth}px`);
+	// Design rule: no unintended horizontal scrollbars in sidebars, action tiles, or cost rows.
+	for (const el of document.querySelectorAll('.my-rail, .side-mat, .act, .cost, .tracks')) {
+		if (!visible(el)) continue;
+		if (el.scrollWidth > el.clientWidth + 2)
+			out.push(
+				`horizontal overflow (${el.scrollWidth}px > ${el.clientWidth}px) in ${what(el)}`
+			);
+	}
+	// Image clipping guard: painted icons inside buttons/costs/stats must fit inside their clipping box.
+	for (const img of document.querySelectorAll('.act img, .cost img, .seat img, .stat img, .build-tile img')) {
+		if (!visible(img)) continue;
+		const st = getComputedStyle(img);
+		if (st.objectFit === 'cover') continue;
+		const ir = img.getBoundingClientRect();
+		for (let p = img.parentElement; p && p !== document.body; p = p.parentElement) {
+			const pst = getComputedStyle(p);
+			if (pst.overflow === 'visible' && pst.overflowX === 'visible' && pst.overflowY === 'visible')
+				continue;
+			const pr = p.getBoundingClientRect();
+			const vScroll = pst.overflowY === 'auto' || pst.overflowY === 'scroll';
+			const horizClip = ir.left < pr.left - 1.5 || ir.right > pr.right + 1.5;
+			const vertClip = !vScroll && (ir.top < pr.top - 1.5 || ir.bottom > pr.bottom + 1.5);
+			if (horizClip || vertClip) {
+				out.push(
+					`clipped image (${Math.round(ir.width)}×${Math.round(ir.height)}) inside ${what(p)}`
+				);
+			}
+			break;
+		}
+	}
 	for (const e of document.querySelectorAll('button, a[href], input, select, summary')) {
 		if (!visible(e)) continue;
 		if (e.tagName === 'BUTTON' && !e.textContent?.trim() && !e.getAttribute('aria-label'))

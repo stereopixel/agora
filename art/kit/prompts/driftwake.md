@@ -45,3 +45,7 @@ sheet-11-crew-d
 sheet-12-ship-bay
 
 Wide horizontal board-game ship schematic background seen straight from above (top-down orthographic, not oblique), <<scifi_texture>>, warm space-opera storybook palette with dark ink outlines, 16:9 aspect ratio (1920x1080), edge to edge, no text, no letters, no numbers, no cards, no people. [[subject|A top-down hand-painted freelance starship deck plan floating over deep indigo starry space: a sturdy symmetrical brass-and-slate-teal corvette hull pointing to the right, with cockpit windows at the nose, twin thrusters at the stern, and four clearly recessed dark rectangular engineering socket bays arranged cleanly in the wide midship bay so four installed ship part cards can sit neatly inside them.]]
+
+sheet-13-objective-token
+
+<<scifi_object>>. Light from top-left. No cast shadow on the background. One item, isolated and centred. Perfectly flat solid magenta #FF00FF background. No text, no letters, no numbers, no labels, no ground under the object, [[fx|no smoke, no glow or semi-transparent effects]]. 1 item: [[subject|item 1: Objective Ribbon Seal, seen straight on flat orthographic, 0.9 units across, a bold circular sea-teal and silver enamel mission seal with a crisp white target crosshair and twin short crimson ribbon tails hanging from the bottom, edged in brushed steel with crisp dark ink outlines, clearly distinct in shape and colour from a gold five-pointed star and a hexagonal brass coin.]]

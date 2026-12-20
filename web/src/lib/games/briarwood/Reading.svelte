@@ -2,9 +2,7 @@
 <script lang="ts">
 	import ReadCard from '../ReadCard.svelte';
 	import CardFace from './CardFace.svelte';
-	import { SUIT_NAME, cardText, costText } from './data.js';
 	import type { Planner } from './turn/planner.svelte.js';
-	import { readWhen } from './turn/reading.js';
 
 	let { p }: { p: Planner } = $props();
 </script>
@@ -15,10 +13,6 @@
 	<ReadCard
 		bind:open={() => p.reading !== null, (v) => (p.reading = v ? p.reading : null)}
 		name={def.name}
-		kind="{SUIT_NAME[def.suit]} card · craft cost: {costText(def.cost)}"
-		text={cardText(def)}
-		when={readWhen(def, p.faction)}
-		color="var(--bw-{def.suit})"
 		face={card}
 		why={p.readWhy}
 		verb={def.kind.type === 'dominance' ? 'Play' : 'Craft'}

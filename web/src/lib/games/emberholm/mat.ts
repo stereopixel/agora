@@ -14,7 +14,9 @@ import {
 } from '#lib/engine/emberholm.js';
 import { ASH_WIN_POINTS, HELD_LIMIT, TRACK_NAMES } from '#lib/engine/ashfleet.js';
 import { GOAL_WORDS, SHIPS, goalPoints } from '#lib/engine/tidewild.js';
+import { artRoot } from '#lib/skins/art.js';
 import { DEV_ICONS, GOAL_ICONS, SHIP, CITY, TRACK_ICONS, SETTLEMENT } from './art.js';
+import { paint } from './paint.js';
 
 const piece = (d: string, r: number): Glyph => ({
 	d,
@@ -175,6 +177,7 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 	if (pub.largest === seat && !ash) badges.push('Strongest watch +2');
 	if (ash?.factor?.[0] === seat) badges.push('Factor +1');
 
+	const root = artRoot('emberholm');
 	return {
 		seat,
 		score,
@@ -187,6 +190,7 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 				id: 'cards',
 				count: p.cards,
 				label: 'resource cards',
+				pic: paint.card(root, 'back-resource'),
 				tone: 'back',
 				limit: handLimitOf(pub, seat),
 				overNote: 'a 7 makes you discard half'
@@ -196,11 +200,18 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 						id: 'progress',
 						count: ash.players[seat].held,
 						label: 'progress cards',
+						pic: paint.card(root, 'back-trade'),
 						tone: 'alt',
 						limit: HELD_LIMIT,
 						overNote: `discard down to ${HELD_LIMIT}`
 					}
-				: { id: 'devs', count: p.devs, label: 'development cards', tone: 'alt' }
+				: {
+						id: 'devs',
+						count: p.devs,
+						label: 'development cards',
+						pic: paint.card(root, 'back'),
+						tone: 'alt'
+					}
 		],
 		stats,
 		badges

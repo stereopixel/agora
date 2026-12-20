@@ -20,6 +20,8 @@ export interface MatStat {
 	value: number | string;
 	/** Out of this many ("3 / 5 settlements"). */
 	max?: number;
+	/** Painted icon URL matching the board's own artwork (takes precedence over `glyph`/`icon`). */
+	pic?: string;
 	glyph?: Glyph;
 	icon?: IconName;
 	/** What it means and why it matters, shown when it's asked about (else `label`). */
@@ -34,6 +36,8 @@ export interface MatPile {
 	count: number;
 	/** "cards", "development cards". */
 	label: string;
+	/** Painted icon URL matching the board/card artwork (takes precedence over default pile glyphs). */
+	pic?: string;
 	/** `back`: the game's card back; `alt`: a second kind (development, progress). */
 	tone: 'back' | 'alt';
 	/** Holding more than this costs you (a 7 halves a hand over the limit). */

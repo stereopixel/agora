@@ -7,6 +7,7 @@ import type { Glyph, Mat, MatPoints, MatStat } from '#lib/design/table/mat.js';
 import type { PublicView } from '#lib/engine/driftwake.js';
 import { RULES, shipPartDef } from './data.js';
 import { MISSION_LEADER_HELP } from './explain.js';
+import { paint } from './paint.js';
 
 /** One-stroke pictures for the stats, on a 24 grid. */
 export const GLYPHS = {
@@ -54,10 +55,12 @@ export function matFor(pub: PublicView, seat: number): Mat {
 	const points = solo ? soloPoints(pub, seat) : undefined;
 	const stats: MatStat[] = [
 		stat('credits', 'Credits', p.credits, 'credits', {
+			pic: paint.credits(),
 			explain:
 				'Pays for ship parts, crew, a contract swap and hired hands. Counts toward net worth.'
 		}),
 		stat('deck', 'Cards in deck', deck, 'deck', {
+			pic: paint.deck(),
 			explain: `${p.draw} to draw, ${p.discard.length} discarded. Thrusters draw; an empty draw pile is the discard pile shuffled.`
 		}),
 		stat('shipParts', 'Ship Parts installed', p.shipParts.length, 'shipPart', {
@@ -72,6 +75,7 @@ export function matFor(pub: PublicView, seat: number): Mat {
 				: 'Crew cards go into the deck; each plays as 1 Crew plus its ability.'
 		}),
 		stat('claimed', 'Objectives claimed', p.claimed.length, 'objective', {
+			pic: paint.objective(),
 			explain: p.claimed.length
 				? p.claimed.map((a) => RULES.objectives[a].name).join(', ')
 				: 'Claim one the turn you meet it, for Prestige at the end of the turn.'
@@ -89,8 +93,14 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			? `Ten rounds alone: Prestige ×10, plus Credits and what your ship parts and crew cost.`
 			: `First to ${RULES.winPrestige} Prestige at the end of a turn; ties go to net worth (Credits, ship parts and crew).`,
 		piles: [
-			{ id: 'hand', count: p.hand, label: 'cards in hand', tone: 'back' },
-			{ id: 'objectives', count: p.objectives, label: 'objectives', tone: 'alt' }
+			{ id: 'hand', count: p.hand, label: 'cards in hand', pic: paint.cardBack(), tone: 'back' },
+			{
+				id: 'objectives',
+				count: p.objectives,
+				label: 'objectives',
+				pic: paint.objective(),
+				tone: 'alt'
+			}
 		],
 		stats,
 		badges,

@@ -8,7 +8,7 @@
 	import { tooltip } from '#lib/design/tooltip.js';
 	import Glyph from './Glyph.svelte';
 	import { KIND_NAME, MAKER_COLOR, MAKER_NAME, shipPartDef, reqOfKind } from './data.js';
-	import { shipPartHelp } from './explain.js';
+	import { makerObjectives, shipPartHelp } from './explain.js';
 	import { paint } from './paint.js';
 
 	interface Props {
@@ -113,6 +113,12 @@
 					</span>
 				{/each}
 			</span>
+		{/if}
+		{#if full}
+			{@const objs = makerObjectives(m.maker)}
+			{#if objs.length}
+				<span class="maker-objs">{objs.join(' · ')}</span>
+			{/if}
 		{/if}
 	</svelte:element>
 {/if}
@@ -285,6 +291,15 @@
 	}
 	.add :global(svg) {
 		color: color-mix(in srgb, var(--add) 68%, var(--dw-band-ink));
+	}
+	.maker-objs {
+		margin-top: 0.45rem;
+		width: 100%;
+		border-top: 1px solid rgb(255 255 255 / 0.14);
+		padding-top: 0.35rem;
+		font-size: 0.68rem;
+		line-height: 1.25;
+		color: rgb(218 226 238 / 0.85);
 	}
 	.slot {
 		border: 1.5px dashed var(--plate-line, var(--line-strong));

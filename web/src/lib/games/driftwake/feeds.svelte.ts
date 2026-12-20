@@ -4,12 +4,10 @@
  */
 import { untrack } from 'svelte';
 import { MediaQuery } from 'svelte/reactivity';
-import { sfx } from '#lib/audio/browser.svelte.js';
 import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
 import { pulseOf, type PartLook } from '#lib/design/table/pulse.js';
 import type { PublicView } from '#lib/engine/driftwake.js';
-import { prefs } from '#lib/prefs.svelte.js';
-import { News } from '../news.svelte.js';
+import { applyMatDeltas, useNewsFeed } from '../feeds.svelte.js';
 import { useSounds } from '../sounds.svelte.js';
 import { PATHS } from './Glyph.svelte';
 import type { Part } from './beats.js';
@@ -45,13 +43,10 @@ export function createFeeds(env: FeedEnv) {
 		packs: [PACK],
 		myTurn: env.myMove,
 		view: () => pub ?? null,
-		map: (events) => eventCues(events, me, pub?.seats ?? 1)
-	});
-	let ended = false;
-	$effect(() => {
-		const done = !!pub?.outcome;
-		if (done && !ended) sfx().play(endCue(pub!.outcome!.find((p) => p.seat === me)?.rank));
-		ended = done;
+		map: (events) => eventCues(events, me, pub?.seats ?? 1),
+		outcome: () => pub?.outcome ?? null,
+		me: () => me,
+		endCue
 	});
 
 	const reduced = new MediaQuery('(prefers-reduced-motion: reduce)');
@@ -62,44 +57,22 @@ export function createFeeds(env: FeedEnv) {
 	});
 	$effect(() => () => happen.stop());
 	const pulse = (seat: number): DeltaPulse | null => pulseOf(happen.gains[seat], partLook);
+
 	/** Your own mat: the change takes your Prestige's (or Credits's) place for a moment. */
-	const myMat = $derived.by(() => {
-		const m = env.mats()[me];
-		const g = happen.gains[me];
-		if (!m || !g) return m ?? null;
-		const change = (what: 'prestige' | 'credits') => {
-			const n = g.parts.find((p) => p.what === what)?.n;
-			return n ? { n, key: g.id, delay: g.delay, hold: g.hold } : null;
-		};
-		return {
-			...m,
-			// The solo score is worked out from both; Prestige alone is the score otherwise.
-			change: pub?.mode === 'solo' ? null : change('prestige'),
-			stats: m.stats.map((x) => (x.id === 'credits' ? { ...x, change: change('credits') } : x))
-		};
-	});
+	const myMat = $derived(
+		applyMatDeltas(
+			env.mats()[me],
+			happen.gains[me],
+			pub?.mode === 'solo' ? null : (p) => p.what === 'prestige',
+			{ credits: (p) => p.what === 'credits' }
+		)
+	);
 
 	/** If you keep updates: pay and losses, queued until you've read them. */
-	const news = new News();
-	let read: number | null = null;
-	$effect(() => {
-		const p = pub;
-		if (!p) return;
-		untrack(() => {
-			if (read !== null && p.seq < read) {
-				news.clear();
-				read = null;
-			}
-			if (prefs.keepNews && read !== null && p.seq > read) {
-				const fresh = p.events.slice(Math.max(0, p.events.length - (p.seq - read)));
-				const n = newsOf(fresh, { who: env.name, text: (e) => eventText(e, me, env.name) });
-				if (n) news.add(n);
-			}
-			read = p.seq;
-		});
-	});
-	$effect(() => {
-		if (!prefs.keepNews) untrack(() => news.clear());
+	const news = useNewsFeed({
+		seq: () => pub?.seq ?? null,
+		events: () => pub?.events ?? [],
+		build: (fresh) => newsOf(fresh, { who: env.name, text: (e) => eventText(e, me, env.name) })
 	});
 
 	return {

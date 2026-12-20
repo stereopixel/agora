@@ -21,6 +21,7 @@ export const paint = {
 	shipPawn: (seat: number, root?: string) => url(`ship-pawn.seat-${seat % 8}@2x.webp`, root),
 	leader: (root?: string) => url('badge-leader@2x.webp', root),
 	prestige: (root?: string) => url('tok-prestige@2x.webp', root),
+	objective: (root?: string) => url('tok-objective@2x.webp', root),
 	credits: (root?: string) => url('tok-credits@2x.webp', root),
 	bonus: (root?: string) => url('tok-bonus@2x.webp', root),
 

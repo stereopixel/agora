@@ -10,7 +10,6 @@
 	import { MediaQuery } from 'svelte/reactivity';
 	import type { TableProps } from '../registry.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
-	import Prompt from '#lib/design/Prompt.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import Flights from '#lib/design/table/Flights.svelte';
@@ -187,30 +186,19 @@
 {/snippet}
 {#snippet action()}<TurnActions {p} side={sideMode} />{/snippet}
 {#snippet whatNow(pressable: boolean, stacked: boolean, big: boolean)}
-	{#if stacked}
-		<!-- a narrow column (your choices on top of it): the stacked prompt -->
-		<Prompt
-			headline={status.text}
-			{hint}
-			tone={status.tone}
-			seats={status.tone === 'wait' ? watch.waiting : []}
-			steps={p.steps}
-			stacked
-			action={pressable ? action : undefined}
-			notice={watch.notice ? notice : undefined}
-		/>
-	{:else}
-		<TurnBar
-			headline={status.text}
-			hint={!pressable ? 'Your choices are at the top of your column, on the left.' : hint}
-			tone={status.tone}
-			seats={status.tone === 'wait' ? watch.waiting : []}
-			phases={track}
-			urgency={big ? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn }) : undefined}
-			action={pressable ? action : undefined}
-			notice={watch.notice ? notice : undefined}
-		/>
-	{/if}
+	<TurnBar
+		headline={status.text}
+		hint={!pressable ? 'Your choices are at the top of your column, on the left.' : hint}
+		tone={status.tone}
+		seats={status.tone === 'wait' ? watch.waiting : []}
+		phases={track}
+		{stacked}
+		urgency={big && !stacked
+			? urgency({ tone: status.tone, busy: rs.busy, open: p.openTurn })
+			: undefined}
+		action={pressable ? action : undefined}
+		notice={watch.notice ? notice : undefined}
+	/>
 {/snippet}
 {#snippet inMat()}{@render whatNow(true, false, true)}{/snippet}
 {#snippet inColumn()}{@render whatNow(true, true, false)}{/snippet}

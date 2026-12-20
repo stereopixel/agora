@@ -8,12 +8,10 @@
 	let { plan, side }: { plan: Planner; side: boolean } = $props();
 </script>
 
-{#snippet costView(c: unknown)}<span class="text-xs tabular-nums">{c}</span>{/snippet}
-
 {#if side}
 	<Zone {...ACTIONS_ZONE}>
-		<ActionBar items={plan.tiles} {costView} label="What you can do" grid dense />
+		<ActionBar items={plan.tiles} label="What you can do" grid />
 	</Zone>
 {:else}
-	<ActionBar items={plan.tiles} {costView} label="What you can do" dense />
+	<ActionBar items={plan.tiles} label="What you can do" />
 {/if}

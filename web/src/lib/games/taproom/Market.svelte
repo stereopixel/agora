@@ -4,19 +4,24 @@
 -->
 <script lang="ts">
 	import { MediaQuery } from 'svelte/reactivity';
-	import { KINDS, KIND_NAME, type PublicView } from '#lib/engine/taproom.js';
+	import { KINDS, KIND_NAME, type Kind, type PublicView } from '#lib/engine/taproom.js';
 	import CardFace from './CardFace.svelte';
 	import Chip from './Chip.svelte';
 	import { RULES } from './data.js';
 	import { buyable, ofType } from './plan.js';
 	import type { Planner } from './planner.svelte.js';
 
+	export type ReadTarget =
+		| { type: 'guest'; face: number; name: string }
+		| { type: 'tavern'; kind: Kind; name: string };
+
 	interface Props {
 		pub: PublicView;
 		me: number;
 		plan: Planner;
+		onread?: (target: ReadTarget) => void;
 	}
-	let { pub, me, plan }: Props = $props();
+	let { pub, me, plan, onread }: Props = $props();
 
 	const wide = new MediaQuery('(min-width: 1600px)');
 	const ultraWide = new MediaQuery('(min-width: 2100px)');
@@ -42,10 +47,14 @@
 						type="button"
 						class="pick"
 						class:direct={direct && affordable}
+						class:readable={!on && !!onread}
 						data-tut={`guest:${g.card}`}
-						disabled={!on}
-						aria-label={on ? 'Recruit this Guest' : 'Guest'}
-						onclick={() => plan.tapGuest(g.card, g.face)}
+						disabled={!on && !onread}
+						aria-label={on ? 'Recruit this Guest' : onread ? 'Read Guest card' : 'Guest'}
+						onclick={() =>
+							on
+								? plan.tapGuest(g.card, g.face)
+								: g.face !== null && onread?.({ type: 'guest', face: g.face, name: 'Guest' })}
 					>
 						<CardFace
 							face={g.face}
@@ -85,10 +94,14 @@
 						type="button"
 						class="pick"
 						class:direct={direct && affordable}
+						class:readable={!on && !!onread}
 						data-tut={`tavern:${k}`}
-						disabled={!on}
-						aria-label="{on ? 'Buy a ' : ''}{KIND_NAME[k]}, {pub.supply[i]} left"
-						onclick={() => plan.tapKind(k)}
+						disabled={!on && !onread}
+						aria-label="{on ? 'Buy a ' : onread ? 'Read ' : ''}{KIND_NAME[k]}, {pub.supply[i]} left"
+						onclick={() =>
+							on
+								? plan.tapKind(k)
+								: onread?.({ type: 'tavern', kind: k, name: KIND_NAME[k] })}
 					>
 						<CardFace
 							kind={k}

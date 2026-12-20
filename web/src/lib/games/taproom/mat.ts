@@ -6,6 +6,7 @@
 import type { Glyph, Mat, MatStat } from '#lib/design/table/mat.js';
 import type { PublicView } from '#lib/engine/taproom.js';
 import { RULES } from './data.js';
+import { paint } from './paint.js';
 
 const GLYPHS = {
 	thaler: {
@@ -35,6 +36,7 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			id: 'thalers',
 			label: live ? 'Thalers to spend' : 'Thalers kept',
 			value: thalers,
+			pic: paint.chip('thaler'),
 			glyph: GLYPHS.thaler,
 			explain: 'Pay for Tavern cards and for flipping a tile. A Safe lets you keep more overnight.'
 		},
@@ -42,6 +44,7 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			id: 'beer',
 			label: live ? 'Beer to spend' : 'Beer kept',
 			value: beer,
+			pic: paint.chip('beer'),
 			glyph: GLYPHS.beer,
 			explain: 'Recruits Guests and Nobles. Beer Storage lets you keep more overnight.'
 		},
@@ -49,6 +52,7 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			id: 'counter',
 			label: 'Counter Guests',
 			value: p.counterGuests,
+			pic: paint.counterGuest(),
 			glyph: GLYPHS.guest,
 			explain: 'Spend one to restart your draw or to move one space on the Monastery Track.'
 		},
@@ -57,6 +61,7 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			label: 'Tiles flipped',
 			value: flipped,
 			max: p.upgraded.length,
+			pic: paint.tile('bartender', true) ?? undefined,
 			glyph: GLYPHS.tile,
 			explain: 'Each flipped tile does more, and brings a Noble.'
 		}
@@ -69,7 +74,15 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			p.score === null
 				? `Points are counted after evening ${RULES.turns}: every card in your deck and discard. The number is your Monastery Track space.`
 				: undefined,
-		piles: [{ id: 'cards', count: p.deck + p.discard, label: 'cards in deck', tone: 'back' }],
+		piles: [
+			{
+				id: 'cards',
+				count: p.deck + p.discard,
+				label: 'cards in deck',
+				pic: paint.cardBack(),
+				tone: 'back'
+			}
+		],
 		stats,
 		badges: []
 	};

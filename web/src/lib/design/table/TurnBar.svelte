@@ -26,6 +26,8 @@
 		action?: Snippet;
 		notice?: Snippet;
 		urgency?: 'urgent' | 'open';
+		/** Narrow column layout: stack action controls below the headline/hint. */
+		stacked?: boolean;
 		class?: string;
 	}
 	let {
@@ -37,6 +39,7 @@
 		action,
 		notice,
 		urgency,
+		stacked = false,
 		class: klass = ''
 	}: Props = $props();
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
@@ -60,7 +63,12 @@
 		</div>
 	{/if}
 	<Deco part="bar" puff={tone === 'turn'} />
-	<div class="bar plate {tone} {urgency ?? ''}" style="--edge: {edge}" aria-live="polite">
+	<div
+		class="bar plate {tone} {urgency ?? ''}"
+		class:stacked
+		style="--edge: {edge}"
+		aria-live="polite"
+	>
 		{#if phases.length}<PhaseTrack {phases} class="track-row" />{/if}
 		<div class="main">
 			<div class="words">
@@ -161,6 +169,18 @@
 		justify-content: flex-end;
 		gap: 0.4rem;
 		max-width: 55%;
+	}
+	.bar.stacked {
+		height: auto;
+		min-height: 6.5rem;
+	}
+	.bar.stacked .main {
+		flex-direction: column;
+		align-items: stretch;
+	}
+	.bar.stacked .act {
+		max-width: none;
+		justify-content: flex-start;
 	}
 	@media (prefers-reduced-motion: no-preference) {
 		.bar.urgent::before {

@@ -38,7 +38,7 @@
 
 {#snippet myHead(m: Mat)}
 	<div data-mat-seat={me} data-tut="my-mat">
-		<SeatPanel {...panelOf(m)} name="You" you turn={plan.myMove} />
+		<SeatPanel {...panelOf(m)} name="You" you compact turn={plan.myMove} />
 	</div>
 {/snippet}
 
@@ -98,8 +98,6 @@
 		{@render tray()}
 	{/if}
 {/snippet}
-{#snippet costView(c: unknown)}<span class="text-xs tabular-nums">{c}</span>{/snippet}
-
 <PlayerMat
 	{placement}
 	{mat}
@@ -111,7 +109,7 @@
 	{prompt}
 >
 	{#snippet actions()}
-		<ActionBar items={plan.tiles} {costView} label="What you can do" grid={side} dense />
+		<ActionBar items={plan.tiles} label="What you can do" grid={side} />
 	{/snippet}
 </PlayerMat>
 

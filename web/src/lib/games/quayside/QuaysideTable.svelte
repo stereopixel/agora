@@ -72,6 +72,7 @@
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results, { type BreakdownRow } from '#lib/screens/Results.svelte';
 	import Reference from './Reference.svelte';
+	import Rivals from './Rivals.svelte';
 	import { toggle } from '../staged.js';
 	import { Staged } from '../staged.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
@@ -86,7 +87,7 @@
 	import { prefs } from '#lib/prefs.svelte.js';
 	import YearCard from './YearCard.svelte';
 	import { newsBetween, COIN } from './news.js';
-	import { News } from '../news.svelte.js';
+	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import Flights, { type FlightView } from '#lib/design/table/Flights.svelte';
 	import { pointOf, seatPoint } from '#lib/design/table/flights.js';
 	import { FLIGHT_MS, YearBeats } from './beats.svelte.js';
@@ -186,23 +187,10 @@
 	});
 	$effect(() => () => yearBeats.stop());
 	/** If you keep updates: the same happenings, queued until you've read them. */
-	const news = new News();
-	let newsWas: PublicView | null = null;
-	$effect(() => {
-		const p = pub;
-		if (!p) return;
-		untrack(() => {
-			// a game that went back (a rematch) starts the queue afresh
-			if (newsWas && p.history.length < newsWas.history.length) {
-				news.clear();
-				newsWas = null;
-			}
-			if (prefs.keepNews) for (const n of newsBetween(newsWas, p, { who })) news.add(n);
-			newsWas = p;
-		});
-	});
-	$effect(() => {
-		if (!prefs.keepNews) untrack(() => news.clear());
+	const news = useDiffNewsFeed({
+		view: () => pub ?? null,
+		resetWhen: (prev, next) => next.history.length < prev.history.length,
+		diff: (prev, next) => newsBetween(prev, next, { who })
 	});
 
 	/** Coins, tiles and lots flying to a mat: from a lot on the board or from the giver's mat. */
@@ -804,37 +792,21 @@
 				/>
 			</div>
 		{/if}
-		{#each others as s (s)}
-			{@const statusNote = seatStatus(s)}
-			<div data-mat-seat={s} data-tut={s === others[0] ? 'opp-panel' : undefined}>
-				<SeatPanel
-					compact
-					{...panelOf(mats[s])}
-					name={name(s)}
-					portrait={ART.href('stake', s)}
-					bot={isBot(s)}
-					online={isBot(s) || online(s)}
-					turn={waitingOnlyOn(s)}
-					last={statusNote}
-					onshow={() => (shown = shown === s ? null : s)}
-					showing={shown === s}
-				>
-					<div class="relative z-[2] flex flex-col gap-2">
-						{@render tilesOf(s)}
-						{@render seatOffers(s)}
-						{#if canOffer(s)}
-							<button
-								class="btn-ghost h-9 w-full justify-center text-xs"
-								data-tut="offer-to:{s}"
-								onclick={() => openOffer({ to: s })}
-							>
-								<Icon name="swap" size={14} /> Offer to {name(s)}
-							</button>
-						{/if}
-					</div>
-				</SeatPanel>
-			</div>
-		{/each}
+		<Rivals
+			seats={others}
+			{mats}
+			{name}
+			{isBot}
+			{online}
+			{waitingOnlyOn}
+			{seatStatus}
+			{shown}
+			onshow={(s) => (shown = shown === s ? null : s)}
+			{canOffer}
+			onoffer={(s) => openOffer({ to: s })}
+			{tilesOf}
+			{seatOffers}
+		/>
 		{#each openOffers as o (o.id)}{@render offerCard(o)}{/each}
 		{#if phase === 'trading' && !composing}
 			<button class="btn-accent h-11" disabled={rs.busy} onclick={() => openOffer()}>

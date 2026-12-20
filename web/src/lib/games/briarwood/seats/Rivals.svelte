@@ -1,11 +1,10 @@
 <!--
-	The other seats: compact seat panels beside the board on wide screens (M16 `SeatPanel`: portrait,
-	score, key numbers, their tracks or Edict, what they did last), or a strip of tiles over it.
+	The other seats: delegates to shared `RivalsList` (compact `SeatPanel` with faction `Holdings`
+	in the desktop rail, or mini `OpponentMat` strip over the board on phones).
 	The faction name opens that seat's card.
 -->
 <script lang="ts">
-	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
-	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import RivalsList, { type RivalEntry } from '#lib/design/table/RivalsList.svelte';
 	import { seatPanel } from './panel.js';
 	import { ART, portraitOf } from '../px.js';
 	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
@@ -36,55 +35,46 @@
 			.find((x) => 'seat' in x && x.seat === s && x.type !== 'turn' && x.type !== 'drew');
 		return e ? eventText(e, watch.name) : null;
 	};
+
+	const rivals = $derived<RivalEntry[]>(
+		!pub
+			? []
+			: others.map((s) => {
+					const f = factionOf(s);
+					const mat = matFor(pub, s);
+					return {
+						seat: s,
+						name: watch.name(s),
+						mat,
+						panel: seatPanel(mat),
+						avatar: watch.avatar(s),
+						portrait: f ? ART.href(portraitOf(f)) : watch.avatar(s),
+						faction: f ? FACTION_NAME[f] : undefined,
+						onfaction: f ? () => onvisit(s) : undefined,
+						status: f ? FACTION_SHORT[f] : null,
+						bot: watch.isBot(s),
+						online: online(s),
+						turn: watch.waiting.includes(s) && pub.phase.type !== 'over',
+						last: lastEvent(s),
+						pulse: pulse(s),
+						tut: `seat:${s}`,
+						onclick: () => onvisit(s)
+					};
+				})
+	);
 </script>
 
-{#if variant === 'rail'}
-	{#each others as s (s)}
-		{@const f = factionOf(s)}
-		{@const mat = pub ? matFor(pub, s) : null}
-		{#if mat}
-			<div data-tut="seat:{s}">
-				<SeatPanel
-					{...seatPanel(mat)}
-					compact
-					name={watch.name(s)}
-					faction={f ? FACTION_NAME[f] : undefined}
-					onfaction={f ? () => onvisit(s) : undefined}
-					portrait={f ? ART.href(portraitOf(f)) : watch.avatar(s)}
-					bot={watch.isBot(s)}
-					online={online(s)}
-					turn={watch.waiting.includes(s) && pub?.phase.type !== 'over'}
-					last={lastEvent(s)}
-				>
-					<Holdings {pub} seat={s} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
-				</SeatPanel>
-			</div>
+<RivalsList {variant} {rivals} railShow={false} class={variant === 'strip' ? 'bw-strip' : ''}>
+	{#snippet extra(r)}
+		{#if pub}
+			<Holdings {pub} seat={r.seat} me={p.me} compact pile={p.pile} edictPlan={p.edictPlan} />
 		{/if}
-	{/each}
-{:else}
-	<ul class="bw-strip flex gap-2 overflow-x-auto px-2 pt-2 text-ink" aria-label="The other players">
-		{#each others as s (s)}
-			{@const f = factionOf(s)}
-			<li data-tut="seat:{s}">
-				<OpponentMat
-					variant="mini"
-					mat={matFor(pub!, s)}
-					status={f ? FACTION_SHORT[f] : null}
-					name={watch.name(s)}
-					avatar={watch.avatar(s)}
-					bot={watch.isBot(s)}
-					online={online(s)}
-					pulse={pulse(s)}
-					onclick={() => onvisit(s)}
-				/>
-			</li>
-		{/each}
-	</ul>
-{/if}
+	{/snippet}
+</RivalsList>
 
 <style>
 	/* wide enough for a phone tile to name its faction; the strip scrolls */
-	.bw-strip :global(.mini) {
+	:global(.bw-strip .mini) {
 		min-width: 11.75rem;
 		max-width: 13rem;
 	}

@@ -1,11 +1,14 @@
-<!-- A contract, a ship part or a card, tapped to read all of it. -->
+<!--
+	A contract, a ship part or a card, tapped to read all of it: delegates directly to the shared
+	transparent `ReadCard` spotlight so every game shares the exact same frameless card inspection
+	experience with zero duplicated text below the card.
+-->
 <script lang="ts">
-	import Sheet from '#lib/design/Sheet.svelte';
+	import ReadCard from '../ReadCard.svelte';
 	import CardFace from './CardFace.svelte';
 	import ContractCard from './ContractCard.svelte';
 	import ShipPartCard from './ShipPartCard.svelte';
-	import { KIND_TEXT, crewOf, faceName, contract, kindOf, shipPartDef } from './data.js';
-	import { contractHelp, shipPartHelp } from './explain.js';
+	import { faceName, contract, shipPartDef } from './data.js';
 
 	export type Reading = { shipPart: number } | { face: number } | { contract: number };
 	let { reading = $bindable(null) }: { reading: Reading | null } = $props();
@@ -21,22 +24,21 @@
 </script>
 
 {#if reading}
-	<Sheet bind:open={() => reading !== null, (v) => (reading = v ? reading : null)} {title}>
-		{#if 'shipPart' in reading}
-			<div class="mx-auto w-full max-w-xs"><ShipPartCard id={reading.shipPart} full /></div>
-			<p class="mt-3 text-sm">{shipPartHelp(reading.shipPart)}</p>
-		{:else if 'contract' in reading}
-			<div class="mx-auto aspect-[3/2] w-full max-w-xs"><ContractCard id={reading.contract} /></div>
-			<p class="mt-3 text-sm">{contractHelp(reading.contract)}</p>
-		{:else}
-			<div class="mx-auto w-44">
-				<div class="aspect-[2/3]"><CardFace face={reading.face} /></div>
-			</div>
-			{@const crew = crewOf(reading.face)}
-			{@const kind = kindOf(reading.face)}
-			<p class="mt-3 text-sm">
-				{crew ? `${crew.role}. ${crew.text}` : kind ? KIND_TEXT[kind] : ''}
-			</p>
-		{/if}
-	</Sheet>
+	{@const r = reading}
+	<ReadCard
+		bind:open={() => reading !== null, (v) => (reading = v ? reading : null)}
+		name={title}
+		playable={false}
+		wide={'contract' in r}
+	>
+		{#snippet face()}
+			{#if 'shipPart' in r}
+				<ShipPartCard id={r.shipPart} full />
+			{:else if 'contract' in r}
+				<ContractCard id={r.contract} />
+			{:else}
+				<CardFace face={r.face} />
+			{/if}
+		{/snippet}
+	</ReadCard>
 {/if}

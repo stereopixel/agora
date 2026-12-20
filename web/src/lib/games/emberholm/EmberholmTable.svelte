@@ -20,7 +20,7 @@
 	import type { TableProps } from '../registry.js';
 	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
-	import Prompt, { type PromptStep } from '#lib/design/Prompt.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import ActionBar, { type ActionItem } from '#lib/design/ActionBar.svelte';
 	import PlayerMat from '#lib/design/table/PlayerMat.svelte';
@@ -110,7 +110,9 @@
 	import UnderBoard from '#lib/design/table/UnderBoard.svelte';
 	import { News } from '../news.svelte.js';
 	import { newsOf } from './news.js';
-	import ReadCard from '../ReadCard.svelte';
+	import Rivals from './Rivals.svelte';
+	import ReadCards from './ReadCards.svelte';
+	import { DEV_ART, piecePicFor } from './panel.js';
 	import EmberCard from './EmberCard.svelte';
 	import { cardWhy } from './ashfleet/reasons.js';
 	import { PROGRESS_TRACK } from './ashfleet/tracks.js';
@@ -230,23 +232,8 @@
 	useBed('emberholm', () => happen.rolling !== null);
 	/** The pixel effects over the board (docs/fx.md, `fx.ts`); `FxLayer` draws them. */
 	const fxPlayer = new FxPlayer();
-	/** Each Tidewild goal's painted spot (`PaintedTide`), for its tally in the panels. */
-	const GOAL_PIECE = { weavers: 'loom', kin: 'kin', works: 'works-5', keeps: 'keep' } as const;
-	/** A panel's settlement, city and road counts show the seat's painted piece. */
-	const piecePic = (seat: number) => (id: string) => {
-		const root = artRoot('emberholm', watch.art);
-		if (id === 'settlement' || id === 'city' || id === 'road') return paint.piece(root, id, seat);
-		// Ashfleet: guard strength as a militia, the tracks as their die faces, Shields as a shield
-		if (id === 'guards') return paint.piece(root, 'militia', seat);
-		if (id === 'trade' || id === 'politics' || id === 'science')
-			return paint.part(root, `event-${id}`);
-		if (id === 'shields') return paint.part(root, 'shield');
-		// Tidewild: ships as the seat's ship, a goal's tally as its spot
-		if (id === 'ships') return paint.piece(root, 'ship', seat);
-		const goal = pub?.tidewild?.goal?.goal;
-		if (id === 'goal' && goal) return paint.part(root, GOAL_PIECE[goal]);
-		return undefined;
-	};
+	/** A panel's settlement, city, road and card counts show the game's painted pieces. */
+	const piecePic = (seat: number) => piecePicFor(watch.art, pub, seat);
 	$effect(() => () => fxPlayer.clear());
 	/**
 	 * Sounds for what no beat shows (building, the robber, played cards, the end), and your turn;
@@ -682,13 +669,7 @@
 
 	provideArt(() => artRoot('emberholm', watch.art));
 	/** Each development card's painting (`cards/<name>.webp`). */
-	const DEV_ART: Record<Dev, string> = {
-		knight: 'knight',
-		trailblazers: 'trailblazers',
-		harvest: 'harvest',
-		corner: 'market',
-		relic: 'relic'
-	};
+
 	/** Something to answer floats over your hand (a chooser, an offer to you, the trade form). */
 	const floatingIn = (placement: 'bottom' | 'side') =>
 		moves.robberHex !== null ||
@@ -765,36 +746,21 @@
 				{@render tradeForm()}
 			</div>
 		{/if}
-		{#each others as s (s)}
-			{@const theirs = trade.offersOf(s)}
-			<div data-mat-seat={s} data-tut="seat:{s}">
-				<SeatPanel
-					compact
-					{...panelOf(mats[s], undefined, piecePic(s))}
-					name={name(s)}
-					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', s)}
-					portraitBg="var(--plate-sunk)"
-					bot={isBot(s)}
-					online={isBot(s) || online(s)}
-					turn={s === pub.current && phase !== 'over'}
-					last={seatStatus(s) ?? lastDone.get(s) ?? null}
-				>
-					{#if theirs.length || trade.canOffer(s)}
-						<div class="relative z-[2] flex flex-col gap-2">
-							{@render seatOffers(s)}
-							{#if trade.canOffer(s)}
-								<button
-									class="btn-ghost h-9 w-full justify-center text-xs"
-									onclick={() => trade.start(s)}
-								>
-									<Icon name="swap" size={14} /> Offer {name(s)} a trade
-								</button>
-							{/if}
-						</div>
-					{/if}
-				</SeatPanel>
-			</div>
-		{/each}
+		<Rivals
+			{pub}
+			art={watch.art}
+			seats={others}
+			{mats}
+			{name}
+			{isBot}
+			{online}
+			{seatStatus}
+			{lastDone}
+			hasOffers={(s) => trade.offersOf(s).length > 0}
+			canOffer={(s) => trade.canOffer(s)}
+			onoffer={(s) => trade.start(s)}
+			{seatOffers}
+		/>
 		{#each trade.openOffers as o (o.id)}{@render offerCard(o)}{/each}
 	{/if}
 {/snippet}
@@ -978,13 +944,12 @@
 
 <!-- what happens now: under the board beside your column, else at the top of your mat -->
 {#snippet whatNow()}
-	<Prompt
+	<TurnBar
 		headline={status.text}
 		{hint}
 		tone={status.tone}
 		seats={status.tone === 'wait' ? watch.waiting : []}
-		{steps}
-		big
+		phases={steps}
 		urgency={urgency({
 			tone: status.tone,
 			phase,
@@ -1142,37 +1107,59 @@
 			</ul>
 
 			{#if priv.devs.length}
-				<ul
-					class={placement === 'side'
-						? 'flex flex-wrap justify-center gap-1.5'
-						: 'swipe flex min-w-0 gap-1.5 pt-2'}
-					aria-label="Your development cards"
-					data-dev-hand
-				>
-					{#each priv.devs as d (d.card)}
-						<li class="shrink-0" class:dealt={d.fresh}>
-							<button
-								class="dev"
-								class:relic={d.dev === 'relic'}
-								class:blocked={!held.playable(d)}
-								data-tut={d.dev ? `dev:${d.dev}` : undefined}
-								aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card"
-								disabled={!d.dev}
-								onclick={() => tutOpenDev(d)}
-							>
-								<EmberCard
-									art={paint.card(artRoot('emberholm', watch.art), d.dev ? DEV_ART[d.dev] : 'back')}
-									name={d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
-									kind={d.dev === 'relic' ? 'Relic' : 'Development'}
-									text={d.dev ? DEV_TEXT[d.dev as Dev] : ''}
-									tone="var(--back-a)"
-									dim={!held.playable(d) && d.dev !== 'relic'}
-								/>
-								{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
-							</button>
-						</li>
-					{/each}
-				</ul>
+				<div class={placement === 'side' ? 'dev-section w-full' : 'min-w-0'}>
+					{#if placement === 'side'}
+						<div class="dev-hdr">
+							<span>Development cards</span>
+							<span class="num">{priv.devs.length}</span>
+						</div>
+					{/if}
+					<ul
+						class={placement === 'side'
+							? 'dev-grid'
+							: 'swipe flex min-w-0 gap-2 pt-2'}
+						aria-label="Your development cards"
+						data-dev-hand
+					>
+						{#each priv.devs as d (d.card)}
+							{@const canPlay = held.playable(d)}
+							<li class="shrink-0" class:dealt={d.fresh}>
+								<button
+									type="button"
+									class="dev"
+									class:side={placement === 'side'}
+									class:relic={d.dev === 'relic'}
+									class:blocked={!canPlay}
+									data-tut={d.dev ? `dev:${d.dev}` : undefined}
+									aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card{canPlay
+										? ' (playable now)'
+										: d.fresh
+											? ' (bought this turn)'
+											: ''}"
+									disabled={!d.dev}
+									onclick={() => tutOpenDev(d)}
+								>
+									<EmberCard
+										art={paint.card(artRoot('emberholm', watch.art), d.dev ? DEV_ART[d.dev] : 'back')}
+										art2x={paint.card2x(
+											artRoot('emberholm', watch.art),
+											d.dev ? DEV_ART[d.dev] : 'back'
+										)}
+										name={d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
+										kind={d.dev === 'relic' ? 'Relic' : 'Development'}
+										text={d.dev ? DEV_TEXT[d.dev as Dev] : ''}
+										tone={d.dev === 'relic' ? 'var(--accent)' : 'var(--back-a)'}
+										badge={d.fresh ? 'New' : d.dev === 'relic' ? '+1 VP' : null}
+										glow={canPlay}
+										dim={!canPlay && d.dev !== 'relic'}
+										compact
+									/>
+									{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				</div>
 			{/if}
 		</div>
 	{/if}
@@ -1211,30 +1198,28 @@
 <!-- your side of the table, left of the board: your panel and hand, what you can do, then the
 	 painted coast filling whatever room is left -->
 {#snippet mine()}
-	<div class="my-rail flex h-full min-h-0 flex-col gap-2 overflow-y-auto pb-3">
+	<div
+		class="my-rail flex h-full min-h-0 min-w-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto pb-1"
+	>
 		{#if pub && mats[me]}
 			<div data-mat-seat={me} data-tut="seat:{me}">
 				<SeatPanel
 					{...panelOf(mats[me], undefined, piecePic(me))}
 					you
+					compact
 					name={name(me)}
 					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', me)}
 					portraitBg="var(--plate-sunk)"
 					turn={myTurn}
 				/>
 			</div>
-			<div class="plate p-2" data-tut="hand">{@render handBody('side')}</div>
+			<div class="plate p-1.5" data-tut="hand">{@render handBody('side')}</div>
 		{/if}
 		{#if floatingIn('side')}
 			<div class="plate p-2">{@render floatBody('side')}</div>
 		{/if}
 		{@render actionsBody('side')}
 		{#if isAsh && pub && priv}{@render cityAside()}{/if}
-		<div
-			class="coast min-h-24 flex-1"
-			style:background-image="url({paint.rail(artRoot('emberholm', watch.art))})"
-			aria-hidden="true"
-		></div>
 	</div>
 {/snippet}
 
@@ -1393,69 +1378,16 @@
 		{/if}
 	</div>
 
-	{#if held.openDev?.dev}
-		{@const d = held.openDev}
-		{@const dev = held.openDev.dev}
-		<ReadCard
-			bind:open={
-				() => held.viewingDev !== null, (v) => (held.viewingDev = v ? held.viewingDev : null)
-			}
-			name={DEV_NAMES[dev]}
-			kind="Development card"
-			text={DEV_TEXT[dev]}
-			when={DEV_WHEN[dev]}
-			img={paint.card(artRoot('emberholm', watch.art), DEV_ART[dev])}
-			color="var(--back-a)"
-			why={held.devWhy(d)}
-			playable={dev !== 'relic'}
-			busy={rs.busy}
-			onplay={(
-				(card) => () =>
-					held.playById(card)
-			)(d.card)}
-		>
-			{#snippet face()}
-				<EmberCard
-					art={paint.card(artRoot('emberholm', watch.art), DEV_ART[dev])}
-					name={DEV_NAMES[dev]}
-					kind={dev === 'relic' ? 'Relic' : 'Development'}
-					text={DEV_TEXT[dev]}
-					tone="var(--back-a)"
-				/>
-			{/snippet}
-		</ReadCard>
-	{/if}
-	{#if pub && ashUi.viewing}
-		{@const v = ashUi.viewing}
-		{@const t = PROGRESS_TRACK[v.kind]}
-		<ReadCard
-			bind:open={() => ashUi.viewing !== null, (o) => (ashUi.viewing = o ? ashUi.viewing : null)}
-			name={PROGRESS_NAMES[v.kind]}
-			kind="{TRACK_NAMES[t]} card"
-			text={PROGRESS_TEXT[v.kind]}
-			when={v.kind === 'augury'
-				? 'On your turn, before you roll.'
-				: 'On your turn, after rolling. Play as many as you like.'}
-			img={paint.card(artRoot('emberholm', watch.art), v.kind)}
-			color="var(--ash-{t})"
-			why={cardWhy({ pub, me, have, busy: rs.busy, myTurn, moves: ashUi.moves }, v.card, v.kind)}
-			busy={rs.busy}
-			onplay={(
-				(card, kind) => () =>
-					ashUi.play(card, kind)
-			)(v.card, v.kind)}
-		>
-			{#snippet face()}
-				<EmberCard
-					art={paint.card(artRoot('emberholm', watch.art), v.kind)}
-					name={PROGRESS_NAMES[v.kind]}
-					kind={TRACK_NAMES[t]}
-					text={PROGRESS_TEXT[v.kind]}
-					tone="var(--ash-{t})"
-				/>
-			{/snippet}
-		</ReadCard>
-	{/if}
+	<ReadCards
+		{pub}
+		{me}
+		art={watch.art}
+		{have}
+		busy={rs.busy}
+		{myTurn}
+		{held}
+		{ashUi}
+	/>
 	{#if pub && peek !== null}
 		{@const s = peek}
 		<Sheet bind:open={() => peek !== null, (v) => (peek = v ? peek : null)} title={name(s)}>
@@ -1524,14 +1456,6 @@
 </GameShell>
 
 <style>
-	/* the painted coast under your column: pinned to its foot, its top fading into the table */
-	.coast {
-		border-radius: 1rem;
-		background-size: cover;
-		background-position: center 58%;
-		mask-image: linear-gradient(to bottom, transparent, black 22%);
-		opacity: 0.9;
-	}
 	/* the whole stage is sea: the board draws it, and this carries it round the rest */
 	.eh-stage {
 		--table: var(--eh-sea);
@@ -1545,12 +1469,12 @@
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		width: 100%;
 		justify-items: center;
-		gap: 0.25rem;
-		padding-top: 0.5rem;
+		gap: 0.2rem;
+		padding-top: 0.25rem;
 	}
 	.hand-grid.four {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		row-gap: 0.6rem;
+		row-gap: 0.3rem;
 	}
 	.city-btn {
 		display: inline-flex;
@@ -1625,17 +1549,41 @@
 			transform: translateY(-0.5rem) scale(0.7);
 		}
 	}
-	/* a development card in your hand: full-bleed E3 painted card */
+	.dev-section {
+		border-top: 1px solid var(--plate-line, var(--line));
+		padding-top: 0.45rem;
+	}
+	.dev-hdr {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0 0.15rem 0.35rem;
+		font-size: 0.7rem;
+		font-weight: 750;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		color: var(--on-plate-soft, var(--ink-soft));
+	}
+	.dev-grid {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 0.35rem;
+		width: 100%;
+	}
+	/* a development card in your hand: compact art + name, full card on click */
 	.dev {
 		display: block;
-		width: 5.5rem;
-		height: 8.25rem;
+		width: 4.8rem;
+		aspect-ratio: 2 / 3;
 		padding: 0;
 		border: 0;
 		border-radius: 0.72rem;
 		background: transparent;
 		cursor: pointer;
 		transition: transform 0.15s;
+	}
+	.dev.side {
+		width: 100%;
 	}
 	.dev:hover:not(:disabled) {
 		outline: 2px solid var(--accent);

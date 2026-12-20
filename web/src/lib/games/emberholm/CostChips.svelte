@@ -1,73 +1,53 @@
 <!--
-	A cost as the resources' painted round pictures, ringed in their colour: one per card (one you
-	lack is faded, its ring dashed), or in a dense row one per kind with its count.
+	Emberholm adapter over shared `design/CostChips`: maps resource/commodity `Counts` into
+	`CostToken[]` with painted images, terrain colour rings, and lacking-resource feedback.
+	Automatically groups 4+ card costs (e.g. City: 2× Grain, 3× Ore) so tiles never overflow.
 -->
-<script lang="ts">
-	import { countsText, type Counts } from '#lib/engine/emberholm.js';
-	import { useArt } from '#lib/skins/art.js';
+<script lang="ts" module>
+	import { GOOD_NAMES, type Counts } from '#lib/engine/emberholm.js';
+	import type { CostToken } from '#lib/design/CostChips.svelte';
 	import { GOOD_VARS } from './art.js';
 	import { paint } from './paint.js';
 
-	let { cost, dense, have }: { cost: Counts; dense: boolean; have: Counts } = $props();
-	const art = useArt('emberholm');
+	export function costTokens(cost: readonly number[], have: Counts, artRoot: string): CostToken[] {
+		const out: CostToken[] = [];
+		for (let r = 0; r < cost.length; r++) {
+			const need = cost[r] ?? 0;
+			if (!need) continue;
+			out.push({
+				id: `g${r}`,
+				img: paint.res(artRoot, r),
+				label: GOOD_NAMES[r] ?? `good ${r}`,
+				need,
+				have: have[r] ?? 0,
+				tone: `var(${GOOD_VARS[r]})`
+			});
+		}
+		return out;
+	}
 </script>
 
-{#snippet chip(r: number, lacking: boolean)}
-	<span class="chip" class:lacking style="--c: var({GOOD_VARS[r]})">
-		<img src={paint.res(art(), r)} alt="" draggable="false" />
-	</span>
-{/snippet}
+<script lang="ts">
+	import SharedCostChips from '#lib/design/CostChips.svelte';
+	import { countsText } from '#lib/engine/emberholm.js';
+	import { useArt } from '#lib/skins/art.js';
 
-<span class="cost-row" class:dense aria-label="costs {countsText(cost)}">
-	{#each cost as n, r (r)}
-		{#if n && dense}
-			<span class="flex items-center gap-px text-[0.68rem] font-semibold tabular-nums">
-				{#if n > 1}{n}{/if}
-				{@render chip(r, have[r] < n)}
-			</span>
-		{:else}
-			{#each { length: n } as _, k (k)}
-				{@render chip(r, k >= have[r])}
-			{/each}
-		{/if}
-	{/each}
-</span>
+	interface Props {
+		cost: readonly number[];
+		dense?: boolean;
+		have: Counts;
+		groupAt?: number;
+		class?: string;
+	}
+	let { cost, dense = false, have, groupAt = 3, class: klass = '' }: Props = $props();
+	const art = useArt('emberholm');
+	const tokens = $derived(costTokens(cost, have, art()));
+</script>
 
-<style>
-	.cost-row {
-		display: flex;
-		align-items: center;
-		gap: 2px;
-	}
-	.chip {
-		display: block;
-		width: 1.3rem;
-		height: 1.3rem;
-		flex: none;
-		overflow: hidden;
-		border-radius: 50%;
-		box-shadow: 0 0 0 1.5px var(--c);
-	}
-	.dense {
-		gap: 4px;
-	}
-	.dense .chip {
-		width: 0.95rem;
-		height: 0.95rem;
-	}
-	.chip img {
-		width: 100%;
-		height: 100%;
-		object-fit: cover;
-	}
-	/* a card you don't have yet: faded, its ring dashed */
-	.chip.lacking {
-		box-shadow: none;
-		outline: 1.5px dashed var(--c);
-		outline-offset: -1px;
-	}
-	.chip.lacking img {
-		opacity: 0.4;
-		filter: grayscale(0.8);
-	}
-</style>
+<SharedCostChips
+	{tokens}
+	{dense}
+	{groupAt}
+	label="costs {countsText(cost as Counts)}"
+	class={klass}
+/>

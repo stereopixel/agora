@@ -32,7 +32,7 @@ export function panelStats(
 					value: p.count,
 					of: p.limit,
 					label: isHand ? (p.count === 1 ? 'card' : 'cards') : p.id,
-					pic: pic?.(p.id),
+					pic: pic?.(p.id) ?? p.pic,
 					glyph: PILE_GLYPHS[p.tone],
 					tip: !p.limit
 						? isHand
@@ -50,7 +50,7 @@ export function panelStats(
 				value: s.value,
 				of: s.max,
 				label: s.id,
-				pic: pic?.(s.id),
+				pic: pic?.(s.id) ?? s.pic,
 				glyph: s.glyph,
 				tip: s.explain ? `${s.label}. ${s.explain}` : s.label
 			}))

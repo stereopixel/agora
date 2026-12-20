@@ -20,7 +20,9 @@
 </script>
 
 {#snippet face()}
-	{#if stat.glyph}
+	{#if stat.pic}
+		<img src={stat.pic} alt="" class="pic" style="width:{px}px;height:{px}px" draggable="false" />
+	{:else if stat.glyph}
 		<svg
 			viewBox={stat.glyph.viewBox}
 			width={px}
@@ -65,6 +67,10 @@
 		stroke-width: 1.8;
 		stroke-linecap: round;
 		stroke-linejoin: round;
+	}
+	.pic {
+		flex: none;
+		object-fit: contain;
 	}
 	svg.fill {
 		fill: var(--c);

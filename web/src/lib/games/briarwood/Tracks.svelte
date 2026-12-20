@@ -8,7 +8,7 @@
 	import { tooltip } from '#lib/design/tooltip.js';
 	import { RULES, WORKS, WORKS_NAME } from './data.js';
 	import { worksSpaceHelp } from './explain.js';
-	import { GLYPHS } from './mat.js';
+	import { ART } from './px.js';
 
 	interface Props {
 		marquise: Marquise;
@@ -39,9 +39,12 @@
 						{:else}
 							<span class="font-semibold">+{RULES.worksPoints[k][i]}</span>
 							<span class="flex items-center gap-0.5">
-								{cost}<svg viewBox={GLYPHS.timber.viewBox} class="size-3" aria-hidden="true">
-									<path d={GLYPHS.timber.d} fill="none" stroke="currentColor" stroke-width="2.4" />
-								</svg>
+								{cost}<img
+									src={ART.href('timber')}
+									alt=""
+									class="size-3.5 object-contain"
+									draggable="false"
+								/>
 							</span>
 						{/if}
 					</li>

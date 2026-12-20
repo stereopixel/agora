@@ -6,6 +6,7 @@
 -->
 <script lang="ts">
 	import ArtCard from '#lib/design/ArtCard.svelte';
+	import CardStrip from '#lib/design/CardStrip.svelte';
 	import { ITEM_NAME, SUIT_NAME, cardOf, cardText } from './data.js';
 	import SuitGlyph from './SuitGlyph.svelte';
 	import { ART } from './px.js';
@@ -14,8 +15,11 @@
 		face: number | null;
 		/** Compact: one line (the Edict, the discard pile). */
 		small?: boolean;
+		glow?: boolean;
+		dim?: boolean;
+		selected?: boolean;
 	}
-	let { face, small = false }: Props = $props();
+	let { face, small = false, glow = false, dim = false, selected = false }: Props = $props();
 	const d = $derived(face === null ? undefined : cardOf(face));
 	const emblem = $derived.by(() => {
 		if (!d) return '';
@@ -49,13 +53,11 @@
 {#if !d}
 	<div class="back card aspect-[5/7] size-full rounded-xl" aria-hidden="true"></div>
 {:else if small}
-	<div
-		class="paper-sm card flex h-8 items-center gap-1.5 rounded-md px-1.5 text-xs font-semibold"
-		style:--suit="var(--bw-{d.suit})"
-	>
-		<SuitGlyph suit={d.suit} size={20} />
-		<span class="truncate">{d.name}</span>
-	</div>
+	<CardStrip name={d.name} tone="var(--bw-{d.suit})" {glow} {dim} {selected} class="w-full">
+		{#snippet lead()}
+			<SuitGlyph suit={d.suit} size={18} />
+		{/snippet}
+	</CardStrip>
 {:else}
 	<div class="bw-card size-full" style:--suit="var(--bw-{d.suit})">
 		<ArtCard
@@ -64,6 +66,9 @@
 			aspect="5/7"
 			tone="var(--bw-{d.suit})"
 			scrim="14 22 16"
+			{glow}
+			{dim}
+			{selected}
 			label="{d.name}, {SUIT_NAME[d.suit]}: {effect}"
 		>
 			{#snippet topLeft()}
@@ -170,13 +175,6 @@
 			margin-top: 0.15rem;
 			padding: 0.1rem 0.35rem;
 		}
-	}
-	.paper-sm {
-		background: var(--night, var(--surface));
-		color: var(--on-night, var(--ink));
-		border: 1px solid color-mix(in srgb, var(--suit) 55%, var(--line));
-		border-left: 3.5px solid var(--suit);
-		box-shadow: var(--shadow-card, 0 1px 3px rgb(0 0 0 / 0.35));
 	}
 	.back {
 		background: repeating-linear-gradient(

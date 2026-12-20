@@ -69,7 +69,7 @@ PROGRESS = (
 )  # Ashfleet's progress cards (ASHFLEET.md A9), named as the engine names them
 CARDS = (
     RESOURCES
-    + ("knight", "trailblazers", "harvest", "market", "relic", "back")
+    + ("knight", "trailblazers", "harvest", "market", "relic", "back", "back-resource")
     + COMMODITIES
     + ("back-trade", "back-politics", "back-science")
     + PROGRESS

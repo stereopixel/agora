@@ -23,15 +23,17 @@
 	import Results from '#lib/screens/Results.svelte';
 	import StallNotice from '../StallNotice.svelte';
 	import { watchChange } from '../changes.svelte.js';
-	import { News } from '../news.svelte.js';
+	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import { useSounds } from '../sounds.svelte.js';
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
+	import ReadCard from '../ReadCard.svelte';
 	import Board from './Board.svelte';
+	import CardFace from './CardFace.svelte';
 	import HowToPlay from './HowToPlay.svelte';
-	import Market from './Market.svelte';
+	import Market, { type ReadTarget } from './Market.svelte';
 	import Monastery from './Monastery.svelte';
 	import MyMat from './MyMat.svelte';
 	import PromptMove from './PromptMove.svelte';
@@ -119,6 +121,7 @@
 	});
 
 	let monastery = $state(false);
+	let reading = $state<ReadTarget | null>(null);
 	let monasteryDialog = $state<HTMLDialogElement>();
 	$effect(() => {
 		if (!monasteryDialog) return;
@@ -195,7 +198,6 @@
 	let log = $state<{ id: number; text: string }[]>([]);
 	let logId = 0;
 	let was: PublicView | null = null;
-	const news = new News();
 	const flips = (p: PublicView['players'][number]) => p.upgraded.filter(Boolean).length;
 	$effect(() => {
 		const p = pub;
@@ -207,15 +209,13 @@
 				p.players.forEach((q, s) => {
 					if (flips(q) > flips(was!.players[s])) note(`${who(s)} flipped a tile.`);
 				});
-			if (prefs.keepNews) {
-				const n = newsBetween(was, p, { who });
-				if (n) news.add(n);
-			}
 			was = p;
 		});
 	});
-	$effect(() => {
-		if (!prefs.keepNews) untrack(() => news.clear());
+	const news = useDiffNewsFeed({
+		view: () => pub ?? null,
+		resetWhen: (prev, next) => next.turn < prev.turn,
+		diff: (prev, next) => newsBetween(prev, next, { who })
 	});
 
 	const ending = $derived(
@@ -333,7 +333,7 @@
 						style="padding-top: {room.top + 8}px; padding-bottom: {room.bottom + 10}px"
 					>
 						<div class="table-shell mx-auto flex w-full max-w-[1880px] flex-col gap-3">
-							<Market {pub} {me} {plan} />
+							<Market {pub} {me} {plan} onread={(t) => (reading = t)} />
 							{#if !sideMode}
 								{@render monasteryCard()}
 							{/if}
@@ -399,6 +399,22 @@
 			rule="Most points wins"
 			{home}
 			{again}
+		/>
+	{/if}
+	{#if reading}
+		{@const r = reading}
+		{#snippet readFace()}
+			{#if r.type === 'guest'}
+				<CardFace face={r.face} width={260} />
+			{:else}
+				<CardFace kind={r.kind} width={260} />
+			{/if}
+		{/snippet}
+		<ReadCard
+			bind:open={() => reading !== null, (v) => (reading = v ? reading : null)}
+			name={r.name}
+			face={readFace}
+			playable={false}
 		/>
 	{/if}
 </GameShell>
