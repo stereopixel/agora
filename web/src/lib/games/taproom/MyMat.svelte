@@ -129,7 +129,7 @@
 		border-radius: 0.75rem;
 		background:
 			radial-gradient(circle at center, rgb(246 236 214 / 0.12), rgb(20 12 7 / 0.35)),
-			url('/art/taproom/storybook/coaster.webp') center / 110px no-repeat;
+			var(--art-tp-coaster) center / 110px no-repeat;
 	}
 	.tray.row {
 		flex-wrap: nowrap;

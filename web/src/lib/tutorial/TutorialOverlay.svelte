@@ -81,7 +81,7 @@
 	.inspect-bar.dock-bottom-right {
 		top: auto;
 		left: auto;
-		bottom: 0.75rem;
+		bottom: calc(var(--table-bar-h, 0px) + 0.75rem);
 		right: 0.75rem;
 	}
 </style>

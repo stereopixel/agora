@@ -126,8 +126,6 @@ describe('what just happened', () => {
 			}
 			now = end;
 		};
-		// runes aren't compiled under bun test: plain fields will do
-		(globalThis as Record<string, unknown>).$state ??= <T>(v: T) => v;
 		return { clock, run };
 	}
 	const view = (seq: number, events: Event[]) =>

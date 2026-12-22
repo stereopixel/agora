@@ -1,7 +1,8 @@
 <!--
-	The landing's first screen: a night band with the headline, join and host on the left and the
-	painted table (`/art/site/hero-*.webp`, from `art/site/hero.jpeg`) behind it, faded to night on
-	the headline's side. The band stays dark in both modes so the art reads the same.
+	The landing's first screen, a kraft band: on the left a stamped badge, the headline and the
+	table pass (join with a code); on the right the painted game-night table (`/art/site/hero-*.webp`,
+	from `art/site/hero.jpeg`) framed like a taped photo, with a slip pinned over its corner (your
+	unfinished games, or a practice table to start).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -12,69 +13,80 @@
 
 	interface Props {
 		onJoin: (code: string) => void;
-		/** Games to get back to, under the actions. */
-		resume?: Snippet;
+		/** How many games there are, for the badge and caption. */
+		count: number;
+		/** The slip pinned over the photo. */
+		slip: Snippet;
 	}
-	let { onJoin, resume }: Props = $props();
+	let { onJoin, count, slip }: Props = $props();
 </script>
 
-<section class="hero relative overflow-hidden bg-night text-on-night">
-	<img
-		src={heroSrc(1200)}
-		srcset={HERO.map((w) => `${heroSrc(w)} ${w}w`).join(', ')}
-		sizes="100vw"
-		alt=""
-		fetchpriority="high"
-		class="absolute inset-0 size-full object-cover object-[62%_50%] md:object-right"
-	/>
-	<div class="scrim" aria-hidden="true"></div>
+<section class="overflow-hidden border-b-2 border-rule bg-kraft/60">
 	<div
-		class="relative mx-auto grid w-full max-w-6xl items-center gap-6 px-4 py-10 sm:px-8 md:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] md:py-16"
+		class="mx-auto grid w-full max-w-7xl items-center gap-8 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-12"
 	>
-		<div class="relative z-10">
-			<h1 class="font-brand text-[2.5rem] leading-[1.04] font-extrabold sm:text-[3.5rem]">
-				Game night,<br />any night
+		<div class="flex flex-col gap-6 lg:col-span-6">
+			<span
+				class="stamp -rotate-1 self-start rounded border-2 border-rule bg-ochre-soft px-3 py-1 text-ink"
+			>
+				{count} board games · in your browser
+			</span>
+			<h1
+				class="font-brand text-[2.5rem] leading-none font-extrabold tracking-tight sm:text-5xl md:text-6xl"
+			>
+				Pull a box.<br /><span class="text-accent">Deal the table.</span>
 			</h1>
-			<p class="mt-4 max-w-[30rem] text-lg leading-relaxed text-on-night-soft">
-				Pick a game, send your friends a code and play right in the browser. No downloads, no
-				sign-up.
+			<p class="max-w-lg text-base leading-relaxed text-ink-soft md:text-lg">
+				No installs, no sign-up, and the same table controls in every game. Have a code? Show your
+				pass below, or pull a box off the shelf.
 			</p>
 			<JoinBar {onJoin} />
-			{#if resume}<div class="mt-5 grid max-w-md gap-2">{@render resume()}</div>{/if}
+		</div>
+
+		<div class="relative lg:col-span-6 lg:pb-8">
+			<div class="photo relative rounded-xl border-2 border-rule bg-surface p-3 pb-4">
+				<div class="tape" aria-hidden="true"></div>
+				<div class="overflow-hidden rounded-lg border-2 border-rule">
+					<img
+						src={heroSrc(1200)}
+						srcset={HERO.map((w) => `${heroSrc(w)} ${w}w`).join(', ')}
+						sizes="(min-width: 1024px) 40vw, 100vw"
+						alt=""
+						fetchpriority="high"
+						class="h-64 w-full object-cover sm:h-80"
+					/>
+				</div>
+				<p class="mt-3 flex items-center justify-between gap-2 px-1 sm:justify-end">
+					<span class="stamp text-ink sm:hidden">Game night · any night</span>
+					<span class="stamp">{count} boards ready</span>
+				</p>
+			</div>
+			<div class="slip mt-5 sm:absolute sm:-bottom-2 sm:-left-4 sm:mt-0 sm:w-80">
+				{@render slip()}
+			</div>
 		</div>
 	</div>
 </section>
 
 <style>
-	.hero::before {
-		content: '';
-		position: absolute;
-		inset: 0;
-		background: radial-gradient(
-			60% 80% at 75% 55%,
-			color-mix(in srgb, var(--night-accent) 14%, transparent),
-			transparent 70%
-		);
-		pointer-events: none;
+	.photo {
+		box-shadow: 8px 8px 0 var(--rule);
+		rotate: 1deg;
 	}
-	.scrim {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			90deg,
-			color-mix(in srgb, var(--night) 92%, transparent) 15%,
-			color-mix(in srgb, var(--night) 60%, transparent) 42%,
-			transparent 65%
-		);
+	.slip {
+		rotate: -1deg;
 	}
-	@media (max-width: 767.98px) {
-		.scrim {
-			background: linear-gradient(
-				180deg,
-				color-mix(in srgb, var(--night) 55%, transparent),
-				color-mix(in srgb, var(--night) 80%, transparent) 40%,
-				var(--night) 62%
-			);
-		}
+	/* masking tape over the photo's top edge */
+	.tape {
+		position: absolute;
+		top: -0.75rem;
+		left: 50%;
+		z-index: 1;
+		width: 6rem;
+		height: 1.5rem;
+		translate: -50% 0;
+		rotate: -2deg;
+		background: color-mix(in srgb, var(--ochre-soft) 90%, transparent);
+		border: 1px solid color-mix(in srgb, var(--rule) 40%, transparent);
 	}
 </style>

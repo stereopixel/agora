@@ -51,20 +51,23 @@
 		display: grid;
 		align-content: start;
 		gap: 0.3em;
-		border: 2px solid transparent;
-		border-radius: var(--plate-radius);
-		background: var(--surface-2);
+		border: 2px solid var(--rule);
+		border-radius: 0.625rem;
+		background: var(--surface);
 		padding: 0.6em;
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 	.step.now {
 		border-color: var(--accent);
+		box-shadow: 3px 3px 0 var(--accent);
 	}
 	.pic {
 		display: grid;
 		height: 9.5em;
 		place-items: center;
 		margin-bottom: 0.3em;
-		border-radius: var(--plate-radius-sm);
+		border: 1.5px solid var(--rule);
+		border-radius: 0.4rem;
 		/* the game's own ground behind the picture (`--rb-pic`, e.g. a meadow texture) */
 		background: var(--rb-pic, var(--line));
 		overflow: hidden;
@@ -73,7 +76,9 @@
 		display: flex;
 		align-items: center;
 		gap: 0.45em;
-		font-weight: 650;
+		font-family: var(--font-brand);
+		font-size: 1.05em;
+		font-weight: 800;
 	}
 	.n {
 		display: grid;
@@ -81,9 +86,14 @@
 		width: 1.45em;
 		height: 1.45em;
 		place-items: center;
-		border-radius: 0.35em;
+		border-radius: 0.3em;
+		background: var(--ink);
+		font-family: var(--font-mono);
+		font-size: 0.72em;
+		color: var(--surface);
+	}
+	.now .n {
 		background: var(--accent);
-		font-size: 0.8em;
 		color: var(--accent-ink);
 	}
 	/* done: the tick colour on its own soft ground, readable in light and dark */
@@ -93,11 +103,15 @@
 		box-shadow: inset 0 0 0 1.5px var(--good);
 	}
 	.tag {
+		rotate: -3deg;
 		border-radius: 0.3em;
 		background: var(--accent);
 		padding: 0.05em 0.45em;
-		font-size: 0.72em;
-		font-weight: 700;
+		font-family: var(--font-mono);
+		font-size: 0.66em;
+		font-weight: 800;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
 		color: var(--accent-ink);
 	}
 	.text {

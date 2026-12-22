@@ -1,36 +1,66 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/inter';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource-variable/bricolage-grotesque';
+@import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/fraunces';
-@import '@fontsource-variable/sora';
+/* the tables' body font until each table is refit to the zine style (`plate-ink`) */
+@import '@fontsource-variable/inter';
 
 /*
- * Design tokens ("storefront"). The site around the games is a calm game-launcher store: a
- * near-white page in light, deep ink-blue at night, one teal accent, and dark "night" bands
- * (hero, shop showcase) that stay dark in both modes so painted art reads the same. Colour is
- * kept for meaning: players (seat colours), your turn (accent), danger, and item rarity.
- * Components use these through the Tailwind theme below (bg-surface, text-ink, bg-accent…), never
- * raw hex. The frame's colours are `light-dark()` pairs, following the `color-scheme` set for
- * Auto, Light and Dark.
+ * Design tokens ("zine"). The site is a printed tabletop zine: warm paper, cream cards and kraft
+ * bands, everything ruled in 2px ink with hard offset shadows (`--rule`, `--shadow-hard`), one
+ * vermilion accent, mono "stamp" labels, Bricolage Grotesque headings over Plus Jakarta Sans. At
+ * night ("night zine") the paper turns warm black and the ink cream. Colour is kept for meaning:
+ * players (seat colours), your turn and the main action (accent), danger, and item rarity. Dark
+ * "night" bands (the shop's showcase) stay dark in both modes so painted art reads the same.
+ * Components use these through the Tailwind theme below (bg-surface, text-ink, border-rule,
+ * bg-accent…), never raw hex. The frame's colours are `light-dark()` pairs, following the
+ * `color-scheme` set for Auto, Light and Dark.
  *
  * Each game paints its own table with the --table and --plate tokens (skins and table themes
  * override those); cards keep their colours in both themes.
  */
 :root {
-	--bg: light-dark(#f5f6f8, #0d1016);
-	--surface: light-dark(#ffffff, #161b24);
-	--surface-2: light-dark(#eceef2, #1e2531);
-	--sunken: light-dark(#e3e6eb, #090b10);
-	--ink: light-dark(#0d1016, #eef2f7);
-	--ink-soft: light-dark(#4f5a6b, #a3aebe);
-	--ink-faint: light-dark(#5f6b7c, #8f9aab);
-	--line: light-dark(#dde1e7, #2a3342);
-	--line-strong: light-dark(#c3c9d3, #3b4658);
+	--bg: light-dark(#f4ede2, #16130f);
+	--surface: light-dark(#fffbf4, #211c17);
+	--surface-2: light-dark(#e8dec8, #2d261e);
+	--sunken: light-dark(#ddd0b4, #0e0c09);
+	--ink: light-dark(#171412, #f4ede2);
+	--ink-soft: light-dark(#574e45, #c9bdab);
+	--ink-faint: light-dark(#665c52, #ada190);
+	/* soft dividers inside a card; the ink rule round things is --rule */
+	--line: light-dark(#d9cdb6, #3b3229);
+	--line-strong: light-dark(#a89a82, #5c4f40);
+	--rule: light-dark(#171412, #e9dfcf);
+	/* the hard offset shadow under cards and buttons */
+	--shadow-ink: light-dark(#171412, #000000);
+	--kraft: light-dark(#e8dec8, #2d261e);
+	/* masking tape and stamped badges */
+	--ochre-soft: light-dark(#fef3c7, #4a3612);
 
-	--accent: light-dark(#0b7a6d, #38d6c2);
-	--accent-ink: light-dark(#ffffff, #06211d);
-	--accent-soft: light-dark(#d6f2ee, #0f3a35);
-	/* A second, cooler accent for links and secondary actions. */
-	--link: light-dark(#2a5bd7, #8ab4ff);
+	--accent: light-dark(#c8341b, #ff6a4d);
+	--accent-hover: light-dark(#a32712, #ff8569);
+	--accent-ink: light-dark(#ffffff, #1c0904);
+	--accent-soft: light-dark(#f9e0d8, #3f1a11);
+	/* A second, cooler accent (cobalt) for links and secondary actions. */
+	--link: light-dark(#1d4ed8, #8ab4ff);
+
+	/*
+	 * The shape of shared controls (buttons, panels, fields, chips). `plate-ink` and `paper-ink`
+	 * put back the old soft look inside the game tables until each table is refit to the zine.
+	 */
+	--ui-w: 2px;
+	--ui-solid-w: 2px;
+	--ui-line: var(--rule);
+	--ui-radius: 0.5rem;
+	--ui-radius-lg: 0.625rem;
+	--ui-radius-panel: 0.75rem;
+	--ui-weight: 700;
+	--ui-shadow: 2px 2px 0 var(--shadow-ink);
+	--ui-shadow-press: 0 0 0 var(--shadow-ink);
+	--ui-panel-line: var(--rule);
+	--ui-panel-shadow: 4px 4px 0 var(--shadow-ink);
+	--ui-tag-w: 1px;
 
 	/* Night bands: the hero, the shop's showcase and item tiles stay dark in both modes. */
 	--night: #0b0e14;
@@ -60,13 +90,13 @@
 	--ribbon: #c8213f;
 	--ribbon-ink: #ffffff;
 
-	--danger: #bb2d1b;
-	--danger-soft: #fbe7e4;
-	--danger-ink: #ffffff;
-	--good: #127644;
-	--good-soft: #e1f4ea;
+	--danger: light-dark(#bb2d1b, #ff7a66);
+	--danger-soft: light-dark(#fbe7e4, #3a1b17);
+	--danger-ink: light-dark(#ffffff, #0d0e11);
+	--good: light-dark(#145335, #4cc98b);
+	--good-soft: light-dark(#e1f4ea, #12301f);
 	--warn: light-dark(#7f5200, #f0b440);
-	--warn-soft: #fbf0d9;
+	--warn-soft: light-dark(#fbf0d9, #33270f);
 
 	/* One colour and shape per seat, so a player is recognisable everywhere. */
 	--seat-0: #d55e00;
@@ -85,6 +115,15 @@
 	--on-seat-5: #ffffff;
 	--on-seat-6: #ffffff;
 	--on-seat-7: #ffffff;
+	/* A seat's colour deep enough for small words in --on-seat-N on it (a "Give" tag): AA. */
+	--seat-tag-0: #c05500;
+	--seat-tag-1: #287baf;
+	--seat-tag-2: #008561;
+	--seat-tag-3: #e0a100;
+	--seat-tag-4: #cc79a7;
+	--seat-tag-5: #936e42;
+	--seat-tag-6: #6b7583;
+	--seat-tag-7: #677d25;
 
 	/* The game table (skins override these). */
 	--table: #2b3138;
@@ -222,13 +261,15 @@
 	--plate-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
 	--plate-blur: 10px;
 	--font-table: var(--font-display);
-	--rule-bg: #fbf6ec;
-	--rule-card: #f1e7d3;
-	--rule-line: #e0d0b2;
-	--rule-ink: #2b2118;
-	--rule-soft: #614c38;
-	--rule-accent: #8a4b08;
-	--rule-accent-ink: #fff8ea;
+	/* the rulebook's page: the site's own paper and ink, light and dark (a table theme may set its
+	   own, `design/themes.ts`) */
+	--rule-bg: var(--surface);
+	--rule-card: var(--surface-2);
+	--rule-line: var(--line);
+	--rule-ink: var(--ink);
+	--rule-soft: var(--ink-soft);
+	--rule-accent: var(--accent);
+	--rule-accent-ink: var(--accent-ink);
 
 	/*
 	 * Theme props (premium skins): what a theme draws on its plates, read only by `Deco.svelte`.
@@ -376,18 +417,14 @@
 		0 18px 50px -12px light-dark(rgb(62 36 16 / 0.32), rgb(0 0 0 / 0.7)),
 		0 2px 6px light-dark(rgb(62 36 16 / 0.1), rgb(0 0 0 / 0.4));
 	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.18), 0 6px 14px -6px rgb(0 0 0 / 0.35);
+	--shadow-hard: 4px 4px 0 var(--shadow-ink);
+	--shadow-hard-sm: 2px 2px 0 var(--shadow-ink);
 
 	color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
-		--danger: #ff7a66;
-		--danger-soft: #3a1b17;
-		--danger-ink: #0d0e11;
-		--good: #4cc98b;
-		--good-soft: #12301f;
-		--warn-soft: #33270f;
 		--table: #252a31;
 		--table-2: #181c21;
 		--qs-street: #8e897e;
@@ -418,12 +455,6 @@
 	}
 }
 :root[data-theme='dark'] {
-	--danger: #ff7a66;
-	--danger-soft: #3a1b17;
-	--danger-ink: #0d0e11;
-	--good: #4cc98b;
-	--good-soft: #12301f;
-	--warn-soft: #33270f;
 	--table: #252a31;
 	--table-2: #181c21;
 	--qs-street: #8e897e;
@@ -454,12 +485,20 @@
 }
 
 @theme inline {
-	--font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
-	--font-mono: ui-monospace, 'SF Mono', 'JetBrains Mono', Menlo, monospace;
+	--font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 	/* Table headings, faction titles, and player names; numbers stay in the sans. */
 	--font-display: 'Fraunces Variable', Georgia, ui-serif, serif;
-	/* The site's own headings (landing, shop, profile): the store's geometric sans. */
-	--font-brand: 'Sora Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	/* The site's own headings (landing, shop, profile): the zine's grotesque. */
+	--font-brand: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
+	/* The tables' body text until their refit (`plate-ink`). */
+	--font-legacy: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--color-rule: var(--rule);
+	--color-kraft: var(--kraft);
+	--color-ochre-soft: var(--ochre-soft);
+	--color-accent-hover: var(--accent-hover);
+	--shadow-hard: var(--shadow-hard);
+	--shadow-hard-sm: var(--shadow-hard-sm);
 	--color-link: var(--link);
 	--color-night: var(--night);
 	--color-night-2: var(--night-2);
@@ -519,7 +558,6 @@
 		background: var(--bg);
 		color: var(--ink);
 		font-family: var(--font-sans);
-		font-feature-settings: 'cv11', 'ss01';
 		-webkit-font-smoothing: antialiased;
 		-webkit-tap-highlight-color: transparent;
 	}
@@ -551,40 +589,102 @@
 	color: var(--on-table);
 }
 
-/* Buttons are utilities so they compose with other classes. */
+/*
+ * Buttons are utilities so they compose with other classes. Zine buttons: ink-ruled, bold, the
+ * solid ones on a hard shadow that they press into. Their shape is the `--ui-*` tokens.
+ */
 @utility btn {
-	@apply inline-flex h-11 items-center justify-center gap-2 rounded-xl px-4 text-[0.9375rem] font-semibold whitespace-nowrap transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-45;
+	@apply inline-flex h-11 items-center justify-center gap-2 px-4 text-[0.9375rem] whitespace-nowrap transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-45;
+	border-radius: var(--ui-radius);
+	font-weight: var(--ui-weight);
 }
 @utility btn-sm {
 	@apply h-9 rounded-lg px-3 text-sm;
 }
 @utility btn-lg {
-	@apply h-13 rounded-2xl px-6 text-base;
+	@apply h-13 px-6 text-base;
+	border-radius: var(--ui-radius-lg);
+}
+/* the solid buttons' rule and press */
+@utility btn-solid {
+	@apply btn;
+	border: var(--ui-solid-w) solid var(--ui-line);
+	box-shadow: var(--ui-shadow);
+	&:not(:disabled):active {
+		box-shadow: var(--ui-shadow-press);
+		translate: 1px 1px;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		&:not(:disabled):active {
+			translate: none;
+		}
+	}
 }
 /* The main action: ink on paper. */
 @utility btn-primary {
-	@apply btn bg-ink text-bg not-disabled:hover:opacity-88 not-disabled:active:scale-[0.98] disabled:bg-sunken disabled:text-ink-faint disabled:opacity-100;
+	@apply btn-solid bg-ink text-bg not-disabled:hover:opacity-88 disabled:bg-sunken disabled:text-ink-faint disabled:opacity-100 disabled:shadow-none;
 }
-/* The one thing to do right now in a game ("Pass", "Agree"). */
+/* The one thing to do right now ("Pass", "Agree", "Sit at table"). */
 @utility btn-accent {
-	@apply btn bg-accent text-accent-ink not-disabled:hover:opacity-90 not-disabled:active:scale-[0.98];
+	@apply btn-solid bg-accent text-accent-ink not-disabled:hover:bg-accent-hover;
 }
 @utility btn-secondary {
-	@apply btn border border-line-strong bg-surface text-ink not-disabled:hover:bg-surface-2;
+	@apply btn bg-surface text-ink not-disabled:hover:bg-surface-2;
+	border: var(--ui-w) solid var(--ui-line);
 }
 @utility btn-ghost {
 	@apply btn text-ink-soft not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink;
 }
 @utility btn-danger {
-	@apply btn bg-danger text-danger-ink not-disabled:hover:opacity-90;
+	@apply btn-solid bg-danger text-danger-ink not-disabled:hover:opacity-90;
 }
 @utility btn-icon {
-	@apply inline-grid size-11 shrink-0 place-items-center rounded-xl text-ink-soft transition duration-150 select-none not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink disabled:opacity-40;
+	@apply inline-grid size-11 shrink-0 place-items-center text-ink-soft transition duration-150 select-none not-disabled:hover:bg-surface-2 not-disabled:hover:text-ink disabled:opacity-40;
+	border-radius: var(--ui-radius);
 }
 
-/* A flat card on the page. */
+/* A card on the page: ruled in ink on its hard shadow. */
 @utility panel {
-	@apply rounded-2xl border border-line bg-surface;
+	@apply bg-surface;
+	border: var(--ui-w) solid var(--ui-panel-line);
+	border-radius: var(--ui-radius-panel);
+	box-shadow: var(--ui-panel-shadow);
+}
+
+/* The mono label stamped on tickets and boxes ("Admit one · table pass", "Box 01"). */
+@utility stamp {
+	@apply font-mono text-xs font-bold tracking-wider text-ink-soft uppercase;
+}
+
+/* The page's dotted paper. */
+@utility paper-grain {
+	background-image: radial-gradient(
+		color-mix(in srgb, var(--ink) 7%, transparent) 1px,
+		transparent 1px
+	);
+	background-size: 16px 16px;
+}
+
+/* A box on the shelf: its hard shadow, lifting under the pointer (still with reduced motion). */
+@utility box-lift {
+	box-shadow:
+		6px 6px 0 var(--shadow-ink),
+		10px 10px 0 color-mix(in srgb, var(--shadow-ink) 12%, transparent);
+	transition:
+		translate 0.18s var(--ease-out),
+		box-shadow 0.18s var(--ease-out);
+	&:hover {
+		translate: -2px -3px;
+		box-shadow:
+			9px 9px 0 var(--shadow-ink),
+			14px 14px 0 color-mix(in srgb, var(--shadow-ink) 14%, transparent);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+		&:hover {
+			translate: none;
+		}
+	}
 }
 
 /* Small label above a field or section. */
@@ -593,7 +693,9 @@
 }
 
 @utility field {
-	@apply h-11 w-full rounded-xl border border-line-strong bg-surface px-3.5 text-base text-ink transition placeholder:text-ink-faint focus:border-accent focus:outline-none focus-visible:outline-none;
+	@apply h-11 w-full bg-surface px-3.5 text-base text-ink transition placeholder:text-ink-faint focus:border-accent focus:outline-none focus-visible:outline-none;
+	border: var(--ui-w) solid var(--ui-line);
+	border-radius: var(--ui-radius);
 	box-shadow: 0 0 0 0 transparent;
 	&:focus {
 		box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
@@ -602,7 +704,8 @@
 
 /* A small label chip ("Host", "Moon Shooter"). */
 @utility tag {
-	@apply inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs font-medium whitespace-nowrap text-ink;
+	@apply inline-flex h-6 items-center gap-1 rounded-full bg-surface-2 px-2.5 text-xs font-semibold whitespace-nowrap text-ink;
+	border: var(--ui-tag-w) solid var(--ui-line);
 }
 
 /*
@@ -634,15 +737,69 @@
 	   pale plate ink cannot be read) */
 	--danger-soft: var(--plate-sunk);
 	--danger-ink: var(--plate);
+	/* the old soft controls, until this table is refit to the zine; a refit table (`zine-table`)
+	   hands its plates the zine's shapes through the `--zine-*` values */
+	--ui-w: var(--zine-w, 1px);
+	--ui-solid-w: var(--zine-w, 0px);
+	--ui-line: var(--zine-rule, var(--line-strong));
+	--ui-radius: var(--zine-radius, 0.75rem);
+	--ui-radius-lg: var(--zine-radius-lg, 1rem);
+	--ui-radius-panel: var(--zine-radius-panel, 1rem);
+	--ui-weight: var(--zine-weight, 600);
+	--ui-shadow: var(--zine-shadow, none);
+	--ui-shadow-press: var(--zine-shadow-press, none);
+	--ui-panel-line: var(--zine-rule, var(--line));
+	--ui-panel-shadow: var(--zine-panel-shadow, none);
+	--ui-tag-w: var(--zine-tag-w, 0px);
+	--accent-hover: color-mix(in srgb, var(--accent) 90%, transparent);
+	font-family: var(--zine-font, var(--font-legacy));
 }
 @utility plate {
 	@apply plate-ink;
 	background: var(--plate-fill);
 	color: var(--on-plate);
-	border: 1px solid var(--plate-frame);
+	border: var(--zine-w, 1px) solid var(--plate-frame);
 	border-radius: var(--plate-radius);
 	box-shadow: var(--plate-shadow);
 	backdrop-filter: blur(var(--plate-blur));
+}
+/*
+ * A table refit to the zine (`GameShell tone="zine"`): its plates are the site's own cards, paper
+ * and ink in light, the night zine in dark, ruled in 2px ink on hard shadows, in the site's fonts.
+ * The painted board is untouched. A table theme (`design/themes.ts`) still recolours the plates:
+ * its values arrive inline on the same element and win over these.
+ */
+@utility zine-table {
+	--plate: var(--bg);
+	--plate-2: var(--surface-2);
+	--plate-sunk: var(--sunken);
+	--plate-edge: var(--rule);
+	--plate-line: var(--line-strong);
+	--on-plate: var(--ink);
+	--on-plate-soft: var(--ink-soft);
+	--on-plate-hot: var(--accent);
+	--on-plate-good: var(--good);
+	--on-plate-danger: var(--danger);
+	--plate-fill: var(--surface);
+	--plate-frame: var(--rule);
+	--plate-radius: 0.75rem;
+	--plate-radius-sm: 0.5rem;
+	--plate-shadow: var(--shadow-hard-sm);
+	--plate-blur: 0px;
+	--font-table: var(--font-brand);
+	--zine-w: 2px;
+	--zine-rule: var(--rule);
+	--zine-radius: 0.5rem;
+	--zine-radius-lg: 0.625rem;
+	--zine-radius-panel: 0.75rem;
+	--zine-weight: 700;
+	--zine-shadow: 2px 2px 0 var(--shadow-ink);
+	--zine-shadow-press: 0 0 0 var(--shadow-ink);
+	--zine-panel-shadow: 3px 3px 0 var(--shadow-ink);
+	--zine-tag-w: 1px;
+	--zine-font: var(--font-sans);
+	--zine-well-line: var(--line);
+	font-family: var(--font-sans);
 }
 /*
  * The paper's ink without the paper: every theme token inside remapped (the accent and the good,
@@ -664,6 +821,22 @@
 	--good: var(--on-paper-good);
 	--warn: var(--on-paper-hot);
 	--danger: var(--on-paper-danger);
+	/* the old soft controls, until this table is refit to the zine; a refit table (`zine-table`)
+	   hands its plates the zine's shapes through the `--zine-*` values */
+	--ui-w: var(--zine-w, 1px);
+	--ui-solid-w: var(--zine-w, 0px);
+	--ui-line: var(--zine-rule, var(--line-strong));
+	--ui-radius: var(--zine-radius, 0.75rem);
+	--ui-radius-lg: var(--zine-radius-lg, 1rem);
+	--ui-radius-panel: var(--zine-radius-panel, 1rem);
+	--ui-weight: var(--zine-weight, 600);
+	--ui-shadow: var(--zine-shadow, none);
+	--ui-shadow-press: var(--zine-shadow-press, none);
+	--ui-panel-line: var(--zine-rule, var(--line));
+	--ui-panel-shadow: var(--zine-panel-shadow, none);
+	--ui-tag-w: var(--zine-tag-w, 0px);
+	--accent-hover: color-mix(in srgb, var(--accent) 90%, transparent);
+	font-family: var(--zine-font, var(--font-legacy));
 }
 /* Parchment inset on a plate or card face, its own ink. */
 @utility paper {
@@ -678,7 +851,7 @@
 @utility well {
 	background: var(--plate-sunk);
 	color: var(--on-plate);
-	border: 1px solid rgb(255 255 255 / 0.07);
+	border: 1px solid var(--zine-well-line, rgb(255 255 255 / 0.07));
 	border-radius: 4px;
 }
 /* A number on a table: big, bold, tabular, never the display serif. */
@@ -688,6 +861,57 @@
 	font-variant-numeric: tabular-nums;
 	letter-spacing: -0.02em;
 }
+/*
+ * The spotlight (`design/table/spotlight.svelte.ts`): a thing in a trade or choice being made, lit
+ * where it lives. `spot-lit` rings it in `--lit` (the colour of whose it becomes) and breathes
+ * unless motion is reduced; it takes no room, so lighting moves nothing. `spot-tag` is the word on
+ * it ("Give", "Get"), solid in that colour (`--lit-tag`, the seat's `--seat-tag-N`, deep enough
+ * for small words; `--lit-ink` on it). `spot-dim` steps everything else in
+ * a lit place back.
+ */
+@utility spot-lit {
+	outline: 3px solid var(--lit);
+	outline-offset: 2px;
+	box-shadow: 0 0 0 6px color-mix(in srgb, var(--lit) 35%, transparent);
+	animation: spot-breathe 1.6s ease-in-out infinite;
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+	}
+}
+@utility spot-tag {
+	border-radius: 0.25rem;
+	background: var(--lit-tag, var(--lit));
+	color: var(--lit-ink, var(--surface));
+	box-shadow: 0 0 0 1.5px var(--surface);
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+}
+@utility spot-dim {
+	opacity: 0.32;
+	filter: saturate(0.35);
+	transition:
+		opacity 0.15s,
+		filter 0.15s;
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+@keyframes spot-breathe {
+	50% {
+		box-shadow: 0 0 0 9px color-mix(in srgb, var(--lit) 10%, transparent);
+	}
+}
+/* Text that reads over a painted board: a halo of the surface round each letter. */
+@utility text-halo {
+	text-shadow:
+		0 0 1px var(--surface),
+		0 0 2px var(--surface),
+		0 0 3px var(--surface),
+		0 0 6px var(--surface);
+}
+
 /* A text link inside prose. */
 @utility link {
 	@apply font-medium text-accent hover:underline;

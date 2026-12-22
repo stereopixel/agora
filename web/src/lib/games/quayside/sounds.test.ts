@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Offer } from '#lib/engine/quayside.js';
-import type { BusinessBeat, SinglesBeat } from './beats.svelte.js';
+import type { BusinessBeat, SinglesBeat } from './story.js';
 import { beatCues, cuesFor, type Heard } from './sounds.js';
 
 const lots = (owners: (number | null)[]) => owners.map((owner) => ({ owner, shop: null }));
@@ -24,17 +24,11 @@ describe('cuesFor', () => {
 		expect(cuesFor(view({ year: 2 }), view({ year: 1 }), 0)).toEqual([]);
 	});
 
-	test('a shop sounds as a piece: yours full, others quieter and panned', () => {
-		const [mine] = cuesFor(view(), view({ shops: [1, 0, 0] }), 0);
-		const [theirs] = cuesFor(view(), view({ shops: [0, 0, 1] }), 0);
-		expect(mine).toMatchObject({ id: 'piece.place', gain: 1, pan: 0 });
-		expect(theirs.gain).toBeLessThan(1);
-		expect(theirs.pan).not.toBe(0);
-	});
-
-	test('sealed builds opening together are one reveal', () => {
-		const out = cuesFor(view(), view({ shops: [1, 2, 0] }), 0);
-		expect(ids(out)).toEqual(['quayside.reveal', 'piece.place', 'piece.place']);
+	test('shops, deals and deeds kept sound with their story steps, not here', () => {
+		const deal = { year: 0, offer: offer(1, 2, 0) };
+		expect(cuesFor(view(), view({ shops: [1, 2, 0] }), 0)).toEqual([]);
+		expect(cuesFor(view(), view({ deals: [deal] }), 0)).toEqual([]);
+		expect(cuesFor(view(), view({ lots: lots([0, 1, null]) }), 0)).toEqual([]);
 	});
 
 	test("an offer to you or to anyone sounds; your own and others' private ones do not", () => {
@@ -45,10 +39,7 @@ describe('cuesFor', () => {
 		expect(at(offer(4, 1, 2))).toEqual([]);
 	});
 
-	test('a deal struck, deeds kept, a new year', () => {
-		const deal = { year: 0, offer: offer(1, 2, 0) };
-		expect(ids(cuesFor(view(), view({ deals: [deal] }), 0))).toEqual(['quayside.deal']);
-		expect(ids(cuesFor(view(), view({ lots: lots([0, 1, null]) }), 0))).toEqual(['card.flip']);
+	test('a new year', () => {
 		expect(ids(cuesFor(view(), view({ year: 1 }), 0))).toEqual(['quayside.year']);
 	});
 

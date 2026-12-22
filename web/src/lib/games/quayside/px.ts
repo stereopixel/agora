@@ -1,6 +1,6 @@
 /**
  * Quayside's sprites, read through the shared `PxArt` (`games/pixel.ts`): the 12 shop tiles (their
- * grey frame tinted to each seat), the claim post and the number plate. Every sprite is painted
+ * grey frame tinted to each seat), the lot flag and shop house (`symbols.ts`) and the number plate. Every sprite is painted
  * (the `storybook` art set, `art/kit/compose_quayside.py`) and sized in art pixels from `kit.json`.
  * Also the lot geometry & camera framing helpers the board and effects share.
  */

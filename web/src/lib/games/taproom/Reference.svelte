@@ -20,6 +20,9 @@
 	import { paint } from './paint.js';
 	import { PLAY_STEPS, SCORE_POINTS, type ScorePic } from './reference.js';
 	import { eveningTrack } from './track.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
+
+	const art = useArt('taproom');
 
 	interface Props {
 		phase?: PhaseName;
@@ -79,7 +82,7 @@
 	{/if}
 {/snippet}
 
-<div class="rules tp-rules">
+<div class="rules tp-rules" style:--tp-rules-floor={cssUrl(paint.floor(art()))}>
 	<section>
 		<h3>One evening</h3>
 		<StepCards {steps}>
@@ -209,7 +212,7 @@
 
 <style>
 	.tp-rules {
-		--rb-pic: url('/art/taproom/storybook/floor.webp') center / 240px repeat;
+		--rb-pic: var(--tp-rules-floor) center / 240px repeat;
 		max-width: 58em;
 	}
 	.moon-art {

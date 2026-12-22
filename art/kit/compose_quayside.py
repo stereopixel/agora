@@ -7,6 +7,9 @@ Reads the cleaned kit (`art/kit/clean/quayside/<skin>/`, from `quayside.py clean
 - `water.webp`: seamless harbour water continuation matched to `town.webp`'s southern edge;
 - `tile-<trade>.webp` & `tile-<trade>.seat-N.webp` (and `@2x`): shop tiles with seat-tinted frames;
 - `stake.webp` & `stake.seat-N.webp` (and `@2x`): claim posts tinted whole per seat;
+- `flag.webp` & `flag.seat-N.webp` (and `@2x`): the owned-lot symbol, tinted whole per seat;
+- `shop.webp` & `shop.seat-N.webp` (and `@2x`): the built-shop symbol, tinted whole per seat;
+- `tile.webp` & `tile.seat-N.webp` (and `@2x`): the tile-in-hand symbol (a sealed paper), tinted whole per seat;
 - `plate.webp` (and `@2x`): completion-count number plate;
 - `preview.webp`: cropped town swatch with sample shops for the look picker & store;
 - `pilot.webp` (with `--pilot`): full city with sample shops, stakes & lot numbers for sign-off;
@@ -32,7 +35,7 @@ from followers_marchwall import seat_colours  # noqa: E402
 ART = 2  # web pixels per art pixel at 1x
 SHOP = 90  # a shop tile's width in art px: one lot (`LOT_PX = 96`) with a thin margin
 PROPS = {"plate": 30}
-SEAT_PROPS = {"stake": 70}
+SEAT_PROPS = {"stake": 70, "flag": 70, "shop": 62, "tile": 62}  # flag: owned lot; shop: built shop; tile: a shop tile in hand
 GUIDES = Path(__file__).parent / "guides"
 
 

@@ -97,7 +97,7 @@
 	}
 	@container stage (min-width: 40rem) and (min-height: 902px) {
 		.board {
-			max-width: min(132rem, max(40rem, calc((100cqh - 24.375rem) * 1.22)));
+			max-width: min(132rem, max(40rem, calc((100cqh - 27.5rem) * 1.22)));
 		}
 	}
 	/* While a contract is negotiated or flown it leads (phones see it without scrolling). */

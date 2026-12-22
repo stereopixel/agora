@@ -58,14 +58,7 @@
 		/** Optional per-rival body rendered inside the rail `SeatPanel`. */
 		extra?: Snippet<[RivalEntry]>;
 	}
-	let {
-		variant,
-		rivals,
-		railShow = true,
-		tut,
-		class: klass = '',
-		extra
-	}: Props = $props();
+	let { variant, rivals, railShow = true, tut, class: klass = '', extra }: Props = $props();
 </script>
 
 {#if variant === 'rail'}

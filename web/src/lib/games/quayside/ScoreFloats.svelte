@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { TRADES, marksShort } from '#lib/engine/quayside.js';
-	import type { Beat } from './beats.svelte.js';
+	import type { Beat } from './story.js';
 	import { lotAnchor, lotPerimeter } from './px.js';
 
 	interface Props {

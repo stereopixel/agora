@@ -1,7 +1,7 @@
 <!--
 	Quayside's guide-painted Dutch canal & harbour city (`town@2x.webp`), plus seamless harbour
 	water below the southern edge and delicate architectural lot seams over the 85 open sandstone
-	courtyard plots. Decoration only: `Board.svelte` draws lot numbers, stakes, shop tiles and
+	courtyard plots. Decoration only: `Board.svelte` draws lot numbers, flags, shop tiles and
 	business outlines over it.
 -->
 <script lang="ts">

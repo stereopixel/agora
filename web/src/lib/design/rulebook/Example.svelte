@@ -27,8 +27,9 @@
 		display: grid;
 		gap: 0.75em;
 		margin-top: 0.9em;
-		border-left: 3px solid var(--accent);
-		border-radius: 0 0.6rem 0.6rem 0;
+		border: 2px solid var(--rule);
+		border-left: 6px solid var(--accent);
+		border-radius: 0.5rem;
 		background: var(--surface-2);
 		padding: 0.8em 1em;
 		font-size: 0.94em;
@@ -45,11 +46,12 @@
 	}
 	.rb-tag {
 		margin-bottom: 0.2em;
-		font-size: 0.8125rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 800;
+		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		color: var(--accent);
+		color: var(--ink);
 	}
 	.words :global(p + p) {
 		margin-top: 0.5em;

@@ -49,8 +49,10 @@
 		display: grid;
 		align-content: start;
 		justify-items: center;
-		border-radius: var(--plate-radius);
-		background: var(--surface-2);
+		border: 2px solid var(--rule);
+		border-radius: 0.625rem;
+		background: var(--surface);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 		padding: 0.6em 0.6em 0.75em;
 		text-align: center;
 	}
@@ -60,12 +62,15 @@
 		height: 7.5em;
 		overflow: hidden;
 		place-items: center;
-		border-radius: var(--plate-radius-sm);
+		border: 1.5px solid var(--rule);
+		border-radius: 0.4rem;
 		background: var(--rb-pic, var(--line));
 	}
 	.value {
 		margin-top: 0.3em;
+		font-family: var(--font-brand);
 		font-size: 2em;
+		font-weight: 800;
 		line-height: 1;
 		color: var(--accent);
 	}

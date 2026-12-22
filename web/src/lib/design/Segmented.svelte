@@ -64,7 +64,9 @@
 </script>
 
 <div
-	class="seg relative grid rounded-xl p-1 {tone === 'table' ? 'bg-black/25' : 'bg-sunken'} {klass}"
+	class="seg relative grid rounded-xl p-1 {tone === 'table'
+		? 'bg-black/25'
+		: 'zine bg-sunken'} {klass}"
 	class:tight
 	style="grid-template-columns: repeat({options.length}, minmax(0, 1fr)); --i: {index}; --n: {options.length}"
 	role={kind === 'tabs' ? 'tablist' : 'radiogroup'}
@@ -75,7 +77,7 @@
 	<span
 		class="thumb pointer-events-none absolute inset-y-1 left-1 rounded-lg {tone === 'table'
 			? 'bg-white/15'
-			: 'bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.12),0_0_0_1px_var(--line)]'}"
+			: 'zine-thumb bg-surface'}"
 		aria-hidden="true"
 	></span>
 	{#each options as o, i (o.value)}
@@ -132,6 +134,16 @@
 			overflow: hidden;
 			clip-path: inset(50%);
 		}
+	}
+	/* the zine: a ruled well, the chosen one a card on its hard shadow (`--ui-*`) */
+	.zine {
+		border: var(--ui-tag-w) solid var(--ui-line);
+		border-radius: var(--ui-radius-lg);
+	}
+	.zine-thumb {
+		border: var(--ui-w) solid var(--ui-line);
+		border-radius: var(--ui-radius);
+		box-shadow: var(--ui-shadow);
 	}
 	.thumb {
 		width: calc((100% - 0.5rem) / var(--n));

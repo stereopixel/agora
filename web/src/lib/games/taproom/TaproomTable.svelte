@@ -19,6 +19,7 @@
 	import { throttle, voiceOf } from '#lib/audio/cue.js';
 	import { prefs } from '#lib/prefs.svelte.js';
 	import { artRoot, provideArt } from '#lib/skins/art.js';
+	import { artVars } from '#lib/skins/art-vars.svelte.js';
 	import type { Action, PrivateView, PublicView } from '#lib/engine/taproom.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
@@ -72,6 +73,17 @@
 		skins
 	}));
 	provideArt(() => artRoot('taproom', watch.art));
+	artVars(() => {
+		const root = artRoot('taproom', watch.art);
+		return {
+			'tp-floor': paint.floor(root),
+			'tp-surround': paint.surround(root),
+			'tp-monastery-board': paint.monasteryBoard(root),
+			'tp-tavern-board': paint.tavernBoard(root),
+			'tp-table-empty': paint.tableEmpty(root),
+			'tp-coaster': paint.coaster(root)
+		};
+	});
 	const { name, who, avatar } = watch;
 
 	const snap = $derived(rs.snapshot);
@@ -449,7 +461,7 @@
 	:global(.tp-table) {
 		background:
 			radial-gradient(ellipse at center, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.42)),
-			url('/art/taproom/storybook/surround.webp') center / 340px repeat;
+			var(--art-tp-surround) center / 340px repeat;
 		color: var(--on-plate);
 	}
 	.rival-frame {
@@ -581,7 +593,7 @@
 		border: 1px solid rgb(214 176 106 / 0.45);
 		background:
 			linear-gradient(180deg, rgb(14 20 34 / 0.72), rgb(22 15 10 / 0.84)),
-			url('/art/taproom/storybook/monastery-board.webp') center / cover no-repeat;
+			var(--art-tp-monastery-board) center / cover no-repeat;
 		color: #f6ecd6;
 		text-align: left;
 		cursor: pointer;

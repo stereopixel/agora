@@ -64,7 +64,7 @@
 	import Sheet from '#lib/design/Sheet.svelte';
 	import { toast } from '#lib/design/toast.svelte.js';
 	import { itemName } from '#lib/skins/catalog.js';
-	import { games } from '#lib/engine/index.js';
+	import { games, gameTime } from '#lib/engine/index.js';
 	import QuaysideTable from '#lib/games/quayside/QuaysideTable.svelte';
 	import EmberholmTable from '#lib/games/emberholm/EmberholmTable.svelte';
 	import BriarwoodTable from '#lib/games/briarwood/BriarwoodTable.svelte';
@@ -417,7 +417,7 @@
 							id: 'quayside',
 							name: 'Quayside',
 							blurb: games()[0].blurb,
-							time: games()[0].time,
+							time: gameTime(games()[0].minutes),
 							details: '4 players · six years of trading',
 							expansions: [],
 							rules: '/rules?game=quayside',
@@ -434,7 +434,7 @@
 								id: 'emberholm',
 								name: eh.name,
 								blurb: eh.blurb,
-								time: eh.time,
+								time: gameTime(eh.minutes),
 								details: '4 players · raiders and guards, first to 13',
 								expansions: ['Ashfleet'],
 								rules: '/rules?game=emberholm&expansion=ashfleet',

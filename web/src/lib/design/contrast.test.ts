@@ -41,6 +41,14 @@ const PAIRS: [string, string][] = [
 	['accent', 'accent-ink'],
 	['surface', 'link'],
 	['bg', 'link'],
+	// the zine: kraft bands, stamps and badges, accent and good text on paper and cards
+	['kraft', 'ink'],
+	['kraft', 'ink-soft'],
+	['ochre-soft', 'ink'],
+	['bg', 'accent'],
+	['surface', 'accent'],
+	['surface', 'good'],
+	['bg', 'danger'],
 	// the site's night bands and shop tiles (both modes)
 	['night', 'on-night'],
 	['night', 'on-night-soft'],
@@ -80,7 +88,9 @@ const PAIRS: [string, string][] = [
 		(c) => [`bw-${c}`, 'bw-on-cloth'] as [string, string]
 	),
 	// Marchwall
-	['mw-cloth', 'on-plate']
+	['mw-cloth', 'on-plate'],
+	// the spotlight's small words on a seat's colour ("Give", "Get")
+	...[0, 1, 2, 3, 4, 5, 6, 7].map((i): [string, string] => [`seat-tag-${i}`, `on-seat-${i}`])
 ];
 
 /** What a table theme colours: the plates and the rulebook's page. */

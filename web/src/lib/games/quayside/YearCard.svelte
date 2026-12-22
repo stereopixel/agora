@@ -13,6 +13,7 @@
 
 <div class="year-pill plate" data-tut="year-pill" aria-label="Year {year + 1} of {years}">
 	<span class="label">Year</span>
+	<span class="short" aria-hidden="true">{year + 1}/{years}</span>
 	<ol class="years">
 		{#each { length: years }, i (i)}
 			<li
@@ -35,12 +36,26 @@
 		border-radius: 999px;
 	}
 	.label {
-		font-family: var(--font-display);
-		font-size: 0.85rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
 		font-weight: 700;
 		letter-spacing: 0.04em;
 		text-transform: uppercase;
 		color: var(--on-plate-soft);
+	}
+	.short {
+		display: none;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	/* a phone's header: "Year 3/6" */
+	@media (max-width: 639px) {
+		.years {
+			display: none !important;
+		}
+		.short {
+			display: inline;
+		}
 	}
 	.years {
 		display: flex;
@@ -65,7 +80,6 @@
 		border-color: transparent;
 		background: var(--plate-2);
 		color: var(--on-plate-soft);
-		opacity: 0.72;
 	}
 	.years li.now {
 		border: 2px solid var(--on-plate-hot);

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { IDENTITY, applyCamera, clampPan } from './pan-zoom.js';
+import { IDENTITY, applyCamera, clampPan, frameBox } from './pan-zoom.js';
 
 const base = { x: 0, y: 0, w: 1000, h: 600 };
 
@@ -25,5 +25,24 @@ describe('clampPan', () => {
 		expect(view.x + view.w).toBeLessThanOrEqual(bounds.x1 + 1e-6);
 		expect(view.y).toBeGreaterThanOrEqual(bounds.y0 - 1e-6);
 		expect(view.y + view.h).toBeLessThanOrEqual(bounds.y1 + 1e-6);
+	});
+});
+
+describe('frameBox', () => {
+	const base = { x: 0, y: 0, w: 20, h: 40 };
+	const room = { w: 400, h: 800 };
+	test('a small box low on the board is zoomed into the part clear above the card', () => {
+		const box = { x0: 8, y0: 34, x1: 12, y1: 36 };
+		const cam = frameBox(base, box, room, 400);
+		const v = applyCamera(base, cam);
+		const px = 400 / v.w;
+		// the box's middle sits in the middle of the clear part, and the whole box shows there
+		expect(((box.y0 + box.y1) / 2 - v.y) * px).toBeCloseTo(200, 0);
+		expect((box.y1 - v.y) * px).toBeLessThanOrEqual(400);
+		expect(cam.scale).toBeGreaterThan(1);
+	});
+	test('a box as big as the board zooms only a little, never past the fit', () => {
+		const cam = frameBox(base, { x0: 0, y0: 0, x1: 20, y1: 40 }, room, 400);
+		expect(cam.scale).toBeCloseTo(1.25);
 	});
 });

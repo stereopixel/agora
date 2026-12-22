@@ -379,6 +379,11 @@ export interface GameOption {
 	}[];
 }
 
+/** A game's length in words: "45–60 min". */
+export function gameTime([lo, hi]: readonly [number, number]): string {
+	return lo === hi ? `${lo} min` : `${lo}–${hi} min`;
+}
+
 export type OptionValue = number | string | boolean;
 
 export interface GameInfo {
@@ -390,8 +395,12 @@ export interface GameInfo {
 	blurb: string;
 	/** How the game goes, in three short steps, for the landing's game details. */
 	howItPlays: readonly [string, string, string];
-	/** How long a game takes, roughly. */
-	time: string;
+	/** How long a game takes, roughly, in minutes (`gameTime` words it). */
+	minutes: readonly [number, number];
+	/** Its kind of game in a word or two, for the shelf ("Trading", "Deck-building"). */
+	genre: string;
+	/** How much there is to it, for the shelf's filter. */
+	weight: 'light' | 'medium' | 'heavy';
 	seats: [number, number];
 	/** Table size the host sheet suggests, when the game takes a range. */
 	defaultSeats?: number;
@@ -418,7 +427,9 @@ const GAMES = {
 			'Trade freely: lots, shops and money all change hands.',
 			'Join shops of one trade into bigger businesses; they pay far more.'
 		],
-		time: '45–60 min',
+		minutes: [45, 60],
+		genre: 'Trading',
+		weight: 'medium',
 		seats: [3, 5],
 		defaultSeats: 4,
 		defaultConfig: {},
@@ -436,7 +447,9 @@ const GAMES = {
 			'Move warriors, build and battle across the glades in Dawn, Day and Dusk.',
 			'Score points your faction’s way. First to 30 wins.'
 		],
-		time: '60–90 min',
+		minutes: [60, 90],
+		genre: 'Asymmetric war',
+		weight: 'heavy',
 		seats: [2, 4],
 		defaultConfig: {
 			board: 'standard',
@@ -542,7 +555,9 @@ const GAMES = {
 			'Pick a contract from Dispatch and negotiate shares with allies.',
 			'Roll hazard dice, play cards together and race to 10 Prestige.'
 		],
-		time: '45–75 min',
+		minutes: [45, 75],
+		genre: 'Deck-building',
+		weight: 'heavy',
 		// D2.6: three to five crew; two with hired hands; one alone for ten rounds (D13).
 		seats: [1, 5],
 		defaultSeats: 4,
@@ -577,7 +592,9 @@ const GAMES = {
 			'Trade resources with other players or at the harbours.',
 			'Build roads, settlements and cities. First to 10 points wins.'
 		],
-		time: '60–90 min',
+		minutes: [60, 90],
+		genre: 'Hex settling',
+		weight: 'medium',
 		// 5–6 players play the larger island with paired turns (R1.1, R3.3).
 		seats: [3, 6],
 		defaultSeats: 4,
@@ -631,7 +648,9 @@ const GAMES = {
 			'Send a follower onto a road, town, priory or field it touches.',
 			'Completed roads, towns and priories score and return your followers.'
 		],
-		time: '30–50 min',
+		minutes: [30, 50],
+		genre: 'Tile-laying',
+		weight: 'light',
 		seats: [2, 5],
 		defaultSeats: 3,
 		defaultConfig: { farmers: true },
@@ -659,7 +678,9 @@ const GAMES = {
 			'Draft white dice around the table and place them on your tavern.',
 			'Earn thalers and beer to upgrade equipment and attract nobles over eight evenings.'
 		],
-		time: '35–50 min',
+		minutes: [35, 50],
+		genre: 'Dice & deck-building',
+		weight: 'light',
 		seats: [2, 4],
 		defaultSeats: 4,
 		defaultConfig: {},

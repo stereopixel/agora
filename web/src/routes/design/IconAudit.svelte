@@ -15,6 +15,7 @@
 	import { paint as tpPaint } from '#lib/games/taproom/paint.js';
 	import { paint as dwPaint } from '#lib/games/driftwake/paint.js';
 	import { ART as QS_ART } from '#lib/games/quayside/px.js';
+	import { qsPic } from '#lib/games/quayside/symbols.js';
 	import { followerHref as mwFollower, tileHref as mwTile } from '#lib/games/marchwall/px.js';
 
 	const ehRoot = artRoot('emberholm');
@@ -35,8 +36,22 @@
 					label: 'City',
 					art: ehPaint.piece(ehRoot, 'city', 0),
 					tokens: [
-						{ id: 'grain', img: ehPaint.res(ehRoot, 3), label: 'grain', need: 2, have: 2, tone: 'var(--eh-grain)' },
-						{ id: 'ore', img: ehPaint.res(ehRoot, 4), label: 'ore', need: 3, have: 1, tone: 'var(--eh-ore)' }
+						{
+							id: 'grain',
+							img: ehPaint.res(ehRoot, 3),
+							label: 'grain',
+							need: 2,
+							have: 2,
+							tone: 'var(--eh-grain)'
+						},
+						{
+							id: 'ore',
+							img: ehPaint.res(ehRoot, 4),
+							label: 'ore',
+							need: 3,
+							have: 1,
+							tone: 'var(--eh-ore)'
+						}
 					],
 					why: 'Need 2 ore',
 					onclick: noop
@@ -46,20 +61,60 @@
 					label: 'Dev card',
 					art: ehPaint.card(ehRoot, 'back'),
 					tokens: [
-						{ id: 'wool', img: ehPaint.res(ehRoot, 2), label: 'wool', need: 1, have: 1, tone: 'var(--eh-wool)' },
-						{ id: 'grain', img: ehPaint.res(ehRoot, 3), label: 'grain', need: 1, have: 1, tone: 'var(--eh-grain)' },
-						{ id: 'ore', img: ehPaint.res(ehRoot, 4), label: 'ore', need: 1, have: 1, tone: 'var(--eh-ore)' }
+						{
+							id: 'wool',
+							img: ehPaint.res(ehRoot, 2),
+							label: 'wool',
+							need: 1,
+							have: 1,
+							tone: 'var(--eh-wool)'
+						},
+						{
+							id: 'grain',
+							img: ehPaint.res(ehRoot, 3),
+							label: 'grain',
+							need: 1,
+							have: 1,
+							tone: 'var(--eh-grain)'
+						},
+						{
+							id: 'ore',
+							img: ehPaint.res(ehRoot, 4),
+							label: 'ore',
+							need: 1,
+							have: 1,
+							tone: 'var(--eh-ore)'
+						}
 					],
 					why: null,
 					onclick: noop
 				}
 			],
 			tokens: [
-				{ id: 'brick', img: ehPaint.res(ehRoot, 1), label: 'brick', need: 1, have: 1, tone: 'var(--eh-brick)' },
-				{ id: 'lumber', img: ehPaint.res(ehRoot, 0), label: 'lumber', need: 1, have: 0, tone: 'var(--eh-lumber)' }
+				{
+					id: 'brick',
+					img: ehPaint.res(ehRoot, 1),
+					label: 'brick',
+					need: 1,
+					have: 1,
+					tone: 'var(--eh-brick)'
+				},
+				{
+					id: 'lumber',
+					img: ehPaint.res(ehRoot, 0),
+					label: 'lumber',
+					need: 1,
+					have: 0,
+					tone: 'var(--eh-lumber)'
+				}
 			],
 			stats: [
-				{ id: 'settlement', label: 'Settlements', value: 2, pic: ehPaint.piece(ehRoot, 'settlement', 0) },
+				{
+					id: 'settlement',
+					label: 'Settlements',
+					value: 2,
+					pic: ehPaint.piece(ehRoot, 'settlement', 0)
+				},
 				{ id: 'city', label: 'Cities', value: 1, pic: ehPaint.piece(ehRoot, 'city', 0) },
 				{ id: 'cards', label: 'Resources', value: 5, pic: ehPaint.card(ehRoot, 'back-resource') },
 				{ id: 'devs', label: 'Dev cards', value: 3, pic: ehPaint.card(ehRoot, 'back') }
@@ -72,7 +127,9 @@
 					id: 'bw-mill',
 					label: 'Sawmill',
 					art: BW_ART.href('sawmill', 0),
-					tokens: [{ id: 'timber', img: BW_ART.href('timber'), label: 'timber', need: 2, shape: 'plain' }],
+					tokens: [
+						{ id: 'timber', img: BW_ART.href('timber'), label: 'timber', need: 2, shape: 'plain' }
+					],
 					why: null,
 					onclick: noop
 				},
@@ -102,7 +159,16 @@
 					id: 'tp-buy',
 					label: 'Buy a card',
 					art: tpPaint.card({ kind: 'brewer' }),
-					tokens: [{ id: 'thaler', img: tpPaint.chip('thaler'), label: 'Thalers', need: 3, have: 4, shape: 'plain' }],
+					tokens: [
+						{
+							id: 'thaler',
+							img: tpPaint.chip('thaler'),
+							label: 'Thalers',
+							need: 3,
+							have: 4,
+							shape: 'plain'
+						}
+					],
 					why: null,
 					onclick: noop
 				},
@@ -110,13 +176,29 @@
 					id: 'tp-noble',
 					label: 'Recruit Noble',
 					art: tpPaint.card({ type: 'noble' }),
-					tokens: [{ id: 'beer', img: tpPaint.chip('beer'), label: 'Beer', need: 9, have: 5, shape: 'plain' }],
+					tokens: [
+						{
+							id: 'beer',
+							img: tpPaint.chip('beer'),
+							label: 'Beer',
+							need: 9,
+							have: 5,
+							shape: 'plain'
+						}
+					],
 					why: 'Need 4 more Beer',
 					onclick: noop
 				}
 			],
 			tokens: [
-				{ id: 'thaler', img: tpPaint.chip('thaler'), label: 'Thalers', need: 3, have: 3, shape: 'plain' },
+				{
+					id: 'thaler',
+					img: tpPaint.chip('thaler'),
+					label: 'Thalers',
+					need: 3,
+					have: 3,
+					shape: 'plain'
+				},
 				{ id: 'beer', img: tpPaint.chip('beer'), label: 'Beer', need: 3, have: 1, shape: 'plain' }
 			],
 			stats: [
@@ -133,7 +215,16 @@
 					id: 'dw-swap',
 					label: 'Swap Armory',
 					icon: 'swap',
-					tokens: [{ id: 'credits', img: dwPaint.credits(), label: 'Credits', need: 1, have: 2, shape: 'plain' }],
+					tokens: [
+						{
+							id: 'credits',
+							img: dwPaint.credits(),
+							label: 'Credits',
+							need: 1,
+							have: 2,
+							shape: 'plain'
+						}
+					],
 					why: null,
 					onclick: noop
 				},
@@ -147,7 +238,16 @@
 					onclick: noop
 				}
 			],
-			tokens: [{ id: 'credits', img: dwPaint.credits(), label: 'Credits', need: 1, have: 1, shape: 'plain' }],
+			tokens: [
+				{
+					id: 'credits',
+					img: dwPaint.credits(),
+					label: 'Credits',
+					need: 1,
+					have: 1,
+					shape: 'plain'
+				}
+			],
 			stats: [
 				{ id: 'credits', label: 'Credits', value: 5, pic: dwPaint.credits() },
 				{ id: 'objectives', label: 'Objectives', value: 2, pic: dwPaint.objective() },
@@ -177,8 +277,8 @@
 			],
 			tokens: [],
 			stats: [
-				{ id: 'lots', label: 'Lots', value: 3, pic: QS_ART.href('stake', 0) },
-				{ id: 'shops', label: 'Shops', value: 2, pic: QS_ART.href('tile-bakery', 0) }
+				{ id: 'lots', label: 'Lots', value: 3, pic: qsPic('lot', 0) },
+				{ id: 'shops', label: 'Shops', value: 2, pic: qsPic('shop', 0) }
 			]
 		},
 		{

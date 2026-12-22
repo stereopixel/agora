@@ -76,6 +76,12 @@ export function themeOf(seen: Record<string, Skin> | undefined): TableTheme | un
 	return id ? themeById(id) : undefined;
 }
 
+/** An art URL as a CSS `url(...)` value, for a custom property a stylesheet reads
+ * (`style:--bg={cssUrl(paint.floor(art()))}` then `background: var(--bg) ...`): CSS can't know the
+ * art root (the published bucket, or the shown skin's set), so a literal `/art/...` path in a
+ * stylesheet breaks wherever the set isn't served from this site. */
+export const cssUrl = (url: string): string => `url("${url}")`;
+
 const KEY = Symbol('art');
 
 /** Called by a table while it initialises: its art root, read live (a skin may change). */

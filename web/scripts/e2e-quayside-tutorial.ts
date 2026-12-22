@@ -116,6 +116,7 @@ async function main() {
 	// Make direct offer to Ben: Lanterns (trade 2) for Bakery (trade 4)
 	await scrollAndClick(page, '[data-tut="offer-to:2"]');
 	await scrollAndClick(page, '[data-tut="offer-give-tile:2"]');
+	await scrollAndClick(page, '[data-tut="offer-side:take"]');
 	await scrollAndClick(page, '[data-tut="offer-take-tile:4"]');
 	await scrollAndClick(page, '[data-tut="offer-send"]');
 	log('Offer sent to Ben');
@@ -175,6 +176,7 @@ async function main() {
 	for (let i = 0; i < 4; i++) {
 		await scrollAndClick(page, '[data-tut="offer-give-plus"]');
 	}
+	await scrollAndClick(page, '[data-tut="offer-side:take"]');
 	await scrollAndClick(page, '[data-tut="offer-take-lot:24"]');
 	await scrollAndClick(page, '[data-tut="offer-send"]');
 	log('Offer for Lot 25 sent to Ben');

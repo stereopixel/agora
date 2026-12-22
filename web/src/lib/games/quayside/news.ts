@@ -12,12 +12,12 @@ import {
 	type PublicView
 } from '#lib/engine/quayside.js';
 import type { NewsItem, NewsLine } from '../news.js';
-import { LOT } from './mat.js';
+import { QS } from './symbols.js';
 import { bundleText } from './table.logic.js';
 
-/** A coin, as a stroked glyph on a 24-unit grid. */
-export const COIN =
-	'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v8M9.5 10h3.5a1.5 1.5 0 0 1 0 3h-2.5a1.5 1.5 0 0 0 0 3h3.5';
+const LOT = QS.of.lot.glyph.d;
+const COIN = QS.of.money.glyph.d;
+const TILE = QS.of.tile.glyph.d;
 
 export interface NewsCtx {
 	who: (seat: number) => string;
@@ -27,21 +27,21 @@ type View = Pick<PublicView, 'history' | 'deals' | 'lots' | 'tiles' | 'tileTrade
 const lotsPart = (seat: number, n: number): DeltaPart => ({
 	n,
 	color: `var(--seat-${seat})`,
-	icon: LOT.d,
-	label: Math.abs(n) === 1 ? 'lot' : 'lots'
+	icon: LOT,
+	label: QS.of.lot.name[Math.abs(n) === 1 ? 0 : 1]
 });
 const coinPart = (seat: number, n: number): DeltaPart => ({
 	n,
 	text: marksShort(Math.abs(n)),
 	color: `var(--seat-${seat})`,
 	icon: COIN,
-	label: 'marks'
+	label: QS.of.money.name[1]
 });
 const tilePart = (n: number): DeltaPart => ({
 	n,
 	color: 'var(--back-a)',
-	card: true,
-	label: Math.abs(n) === 1 ? 'tile' : 'tiles'
+	icon: TILE,
+	label: QS.of.tile.name[Math.abs(n) === 1 ? 0 : 1]
 });
 
 function dealNews(o: Offer & { to: number }, pub: View, c: NewsCtx): NewsItem {
@@ -55,7 +55,7 @@ function dealNews(o: Offer & { to: number }, pub: View, c: NewsCtx): NewsItem {
 			if (b.tiles.length) parts.push(tilePart(sign * b.tiles.length));
 			if (b.money) parts.push(coinPart(seat, sign * b.money));
 		}
-		const order = (p: DeltaPart) => (p.icon === LOT.d ? 0 : p.card ? 1 : 2);
+		const order = (p: DeltaPart) => (p.icon === LOT ? 0 : p.icon === TILE ? 1 : 2);
 		return { seat, who: c.who(seat), parts: parts.sort((a, b) => order(a) - order(b)) };
 	};
 	const text = (b: Bundle) => bundleText(b, pub.tileTrades);
@@ -96,7 +96,7 @@ function tileNews(was: View, pub: View, c: NewsCtx): NewsItem | null {
 		const trades = [...new Set(drawn.map((t) => t.trade!))];
 		const parts = trades.map((trade) => {
 			const n = drawn.filter((t) => t.trade === trade).length;
-			return { n, color: `var(--trade-${trade})`, card: true, label: TRADES[trade].name };
+			return { n, color: `var(--trade-${trade})`, icon: TILE, label: TRADES[trade].name };
 		});
 		return parts.length ? [{ seat, who: c.who(seat), parts }] : [];
 	});

@@ -29,10 +29,10 @@
 	align-items: center;
 	gap: 0.55em;
 	margin: 0 0 0.5em;
-	font-family: var(--font-display);
-	font-size: 1.4em;
-	font-weight: 650;
-	letter-spacing: -0.015em;
+	font-family: var(--font-brand);
+	font-size: 1.45em;
+	font-weight: 800;
+	letter-spacing: -0.02em;
 	line-height: 1.15;
 	scroll-margin-top: 1rem;
 }
@@ -41,18 +41,25 @@
 	display: grid;
 	flex-shrink: 0;
 	place-items: center;
-	width: 1.45em;
-	height: 1.45em;
+	width: 1.7em;
+	height: 1.7em;
+	border: 2px solid var(--rule);
 	border-radius: 0.3em;
-	background: var(--accent-soft);
-	font-family: var(--font-sans);
-	font-size: 0.68em;
-	color: var(--accent);
+	background: var(--surface);
+	box-shadow: 2px 2px 0 var(--shadow-ink);
+	font-family: var(--font-mono);
+	font-size: 0.6em;
+	font-weight: 800;
+	color: var(--ink);
 }
 .rb-body .rules h4 {
-	margin: 1em 0 0.3em;
-	font-size: 1.05em;
-	font-weight: 650;
+	margin: 1.1em 0 0.35em;
+	font-family: var(--font-mono);
+	font-size: 0.78em;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
 }
 .rb-body .rules p + p,
 .rb-body .rules :is(ul, ol) + p,
@@ -67,6 +74,33 @@
 .rb-body .rules ol {
 	list-style: decimal;
 }
+/* a numbered list's numbers are the zine's boxed numbers, like the rules' own */
+.rb-body .rules ol:not(.plain) {
+	list-style: none;
+	counter-reset: rb-step;
+	padding-left: 0;
+}
+.rb-body .rules ol:not(.plain) > li {
+	position: relative;
+	counter-increment: rb-step;
+	padding-left: 2.2em;
+}
+.rb-body .rules ol:not(.plain) > li::before {
+	content: counter(rb-step);
+	position: absolute;
+	top: 0.15em;
+	left: 0;
+	display: grid;
+	width: 1.5em;
+	height: 1.5em;
+	place-items: center;
+	border: 1.5px solid var(--rule);
+	border-radius: 0.3em;
+	background: var(--surface);
+	font-family: var(--font-mono);
+	font-size: 0.82em;
+	font-weight: 800;
+}
 .rb-body .rules ul {
 	list-style: disc;
 }
@@ -75,14 +109,14 @@
 	padding-left: 0;
 }
 .rb-body .rules :is(b, strong) {
-	font-weight: 650;
+	font-weight: 750;
 }
 .rb-body .rules table {
 	width: 100%;
 	margin-top: 0.75em;
-	border: 1px solid var(--line);
+	border: 2px solid var(--rule);
 	border-collapse: separate;
-	border-radius: 0.75rem;
+	border-radius: 0.5rem;
 	border-spacing: 0;
 	overflow: hidden;
 	font-size: 0.92em;
@@ -100,9 +134,16 @@
 }
 .rb-body .rules thead th {
 	border-top: none;
+	border-bottom: 2px solid var(--rule);
 	background: var(--surface-2);
-	font-weight: 500;
-	color: var(--ink-soft);
+	font-family: var(--font-mono);
+	font-size: 0.82em;
+	font-weight: 700;
+	letter-spacing: 0.03em;
+	color: var(--ink);
+}
+.rb-body .rules tbody th {
+	font-weight: 700;
 }
 .rb-body :is(img, svg) {
 	max-width: 100%;
@@ -122,8 +163,9 @@
 /* a hand-written example (`<p class="example">`); the `Example` component draws its own */
 .rb-body .rules p.example {
 	margin-top: 0.85em;
-	border-left: 3px solid var(--accent);
-	border-radius: 0 0.5rem 0.5rem 0;
+	border: 2px solid var(--rule);
+	border-left: 6px solid var(--accent);
+	border-radius: 0.5rem;
 	background: var(--surface-2);
 	padding: 0.75em 1em;
 	font-size: 0.94em;

@@ -1,12 +1,13 @@
 <!--
 	The town as a painted Dutch canal town (M16): six blocks of numbered raised sandstone lots on
 	cobbled lanes, lawn gardens, the town square and park, and the brick quay and canal along the
-	bottom, run on to every stage edge. An owned lot carries its owner's claim post; a built lot is
+	bottom, run on to every stage edge. An owned lot carries its owner's flag; a built lot is
 	filled by its shop tile (a square with the trade's symbol, its frame in the owner's colour) with
 	the number of shops that complete the business on a plate; every multi-lot business of two or
 	more shops is framed by a luminous perimeter outline in a brighter tint of the owner's colour.
 -->
 <script lang="ts">
+	import { useSpotlight } from '#lib/design/table/spotlight.svelte.js';
 	import { MAP, TRADES, marksShort, type Business, type LotState } from '#lib/engine/quayside.js';
 	import { setBoardPx } from '#lib/games/pixel.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
@@ -22,7 +23,8 @@
 		tradeSprite,
 		UNIT
 	} from './px.js';
-	import type { Beat } from './beats.svelte.js';
+	import { QS } from './symbols.js';
+	import type { Beat } from './story.js';
 	import ScoreFloats from './ScoreFloats.svelte';
 	import PaintedTown from './PaintedTown.svelte';
 	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
@@ -36,7 +38,7 @@
 		picked?: number[];
 		/** Shops planned but not sent (lot → trade): drawn as see-through ghosts. */
 		planned?: Map<number, number>;
-		/** Lots that just changed (a brief pulse). */
+		/** Lots whose new state just landed (`Director.landed`): their face drops in. */
 		fresh?: number[];
 		/** Which lots respond to taps; none if omitted. */
 		tappable?: (lot: number) => boolean;
@@ -77,6 +79,9 @@
 	}: Props = $props();
 
 	const id = $props.id();
+	/** A trade's pieces, lit where they are (`spotlight.svelte.ts`). */
+	const spot = useSpotlight();
+	const litLots = $derived(spot?.all('lot') ?? []);
 
 	const usePortrait = $derived(portrait && HAS_PORTRAIT);
 	const town = $derived(usePortrait ? TOWN_PORTRAIT : TOWN_WIDE);
@@ -143,11 +148,6 @@
 	const markedSet = $derived(new Set(marked));
 	const pickedSet = $derived(new Set(picked));
 	const freshSet = $derived(new Set(fresh));
-	/** `fresh` is in landing order: each lot's wait before it pulses, so a build opens one by one. */
-	const FRESH_STEP = 70;
-	const FRESH_MAX = 560;
-	const freshDelay = (lot: number) =>
-		`${Math.min(FRESH_MAX, Math.max(0, fresh.indexOf(lot)) * FRESH_STEP)}ms`;
 
 	/**
 	 * A tap that misses every live lot by a little (a street, a gap between blocks) goes to the
@@ -248,7 +248,12 @@
 				opacity="0.32"
 			/>
 			<g style={seatSkin(s.owner)}>
-				<PixelSprite art={ART} id="stake" seat={s.owner} at={{ x: o.x + 0.5, y: o.y + 0.96 }} />
+				<PixelSprite
+					art={ART}
+					id={QS.of.lot.art}
+					seat={s.owner}
+					at={{ x: o.x + 0.5, y: o.y + 0.96 }}
+				/>
 			</g>
 		{/if}
 		{#if s.shop === null}
@@ -281,7 +286,42 @@
 			stroke-dasharray="0.16 0.1"
 		/>
 	{/if}
-	{#if pickedSet.has(index)}
+	{@const l = ghost ? undefined : spot?.of('lot', index)}
+	{#if l}
+		<!-- a ring in whose it becomes, on a paper rim, breathing outward (spot-lit's board twin) -->
+		<rect
+			class="lit-breathe"
+			x={o.x - 0.02}
+			y={o.y - 0.02}
+			width="1.04"
+			height="1.04"
+			rx="0.12"
+			fill="none"
+			stroke="var(--seat-{l.seat % 8})"
+		/>
+		<rect
+			x={o.x + 0.04}
+			y={o.y + 0.04}
+			width="0.92"
+			height="0.92"
+			rx="0.08"
+			fill="var(--seat-{l.seat % 8})"
+			fill-opacity="0.18"
+			stroke="var(--surface)"
+			stroke-width="0.2"
+		/>
+		<rect
+			x={o.x + 0.04}
+			y={o.y + 0.04}
+			width="0.92"
+			height="0.92"
+			rx="0.08"
+			fill="none"
+			stroke="var(--seat-{l.seat % 8})"
+			stroke-width="0.13"
+		/>
+	{/if}
+	{#if pickedSet.has(index) && !l}
 		<rect
 			x={o.x + 0.04}
 			y={o.y + 0.04}
@@ -331,7 +371,6 @@
 			<g
 				class="lot live"
 				class:fresh={freshSet.has(lot.index)}
-				style:--fd={freshDelay(lot.index)}
 				data-lot={lot.index}
 				data-fx-lot={lot.index}
 				data-tut="lot:{lot.index}"
@@ -349,7 +388,6 @@
 			<g
 				class="lot"
 				class:fresh={freshSet.has(lot.index)}
-				style:--fd={freshDelay(lot.index)}
 				data-lot={lot.index}
 				data-fx-lot={lot.index}
 				data-tut="lot:{lot.index}"
@@ -431,6 +469,43 @@
 		</g>
 	{/if}
 
+	<!-- A trade's lots: what each does, on a tag over its number (no lines joining them to a form) -->
+	{#if litLots.length}
+		<!-- the rest of the town steps back (spot-dim's board twin): a veil with a window per lot -->
+		<path
+			class="pointer-events-none"
+			aria-hidden="true"
+			fill="#000"
+			fill-opacity="0.45"
+			fill-rule="evenodd"
+			d="M-20 -20H{town.width + 20}V{town.height + 20}H-20Z{litLots
+				.map((l) => lotAt[l.id as number])
+				.filter(Boolean)
+				.map((o) => `M${o.x - 0.12} ${o.y - 0.12}h1.24v1.24h-1.24Z`)
+				.join('')}"
+		/>
+		<g class="pointer-events-none" aria-hidden="true">
+			{#each litLots as l (l.id)}
+				{@const o = lotAt[l.id as number]}
+				{#if o}
+					<rect
+						x={o.x + 0.5 - 0.46}
+						y={o.y - 0.3}
+						width="0.92"
+						height="0.44"
+						rx="0.08"
+						fill="var(--seat-tag-{l.seat % 8})"
+						stroke="var(--surface)"
+						stroke-width="0.05"
+					/>
+					<text class="lit-tag" x={o.x + 0.5} y={o.y - 0.08} fill="var(--on-seat-{l.seat % 8})">
+						{l.role === 'give' ? 'Give' : 'Get'}
+					</text>
+				{/if}
+			{/each}
+		</g>
+	{/if}
+
 	<!-- Map-anchored year-end scoring floats -->
 	{#if beat}
 		{#key beat.id}
@@ -443,6 +518,30 @@
 	.board {
 		font-family: inherit;
 		user-select: none;
+	}
+	.lit-tag {
+		font-size: 0.27px;
+		font-weight: 800;
+		text-transform: uppercase;
+		text-anchor: middle;
+		dominant-baseline: central;
+		letter-spacing: 0.01px;
+	}
+	.lit-breathe {
+		stroke-width: 0.06;
+		stroke-opacity: 0.9;
+		animation: lit-breathe 1.6s ease-in-out infinite;
+	}
+	@keyframes lit-breathe {
+		50% {
+			stroke-width: 0.22;
+			stroke-opacity: 0.35;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.lit-breathe {
+			animation: none;
+		}
 	}
 	.lot-num {
 		font-weight: 700;
@@ -486,24 +585,26 @@
 		}
 	}
 	/* a new shop or owner lands: a small drop and a glow, one lot after another */
+	/* the piece itself lands: drops in from above, squashes, settles (the Director times it) */
 	.lot.fresh .face {
 		transform-box: fill-box;
-		transform-origin: center;
-		animation: fresh 1.2s ease-out var(--fd, 0ms) backwards;
+		transform-origin: 50% 100%;
+		animation: fresh 0.62s cubic-bezier(0.5, 0, 0.4, 1) backwards;
 	}
 	@keyframes fresh {
 		0% {
-			filter: brightness(1.25);
-			transform: scale(1.18);
+			opacity: 0;
+			transform: translateY(-38%) scale(1.18);
 		}
-		25% {
-			transform: scale(0.96);
+		62% {
+			opacity: 1;
+			transform: translateY(0) scale(1.12, 0.86);
 		}
-		40% {
-			transform: scale(1);
+		80% {
+			transform: scale(0.96, 1.05);
 		}
 		100% {
-			filter: none;
+			transform: none;
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {

@@ -1,4 +1,13 @@
-# Effects (pixel FX)
+# Effects (pixel FX), legacy
+
+> **Legacy.** Refit tables tell what happened with the motion kit instead (`docs/motion.md`):
+> one story per update, played one player at a time. Quayside has moved over; the other tables
+> keep these effects until their own refit.
+>
+> Known gap of the legacy path: `BeatQueue` (`games/beats.ts`) plays beats over the latest view,
+> so the next scene (a new hand, the next prompt) can show while the last one is still being
+> told. The motion kit fixes this (the table draws the update the story tells, `docs/motion.md`
+> tenet 4); a table gets it at its refit.
 
 Every table plays its moments the same way: a pixel-art effect where it happened (a claw across
 the glade of a battle, dust where something is built, a burst of gold on the scorer's panel) and

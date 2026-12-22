@@ -11,9 +11,13 @@
 	import Chip from './Chip.svelte';
 	import Die from './Die.svelte';
 	import { RULES, TURN_TRACK } from './data.js';
+	import { paint } from './paint.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
+
+	const art = useArt('taproom');
 </script>
 
-<div class="rules tp-learn">
+<div class="rules tp-learn" style:--tp-rules-floor={cssUrl(paint.floor(art()))}>
 	<Rule
 		title="The goal"
 		lead="Run the best tavern over {RULES.turns} evenings and score the most points."
@@ -208,7 +212,7 @@
 
 <style>
 	.tp-learn {
-		--rb-pic: url('/art/taproom/storybook/floor.webp') center / 240px repeat;
+		--rb-pic: var(--tp-rules-floor) center / 240px repeat;
 	}
 	.fan {
 		display: flex;

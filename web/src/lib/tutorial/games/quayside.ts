@@ -8,6 +8,8 @@ export interface QuaysideDraft {
 	offerTo: number | null;
 	offerGiveLots: number[];
 	offerGiveTrades: number[];
+	/** Whose side the offer form lists. */
+	offerSide?: 'give' | 'take';
 	offerGiveMoney: number;
 	offerTakeLots: number[];
 	offerTakeTrades: number[];
@@ -303,7 +305,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			target: ({ pub }) => (pub.offers.length > 0 ? 'offer-accept' : null),
 			guard: {
 				allowAction: (a) => a.type === 'accept' && a.id === 0,
-				nudge: 'Click Accept on Ada’s offer in the right rail.'
+				nudge: 'Click Accept on Ada’s offer, in the panel over the town.'
 			},
 			completeWhen: ({ ply }) => ply >= 5
 		},
@@ -311,12 +313,14 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'y1-offer-ben',
 			kind: 'action',
 			title: 'Make your own offer to Ben',
-			body: 'Ben holds a Bakery tile you need for Lots 22–24, and he collects Lanterns. Click Offer to Ben, tap your Lanterns tile, tap Ben’s Bakery tile, then Send.',
+			body: 'Ben holds a Bakery tile you need for Lots 22–24, and he collects Lanterns. Click Offer by Ben, tap your Lanterns tile, then Ben’s side and his Bakery tile, then Send.',
 			badge: 'Direct offer',
 			target: ({ draft }) => {
 				if (!draft?.offering || draft.offerTo !== 2) return 'offer-to:2';
-				if (!draft.offerGiveTrades.includes(LANTERNS)) return `offer-give-tile:${LANTERNS}`;
-				if (!draft.offerTakeTrades.includes(BAKERY)) return `offer-take-tile:${BAKERY}`;
+				if (!draft.offerGiveTrades.includes(LANTERNS))
+					return draft.offerSide === 'take' ? 'offer-side:give' : `offer-give-tile:${LANTERNS}`;
+				if (!draft.offerTakeTrades.includes(BAKERY))
+					return draft.offerSide === 'take' ? `offer-take-tile:${BAKERY}` : 'offer-side:take';
 				return 'offer-send';
 			},
 			guard: {
@@ -420,7 +424,8 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			target: ({ draft }) => {
 				if (!draft?.offering || draft.offerTo !== 2) return 'offer-to:2';
 				if (draft.offerGiveMoney < 20_000) return 'offer-give-plus';
-				if (!draft.offerTakeLots.includes(24)) return 'offer-take-lot:24';
+				if (!draft.offerTakeLots.includes(24))
+					return draft.offerSide === 'take' ? 'offer-take-lot:24' : 'offer-side:take';
 				return 'offer-send';
 			},
 			guard: {

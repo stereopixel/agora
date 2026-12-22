@@ -15,7 +15,9 @@
 	import { REQ_HELP, WORK_HELP, shareHelp } from '../explain.js';
 	import { paint } from '../paint.js';
 	import { shareText } from '../plan.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
 
+	const art = useArt('driftwake');
 	interface Props {
 		pub: PublicView;
 		me: number;
@@ -34,6 +36,7 @@
 
 <section
 	class="now order-0 rounded-lg p-2.5"
+	style:--dw-deck={cssUrl(paint.deck(art()))}
 	aria-label="The contract now"
 	aria-live="polite"
 	data-fx-now
@@ -187,7 +190,7 @@
 		flex-direction: column;
 		background:
 			linear-gradient(180deg, rgb(16 24 38 / 0.84), rgb(14 21 34 / 0.9)),
-			url('/art/driftwake/storybook/deck.webp') center / 240px repeat;
+			var(--dw-deck) center / 240px repeat;
 		border: 1px solid color-mix(in srgb, var(--dw-prestige) 35%, var(--plate-line));
 		color: var(--on-plate);
 		flex: none;

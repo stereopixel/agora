@@ -60,8 +60,8 @@
 		gap: 0.5em;
 		width: fit-content;
 		max-width: 100%;
-		border: 1px solid var(--line);
-		border-radius: 0.75rem;
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
 		background: var(--surface-2);
 		padding: 0.75em;
 	}

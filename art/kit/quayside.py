@@ -4,7 +4,8 @@
 into `art/kit/clean/quayside/<skin>/<id>.png` plus `kit.json`:
 - `town.png`: the whole guide-painted Dutch canal & harbour city (`sheet-18-town`);
 - `water.png`: seamless harbour water continuation colour-matched to `town.png`'s bottom edge;
-- `tile-<trade>.png` (12 Delft shop tiles), `stake.png` (claim post) and `plate.png` (number plate).
+- `tile-<trade>.png` (12 Delft shop tiles), `stake.png` (claim post) and `plate.png` (number plate);
+- `flag`/`marker` (owned-lot candidates), `tile` (the folded sealed paper: a shop tile in hand) and `shop`/`sign`/`stall` (shop candidates).
 """
 
 from __future__ import annotations
@@ -32,6 +33,9 @@ ITEMS = {
     "sheet-08-shops-c": ["tile-fishmonger", "tile-cooper", "tile-ropewalk"],
     "sheet-09-shops-d": ["tile-smokehouse", "tile-warehouse", "tile-brewery"],
     "sheet-10-marks": ["stake", "plate"],
+    # Round-3 symbol candidates; the picked one of each is composed for the web (`compose_quayside.SEAT_PROPS`).
+    "sheet-11-lot-marks": ["flag", "tile", "marker"],
+    "sheet-12-shop-marks": ["shop", "sign", "stall"],
 }
 TOWN_SHEET = "sheet-18-town"
 PORTRAIT_TOWN_SHEET = "sheet-19-town-portrait"

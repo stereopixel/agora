@@ -106,17 +106,31 @@ export const REPORTS: Record<'good' | 'poor', NetReport> = {
 };
 
 /**
- * A year's income, for `/design`: the building view without its last year's income, then with it,
- * so the table plays the payout (`PayoutCard`).
+ * A year's end, for `/design`: the building view with seven shops still sealed plans and without
+ * the year's income, then as it is, so the table tells the story: the shops land player by
+ * player, then each business pays.
  */
 export async function quaysidePayout(): Promise<{ before: RoomState; after: RoomState }> {
 	const after = await quaysideRoom('building');
-	const pub = after.snapshot!.public as { history: number[][] };
+	const pub = after.snapshot!.public as {
+		history: number[][];
+		lots: { owner: number | null; shop: number | null }[];
+		businesses: { lots: number[] }[];
+	};
+	// the year before: these shops still sealed plans, and this year's income not yet paid
+	const sealed = new Set([64, 40, 45, 73, 31, 62, 66]);
 	const before: RoomState = {
 		...after,
 		snapshot: {
 			...after.snapshot!,
-			public: { ...pub, history: pub.history.slice(0, -1) }
+			public: {
+				...pub,
+				history: pub.history.slice(0, -1),
+				lots: pub.lots.map((l, i) => (sealed.has(i) ? { ...l, shop: null } : l)),
+				businesses: pub.businesses
+					.map((b) => ({ ...b, lots: b.lots.filter((l) => !sealed.has(l)) }))
+					.filter((b) => b.lots.length)
+			}
 		}
 	};
 	return { before, after };
@@ -201,7 +215,9 @@ export async function quaysideRoom(state: QuaysideState): Promise<RoomState> {
 				online: true,
 				bot,
 				token: '',
-				...(p && !bot ? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } } : {})
+				...(p && !bot
+					? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } }
+					: {})
 			};
 		}),
 		snapshot,
@@ -301,9 +317,7 @@ export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 				{ owner: 0, rank: 3, active: false, acted: false }
 			];
 			free.forEach((c, i) => (guards[c] = sample[i]));
-			const players = fullPub.ashfleet.players.map((p, i) =>
-				i === 0 ? { ...p, strength: 6 } : p
-			);
+			const players = fullPub.ashfleet.players.map((p, i) => (i === 0 ? { ...p, strength: 6 } : p));
 			const held = [
 				{ card: 901, kind: 'wharf' },
 				{ card: 902, kind: 'envoy' },

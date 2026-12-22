@@ -1,36 +1,70 @@
-<!-- Unfinished games, to get back to or forget, on the hero's night band. -->
+<!--
+	The slip pinned over the hero's photo: your unfinished games to get back to (or forget), or,
+	with none, a practice table per game to start one with bots.
+-->
 <script lang="ts">
-	import type { Ongoing } from '../Home.svelte';
+	import type { HomeGame, Ongoing } from '../Home.svelte';
 
 	interface Props {
 		ongoing: Ongoing[];
-		gameName: (id: string) => string;
+		games: HomeGame[];
+		onPractice: (game: string) => void;
 		onForget?: (code: string) => void;
 	}
-	let { ongoing, gameName, onForget }: Props = $props();
+	let { ongoing, games, onPractice, onForget }: Props = $props();
+	const gameName = (id: string) => games.find((g) => g.id === id)?.name ?? id;
+	const row =
+		'flex min-h-11 w-full items-center justify-between gap-2 rounded px-1.5 text-left text-sm hover:bg-kraft/60';
 </script>
 
-{#each ongoing as r (r.code)}
-	<div
-		class="flex items-center gap-2 rounded-2xl bg-night-2 py-1.5 pr-1.5 pl-4 ring-1 ring-night-line"
+<div class="panel rounded-lg p-3.5">
+	<p
+		class="mb-2 flex items-center justify-between gap-2 border-b border-dashed border-line-strong pb-1.5"
 	>
-		<p class="min-w-0 flex-1 text-[0.9375rem]">
-			Your <b>{gameName(r.game)}</b>{r.practice ? ' practice' : ''} game is still going
-			<span class="sr-only">(table {r.code})</span>
-		</p>
-		{#if onForget}
-			<button
-				class="btn btn-sm h-10 text-on-night-soft hover:text-on-night"
-				onclick={() => onForget(r.code)}
-			>
-				Forget
-			</button>
+		{#if ongoing.length}
+			<span class="stamp text-ink">Your tables</span>
+			<span class="stamp text-accent">{ongoing.length} open</span>
+		{:else}
+			<span class="stamp text-ink">Quick practice</span>
+			<span class="stamp">You and bots</span>
 		{/if}
-		<a
-			class="btn btn-sm h-10 bg-night-accent text-night-accent-ink hover:opacity-90"
-			href="/room?{r.practice ? 'practice=1&' : ''}code={r.code}&game={r.game}"
-		>
-			Rejoin
-		</a>
-	</div>
-{/each}
+	</p>
+	<ul class="grid gap-0.5">
+		{#if ongoing.length}
+			{#each ongoing as r (r.code)}
+				<li class="flex items-center gap-1">
+					<a class={row} href="/room?{r.practice ? 'practice=1&' : ''}code={r.code}&game={r.game}">
+						<span class="font-bold">
+							{gameName(r.game)}
+							<span class="font-normal text-ink-soft">
+								{r.practice ? 'practice' : 'still going'}
+							</span>
+						</span>
+						<span class="font-mono font-bold text-link underline">
+							{r.practice ? 'Rejoin' : r.code}<span class="sr-only">: rejoin</span>
+						</span>
+					</a>
+					{#if onForget}
+						<button
+							class="btn-ghost btn-sm h-11 shrink-0 px-2"
+							onclick={() => onForget(r.code)}
+							aria-label="Forget the {gameName(r.game)} game"
+							title="Forget"
+						>
+							Forget
+						</button>
+					{/if}
+				</li>
+			{/each}
+		{:else}
+			{#each games.slice(0, 3) as g (g.id)}
+				<li>
+					<button class={row} onclick={() => onPractice(g.id)}>
+						<span class="font-bold">{g.name}</span>
+						<span class="font-mono font-bold text-link underline">Practice</span>
+					</button>
+				</li>
+			{/each}
+		{/if}
+	</ul>
+</div>

@@ -38,6 +38,11 @@
 		 * board or spawns scrollbars.
 		 */
 		tray?: Snippet;
+		/**
+		 * A see-through panel over the board's edge (`Dock`): it places itself in the stage, and
+		 * like `tray` it never resizes the board.
+		 */
+		dock?: Snippet;
 		news: News;
 		/** Beats over the middle. */
 		over?: Snippet;
@@ -51,6 +56,7 @@
 		statusWidth = 'max-content',
 		prompt,
 		tray,
+		dock,
 		news,
 		over,
 		fx,
@@ -117,6 +123,9 @@
 				{@render tray()}
 			</div>
 		</div>
+	{/if}
+	{#if dock}
+		<div data-stage-dock class="pointer-events-none absolute inset-0 z-20">{@render dock()}</div>
 	{/if}
 	{#if prompt}
 		<div class="absolute inset-x-0 bottom-0 z-10" bind:offsetHeight={promptH}>

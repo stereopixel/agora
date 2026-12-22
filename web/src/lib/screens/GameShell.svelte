@@ -90,14 +90,24 @@
 		mineClass?: string;
 		/**
 		 * `plate`: the M16 table frame, dark wood with its own ink in light and dark (every panel,
-		 * sheet and button in it reads on it).
+		 * sheet and button in it reads on it). `zine`: a table refit to the site's zine
+		 * (`zine-table` in app.css): its plates are paper cards ruled in ink, and the painted board
+		 * stays as it is.
 		 */
-		tone?: 'plate';
+		tone?: 'plate' | 'zine';
 		/**
 		 * The table theme on a `plate` table (`design/themes.ts`); Smoke by default. `?theme=<id>`
 		 * in the address previews another.
 		 */
 		theme?: TableTheme;
+		/**
+		 * `frame`: the refit layout (`design/table/TableFrame.svelte`, `docs/ui-standard.md`). The
+		 * game draws every region itself, so there is no rail, `side` or `mine`: the panels open in
+		 * the sheet from header buttons at every width.
+		 */
+		layout?: 'rail' | 'frame';
+		/** `frame`: where the game stands ("Year 2 of 6 · Trading"), centred in the header. */
+		phase?: Snippet;
 	}
 	let {
 		title,
@@ -124,10 +134,13 @@
 		mine,
 		mineClass = 'w-[22rem]',
 		tone,
-		theme
+		theme,
+		layout = 'rail',
+		phase
 	}: Props = $props();
+	const framed = $derived(layout === 'frame');
 	const themed = $derived(
-		tone === 'plate'
+		tone
 			? themeStyle(
 					page.url.searchParams.has('theme')
 						? themeById(page.url.searchParams.get('theme'))
@@ -167,9 +180,11 @@
 		if (over) location.href = home;
 		else leaving = true;
 	}
-	// The browser's back button asks too.
+	// The browser's back button asks too, except when it only steps off a shallow entry an open
+	// overlay pushed (the rulebook's, which closing the book also takes off).
 	beforeNavigate((nav) => {
-		if (nav.type === 'popstate' && !over) {
+		const shallow = (page.state as { rulebook?: boolean }).rulebook === true;
+		if (nav.type === 'popstate' && !over && !shallow) {
 			nav.cancel();
 			leaving = true;
 		}
@@ -192,17 +207,26 @@
 {/snippet}
 
 <div
-	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate' ? 'plate-ink text-ink' : ''}"
+	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate'
+		? 'plate-ink text-ink'
+		: tone === 'zine'
+			? 'zine-table text-ink'
+			: ''}"
 	style={themed || undefined}
 >
 	<header
 		class="shell-head flex h-14 shrink-0 items-center gap-1 px-2 pt-[env(safe-area-inset-top)] sm:px-3"
+		data-region="top"
 	>
 		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
 			<Icon name="back" size={22} />
 		</button>
 		<p class="flex min-w-0 items-center gap-1.5">
-			<span class="shrink-0 font-semibold">{title}</span>
+			<span
+				class="shrink-0 {tone === 'zine' ? 'font-brand text-lg font-extrabold' : 'font-semibold'}"
+			>
+				{title}
+			</span>
 			{#if expansions.length > 1}
 				<span class="flex sm:hidden">
 					<ModeTag name="+{expansions.length}" label={expansions.join(' + ')} />
@@ -211,14 +235,22 @@
 			<span class="flex gap-1.5 {expansions.length > 1 ? 'max-sm:hidden' : ''}">
 				{#each expansions as x (x)}<ModeTag name={x} compact />{/each}
 			</span>
-			<span class="truncate text-sm text-ink-soft {code ? 'font-mono tracking-wider' : ''}">
+			<span
+				class="truncate text-sm text-ink-soft {code ? 'font-mono tracking-wider' : ''} {framed &&
+				phase
+					? 'max-sm:hidden'
+					: ''}"
+			>
 				{subtitle}
 			</span>
 		</p>
-		<nav class="ml-auto flex items-center" aria-label="Table">
+		{#if framed && phase}
+			<div class="mx-auto flex min-w-0 justify-center px-2">{@render phase()}</div>
+		{/if}
+		<nav class="{framed && phase ? '' : 'ml-auto'} flex items-center" aria-label="Table">
 			{#each panels as p (p.id)}
 				<button
-					class="head-btn inline-flex {rail && railPanels ? 'lg:hidden' : ''} {many
+					class="head-btn inline-flex {rail && railPanels && !framed ? 'lg:hidden' : ''} {many
 						? 'max-sm:hidden'
 						: ''}"
 					onclick={() => show(p.id)}
@@ -264,44 +296,48 @@
 		</nav>
 	</header>
 
-	<div class="flex min-h-0 flex-1">
-		{#if mine}
-			<!-- your side of the table, left of the board -->
-			<div class="{mineClass} flex shrink-0 flex-col px-2 lg:px-3">{@render mine()}</div>
-		{/if}
-		<div
-			class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
-				? ''
-				: 'lg:ml-3'} {rail && (side || railPanels) ? '' : 'lg:mr-3'}"
-		>
-			{@render children()}
+	{#if framed}
+		<div class="flex min-h-0 flex-1 flex-col select-none">{@render children()}</div>
+	{:else}
+		<div class="flex min-h-0 flex-1">
+			{#if mine}
+				<!-- your side of the table, left of the board -->
+				<div class="{mineClass} flex shrink-0 flex-col px-2 lg:px-3">{@render mine()}</div>
+			{/if}
+			<div
+				class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
+					? ''
+					: 'lg:ml-3'} {rail && (side || railPanels) ? '' : 'lg:mr-3'}"
+			>
+				{@render children()}
+			</div>
+			{#if !rail || (!side && !railPanels)}
+				<!-- no rail: the log and panels open in the centered overlay from the header -->
+			{:else if side}
+				<!-- the other players' side of the table, then the panels if enabled -->
+				<aside
+					class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"
+					aria-label="The other players"
+				>
+					<div class="flex flex-col gap-2">{@render side()}</div>
+					{#if railPanels}
+						<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
+						<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
+					{/if}
+				</aside>
+			{:else}
+				<aside
+					class="hidden {railClass} shrink-0 flex-col px-3 pb-3 lg:flex"
+					aria-label="Table details"
+				>
+					{@render tabs()}
+					<div class="mt-3 min-h-0 flex-1 overflow-y-auto px-1" role="tabpanel">
+						{@render panel(current?.id ?? '')}
+					</div>
+				</aside>
+			{/if}
 		</div>
-		{#if !rail || (!side && !railPanels)}
-			<!-- no rail: the log and panels open in the centered overlay from the header -->
-		{:else if side}
-			<!-- the other players' side of the table, then the panels if enabled -->
-			<aside
-				class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"
-				aria-label="The other players"
-			>
-				<div class="flex flex-col gap-2">{@render side()}</div>
-				{#if railPanels}
-					<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
-					<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
-				{/if}
-			</aside>
-		{:else}
-			<aside
-				class="hidden {railClass} shrink-0 flex-col px-3 pb-3 lg:flex"
-				aria-label="Table details"
-			>
-				{@render tabs()}
-				<div class="mt-3 min-h-0 flex-1 overflow-y-auto px-1" role="tabpanel">
-					{@render panel(current?.id ?? '')}
-				</div>
-			</aside>
-		{/if}
-	</div>
+	{/if}
 </div>
 
 <Sheet bind:open={sheet} title={current?.label ?? ''} variant="center">

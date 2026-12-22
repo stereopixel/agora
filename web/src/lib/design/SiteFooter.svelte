@@ -7,6 +7,7 @@
 
 	let { children, class: cls = '' }: { children?: Snippet; class?: string } = $props();
 	const links = [
+		{ href: '/rules', label: 'Rules' },
 		{ href: '/privacy', label: 'Privacy' },
 		{ href: '/terms', label: 'Terms' },
 		{ href: '/imprint', label: 'Imprint' }

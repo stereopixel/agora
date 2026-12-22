@@ -3,6 +3,8 @@
 	import Zone from '#lib/design/table/Zone.svelte';
 	import ShipPartCard from './ShipPartCard.svelte';
 	import { RULES } from './data.js';
+	import { paint } from './paint.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import { OBJECTIVES_ZONE, SHIP_PARTS_ZONE } from './zones.js';
 	import type { PrivateView, PublicView } from '#lib/engine/driftwake.js';
 
@@ -15,11 +17,16 @@
 		priv: PrivateView | null | undefined;
 		compact: boolean;
 	} = $props();
+	const art = useArt('driftwake');
 </script>
 
 <div class="flex flex-col gap-2">
 	<Zone {...SHIP_PARTS_ZONE} note="{mine?.shipParts.length ?? 0} / {RULES.sockets}">
-		<ul class="bay grid gap-1.5 rounded-lg p-1.5" class:grid-cols-2={!compact}>
+		<ul
+			class="bay grid gap-1.5 rounded-lg p-1.5"
+			class:grid-cols-2={!compact}
+			style:--dw-bay={cssUrl(paint.shipBay(art()))}
+		>
 			{#each Array(RULES.sockets) as _, i (i)}
 				<li><ShipPartCard id={mine?.shipParts[i] ?? null} {compact} empty="Empty socket" /></li>
 			{/each}
@@ -44,7 +51,7 @@
 	.bay {
 		background:
 			linear-gradient(180deg, rgb(12 18 32 / 0.52), rgb(12 18 32 / 0.68)),
-			url('/art/driftwake/storybook/ship-bay.webp') center / cover no-repeat;
+			var(--dw-bay) center / cover no-repeat;
 		border: 1px solid var(--plate-line, var(--line));
 	}
 	.amb {

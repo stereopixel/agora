@@ -179,7 +179,7 @@ The painted art sets (`web/static/art/<game>/<set>/`, 25–50 MB each, built by 
 - **Bucket:** the image's entrypoint creates the bucket at every start, with ACLs blocked and a policy that lets anyone read a file but not list, upload or delete (`deploy/rustfs/bootstrap/`). Its S3 port, 4390, is bound to the server's loopback only.
 - **Layout:** each set goes to `<game>/<set>/<hash>/…`, the hash taken over its content. A published folder never changes, so browsers keep its files for a year (`Cache-Control: immutable`, set on upload), and pages still open on an older build keep loading theirs.
 - **The proxy** (`deploy/web/nginx.conf`) passes on GET and HEAD for a file in a pinned folder, `/art-sets/<game>/<set>/<hash>/<file>`, and nothing else: listings, the bucket root and `..` get the site's 404, and other methods a 403. `ART_UPSTREAM` (default `rustfs:9000`) names the bucket's server.
-- **The pin:** `web/src/lib/skins/art-sets.json` names the hash of every set. The build uses it, and a test fails if a skin names a set that isn't pinned, or one rebuilt here but not published.
+- **The pin:** `web/src/lib/skins/art-sets.json` names the hash of every set. The build uses it, and a test fails if a skin names a set that isn't pinned. Unit tests never compare the art built here with the pin: a set rebuilt but not yet published is normal while you work on it. `just art-check` reports one before a deploy.
 - **The site:** `ART_ORIGIN` (default `/art-sets`, written into `/config.js`) is where pictures load from.
 
 **Publishing** from your machine, over an SSH tunnel to the bucket's loopback port (`ssh -N -L 4390:127.0.0.1:4390 <server>`, left open meanwhile). Put this in `art/.env.publish` (gitignored):
@@ -195,7 +195,7 @@ ART_ORIGIN=https://<domain>/art-sets
 2. `just art-publish <game>/<set>` uploads it (with no sets named, every set built here) and pins its hash.
 3. Commit `art-sets.json` with the code, push, then deploy.
 
-`just art-check` reads every pinned file from `ART_ORIGIN`, the way a browser does. On a fresh clone, `just art-pull` downloads the pinned sets into `web/static/art/` for the dev server.
+`just art-check` reads every pinned file from `ART_ORIGIN`, the way a browser does, and fails on a set built here that differs from its pin. On a fresh clone, `just art-pull` downloads the pinned sets into `web/static/art/` for the dev server.
 
 **Locally**, `just up` runs the same: a `rustfs` with its S3 port on `localhost:4390` (dev keys `agoradev`/`agoradevsecret`), every set built here published to it first, and the site on `localhost:4380` loading art from `/art-sets`. The dev server (`just web-dev`) needs no bucket: it serves the sets from `web/static/art/`.
 

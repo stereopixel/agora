@@ -1,13 +1,13 @@
 <!--
-	A game's details, opened from its card on the landing: the cover, players and time, how it
-	plays in three steps, its expansions (when it has any), and direct entry straight into a room
-	(with friends, with bots, tutorial, or full rules).
+	A game's details, opened from its box on the shelf: the cover, players and time, its turn in
+	three steps, its expansions (when it has any), and straight into a room (with friends, with
+	bots, the tutorial, or the full rules).
 -->
 <script lang="ts">
 	import GameCover from '#lib/design/GameCover.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import type { GameId } from '#lib/engine/index.js';
+	import { gameTime, type GameId } from '#lib/engine/index.js';
 	import { hasTutorial } from '#lib/tutorial/registry.js';
 	import type { HomeGame } from '../Home.svelte';
 
@@ -27,30 +27,23 @@
 
 {#if game}
 	<Sheet open title={game.name} lead={game.blurb} {onclose} class="game-sheet">
-		<div class="relative -mx-5 -mt-1 aspect-[21/9] overflow-hidden md:aspect-[3.5/1]">
-			<GameCover game={game.id} class="size-full" />
-			<div class="sheet-scrim" aria-hidden="true"></div>
+		<div class="overflow-hidden rounded-lg border-2 border-rule">
+			<GameCover game={game.id} class="aspect-[21/9] w-full md:aspect-[3.5/1]" />
 		</div>
-		<p class="mt-4 flex flex-wrap gap-2 text-sm">
-			<span class="tag h-8 px-3 text-sm"><Icon name="users" size={15} />{players(game.seats)}</span>
-			<span class="tag h-8 px-3 text-sm"><Icon name="clock" size={15} />{game.time}</span>
-			<span class="tag h-8 px-3 text-sm"><Icon name="book" size={15} />Learn while playing</span>
+		<p class="mt-4 flex flex-wrap gap-2">
+			<span class="tag"><Icon name="users" size={14} />{players(game.seats)}</span>
+			<span class="tag"><Icon name="clock" size={14} />{gameTime(game.minutes)}</span>
+			<span class="tag">{game.genre}</span>
 		</p>
 
 		<div class={hasExpansions ? 'md:grid md:grid-cols-2 md:gap-6' : ''}>
 			<section>
-				<h3 class="mt-6 font-brand text-lg font-bold">How it plays</h3>
-				<ol class="mt-3 grid gap-2.5 {hasExpansions ? '' : 'sm:grid-cols-3'}">
+				<h3 class="stamp mt-6 text-ink">How a game goes</h3>
+				<ol class="mt-2 grid gap-2 rounded-lg border-2 border-rule bg-bg p-4">
 					{#each game.howItPlays as step, i (i)}
-						<li
-							class="rounded-xl border border-line bg-surface-2/60 p-3.5 text-[0.9375rem] leading-snug {hasExpansions
-								? 'flex items-start gap-3'
-								: ''}"
-						>
+						<li class="flex items-start gap-3 text-[0.9375rem] leading-snug">
 							<span
-								class="{hasExpansions
-									? ''
-									: 'mb-2'} grid size-7 shrink-0 place-items-center rounded-full bg-accent text-sm font-extrabold text-accent-ink"
+								class="grid size-6 shrink-0 place-items-center rounded border-2 border-rule bg-accent font-mono text-xs font-bold text-accent-ink"
 							>
 								{i + 1}
 							</span>
@@ -61,10 +54,10 @@
 			</section>
 			{#if hasExpansions && game.expansions}
 				<section>
-					<h3 class="mt-6 font-brand text-lg font-bold">Expansions</h3>
-					<ul class="mt-3 grid gap-2.5">
+					<h3 class="stamp mt-6 text-ink">Expansions</h3>
+					<ul class="mt-2 grid gap-2">
 						{#each game.expansions as x (x.id)}
-							<li class="rounded-xl border border-line bg-surface p-3.5">
+							<li class="rounded-lg border-2 border-rule bg-surface px-3.5 py-2.5">
 								<button
 									type="button"
 									class="inline-flex min-h-11 items-center gap-1.5 text-left font-semibold text-link hover:underline"
@@ -83,10 +76,10 @@
 		{#snippet footer()}
 			<div class="flex flex-wrap items-center gap-2">
 				<button class="btn-accent" onclick={() => onHost(game.id)}>
-					<Icon name="play" size={17} /> Play with friends
+					<Icon name="play" size={17} /> Host a table
 				</button>
 				<button class="btn-secondary" onclick={() => onPractice(game.id)}>
-					<Icon name="bot" size={18} /> Play with bots
+					<Icon name="bot" size={18} /> Practice with bots
 				</button>
 				{#if hasTutorial(game.id)}
 					<a class="btn-secondary" href="/tutorial?game={game.id}">
@@ -94,7 +87,7 @@
 					</a>
 				{/if}
 				<button type="button" class="btn-ghost" onclick={() => onRules(game.id)}>
-					<Icon name="book" size={17} /> Play · Rules
+					<Icon name="book" size={17} /> Full rules
 				</button>
 			</div>
 		{/snippet}
@@ -110,14 +103,5 @@
 		:global(dialog.sheet.game-sheet) {
 			width: 100%;
 		}
-	}
-	.sheet-scrim {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			transparent 55%,
-			color-mix(in srgb, var(--night) 35%, transparent)
-		);
 	}
 </style>

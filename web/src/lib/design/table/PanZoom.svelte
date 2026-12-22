@@ -2,7 +2,11 @@
 	Continuous map-space pan & zoom wrapper for boards rendered in an SVG `viewBox`.
 	- Touch: two-finger pinch to zoom, one-finger drag to pan when zoomed in.
 	- Mouse / trackpad: scroll-wheel or pinch to zoom around the cursor, drag to pan when zoomed in.
-	- Controls: compact floating +, -, and Fit buttons clear of stage overlays.
+	- Controls: compact floating +, -, and Fit buttons clear of stage overlays. Fit shows once the
+	  camera has left where it started (`initial`) and takes it back there; never while `focus`
+	  frames something. `buttons={false}` keeps only Fit (gestures alone zoom).
+	- `still`: a board that is whole on screen and never moves (Quayside's town on a wide
+	  screen): no camera, no gestures, no buttons.
 	- Resize / rotate: clamps or resets cleanly so the board is never stuck off-screen.
 	- Taps: normal clicks pass straight through to SVG elements until drag exceeds `SLOP` (8px),
 	  preserving keyboard focus, screen readers, tooltips, and `snap()` hit-testing.
@@ -18,6 +22,7 @@
 		MIN_SCALE,
 		applyCamera,
 		clampPan,
+		frameBox,
 		panBy,
 		zoomAtPoint,
 		type PanBounds,
@@ -37,8 +42,28 @@
 		initial?: (base: View, room: StageRoom) => PanZoomState;
 		/** Changing this key re-seeds the camera from `initial` (e.g. layout mode switch). */
 		resetKey?: string | number | boolean;
+		/**
+		 * Frame this map box clear of `bottom` pixels along the stage's foot (a card over the
+		 * board): the camera glides to it, follows it as it changes, and glides back to where you
+		 * were when it's null again.
+		 */
+		focus?: { box: PanBounds; bottom: number } | null;
+		/** The board stays whole and still: no pan, zoom or buttons. */
+		still?: boolean;
+		/** The + and − buttons (Fit still shows once you have moved). */
+		buttons?: boolean;
 	}
-	let { room, children, of = 'the board', bounds, initial, resetKey }: Props = $props();
+	let {
+		room,
+		children,
+		of = 'the board',
+		bounds,
+		initial,
+		resetKey,
+		focus = null,
+		still = false,
+		buttons = true
+	}: Props = $props();
 
 	let cam = $state.raw<PanZoomState>(IDENTITY);
 	/** Most recent fitted base view reported by the board, used for pointer-anchored zoom & pan. */
@@ -47,11 +72,19 @@
 	let lastKey: string | number | boolean | undefined = undefined;
 	let seeded = false;
 
-	const zoomed = $derived(cam.scale > MIN_SCALE + 1e-2);
+	const zoomed = $derived(!still && cam.scale > MIN_SCALE + 1e-2);
+	/** Where the camera started (`initial`): Fit goes back to it. */
+	let home = $state.raw<PanZoomState>(IDENTITY);
+	const moved = $derived(
+		!still &&
+			(Math.abs(cam.scale - home.scale) > 1e-2 ||
+				Math.abs(cam.tx - home.tx) > 0.05 ||
+				Math.abs(cam.ty - home.ty) > 0.05)
+	);
 
 	function transform(base: View): View {
 		lastBase = base;
-		return applyCamera(base, cam);
+		return still ? base : applyCamera(base, cam);
 	}
 
 	function seedCamera(): PanZoomState {
@@ -68,7 +101,7 @@
 				seeded = true;
 				lastKey = key;
 				lastSize = { w, h };
-				cam = seedCamera();
+				cam = home = seedCamera();
 				return;
 			}
 			if (w === lastSize.w && h === lastSize.h) return;
@@ -76,17 +109,53 @@
 			const bigChange =
 				Math.abs(w - lastSize.w) / lastSize.w > 0.25 ||
 				Math.abs(h - lastSize.h) / lastSize.h > 0.25;
-			if (flipped || bigChange) cam = seedCamera();
+			if (flipped || bigChange) cam = home = seedCamera();
 			else if (cam.scale > MIN_SCALE) cam = clampPan(lastBase, cam, bounds);
 			lastSize = { w, h };
 		});
 	});
 
+	// ---- focus: glide to a box and back ------------------------------------------------------
+	let before: PanZoomState | null = null;
+	let raf = 0;
+	function glide(to: PanZoomState) {
+		cancelAnimationFrame(raf);
+		const from = cam;
+		if (matchMedia('(prefers-reduced-motion: reduce)').matches) return void (cam = to);
+		const t0 = performance.now();
+		const step = (now: number) => {
+			const t = Math.min(1, (now - t0) / 320);
+			const e = 1 - (1 - t) ** 3;
+			cam = {
+				scale: from.scale + (to.scale - from.scale) * e,
+				tx: from.tx + (to.tx - from.tx) * e,
+				ty: from.ty + (to.ty - from.ty) * e
+			};
+			if (t < 1) raf = requestAnimationFrame(step);
+		};
+		raf = requestAnimationFrame(step);
+	}
+	$effect(() => {
+		const f = focus;
+		const { w, h } = room;
+		if (!w || !h) return;
+		untrack(() => {
+			if (f) {
+				before ??= cam;
+				glide(frameBox(lastBase, f.box, room, f.bottom, bounds));
+			} else if (before) {
+				glide(clampPan(lastBase, before, bounds));
+				before = null;
+			}
+		});
+	});
+	$effect(() => () => cancelAnimationFrame(raf));
+
 	function stepZoom(factor: number) {
 		cam = zoomAtPoint(lastBase, cam, room, room.w / 2, room.h / 2, factor, bounds);
 	}
 	function reset() {
-		cam = IDENTITY;
+		cam = clampPan(lastBase, home, bounds);
 	}
 
 	/** Pointer/pinch/wheel gestures without breaking native SVG clicks or keyboard focus. */
@@ -104,6 +173,7 @@
 		};
 
 		const onPointerDown = (e: PointerEvent) => {
+			if (still) return;
 			// Ignore clicks on the floating zoom controls themselves.
 			if ((e.target as Element | null)?.closest('.pz-controls')) return;
 			if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -171,6 +241,7 @@
 		};
 
 		const onWheel = (e: WheelEvent) => {
+			if (still) return;
 			if ((e.target as Element | null)?.closest('.pz-controls')) return;
 			e.preventDefault();
 			const p = at(e);
@@ -197,46 +268,46 @@
 	}
 </script>
 
-<div class="pz-root" class:zoomed {@attach attachGestures}>
+<div class="pz-root" class:zoomed class:still {@attach attachGestures}>
 	{@render children(room, transform)}
-	<div
-		class="pz-controls"
-		style:bottom="{room.bottom + 8}px"
-		role="group"
-		aria-label="Zoom controls"
-	>
-		{#if zoomed}
-			<button
-				type="button"
-				class="pz-btn pz-fit"
-				aria-label="Reset zoom on {of}"
-				title="Fit whole board"
-				onclick={reset}
-			>
-				Fit
-			</button>
-		{/if}
-		<button
-			type="button"
-			class="pz-btn"
-			disabled={!zoomed}
-			aria-label="Zoom out of {of}"
-			title="Zoom out"
-			onclick={() => stepZoom(1 / 1.45)}
+	{#if !still && (buttons || (moved && !focus))}<div
+			class="pz-controls"
+			style:bottom="{room.bottom + 8}px"
+			role="group"
+			aria-label="Zoom controls"
 		>
-			<Icon name="minus" size={18} />
-		</button>
-		<button
-			type="button"
-			class="pz-btn"
-			disabled={cam.scale >= MAX_SCALE - 1e-2}
-			aria-label="Zoom in on {of}"
-			title="Zoom in"
-			onclick={() => stepZoom(1.45)}
-		>
-			<Icon name="plus" size={18} />
-		</button>
-	</div>
+			{#if moved && !focus}
+				<button
+					type="button"
+					class="pz-btn pz-fit"
+					aria-label="Reset zoom on {of}"
+					title="Fit whole board"
+					onclick={reset}
+				>
+					Fit
+				</button>
+			{/if}
+			{#if buttons}<button
+					type="button"
+					class="pz-btn"
+					disabled={!zoomed}
+					aria-label="Zoom out of {of}"
+					title="Zoom out"
+					onclick={() => stepZoom(1 / 1.45)}
+				>
+					<Icon name="minus" size={18} />
+				</button>
+				<button
+					type="button"
+					class="pz-btn"
+					disabled={cam.scale >= MAX_SCALE - 1e-2}
+					aria-label="Zoom in on {of}"
+					title="Zoom in"
+					onclick={() => stepZoom(1.45)}
+				>
+					<Icon name="plus" size={18} />
+				</button>{/if}
+		</div>{/if}
 </div>
 
 <style>
@@ -246,6 +317,9 @@
 		height: 100%;
 		touch-action: none;
 		overflow: hidden;
+	}
+	.pz-root.still {
+		touch-action: auto;
 	}
 	.pz-root.zoomed {
 		cursor: grab;
@@ -261,16 +335,17 @@
 		align-items: center;
 		gap: 4px;
 	}
+	/* 44px targets at every width; ruled like the frame's other buttons (`--ui-*`) */
 	.pz-btn {
 		display: grid;
-		min-width: 36px;
-		height: 36px;
+		min-width: 2.75rem;
+		height: 2.75rem;
 		place-items: center;
 		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		background: color-mix(in srgb, var(--surface) 92%, transparent);
+		border: var(--ui-w) solid var(--ui-line);
+		background: var(--surface);
 		color: var(--ink);
-		box-shadow: var(--shadow-float);
+		box-shadow: var(--ui-shadow, var(--shadow-float));
 		cursor: pointer;
 	}
 	.pz-btn:hover:not(:disabled) {
@@ -296,11 +371,5 @@
 		font-size: 0.72rem;
 		font-weight: 700;
 		letter-spacing: 0.02em;
-	}
-	@media (pointer: coarse) {
-		.pz-btn {
-			min-width: 40px;
-			height: 40px;
-		}
 	}
 </style>

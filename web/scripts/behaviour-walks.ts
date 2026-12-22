@@ -1,4 +1,7 @@
-// What `behaviour.ts` records for each game: its design states and the taps tried on each.
+// What `behaviour.ts` records for each game: its design states and the taps tried on each (also
+// walked by `stability.ts`), and `press`, which takes one step.
+import type { Page } from 'puppeteer-core';
+
 export interface Walks {
 	/** The design id's prefix: state `x` is `/design?s=<prefix>-x`. */
 	prefix: string;
@@ -241,3 +244,36 @@ export const WALKS: Record<string, Walks> = {
 		}
 	}
 };
+
+/**
+ * Takes one step on `page`: `c:<text>` clicks a button by its words or label; `<list><n>` the n-th
+ * live element of a named list. Returns what was clicked, or null when nothing matched.
+ */
+export function press(page: Page, step: string, lists: Walks['lists']) {
+	return page.evaluate(
+		(step, lists) => {
+			const words = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
+			const live = (e: Element) =>
+				!(e as HTMLButtonElement).disabled &&
+				e.getClientRects().length > 0 &&
+				!e.closest('nav, [data-mat-seat], [inert]');
+			let el: Element | undefined;
+			if (step.startsWith('c:')) {
+				const t = step.slice(2);
+				const all = [...document.querySelectorAll('button')].filter(live);
+				const find = (f: (s: string) => boolean) =>
+					all.find((x) => f(words(x)) || f(x.getAttribute('aria-label') ?? ''));
+				el = find((s) => s === t) ?? find((s) => s.startsWith(t));
+			} else {
+				const [, key, n] = step.match(/^([a-z]+)(\d+)$/) ?? [];
+				const css = lists[key];
+				if (!css) throw new Error(`no list for step ${step}`);
+				el = [...document.querySelectorAll(css)].filter(live)[Number(n)];
+			}
+			el?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+			return el ? (el.getAttribute('aria-label') ?? words(el)).slice(0, 60) : null;
+		},
+		step,
+		lists
+	);
+}

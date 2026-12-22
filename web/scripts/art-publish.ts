@@ -2,7 +2,8 @@
  * Painted art to and from the art bucket (docs/deploy.md, "Painted art").
  *
  *   bun scripts/art-publish.ts publish [<game>/<set>…]   upload sets (default: every one built here)
- *   bun scripts/art-publish.ts check                     every manifest set is readable from ART_ORIGIN
+ *   bun scripts/art-publish.ts check                     every manifest set is readable from ART_ORIGIN,
+ *                                                        and none built here differs from its pin
  *   bun scripts/art-publish.ts pull [<game>/<set>…]      download sets (default: the manifest's)
  *
  * A set goes to `<game>/<set>/<hash>/…`, its hash taken over its content (`art-sets.ts`), so a
@@ -169,7 +170,13 @@ async function check() {
 		});
 		console.log(`art: ${set} ${hash} ok (${files.length} files)`);
 	}
-	if (bad) fail(`${bad} files missing or not cached for good`);
+	// a set rebuilt here but not published would show its old pictures once deployed
+	for (const set of localSets())
+		if (manifest[set] && setHash(join(ART_DIR, set)) !== manifest[set]) {
+			bad++;
+			console.error(`art: ${set} built here isn't the pinned set: run just art-publish ${set}`);
+		}
+	if (bad) fail(`${bad} files missing or not cached for good, or sets not published`);
 }
 
 async function pull(sets: string[]) {

@@ -68,7 +68,11 @@
 		overflow-y: auto;
 		overscroll-behavior: contain;
 		padding: 0.65rem 0.85rem;
-		border-color: color-mix(in srgb, var(--on-plate-hot, var(--accent)) 45%, var(--plate-line, var(--line)));
+		border-color: color-mix(
+			in srgb,
+			var(--on-plate-hot, var(--accent)) 45%,
+			var(--plate-line, var(--line))
+		);
 		box-shadow:
 			0 12px 32px rgb(0 0 0 / 0.5),
 			0 2px 8px rgb(0 0 0 / 0.35);

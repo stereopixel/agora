@@ -1,8 +1,11 @@
-<!-- The games on offer. Play opens a room immediately; clicking the card opens game details. -->
+<!--
+	The shelf: every game as a box. With every game shown it is a mosaic (a wide featured box, a
+	tall one, two boxes, then small "tins" stacked in the last column); a filter shows the matching
+	games as plain boxes. "Open table" opens a room at once; the name or "Rules" opens its details.
+-->
 <script lang="ts">
-	import GameCover from '#lib/design/GameCover.svelte';
-	import Icon from '#lib/design/Icon.svelte';
 	import type { HomeGame } from '../Home.svelte';
+	import GameBox from './GameBox.svelte';
 
 	interface Props {
 		games: HomeGame[];
@@ -11,103 +14,94 @@
 	}
 	let { games, onHost, onOpen }: Props = $props();
 
-	const players = (s: [number, number]) =>
-		s[0] === s[1] ? `${s[0]} players` : `${s[0]}–${s[1]} players`;
+	const FILTERS = [
+		{ id: 'all', label: 'All', test: () => true },
+		{ id: 'solo', label: 'Solo', test: (g: HomeGame) => g.seats[0] === 1 },
+		{ id: 'quick', label: 'Under an hour', test: (g: HomeGame) => g.minutes[1] <= 60 },
+		{ id: 'heavy', label: 'Heavy', test: (g: HomeGame) => g.weight === 'heavy' }
+	] as const;
+	let filter = $state<(typeof FILTERS)[number]['id']>('all');
+	const shown = $derived(games.filter(FILTERS.find((f) => f.id === filter)!.test));
+	const count = (f: (typeof FILTERS)[number]) => games.filter(f.test).length;
+
+	/** Its box number on the shelf, by its place in the full list. */
+	const box = (g: HomeGame) => games.indexOf(g) + 1;
+	const bigs = $derived(filter === 'all' ? shown.slice(0, 4) : shown);
+	const tins = $derived(filter === 'all' ? shown.slice(4) : []);
+	const span = (i: number) =>
+		(filter === 'all' && ['md:col-span-7', 'md:col-span-5'][i]) || 'md:col-span-6 lg:col-span-4';
 </script>
 
-<section id="games" class="scroll-mt-6 py-10 sm:py-14" aria-labelledby="games-title">
-	<div class="flex flex-wrap items-end justify-between gap-2">
+<section
+	id="games"
+	class="mx-auto flex w-full max-w-7xl scroll-mt-20 flex-col gap-7 px-4 py-12 md:px-6"
+	aria-labelledby="games-title"
+>
+	<div class="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
 		<div>
-			<h2 id="games-title" class="font-brand text-[1.75rem] font-bold sm:text-[2rem]">
-				Pick a game
+			<h2 id="games-title" class="font-brand text-3xl font-extrabold tracking-tight md:text-4xl">
+				Off the shelf
 			</h2>
-			<p class="mt-0.5 text-sm text-ink-soft">
-				Click Play to open a room — you can customize rules, add bots, or invite friends inside.
+			<p class="mt-1 text-sm text-ink-soft">
+				{games.length} original boards, each on the same table bar, prompt and rulebook. Open a table
+				to set the rules, add bots or invite friends.
 			</p>
 		</div>
-		<p class="text-sm font-medium text-ink-soft">{games.length} games, more on the way</p>
+		<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter the shelf">
+			{#each FILTERS as f (f.id)}
+				{@const n = count(f)}
+				{#if n}
+					<button
+						type="button"
+						class="chip"
+						aria-pressed={filter === f.id}
+						onclick={() => (filter = f.id)}
+					>
+						{f.label} ({n})
+					</button>
+				{/if}
+			{/each}
+		</div>
 	</div>
-	<ul class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-		{#each games as g (g.id)}
-			<li
-				class="game relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface shadow-card"
-			>
-				<div class="relative aspect-[16/9] overflow-hidden">
-					<GameCover game={g.id} class="size-full" />
-					<div class="cover-scrim" aria-hidden="true"></div>
-					{#if g.expansions?.length}
-						<span
-							class="absolute top-3 right-3 rounded-full bg-night/75 px-2.5 py-0.5 text-xs font-semibold text-on-night ring-1 ring-white/15 backdrop-blur-sm"
-						>
-							+{g.expansions.length}
-							{g.expansions.length === 1 ? 'expansion' : 'expansions'}
-						</span>
-					{/if}
-					<div class="absolute inset-x-3 bottom-2.5 flex flex-wrap gap-1.5">
-						<span
-							class="inline-flex items-center gap-1 rounded-full bg-night/75 px-2.5 py-0.5 text-xs font-medium text-on-night ring-1 ring-white/15 backdrop-blur-sm"
-						>
-							<Icon name="users" size={12} />{players(g.seats)}
-						</span>
-						<span
-							class="inline-flex items-center gap-1 rounded-full bg-night/75 px-2.5 py-0.5 text-xs font-medium text-on-night ring-1 ring-white/15 backdrop-blur-sm"
-						>
-							<Icon name="clock" size={12} />{g.time}
-						</span>
-					</div>
-				</div>
-				<div class="flex flex-1 flex-col gap-2 p-4 sm:p-5">
-					<h3 class="font-brand text-xl font-bold">
-						<!-- the whole card opens the details: this button's area covers it -->
-						<button
-							class="cover-link flex min-h-11 items-center text-left"
-							onclick={() => onOpen(g)}
-						>
-							{g.name}<span class="sr-only">: details</span>
-						</button>
-					</h3>
-					<p class="flex-1 text-[0.9375rem] leading-relaxed text-ink-soft">{g.blurb}</p>
-					<div class="relative z-10 mt-2 flex items-center gap-2 pt-1">
-						<button class="btn-accent h-11 flex-1 px-5" onclick={() => onHost(g.id)}>
-							<Icon name="play" size={16} /> Play
-						</button>
-						<button class="btn-secondary h-11 px-4" onclick={() => onOpen(g)}> Details </button>
-					</div>
-				</div>
-			</li>
+
+	<div class="grid grid-cols-1 items-stretch gap-6 md:grid-cols-12">
+		{#each bigs as g, i (g.id)}
+			<GameBox
+				game={g}
+				box={box(g)}
+				size={filter === 'all' && i === 0 ? 'wide' : 'box'}
+				featured={filter === 'all' && i === 0}
+				class={span(i)}
+				{onHost}
+				{onOpen}
+			/>
 		{/each}
-	</ul>
+		{#if tins.length}
+			<div class="flex flex-col gap-6 md:col-span-12 md:flex-row lg:col-span-4 lg:flex-col">
+				{#each tins as g (g.id)}
+					<GameBox game={g} box={box(g)} size="tin" class="flex-1" {onHost} {onOpen} />
+				{/each}
+			</div>
+		{/if}
+	</div>
 </section>
 
 <style>
-	.game {
-		transition:
-			transform 0.18s var(--ease-out),
-			border-color 0.18s var(--ease-out);
+	.chip {
+		min-height: 2.75rem;
+		padding: 0 0.875rem;
+		border: 2px solid var(--rule);
+		border-radius: 0.375rem;
+		background: var(--surface);
+		color: var(--ink);
+		font-size: 0.8125rem;
+		font-weight: 700;
 	}
-	.game:hover {
-		transform: translateY(-3px);
-		border-color: var(--line-strong);
+	.chip:hover {
+		background: var(--surface-2);
 	}
-	.cover-scrim {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			transparent 45%,
-			color-mix(in srgb, var(--night) 65%, transparent) 100%
-		);
-	}
-	.cover-link::after {
-		content: '';
-		position: absolute;
-		inset: 0;
-	}
-	.cover-link:focus-visible {
-		outline: none;
-	}
-	.game:has(.cover-link:focus-visible) {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
+	.chip[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--bg);
 	}
 </style>

@@ -13,7 +13,7 @@
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import FxLayer from '#lib/fx/FxLayer.svelte';
 	import { FxPlayer } from '#lib/fx/fx.svelte.js';
-	import { artRoot, provideArt } from '#lib/skins/art.js';
+	import { artRoot, cssUrl, provideArt } from '#lib/skins/art.js';
 	import { useBed } from '#lib/audio/beds.svelte.js';
 	import { voiceOf } from '#lib/audio/cue.js';
 	import { urgency } from '../urgency.js';
@@ -278,7 +278,10 @@
 	over={watch.over}
 	{home}
 >
-	<div class="flex min-h-0 flex-1 flex-col">
+	<div
+		class="flex min-h-0 flex-1 flex-col"
+		style:--dw-surround={cssUrl(paint.surround(artRoot('driftwake', watch.art)))}
+	>
 		{#if !wide.current && pub && others.length}
 			<Rivals variant="strip" {watch} seats={others} {mats} onship={look.openShip} />
 		{/if}
@@ -327,7 +330,7 @@
 	:global(.dw-table) {
 		background:
 			radial-gradient(ellipse at center, rgb(12 18 32 / 0.14), rgb(8 12 22 / 0.56)),
-			url('/art/driftwake/storybook/surround.webp') center / 380px repeat;
+			var(--dw-surround) center / 380px repeat;
 		color: var(--on-plate);
 	}
 </style>

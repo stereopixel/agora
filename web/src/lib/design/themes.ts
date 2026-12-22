@@ -93,7 +93,10 @@ export const THEMES: TableTheme[] = [
 			'--rule-bg': '#f6eedb',
 			'--rule-card': '#ebdfc2',
 			'--rule-line': '#cdb68a',
-			'--rule-accent': '#7a3a0e'
+			'--rule-ink': '#2b2118',
+			'--rule-soft': '#614c38',
+			'--rule-accent': '#7a3a0e',
+			'--rule-accent-ink': '#fff8ea'
 		}
 	},
 	{

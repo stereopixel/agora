@@ -434,11 +434,11 @@
 		max-height: min(92dvh, 62rem);
 		max-width: none;
 		padding: 0;
-		border: 1px solid var(--line);
-		border-radius: calc(var(--plate-radius) + 4px);
+		border: 2px solid var(--rule);
+		border-radius: 0.875rem;
 		background: var(--surface);
 		color: var(--ink);
-		box-shadow: var(--shadow-float);
+		box-shadow: 6px 6px 0 var(--shadow-ink);
 		overflow: hidden;
 	}
 	/* the page is the table theme's (--rule-*), whatever ink the table around it uses */
@@ -457,6 +457,8 @@
 		--accent-soft: var(--rule-card);
 		background: var(--surface);
 		color: var(--ink);
+		/* the zine's type whatever the table around it uses */
+		font-family: var(--font-sans);
 	}
 	.rulebook:focus {
 		outline: none;
@@ -487,7 +489,14 @@
 		align-items: center;
 		gap: 0.5rem 0.75rem;
 		padding: 0.75rem 1rem;
-		border-bottom: 1px solid var(--line);
+		border-bottom: 2px solid var(--rule);
+	}
+	.head :global(.label) {
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
 	}
 	.head :global(.tabs) {
 		flex: 0 1 14rem;
@@ -502,17 +511,21 @@
 		width: 2.75rem;
 		height: 2.75rem;
 		place-items: center;
-		border: 1px solid var(--line);
-		border-radius: var(--plate-radius-sm);
-		background: none;
-		font-weight: 650;
-		color: var(--ink-soft);
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
+		background: var(--surface);
+		font-weight: 800;
+		color: var(--ink);
+		box-shadow: 2px 2px 0 var(--shadow-ink);
 		cursor: pointer;
 	}
 	.tool:hover:not(:disabled),
 	.tool.on {
 		background: var(--surface-2);
-		color: var(--ink);
+	}
+	.tool:active:not(:disabled) {
+		box-shadow: none;
+		translate: 1px 1px;
 	}
 	.tool:disabled {
 		opacity: 0.4;
@@ -535,11 +548,11 @@
 		z-index: 2;
 		display: flex;
 		gap: 0.35rem;
-		border: 1px solid var(--line);
-		border-radius: var(--plate-radius-sm);
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
 		background: var(--surface);
 		padding: 0.35rem;
-		box-shadow: var(--shadow-float);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 	.crest {
 		flex: none;
@@ -550,9 +563,10 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-family: var(--font-table);
-		font-size: 1.625rem;
-		font-weight: 650;
+		font-family: var(--font-brand);
+		font-size: 1.75rem;
+		font-weight: 800;
+		letter-spacing: -0.02em;
 		line-height: 1.1;
 	}
 	/* the search, under the header while it is open */
@@ -568,9 +582,9 @@
 		gap: 0.5rem;
 		min-height: 2.75rem;
 		max-width: 32rem;
-		border: 1px solid var(--line-strong);
-		border-radius: 0.75rem;
-		background: var(--surface-2);
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
+		background: var(--surface);
 		padding: 0 0.75rem;
 		color: var(--ink-soft);
 	}
@@ -680,7 +694,7 @@
 		background: none;
 		padding: 0.35rem 0.6rem;
 		font-size: 0.9375rem;
-		font-weight: 500;
+		font-weight: 550;
 		text-align: left;
 		color: var(--ink);
 		cursor: pointer;
@@ -689,8 +703,13 @@
 		background: var(--surface-2);
 	}
 	.chip.now {
-		background: var(--accent-soft);
-		font-weight: 600;
+		background: var(--ink);
+		color: var(--surface);
+		font-weight: 700;
+	}
+	.chip.now .n {
+		border-color: var(--surface);
+		color: var(--surface);
 	}
 	.chip-title {
 		min-width: 0;
@@ -700,13 +719,14 @@
 		display: grid;
 		flex-shrink: 0;
 		place-items: center;
-		width: 1.5rem;
-		height: 1.5rem;
-		border-radius: 0.4rem;
-		background: var(--accent-soft);
-		font-size: 0.8rem;
-		font-weight: 650;
-		color: var(--accent);
+		width: 1.6rem;
+		height: 1.6rem;
+		border: 1.5px solid var(--rule);
+		border-radius: 0.3rem;
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		font-weight: 800;
+		color: var(--ink);
 	}
 	@media (min-width: 768px) {
 		.head {

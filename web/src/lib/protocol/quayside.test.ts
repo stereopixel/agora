@@ -43,7 +43,11 @@ async function table(code: string) {
 	for (const [i, name] of ['Bo', 'Cy', 'Di'].entries())
 		rooms.push(await Room.join(code, botOptions(net, name, { store: stores[i + 1] })));
 	watcher.rooms = rooms;
-	await until('everyone seated', () => host.host!.full);
+	// each guest learns its seat a moment after the host is full (later on a busy machine)
+	await until(
+		'everyone seated',
+		() => host.host!.full && rooms.every((r) => r.state().seat !== null)
+	);
 	host.start();
 	return { net, code, rooms, stores };
 }

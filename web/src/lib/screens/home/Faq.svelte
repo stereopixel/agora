@@ -10,7 +10,7 @@
 		{
 			q: 'Do I need an account?',
 			a: store
-				? 'No. Pick a name and play. An account only keeps your coins and looks across devices.'
+				? 'No. Pick a name and play. An account only keeps the coins and looks you buy across devices.'
 				: 'No. Pick a name and play.'
 		},
 		{
@@ -36,18 +36,25 @@
 	]);
 </script>
 
-<section class="border-t border-line py-12" aria-labelledby="faq-title">
-	<h2 id="faq-title" class="font-brand text-[1.75rem] font-bold">Questions</h2>
-	<div class="mt-5 grid max-w-3xl gap-2">
+<section class="mx-auto w-full max-w-7xl px-4 py-12 md:px-6" aria-labelledby="faq-title">
+	<h2 id="faq-title" class="font-brand text-3xl font-extrabold tracking-tight">Questions</h2>
+	<div class="mt-5 grid max-w-3xl gap-3">
 		{#each faq as f (f.q)}
-			<details class="group rounded-xl border border-line bg-surface px-4">
+			<details class="group rounded-lg border-2 border-rule bg-surface px-4">
 				<summary
-					class="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 font-semibold"
+					class="flex min-h-13 cursor-pointer list-none items-center justify-between gap-3 font-bold"
 				>
 					{f.q}
-					<span class="text-ink-soft transition group-open:rotate-45" aria-hidden="true">+</span>
+					<span
+						class="font-mono text-lg text-accent transition group-open:rotate-45 motion-reduce:transition-none"
+						aria-hidden="true"
+					>
+						+
+					</span>
 				</summary>
-				<p class="pb-4 leading-relaxed text-ink-soft">{f.a}</p>
+				<p class="border-t border-dashed border-line-strong py-3 leading-relaxed text-ink-soft">
+					{f.a}
+				</p>
 			</details>
 		{/each}
 	</div>

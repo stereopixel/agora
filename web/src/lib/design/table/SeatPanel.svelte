@@ -5,6 +5,8 @@
 	(`children`: tracks, an Edict) and the last thing they did. `compact` is the version for the
 	rail of others: tighter rows so three opponents and the log fit a 900px-tall window. With
 	`onshow` the whole panel is a button that picks out the player's pieces on the board.
+	`inline`: the stats sit as chips under the name instead of in wells (a refit table's own card,
+	`docs/ui-standard.md`: a player's few numbers on the name row, no box for one number).
 -->
 <script lang="ts" module>
 	import type { Glyph } from './mat.js';
@@ -48,6 +50,11 @@
 		scoreTip?: string;
 		/** Points only you can see (hidden relics): "1 hidden" under the score. */
 		hidden?: number;
+		/**
+		 * The score in a trade (`spotlight.svelte.ts`): a solid tag in the line under it says what moves
+		 * ("Give 30k"), in the colour of whose it becomes. It takes that line's place, so it moves nothing.
+		 */
+		scoreLit?: { seat: number; text: string } | null;
 		stats?: SeatStat[];
 		/** Player's profile avatar code (primary portrait in Option C). */
 		avatar?: string | null;
@@ -69,6 +76,13 @@
 		/** Tapping the panel picks out this player's pieces on the board; `showing` while it does. */
 		onshow?: () => void;
 		showing?: boolean;
+		/** The stats as chips under the name, not wells. */
+		inline?: boolean;
+		/**
+		 * A short figure on the name row, in the good colour ("+130k/yr"): it takes the place of
+		 * `scoreLabel`, and the line under the score is kept empty for `scoreLit`'s tag.
+		 */
+		nameNote?: string;
 	}
 	let {
 		seat,
@@ -79,6 +93,7 @@
 		goal,
 		scoreLabel,
 		scoreTip,
+		scoreLit = null,
 		stats = [],
 		avatar = null,
 		profile = null,
@@ -94,7 +109,9 @@
 		hidden,
 		class: klass = '',
 		onshow,
-		showing = false
+		showing = false,
+		inline = false,
+		nameNote
 	}: Props = $props();
 	let cardOpen = $state(false);
 	const colour = $derived(`var(--seat-${seat % 8})`);
@@ -162,6 +179,7 @@
 		<div class="who">
 			<p class="name">
 				<span class="truncate">{name}</span>
+				{#if nameNote}<span class="name-note num">{nameNote}</span>{/if}
 				{#if bot}<span class="badge">bot</span>{/if}
 				{#if turn}<span class="badge hot">{you ? 'Your turn' : 'Their turn'}</span>{/if}
 			</p>
@@ -174,19 +192,45 @@
 					<p class="faction">{faction}</p>
 				{/if}
 			{/if}
+			{#if inline && stats.length}
+				<p class="chips">
+					{#each stats as s (s.label)}
+						<span class="chip" title={s.tip}>
+							{#if s.pic}<img class="pic" src={s.pic} alt="" />{:else if s.glyph}<svg
+									class="glyph"
+									class:fill={s.glyph.fill}
+									viewBox={s.glyph.viewBox}
+									width="15"
+									height="15"
+									aria-hidden="true"
+								>
+									<path d={s.glyph.d} />
+								</svg>{/if}<b class="num">{s.value}</b>
+							<span class="chip-label">{s.label}</span>
+						</span>
+					{/each}
+				</p>
+			{/if}
 		</div>
 		{#snippet points()}
 			<span class="score" aria-hidden={scoreTip ? undefined : 'true'}>
-				<b class="num">{score}</b>{#if goal}{' '}<small>
+				<b class="num">{score}</b>{#if goal}{' '}<small class:hide={scoreLit}>
 						of {goal}
-					</small>{:else if scoreLabel}{' '}<small>{scoreLabel}</small>{/if}
+					</small>{:else if nameNote}<small class="hide" aria-hidden="true">&nbsp;</small
+					>{:else if scoreLabel}{' '}<small class:hide={scoreLit}>{scoreLabel}</small>{/if}
+				{#if scoreLit}{@const n = scoreLit.seat % 8}<span
+						class="score-lit spot-tag"
+						style="--lit: var(--seat-{n}); --lit-tag: var(--seat-tag-{n}); --lit-ink: var(--on-seat-{n})"
+					>
+						{scoreLit.text}
+					</span>{/if}
 				{#if hidden}<small class="hidden-pts">+{hidden} hidden</small>{/if}
 			</span>
 		{/snippet}
 		{#if scoreTip}<Tip text={scoreTip}>{@render points()}</Tip>{:else}{@render points()}{/if}
 	</header>
 	{#if goal}<div class="bar" aria-hidden="true"><span style="width: {progress}%"></span></div>{/if}
-	{#if stats.length}
+	{#if stats.length && !inline}
 		<dl class="stats">
 			{#each stats as s (s.label)}
 				{#snippet value()}
@@ -365,6 +409,46 @@
 		font-weight: 600;
 		line-height: 1.1;
 	}
+	.name-note {
+		flex: none;
+		font-size: 0.85rem;
+		font-weight: 750;
+		color: var(--on-plate-good);
+	}
+	.chips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
+	}
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
+		font-size: 0.8rem;
+		color: var(--on-plate-soft);
+		white-space: nowrap;
+	}
+	.chip b {
+		font-size: 1rem;
+		color: var(--on-plate);
+	}
+	.chip .pic {
+		width: 1.15rem;
+		height: 1.15rem;
+		object-fit: contain;
+	}
+	.chip .glyph {
+		width: 0.95rem;
+		height: 0.95rem;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 1.9;
+	}
+	.chip .glyph.fill {
+		fill: var(--colour);
+		stroke: var(--on-plate);
+		stroke-width: 0.05;
+	}
 	.badge {
 		flex: none;
 		border-radius: 3px;
@@ -402,9 +486,23 @@
 		color: var(--on-plate-soft);
 	}
 	.score {
+		position: relative;
 		display: grid;
 		justify-items: end;
 		line-height: 1;
+	}
+	/* the money in a trade: a solid tag in the line under the score, in its place, inside the card */
+	.score-lit {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		padding: 0.05rem 0.35rem;
+		font-size: 0.68rem;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
+	.score small.hide {
+		visibility: hidden;
 	}
 	.score b {
 		font-size: 2.1rem;

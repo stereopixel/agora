@@ -9,6 +9,8 @@
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import Takers from '#lib/design/Takers.svelte';
 	import { TRADES, marks, type Bundle, type Offer, type PublicView } from '#lib/engine/quayside.js';
+	import Sym from '#lib/design/Sym.svelte';
+	import { QS } from './symbols.js';
 	import TradeTile from './TradeTile.svelte';
 
 	interface Props {
@@ -29,6 +31,8 @@
 		onbackout?: () => void;
 		/** Both sides on one line (the tray on phones). */
 		compact?: boolean;
+		/** No card round it: it sits in a see-through dock over the board. */
+		bare?: boolean;
 		class?: string;
 	}
 	let {
@@ -46,6 +50,7 @@
 		onchoose,
 		onbackout,
 		compact = false,
+		bare = false,
 		class: klass = ''
 	}: Props = $props();
 
@@ -54,6 +59,12 @@
 	const open = $derived(offer.to === null);
 	/** You'd be the one giving `take`: it's to you, or to anyone and not yours. */
 	const toMe = $derived(offer.to === me || (open && !mine));
+	/**
+	 * Whose colour each side wears: the colour its pieces are ringed in on the board and hands
+	 * (`lights.ts`), what leaves you in yours, what comes to you in theirs.
+	 */
+	const giveSeat = $derived(mine ? me : offer.from);
+	const takeSeat = $derived(mine ? (offer.to ?? me) : toMe ? me : (offer.to ?? offer.from));
 	const title = $derived(
 		open
 			? mine
@@ -67,6 +78,17 @@
 	);
 </script>
 
+<!-- a side's word, in the colour its pieces are ringed in -->
+{#snippet side(text: string, seat: number)}
+	<span
+		class="side spot-tag"
+		style="--lit: var(--seat-{seat % 8}); --lit-ink: var(--on-seat-{seat %
+			8}); --lit-tag: var(--seat-tag-{seat % 8})"
+	>
+		{text}
+	</span>
+{/snippet}
+
 {#snippet items(b: Bundle)}
 	{#if !b.lots.length && !b.tiles.length && !b.money && !b.trades.length}
 		<span class="text-ink-soft">nothing</span>
@@ -74,6 +96,7 @@
 	{#each b.lots as lot (lot)}
 		{@const shop = pub.lots[lot]?.shop ?? null}
 		<span class="item">
+			<Sym set={QS} of="lot" seat={pub.lots[lot]?.owner ?? null} size={16} />
 			Lot {lot + 1}{#if shop !== null}<span class="text-ink-soft">
 					&nbsp;· {TRADES[shop].name}
 				</span>{/if}
@@ -88,13 +111,17 @@
 			<span class="text-xs text-ink-soft">any</span><TradeTile trade={t} size="sm" />
 		</span>
 	{/each}
-	{#if b.money}<span class="item tabular-nums">{marks(b.money)}</span>{/if}
+	{#if b.money}<span class="item tabular-nums">
+			<Sym set={QS} of="money" size={15} />
+			{marks(b.money)}
+		</span>{/if}
 {/snippet}
 
 <article
-	class="relative rounded-2xl border border-line bg-surface text-sm text-ink {compact
-		? 'p-2.5'
-		: 'p-3'} {klass}"
+	class="relative text-sm text-ink {bare
+		? ''
+		: `rounded-2xl border border-line bg-surface ${compact ? 'p-2.5' : 'p-3'}`} {klass}"
+	class:bare
 >
 	<p class="flex items-center gap-1.5 pr-8 font-semibold">
 		<SeatMark seat={offer.from} size={11} />
@@ -102,16 +129,16 @@
 	</p>
 	{#if compact}
 		<div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-			<span class="text-xs font-medium text-ink-soft">{toMe ? 'You get' : 'Gives'}</span>
+			{@render side(toMe ? 'You get' : 'Gives', giveSeat)}
 			{@render items(offer.give)}
-			<span class="ml-1 text-xs font-medium text-ink-soft">{toMe ? 'you give' : 'for'}</span>
+			{@render side(toMe ? 'You give' : 'For', takeSeat)}
 			{@render items(offer.take)}
 		</div>
 	{:else}
 		<div class="mt-2 grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1.5">
-			<span class="text-xs font-medium text-ink-soft">{toMe ? 'You get' : 'Gives'}</span>
+			{@render side(toMe ? 'You get' : 'Gives', giveSeat)}
 			<span class="flex flex-wrap items-center gap-1.5">{@render items(offer.give)}</span>
-			<span class="text-xs font-medium text-ink-soft">{toMe ? 'You give' : 'For'}</span>
+			{@render side(toMe ? 'You give' : 'For', takeSeat)}
 			<span class="flex flex-wrap items-center gap-1.5">{@render items(offer.take)}</span>
 		</div>
 	{/if}
@@ -170,10 +197,24 @@
 </article>
 
 <style>
+	.side {
+		justify-self: start;
+		padding: 0.1rem 0.35rem;
+		font-size: 0.62rem;
+		line-height: 1.1;
+		text-shadow: none;
+	}
 	.item {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25rem;
 		border-radius: 0.5rem;
 		background: var(--surface-2);
 		padding: 0.15rem 0.5rem;
 		font-weight: 500;
+	}
+	/* in a see-through dock, half-clear like everything there */
+	.bare .item {
+		background: var(--dock-fill, var(--surface-2));
 	}
 </style>

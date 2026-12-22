@@ -3,6 +3,7 @@
 	offers, and the reference panel; the board draws its own at board scale.
 -->
 <script lang="ts">
+	import type { Lit } from '#lib/design/table/spotlight.svelte.js';
 	import { TRADES } from '#lib/engine/quayside.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
 	import { ART, tradeSprite } from './px.js';
@@ -17,6 +18,12 @@
 		full?: boolean;
 		/** How many of these tiles: above one, a stack edge and a ×N badge on the top-left corner. */
 		count?: number;
+		/** In a trade (`lights.ts`): ringed in the colour of whose it becomes, with what it does. */
+		lit?: Lit | null;
+		/** Leave the "Give"/"Get" word off the tile: the row it sits in says it (`Tray`). */
+		untagged?: boolean;
+		/** Something else is lit and this isn't: it steps back. */
+		dim?: boolean;
 		class?: string;
 	}
 	let {
@@ -26,6 +33,9 @@
 		named = false,
 		full = true,
 		count = 1,
+		lit = null,
+		untagged = false,
+		dim = false,
 		class: klass = ''
 	}: Props = $props();
 	const t = $derived(TRADES[trade]);
@@ -36,11 +46,15 @@
 	const plate = { sm: 14, md: 18, lg: 21 };
 </script>
 
-<span class="inline-flex flex-col items-center gap-1 {klass}">
+<span class="inline-flex flex-col items-center gap-1 {klass}" data-tile={trade}>
 	<span
 		class="relative grid shrink-0 place-items-center {dims[size]}"
 		class:stacked={count > 1}
-		style="--trade: var(--trade-{trade})"
+		class:spot-lit={!!lit}
+		class:spot-dim={dim && !lit}
+		style="--trade: var(--trade-{trade}){lit
+			? `; --lit: var(--seat-${lit.seat % 8}); --lit-ink: var(--on-seat-${lit.seat % 8}); --lit-tag: var(--seat-tag-${lit.seat % 8})`
+			: ''}"
 		title="{t.name} (complete at {t.full}){count > 1 ? `, ${count} of them` : ''}"
 	>
 		{#if count > 1}
@@ -58,6 +72,9 @@
 			{seat}
 			class="size-full rounded-[inherit] object-contain"
 		/>
+		{#if lit && !untagged}<span class="lit-tag spot-tag" aria-hidden="true">
+				{lit.role === 'give' ? 'Give' : 'Get'}
+			</span>{/if}
 		<span class="plate num" style="--p: {plate[size]}px" aria-hidden="true">{t.full}</span>
 		<span class="sr-only">
 			{t.name}{full ? `, complete at ${t.full}` : ''}{count > 1 ? `, ${count} of them` : ''}
@@ -67,6 +84,16 @@
 </span>
 
 <style>
+	/* the ring is `spot-lit` (app.css): an outline, so lighting a tile moves nothing */
+	.lit-tag {
+		position: absolute;
+		top: -0.7rem;
+		right: -0.55rem;
+		z-index: 2;
+		padding: 0 0.3rem;
+		font-size: 0.6rem;
+		line-height: 1rem;
+	}
 	/* A second tile peeking out behind: a pile reads as several before the number does. It takes no
 	   room of its own, so a pile lines up with single tiles. */
 	.stacked {

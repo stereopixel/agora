@@ -12,8 +12,11 @@
 	import HazardDie from './HazardDie.svelte';
 	import { CREW_BASE, KINDS, KIND_NAME, KIND_TEXT, MAKER_NAME, RULES, reqOfKind } from './data.js';
 	import { paint } from './paint.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import { PLAY_STEPS, SCORE_POINTS, type ScorePic } from './reference.js';
 	import { turnTrack } from './track.js';
+
+	const art = useArt('driftwake');
 
 	interface Props {
 		phase?: PhaseName;
@@ -57,7 +60,7 @@
 	{/if}
 {/snippet}
 
-<div class="rules dw-rules">
+<div class="rules dw-rules" style:--dw-deck={cssUrl(paint.deck(art()))}>
 	<section>
 		<h3>One turn</h3>
 		<StepCards {steps}>
@@ -199,7 +202,7 @@
 
 <style>
 	.dw-rules {
-		--rb-pic: url('/art/driftwake/storybook/deck.webp') center / 220px repeat;
+		--rb-pic: var(--dw-deck) center / 220px repeat;
 		max-width: 58em;
 	}
 	.banner-pic {

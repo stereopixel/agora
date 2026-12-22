@@ -139,7 +139,7 @@
 				rgb(16 14 12 / 0.1) 24%,
 				rgb(16 14 12 / 0.18) 100%
 			),
-			url('/art/taproom/storybook/monastery-board.webp') center / 100% 100% no-repeat;
+			var(--art-tp-monastery-board) center / 100% 100% no-repeat;
 		box-shadow:
 			inset 0 2px 10px rgb(0 0 0 / 0.35),
 			0 8px 24px rgb(0 0 0 / 0.4);

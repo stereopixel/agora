@@ -8,7 +8,7 @@
 // leave out of a comparison, for additions you meant).
 import { readFileSync, writeFileSync } from 'node:fs';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
-import { WALKS, type Walks } from './behaviour-walks.js';
+import { WALKS, press, type Walks } from './behaviour-walks.js';
 
 const ORIGIN = process.env.ORIGIN ?? 'http://localhost:5180';
 const SIZES = [
@@ -22,35 +22,6 @@ interface Seen {
 	buttons: string[];
 	marks: string[];
 	text: string;
-}
-
-function press(page: Page, step: string, lists: Walks['lists']) {
-	return page.evaluate(
-		(step, lists) => {
-			const words = (e: Element) => e.textContent!.replace(/\s+/g, ' ').trim();
-			const live = (e: Element) =>
-				!(e as HTMLButtonElement).disabled &&
-				e.getClientRects().length > 0 &&
-				!e.closest('nav, [data-mat-seat], [inert]');
-			let el: Element | undefined;
-			if (step.startsWith('c:')) {
-				const t = step.slice(2);
-				const all = [...document.querySelectorAll('button')].filter(live);
-				const find = (f: (s: string) => boolean) =>
-					all.find((x) => f(words(x)) || f(x.getAttribute('aria-label') ?? ''));
-				el = find((s) => s === t) ?? find((s) => s.startsWith(t));
-			} else {
-				const [, key, n] = step.match(/^([a-z]+)(\d+)$/) ?? [];
-				const css = lists[key];
-				if (!css) throw new Error(`no list for step ${step}`);
-				el = [...document.querySelectorAll(css)].filter(live)[Number(n)];
-			}
-			el?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-			return el ? (el.getAttribute('aria-label') ?? words(el)).slice(0, 60) : null;
-		},
-		step,
-		lists
-	);
 }
 
 function look(page: Page) {

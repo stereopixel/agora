@@ -7,7 +7,7 @@
  */
 import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { PublicView } from '#lib/engine/quayside.js';
-import type { Beat } from './beats.svelte.js';
+import type { Beat } from './story.js';
 
 /** Quayside's own pack (besides the shared `ui` one). */
 export const PACK = 'quayside';
@@ -34,8 +34,9 @@ export function beatCues(beat: Beat, me: number, seats = 4): Cue[] {
 }
 
 /**
- * Cues for what changed from `was` to `now`, oldest first: nothing for the first view or when the
- * game went back, so a reload is silent. The year's income is a beat (`beatCues`), not sounded here.
+ * Cues for what changed from `was` to `now` that no story step sounds: an offer arriving, a new
+ * year, the end. Nothing for the first view or when the game went back, so a reload is silent.
+ * Deals, deeds kept, shops built and the year's income sound with their steps (`story.ts`).
  */
 export function cuesFor(was: Heard | null, now: Heard, me: number): Cue[] {
 	if (!was || now.year < was.year) return [];
@@ -47,28 +48,12 @@ export function cuesFor(was: Heard | null, now: Heard, me: number): Cue[] {
 		return [outcomeCue(place?.rank === 1)];
 	}
 
-	// a deal struck (settled offers are recorded in `deals`)
-	if (now.deals.length > was.deals.length) {
-		const d = now.deals[now.deals.length - 1].offer;
-		out.push({ id: 'quayside.deal', ...who(d.from, me, seats) });
-	}
-
-	// shops built: sealed builds open together, so several seats at once is one reveal
-	const built = now.shops.map((n, s) => n - (was.shops[s] ?? 0));
-	const builders = built.flatMap((n, s) => (n > 0 ? [s] : []));
-	if (builders.length > 1) out.push({ id: 'quayside.reveal' });
-	for (const s of builders) out.push({ id: 'piece.place', ...who(s, me, seats) });
-
 	// an offer that wants an answer from you, or is open to anyone
 	const before = new Set(was.offers.map((o) => o.id));
 	const arrived = now.offers.find(
 		(o) => !before.has(o.id) && o.from !== me && (o.to === me || o.to === null)
 	);
 	if (arrived) out.push({ id: 'quayside.offer', ...who(arrived.from, me, seats) });
-
-	// deeds kept: lots change hands from the bank
-	const owned = (v: Heard) => v.lots.filter((l) => l.owner !== null).length;
-	if (!builders.length && owned(now) > owned(was)) out.push({ id: 'card.flip' });
 
 	if (now.year > was.year) out.push({ id: 'quayside.year' });
 	return out;

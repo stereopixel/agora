@@ -78,7 +78,7 @@
 		{:else}
 			<p class="mt-1 text-sm text-ink-soft">
 				{phase === 'trading'
-					? 'No open offers. Tap a player or a lot on the board to make one.'
+					? 'No open offers. Use Offer by a player, or tap a lot on the board, to make one.'
 					: 'Offers are made while trading, after the tiles are drawn.'}
 			</p>
 		{/if}

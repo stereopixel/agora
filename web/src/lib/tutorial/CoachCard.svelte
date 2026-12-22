@@ -100,16 +100,17 @@
 			0 16px 36px rgba(0, 0, 0, 0.45),
 			0 0 0 1px rgba(255, 255, 255, 0.06) inset;
 	}
+	/* over a table in the shared layout, above its bar (`--table-bar-h`, from `TableFrame`) */
 	.coach.dock-bottom-left {
 		top: auto;
-		bottom: 0.75rem;
+		bottom: calc(var(--table-bar-h, 0px) + 0.75rem);
 		left: 0.75rem;
 		width: min(17.25rem, calc(100vw - 1.5rem));
 	}
 	.coach.dock-bottom-right {
 		top: auto;
 		left: auto;
-		bottom: 0.75rem;
+		bottom: calc(var(--table-bar-h, 0px) + 0.75rem);
 		right: 0.75rem;
 		width: min(16.25rem, calc(100vw - 1.5rem));
 	}

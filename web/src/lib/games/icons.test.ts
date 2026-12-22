@@ -30,7 +30,7 @@ import { paint as ehPaint } from './emberholm/paint.js';
 import { paint as dwPaint } from './driftwake/paint.js';
 import { paint as tpPaint } from './taproom/paint.js';
 import { ART as BW_ART } from './briarwood/px.js';
-import { ART as QS_ART } from './quayside/px.js';
+import { qsPic } from './quayside/symbols.js';
 import { followerHref as mwFollower } from './marchwall/px.js';
 import { artRoot } from '#lib/skins/art.js';
 
@@ -50,14 +50,20 @@ function expectUniquePics(mat: Mat, game: string) {
 		if (!p.pic) continue;
 		expectAssetExists(p.pic, `${game} pile "${p.id}"`);
 		const prev = seen.get(p.pic);
-		expect(prev, `${game}: pile "${p.id}" reuses the same icon as "${prev}" (${p.pic})`).toBeUndefined();
+		expect(
+			prev,
+			`${game}: pile "${p.id}" reuses the same icon as "${prev}" (${p.pic})`
+		).toBeUndefined();
 		seen.set(p.pic, `pile:${p.id}`);
 	}
 	for (const s of mat.stats) {
 		if (!s.pic) continue;
 		expectAssetExists(s.pic, `${game} stat "${s.id}"`);
 		const prev = seen.get(s.pic);
-		expect(prev, `${game}: stat "${s.id}" reuses the same icon as "${prev}" (${s.pic})`).toBeUndefined();
+		expect(
+			prev,
+			`${game}: stat "${s.id}" reuses the same icon as "${prev}" (${s.pic})`
+		).toBeUndefined();
 		seen.set(s.pic, `stat:${s.id}`);
 	}
 }
@@ -152,15 +158,16 @@ describe('Cross-game icon consistency, uniqueness & asset existence', () => {
 		expect(timber?.pic).toBe(BW_ART.href('timber'));
 	});
 
-	test('Quayside lots & shops use distinct seat-tinted painted sprites on disk', () => {
+	test('Quayside mats show lots as the flag, and every painted symbol is on disk', () => {
 		const first = Object.values(quaysideViews)[0] as { public: unknown };
 		const m = qsMat(first.public as QsPub, 0, 0);
 		expectUniquePics(m, 'Quayside');
 
 		const lots = m.stats.find((s) => s.id === 'lots');
-		const shops = m.stats.find((s) => s.id === 'shops');
-		expect(lots?.pic).toBe(QS_ART.href('stake', 0));
-		expect(shops?.pic).toBe(QS_ART.href('tile-bakery', 0));
+		expect(lots?.pic).toBe(qsPic('lot', 0));
+		expectAssetExists(qsPic('lot', 0), 'Quayside lot flag');
+		expectAssetExists(qsPic('shop', 0), 'Quayside shop house');
+		expectAssetExists(qsPic('tile', 0), 'Quayside tile paper');
 	});
 
 	test('Marchwall seat follower sprite exists on disk', () => {

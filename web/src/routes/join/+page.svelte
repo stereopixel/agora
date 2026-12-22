@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
-	import { expansionLabel, expansionsOf, gameInfo } from '#lib/engine/index.js';
+	import { expansionLabel, expansionsOf, gameInfo, gameTime } from '#lib/engine/index.js';
 	import { inviteQuery, parseInvite } from '#lib/net/invite.js';
 	import { NetError } from '#lib/net/link.js';
 	import { PeerNetwork } from '#lib/net/peer.js';
@@ -100,7 +100,7 @@
 			id: info.id,
 			name: info.name,
 			blurb: info.blurb,
-			time: info.time,
+			time: gameTime(info.minutes),
 			details: `${p.seats} ${p.seats === 1 ? 'player' : 'players'} · ${info.describe(config, p.seats)}`,
 			expansions: xs.map((x) => expansionLabel(x, config)),
 			rules: `/rules?game=${info.id}${xs.map((x) => `&expansion=${x.id}`).join('')}`,

@@ -54,7 +54,12 @@ async function table(code: string, _unused = 0, adversary?: Adversary): Promise<
 		rooms.push(await Room.join(code, botOptions(net, name, { store: stores[i + 1] })));
 	}
 	watcher.rooms = rooms;
-	await until('everyone seated', () => host.host!.full);
+	// full at the host first; each guest learns its seat a moment later (slower when the machine is
+	// busy, as under `bun test --parallel`)
+	await until(
+		'everyone seated',
+		() => host.host!.full && rooms.every((r) => r.state().seat !== null)
+	);
 	host.start();
 	return { net, code, rooms, stores };
 }
@@ -106,6 +111,8 @@ describe('tables over the session layer', () => {
 		await host.addBot();
 		await host.addBot();
 		watcher.rooms = [host, guest];
+		// full at the host first; each guest learns its seat a moment later (slower when the machine is
+		// busy, as under `bun test --parallel`)
 		await until('everyone seated', () => host.host!.full);
 		host.start();
 		await until('some tricks', () => (snap(guest)?.logLen ?? 0) > 40);
@@ -128,6 +135,8 @@ describe('tables over the session layer', () => {
 		const host = await Room.host('SOLOR', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
+		// full at the host first; each guest learns its seat a moment later (slower when the machine is
+		// busy, as under `bun test --parallel`)
 		await until('everyone seated', () => host.host!.full);
 		host.start();
 		await until('some tricks', () => (snap(host)?.logLen ?? 0) > 40);
@@ -223,6 +232,8 @@ describe('tables over the session layer', () => {
 		const host = await Room.host('ENDPR', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
+		// full at the host first; each guest learns its seat a moment later (slower when the machine is
+		// busy, as under `bun test --parallel`)
 		await until('everyone seated', () => host.host!.full);
 		host.start();
 		await until('dealt', () => (snap(host)?.logLen ?? 0) > 8);
@@ -238,6 +249,8 @@ describe('tables over the session layer', () => {
 		const host = await Room.host('DONER', 'quayside', opts, {}, 4);
 		for (let i = 0; i < 3; i++) await host.addBot();
 		watcher.rooms = [host];
+		// full at the host first; each guest learns its seat a moment later (slower when the machine is
+		// busy, as under `bun test --parallel`)
 		await until('everyone seated', () => host.host!.full);
 		host.start();
 		await until('the game ends', () => done(host));

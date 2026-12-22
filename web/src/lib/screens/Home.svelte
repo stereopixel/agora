@@ -1,7 +1,7 @@
 <!--
-	The home page: a night hero (join with a code or host, the two things people come to do, and
-	unfinished games to get back to), the games on offer (each opens its details), why it's fun,
-	and the questions people ask. Pure view: the route and the prototype feed it.
+	The home page: the hero (join with a table pass, your unfinished games pinned over the photo),
+	the shelf of games (each opens its details), the table bar every game shares, and the questions
+	people ask. Pure view: the route and the prototype feed it.
 -->
 <script lang="ts" module>
 	import type { GameId } from '#lib/engine/index.js';
@@ -12,7 +12,9 @@
 		blurb: string;
 		howItPlays: readonly [string, string, string];
 		seats: [number, number];
-		time: string;
+		minutes: readonly [number, number];
+		genre: string;
+		weight: 'light' | 'medium' | 'heavy';
 		/** Its expansions (named on its card). */
 		expansions?: { id: string; name: string; blurb: string }[];
 	}
@@ -32,8 +34,8 @@
 	import GameSheet from './home/GameSheet.svelte';
 	import GameShelf from './home/GameShelf.svelte';
 	import Hero from './home/Hero.svelte';
-	import Points from './home/Points.svelte';
 	import Rejoin from './home/Rejoin.svelte';
+	import TableBar from './home/TableBar.svelte';
 	import GameRulebook from './GameRulebook.svelte';
 	import type { Snippet } from 'svelte';
 
@@ -61,7 +63,6 @@
 		footer
 	}: Props = $props();
 
-	const gameName = (id: string) => games.find((g) => g.id === id)?.name ?? id;
 	/** The game whose details are open. */
 	let open = $state<HomeGame | null>(null);
 	/** The rulebook overlay (opened from game details without leaving the landing page). */
@@ -76,20 +77,29 @@
 	const store = !!runtimeConfig().store;
 </script>
 
-<AppHeader {home} />
+<div class="paper-grain flex min-h-dvh flex-col">
+	<AppHeader {home} />
 
-<Hero {onJoin}>
-	{#snippet resume()}
-		{#if ongoing.length}<Rejoin {ongoing} {gameName} {onForget} />{/if}
-	{/snippet}
-</Hero>
+	<main class="flex-1">
+		<Hero {onJoin} count={games.length}>
+			{#snippet slip()}
+				<Rejoin {ongoing} {games} {onPractice} {onForget} />
+			{/snippet}
+		</Hero>
+		<GameShelf {games} {onHost} onOpen={(g) => (open = g)} />
+		<TableBar />
+		{#if featured}
+			<div class="mx-auto w-full max-w-7xl px-4 md:px-6">{@render featured()}</div>
+		{/if}
+		<Faq {store} />
+	</main>
 
-<main class="mx-auto w-full max-w-6xl px-4 sm:px-8">
-	<GameShelf {games} {onHost} onOpen={(g) => (open = g)} />
-	<Points />
-	{#if featured}{@render featured()}{/if}
-	<Faq {store} />
-</main>
+	<footer class="border-t-2 border-rule">
+		<SiteFooter class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6">
+			{#if footer}{@render footer()}{/if}
+		</SiteFooter>
+	</footer>
+</div>
 
 <GameSheet
 	game={open}
@@ -106,9 +116,3 @@
 />
 
 <GameRulebook bind:open={rulesOpen} game={rulesGame} expansion={rulesExpansion} />
-
-<footer class="mx-auto w-full max-w-6xl px-4 sm:px-8">
-	<SiteFooter class="border-t border-line py-6">
-		{#if footer}{@render footer()}{/if}
-	</SiteFooter>
-</footer>

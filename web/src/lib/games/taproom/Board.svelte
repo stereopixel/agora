@@ -438,7 +438,7 @@
 		border-bottom: 2px solid #4d3017;
 		background:
 			linear-gradient(180deg, rgb(20 12 7 / 0.42), rgb(20 12 7 / 0.16)),
-			url('/art/taproom/storybook/floor.webp') center / 260px repeat;
+			var(--art-tp-floor) center / 260px repeat;
 	}
 	.deck-slot {
 		flex: none;
@@ -479,7 +479,7 @@
 		border-radius: 0.5rem;
 		background:
 			linear-gradient(180deg, rgb(18 11 7 / 0.35), rgb(18 11 7 / 0.55)),
-			url('/art/taproom/storybook/table-empty.webp') center / cover no-repeat;
+			var(--art-tp-table-empty) center / cover no-repeat;
 		padding: 0.3rem;
 		text-align: center;
 		color: var(--tp-paper);
@@ -517,7 +517,7 @@
 		padding: 2.25rem 1.15rem 1.15rem;
 		background:
 			linear-gradient(180deg, rgb(18 11 7 / 0.04), rgb(18 11 7 / 0.14)),
-			url('/art/taproom/storybook/tavern-board.webp') center / 100% 100% no-repeat;
+			var(--art-tp-tavern-board) center / 100% 100% no-repeat;
 	}
 	.serving-zone {
 		grid-area: serving;

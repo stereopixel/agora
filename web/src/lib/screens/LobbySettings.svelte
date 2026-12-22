@@ -13,6 +13,7 @@
 		choiceOf,
 		expansionLabel,
 		expansionsOf,
+		gameTime,
 		seatsOf,
 		withExpansions,
 		type ExpansionChoice,
@@ -409,7 +410,7 @@
 				</div>
 				<div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
 					<dt class="text-ink-soft">Play time</dt>
-					<dd class="font-semibold text-ink">{info.time}</dd>
+					<dd class="font-semibold text-ink">{gameTime(info.minutes)}</dd>
 				</div>
 				{#each visibleOptions as o (o.key)}
 					{@const choice = o.choices.find((c) => c.value === config[o.key]) ?? o.choices[0]}

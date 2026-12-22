@@ -1,7 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
-import { ART_DIR, KIT_GAMES, setHash } from '../../../scripts/art-sets.ts';
+import { KIT_GAMES } from '../../../scripts/art-sets.ts';
 import { PUBLISHED_SETS, artRoot, artVersion, isArt } from './art.js';
 import { SKINS } from './catalog.js';
 
@@ -16,16 +14,6 @@ describe('published art sets', () => {
 	test('every skin with art is a kit game, whose sets the image leaves out', () => {
 		for (const set of named) expect(KIT_GAMES as readonly string[]).toContain(set.split('/')[0]!);
 	});
-
-	// A set rebuilt here but not published would show its old pictures once deployed.
-	test.each(named.filter((set) => existsSync(join(ART_DIR, set))))(
-		'%s built here is the set that is pinned',
-		(set) => {
-			expect(setHash(join(ART_DIR, set)), `${set}: run just art-publish ${set}`).toBe(
-				PUBLISHED_SETS[set]!
-			);
-		}
-	);
 });
 
 describe('art roots', () => {

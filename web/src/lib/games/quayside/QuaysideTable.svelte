@@ -1,68 +1,54 @@
 <!--
-	A Quayside table for one seat: the year and your purse along the top, the town in the middle,
-	and at the bottom the prompt bar with what you hold: the deeds to choose from, offers made to
-	you and your tiles. The rail (a sheet on phones) holds everything else in one scroll: a row per
-	player, the offers (and, on wide screens, the offer being made, which board taps add to), the
-	table talk and the deals. Offers of yours that vanish are explained (accepted, turned down,
-	lapsed) from this seat's view only.
+	A Quayside table for one seat, in the shared table layout (`design/table/TableFrame.svelte`):
+	the other players over the town, your side of the table (your purse, your hand, offers, your
+	businesses) in the sidebar or, on phones, in a thumb sheet, and the prompt bar along the bottom.
+	The header holds the year; the Talk & log sheet holds the table talk and the deals.
+
+	The state lives by concern next to it: `keeping`, `trade`, `building` (the sealed and open
+	choices), `changes` (what just changed), `status` (what the bar says).
 -->
 <script lang="ts">
-	import { fade, fly } from 'svelte/transition';
 	import { untrack } from 'svelte';
+	import { Spotlight, setSpotlight } from '#lib/design/table/spotlight.svelte.js';
+	import { offerLights, pileLit, tradeLights } from './lights.js';
+	import TradeDock from './TradeDock.svelte';
+	import { draftReady } from './OfferForm.svelte';
 	import type { TableProps } from '../registry.js';
-	import { Trading, newDecliners, newTakers } from '#lib/games/trading.svelte.js';
-	import { takeLapsed } from '#lib/engine/trade.js';
-	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
-	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import PromptAction from '#lib/design/PromptAction.svelte';
-	import PlayerMat from '#lib/design/table/PlayerMat.svelte';
-	import { compactLandscape, tableSideMat } from '#lib/design/table/placement.svelte.js';
+	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
+	import SeatTile from '#lib/design/table/SeatTile.svelte';
 	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
 	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
 	import { panelOf } from '#lib/design/table/panel.js';
-	import type { Mat } from '#lib/design/table/mat.js';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
 	import PanZoom from '#lib/design/table/PanZoom.svelte';
 	import { IDENTITY, MAX_SCALE, type PanZoomState } from '#lib/design/table/pan-zoom.js';
 	import type { View } from '../fit.js';
-	import FxLayer from '#lib/fx/FxLayer.svelte';
-	import { FxPlayer } from '#lib/fx/fx.svelte.js';
 	import { useBed } from '#lib/audio/beds.svelte.js';
-	import { LOT, matFor, SHOP } from './mat.js';
-	import { ART, HAS_PORTRAIT } from './px.js';
+	import { matFor } from './mat.js';
+	import { QS, qsPic } from './symbols.js';
+	import { HAS_PORTRAIT } from './px.js';
 	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
 	import { yearTrack } from './track.js';
-	import { fxForBeat, fxForDiff } from './fx.js';
-	import type { Change } from '#lib/design/table/ChangePip.svelte';
-	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
-	import { Pulses, Transient, watchChange } from '../changes.svelte.js';
+	import { watchChange } from '../changes.svelte.js';
 	import MyBusinesses from './MyBusinesses.svelte';
 	import TalkPanel from './TalkPanel.svelte';
 	import Tray from './Tray.svelte';
-	import {
-		bundleText,
-		cannotAccept,
-		changedLots,
-		offersLine,
-		quarterOf,
-		type Refused,
-		tallies,
-		validOffer,
-		urgency
-	} from './table.logic.js';
-	import ActionBar, { type ActionItem } from '#lib/design/ActionBar.svelte';
-	import { actionsFor } from './actions.js';
-	import { tileCounts } from './tiles.js';
+	import Opponents from './Opponents.svelte';
+	import { bundleText, quarterOf, urgency } from './table.logic.js';
+	import { Keeping } from './keeping.svelte.js';
+	import { Building } from './building.svelte.js';
+	import { Trade } from './trade.svelte.js';
+	import { hintOf, statusOf } from './status.js';
+	import type { QsView } from './view.js';
 	import StagedActions from '#lib/design/StagedActions.svelte';
-	import { toast } from '#lib/design/toast.svelte.js';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import {
 		TRADES,
 		marks,
 		marksShort,
-		pickTiles,
 		YEARS,
 		type Action,
 		type LotState,
@@ -71,31 +57,26 @@
 		type PublicView
 	} from '#lib/engine/quayside.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
-	import Results, { type BreakdownRow } from '#lib/screens/Results.svelte';
+	import Results, { type BreakdownRow, type Trend } from '#lib/screens/Results.svelte';
+	import { moneyByYear } from './money.js';
 	import Reference from './Reference.svelte';
-	import Rivals from './Rivals.svelte';
-	import { toggle } from '../staged.js';
-	import { Staged } from '../staged.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { artRoot, provideArt } from '#lib/skins/art.js';
-	import { turn, wait, work, type Status } from '../watch.svelte.js';
 	import Board from './Board.svelte';
 	import Offer from './Offer.svelte';
 	import HowToPlay from './HowToPlay.svelte';
-	import OfferForm, { draftAction, emptyBundle, type Draft } from './OfferForm.svelte';
-	import OfferSheet from './OfferSheet.svelte';
-	import { prefs } from '#lib/prefs.svelte.js';
 	import YearCard from './YearCard.svelte';
-	import { newsBetween, COIN } from './news.js';
+	import { newsBetween } from './news.js';
 	import { useDiffNewsFeed } from '../feeds.svelte.js';
-	import Flights, { type FlightView } from '#lib/design/table/Flights.svelte';
-	import { pointOf, seatPoint } from '#lib/design/table/flights.js';
-	import { FLIGHT_MS, YearBeats } from './beats.svelte.js';
+	import { Director } from '#lib/design/motion/director.svelte.js';
+	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import { heldBusinesses, heldLots, heldYear, landedLots, storyFor, type Beat } from './story.js';
 	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { throttle, voiceOf } from '#lib/audio/cue.js';
+	import { throttle } from '#lib/audio/cue.js';
 	import { useSounds } from '../sounds.svelte.js';
-	import { beatCues, cuesFor, PACK } from './sounds.js';
+	import { cuesFor, PACK } from './sounds.js';
 	import TradeTile from './TradeTile.svelte';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 
@@ -124,22 +105,143 @@
 	const tutorial = useTutorial();
 
 	const snap = $derived(rs.snapshot);
-	const pub = $derived(watch.pub);
-	const priv = $derived(watch.priv);
-	const legal = $derived(watch.legal);
 	const me = $derived(watch.me);
-	const seats = $derived([...Array(pub?.seats ?? rs.players.length).keys()]);
 	const motion = $derived(watch.motion);
+
+	/**
+	 * What just happened, told one player at a time (`story.ts`, docs/motion.md): the board shows
+	 * each lot's old state until its step, and the bar says each step. The table shows what the
+	 * story has reached: while a story plays, everything below draws from the update it tells
+	 * (`director.scene`), not the latest one, so next year's deeds and prompt wait for the payout.
+	 * What you send, and whether the table is busy, stay live.
+	 */
+	interface Shown {
+		pub: PublicView | null;
+		priv: PrivateView | null;
+		legal: Action[];
+	}
+	const director = new Director<Shown>({
+		motion: () => motion > 0,
+		cue: (cues) => void sfx().playAll(throttle(cues))
+	});
+	const live = $derived<Shown>({
+		pub: watch.pub,
+		priv: watch.priv ?? null,
+		legal: watch.legal
+	});
+	const told = $derived(director.scene ?? live);
+	const pub = $derived(told.pub);
+	const seats = $derived([...Array(pub?.seats ?? rs.players.length).keys()]);
 	const phase = $derived(pub?.phase ?? 'dealing');
 	const settled = $derived(snap?.activity === 'playing' && !rs.busy);
 
-	/** Offers this seat withdrew or declined itself: their vanishing needs no notice. */
-	const settledByMe = new Set<number>();
+	// ---- the table's state, by concern -----------------------------------------------------------
+
+	const view = (): QsView => ({
+		pub: pub ?? null,
+		priv: told.priv,
+		legal: told.legal,
+		me,
+		busy: rs.busy
+	});
 	function send(action: Action) {
-		if (action.type === 'decline' || action.type === 'withdraw' || action.type === 'choose')
-			settledByMe.add(action.id);
+		trade.settle(action);
 		return watch.play(action);
 	}
+	const keeping = new Keeping(view, send);
+	const building = new Building(view, send);
+	const trade = new Trade(view, send, name);
+	const book = trade.book;
+
+	/** The wide layout (sidebar and strip) is in use: `TableFrame` says. */
+	let wide = $state(false);
+	/** The phone sheet's open tab. */
+	let tab = $state('hand');
+	/** Tap a seat (including your own) to highlight its lots & businesses on the board. */
+	let shown = $state<number | null>(null);
+	/** A player's side of the table, opened from the phone grid. */
+	let peek = $state<number | null>(null);
+
+	/** An offer is being made, in the trade dock over the town. */
+	const composing = $derived(trade.offering && phase === 'trading' && !rs.busy);
+
+	// ---- the trade dock: the offer being made, or the offers waiting on you ------------------
+
+	/** The offers waiting on you (to answer, or yours to pick a taker for), one at a time. */
+	const queue = $derived(phase === 'trading' && !composing ? [...book.toMe, ...book.toPick] : []);
+	let queueAt = $state(0);
+	/** Offers put away with the dock's ×: it opens again for a new one. */
+	let putAway = $state<number[]>([]);
+	const reviewing = $derived(queue.some((o) => !putAway.includes(o.id)));
+	const dockOpen = $derived(composing || reviewing);
+	/** The Offers list: what the dock isn't already showing. */
+	const listed = $derived(
+		reviewing ? book.ordered.filter((o) => !queue.includes(o)) : book.ordered
+	);
+	const dockOffer = $derived(
+		reviewing ? (queue[Math.min(queueAt, queue.length - 1)] ?? null) : null
+	);
+	let dockH = $state(0);
+	/** Whose side the offer form lists. */
+	let offerSide = $state<'give' | 'take'>('give');
+	function closeDock() {
+		if (composing) trade.cancel();
+		else putAway = [...putAway, ...queue.map((o) => o.id)];
+	}
+
+	/** What a trade touches, lit where it lives: the dock's trade, or an offer card you point at. */
+	const spot = setSpotlight(new Spotlight());
+	$effect(() => {
+		spot.show(
+			composing
+				? tradeLights({ from: me, ...trade.draft }, me)
+				: dockOffer
+					? offerLights(dockOffer, me)
+					: []
+		);
+	});
+	const hoverOffer = (o: OfferT | null) => spot.hover(o ? offerLights(o, me) : null);
+
+	/** Your purse in the trade. */
+	const purseLit = $derived.by(() => {
+		const l = spot.of('money', me);
+		return l?.n
+			? { seat: l.seat, text: `${l.role === 'give' ? 'Give' : 'Get'} ${marksShort(l.n)}` }
+			: null;
+	});
+	/**
+	 * On a phone the camera frames what matters: the lots a story's step is about (`director`), or
+	 * the trade's lots above the dock that covers the town's lower part.
+	 */
+	const focus = $derived.by(() => {
+		if (wide) return null;
+		const step = director.step;
+		const lots = step
+			? step.focus.flatMap((a) => /data-lot="(\d+)"/.exec(a)?.[1] ?? []).map(Number)
+			: dockOpen
+				? spot.all('lot').map((l) => l.id as number)
+				: [];
+		const at = lots.map((l) => activeTown.lotAt[l]).filter(Boolean);
+		if (!at.length) return null;
+		// a story's step keeps the town around it in view; a trade frames its lots closely
+		const pad = step ? 1.8 : 0.7;
+		return {
+			box: {
+				x0: Math.min(...at.map((o) => o.x)) - pad,
+				y0: Math.min(...at.map((o) => o.y)) - pad,
+				x1: Math.max(...at.map((o) => o.x)) + 1 + pad,
+				y1: Math.max(...at.map((o) => o.y)) + 1 + pad
+			},
+			bottom: step ? 8 : dockH + 8
+		};
+	});
+	// A new offer to answer brings the phone sheet to the offers.
+	watchChange(
+		() => trade.waiting,
+		(before, now) => {
+			if (now > before) tab = 'offers';
+		}
+	);
 
 	// ---- reading the board --------------------------------------------------------------------
 
@@ -147,46 +249,20 @@
 		s.owner === null ? 'unowned' : s.owner === me ? 'yours' : `${name(s.owner)}'s`;
 	function describe(lot: number) {
 		const s = pub?.lots[lot] ?? { owner: null, shop: null };
-		const plannedTrade = planned.get(lot);
+		const plannedTrade = building.planned.get(lot);
 		const shop =
 			s.shop !== null
 				? `${TRADES[s.shop].name} shop`
 				: plannedTrade !== undefined
-					? `${TRADES[plannedTrade].name} planned${canBuild ? ' (tap to take back)' : ', sealed'}`
+					? `${TRADES[plannedTrade].name} planned${building.can ? ' (tap to take back)' : ', sealed'}`
 					: 'empty';
 		return `Lot ${lot + 1}, ${quarterOf(lot)}, ${ownerText(s)}, ${shop}`;
 	}
 
-	/** Lots that changed owner or got built since the last look: they pulse once. */
-	const freshLots = new Transient<number[]>();
-	const fresh = $derived(freshLots.value ?? []);
-	watchChange(
-		() => pub?.lots,
-		(prev, lots) => {
-			if (!prev || !lots) return;
-			// in the order they land: by owner (seat order, as sealed builds open), then by lot
-			const changed = changedLots(prev, lots);
-			if (changed.length && changed.length < 30) freshLots.show(changed, 1900);
-		}
-	);
-
-	/** Pixel effects over the town (`docs/fx.md`); `FxLayer` draws them in map coordinates. */
-	const fx = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
-	$effect(() => () => fx.clear());
-	let fxSeed = 1;
-
-	/** A year's income, business by business on the map when a year ends (`beats.svelte.ts`). */
-	const yearBeats = new YearBeats(undefined, (beat) => {
-		sfx().playAll(throttle(beatCues(beat, me, pub?.seats ?? 4)));
-		if (motion) fx.playAll(fxForBeat(beat), ++fxSeed);
-	});
-	// Harbour breeze & music under the table, dipping while year-end scoring plays.
-	useBed('quayside', () => yearBeats.counting);
-	$effect(() => {
-		const p = pub;
-		if (p) untrack(() => yearBeats.feed(p));
-	});
-	$effect(() => () => yearBeats.stop());
+	$effect(() => () => director.stop());
+	// Harbour breeze & music under the table, dipping while a story plays.
+	useBed('quayside', () => director.playing);
+	const tellAs = { name: (s: number) => (s === me ? 'You' : name(s)) };
 	/** If you keep updates: the same happenings, queued until you've read them. */
 	const news = useDiffNewsFeed({
 		view: () => pub ?? null,
@@ -194,157 +270,34 @@
 		diff: (prev, next) => newsBetween(prev, next, { who })
 	});
 
-	/** Coins, tiles and lots flying to a mat: from a lot on the board or from the giver's mat. */
-	const flights = $derived<FlightView[]>(
-		yearBeats.flights.map((f) => ({
-			id: f.id,
-			delay: f.delay,
-			duration: FLIGHT_MS,
-			color: `var(--seat-${f.color})`,
-			icon: f.kind === 'coin' ? COIN : f.kind === 'lot' ? LOT.d : undefined,
-			card: f.kind === 'tile',
-			from: () =>
-				'lot' in f.from ? pointOf(`[data-lot="${f.from.lot}"]`) : seatPoint(f.from.seat),
-			to: () => seatPoint(f.to)
-		}))
-	);
-
-	// ---- what changed on the mats: pills for the others, the count itself for you ----------------
-
-	const CHANGE_HOLD = 4000;
-	const STAT_IDS = ['lots', 'shops', 'tiles'];
-	const gains = new Pulses<DeltaPulse>();
-	const statChanges = new Pulses<Change>();
-	const moneyChange = new Transient<Change>();
-	let changeKey = 0;
-	watchChange(
-		() => (pub ? { tallies: seats.map((s) => tallies(pub, s)), money: pub.money[me] ?? 0 } : null),
-		(prev, next) => {
-			if (!prev || !next) return;
-			if (prev.tallies.length !== next.tallies.length) return;
-			next.tallies.forEach((now, seat) => {
-				const diff = now.map((n, k) => n - prev.tallies[seat][k]);
-				if (diff.every((d) => d === 0)) return;
-				const key = ++changeKey;
-				diff.forEach((d, k) => {
-					if (d) {
-						statChanges.show(seat * 8 + k, { n: d, key, delay: 0, hold: CHANGE_HOLD }, CHANGE_HOLD);
-					}
-				});
-				// the others' pills; yours show on your own stats
-				if (seat === me) return;
-				const looks = [
-					{ color: `var(--seat-${seat})`, icon: LOT.d, label: ['lot', 'lots'] },
-					{ color: `var(--seat-${seat})`, icon: SHOP.d, label: ['shop', 'shops'] },
-					{ color: 'var(--back-a)', card: true, label: ['tile', 'tiles'] }
-				];
-				const parts = diff.flatMap((d, k) =>
-					d ? [{ n: d, ...looks[k], label: looks[k].label[Math.abs(d) === 1 ? 0 : 1] }] : []
-				);
-				gains.show(
-					seat,
-					{
-						id: key,
-						delta: parts.reduce((t, p) => t + p.n, 0),
-						parts,
-						delay: 0,
-						hold: CHANGE_HOLD
-					},
-					CHANGE_HOLD
-				);
-			});
-			const spent = next.money - prev.money;
-			if (spent)
-				moneyChange.show(
-					{
-						n: spent,
-						text: marksShort(Math.abs(spent)),
-						key: ++changeKey,
-						delay: 0,
-						hold: CHANGE_HOLD
-					},
-					CHANGE_HOLD
-				);
-		}
-	);
-
 	/**
-	 * Wide screens: the others' mats beside the board, and the offer composed beside it too (in
-	 * your mat when that is a column, else in the rail); smaller ones compose in a sheet.
+	 * Sounds: the pack loads and the chime plays when the table needs you (`useSounds`); Quayside's
+	 * view has no event list, so what else you hear comes from what changed (`cuesFor`). The first
+	 * view only sets where "new" starts, so a reload is silent. The income sounds with its beat.
 	 */
-	const wide = new MediaQuery('(min-width: 1024px)');
-	/** Tap a seat's panel (including your own) to highlight its lots & businesses on the board. */
-	let shown = $state<number | null>(null);
-
-	// ---- deeds (sealed choice) ------------------------------------------------------------------
-
-	const canKeep = $derived(legal.some((a) => a.type === 'keep'));
-	/** The deeds to keep, planned before the sealed choice is sent. */
-	const keeping = new Staged<number>(() => pub?.keep ?? 0);
-	const dealt = $derived(priv?.deeds ?? []);
-	$effect(() => {
-		if (!canKeep) keeping.clear();
-	});
-	function toggleDeed(card: number) {
-		keeping.toggle(card);
-	}
-	function keep() {
-		if (pub && keeping.size === pub.keep) void send({ type: 'keep', deeds: [...keeping.items] });
-	}
-
-	// ---- trading --------------------------------------------------------------------------------
-
-	let draft = $state<Draft>({ to: null, give: emptyBundle(), take: emptyBundle() });
-	let offering = $state(false);
-	const amDone = $derived(pub?.done[me] ?? false);
-	const book = new Trading<OfferT>(() => ({ offers: pub?.offers ?? [], me }), name);
-	/** Your tiles that meet what an offer to anyone asks (null: you lack one). */
-	const tilesFor = (o: OfferT) => pickTiles(pub?.tiles[me] ?? [], o.take.trades);
-	const cannot = (o: OfferT) => cannotAccept(pub, me, o, o.to === null ? tilesFor(o) : []);
-	function accept(o: OfferT) {
-		if (o.to !== null) return send({ type: 'accept', id: o.id, tiles: [] });
-		const tiles = tilesFor(o);
-		if (tiles) void send({ type: 'accept', id: o.id, tiles });
-	}
-	const offersNote = $derived(offersLine(book));
-
-	const valid = (o: OfferT) => validOffer(pub, o);
-
-	/** The offer a counter-offer answers: declined once the counter is sent, not before. */
-	let countering: number | null = null;
-	function openOffer(d: Partial<Draft> = {}) {
-		draft = { to: null, give: emptyBundle(), take: emptyBundle(), ...d };
-		countering = null;
-		offering = true;
-	}
-	function counter(o: OfferT) {
-		if (o.to === null) {
-			// To anyone: answer its sender directly with the tiles it asked for, if you have them.
-			const give = { ...emptyBundle(), money: o.take.money, tiles: tilesFor(o) ?? [] };
-			openOffer({ to: o.from, give, take: { ...o.give } });
-			countering = o.id;
-			return;
+	const needsMe = $derived(
+		phase === 'keeping' ? keeping.can : phase === 'building' ? building.can : false
+	);
+	useSounds<never>({ packs: [PACK], myTurn: () => needsMe, view: () => null, map: () => [] });
+	// the live view: each update is told, with the update itself for the table to show meanwhile
+	watchChange(
+		(): PublicView | null => watch.pub ?? null,
+		(prev, now) => {
+			if (!now) return;
+			const cues = throttle(cuesFor(prev, now, me));
+			if (prev && now.year < prev.year) director.skip();
+			else
+				director.play(
+					storyFor(prev, now, { ...tellAs, me }),
+					untrack(() => live)
+				);
+			// the year's gong and the fanfare sound once the table shows it
+			if (cues.length) director.whenShown(() => void sfx().playAll(cues));
 		}
-		openOffer({ to: o.from, give: { ...o.take }, take: { ...o.give } });
-		countering = o.id;
-	}
-	async function sendOffer(d: Draft) {
-		offering = false;
-		const answering = countering;
-		countering = null;
-		if (answering !== null && pub?.offers.some((o) => o.id === answering))
-			await send({ type: 'decline', id: answering });
-		await send(draftAction(d));
-	}
+	);
 
-	/** Your mat as a column left of the board (landscape tablets/desktops and phone landscape). */
-	const sideMode = $derived(tableSideMat.current);
-	/** Side-column mode without a right rail (`< 1024px` wide): opponents move into the left column. */
-	const noRailSide = $derived(sideMode && !wide.current);
-	/** Short landscape (`≤ 540px` tall): prompt moves into the left column so the board keeps full height. */
-	const shortSide = $derived(compactLandscape.current && !wide.current);
-	/** Portrait phone / narrow portrait window: switch to the 2×3 vertical city when built. */
-	const portraitTown = $derived(!sideMode && !wide.current && HAS_PORTRAIT);
+	/** Portrait phone: the 2×3 vertical city when built. */
+	const portraitTown = $derived(!wide && HAS_PORTRAIT);
 	const activeTown = $derived(portraitTown ? TOWN_PORTRAIT : TOWN_WIDE);
 	const panBounds = $derived({ x0: 0, y0: 0, x1: activeTown.width, y1: activeTown.height });
 	function initialCamera(base: View): PanZoomState {
@@ -354,225 +307,38 @@
 		return { scale, tx: 0, ty: 0 };
 	}
 
-	const composing = $derived(offering && wide.current && phase === 'trading' && !rs.busy);
-	$effect(() => {
-		if (phase !== 'trading') offering = false;
-	});
-	/** A lot tapped while composing: yours goes in what you give, theirs in what you want. */
-	function addLot(lot: number) {
-		const owner = pub?.lots[lot].owner ?? null;
-		if (owner === null) return;
-		if (owner === me) {
-			draft = { ...draft, give: { ...draft.give, lots: toggle(draft.give.lots, lot) } };
-		} else if (owner === draft.to) {
-			draft = { ...draft, take: { ...draft.take, lots: toggle(draft.take.lots, lot) } };
-		} else {
-			draft = { to: owner, give: draft.give, take: { ...emptyBundle(), lots: [lot] } };
-		}
-	}
-
-	// ---- what became of offers (this seat's view; the game keeps no record of declines) --------
-
-	/** Your offers turned down this year, newest first. */
-	let turnedDown = $state<Refused[]>([]);
-	let lastOffers: OfferT[] | null = null;
-	let lastDeals = 0;
-	$effect(() => {
-		const offers = pub?.offers;
-		const deals = pub?.deals ?? [];
-		const year = pub?.year ?? 0;
-		const trading = phase === 'trading';
-		untrack(() => {
-			turnedDown = turnedDown.filter((t) => t.year === year);
-			if (!offers) return;
-			if (lastOffers && trading) {
-				const dealt = new Set(deals.slice(lastDeals).map((d) => d.offer.id));
-				for (const o of lastOffers) {
-					if (offers.some((x) => x.id === o.id) || settledByMe.has(o.id)) continue;
-					if (o.from === me) {
-						const deal = deals.find((d) => d.offer.id === o.id);
-						if (takeLapsed(o.id)) toast('Your offer expired: nobody answered in time', 'info');
-						else if (deal) toast(`${name(deal.offer.to ?? 0)} accepted your offer`, 'good');
-						else if (!valid(o) || o.to === null)
-							toast(
-								`Your offer to ${o.to === null ? 'anyone' : name(o.to)} lapsed: it can't be met any more`,
-								'info'
-							);
-						else {
-							toast(`${name(o.to)} turned down your offer`, 'warn', 4500);
-							turnedDown = [{ offer: o, year }, ...turnedDown];
-						}
-					} else if (o.to === me && !dealt.has(o.id) && valid(o)) {
-						toast(`${name(o.from)} withdrew their offer`, 'info');
-					}
-				}
-			}
-			if (lastOffers && trading) {
-				for (const s of newTakers(lastOffers, offers, me))
-					toast(`${name(s)} would take your offer`, 'good');
-				for (const s of newDecliners(lastOffers, offers, me))
-					toast(`${name(s)} declined your offer`, 'warn', 4000);
-			}
-			lastOffers = offers;
-			lastDeals = deals.length;
-		});
-	});
-	function offerAgain(o: OfferT) {
-		turnedDown = turnedDown.filter((t) => t.offer.id !== o.id);
-		openOffer({ to: o.to, give: { ...o.give }, take: { ...o.take } });
-	}
-
-	function say(text: string) {
-		void send({ type: 'say', text });
-	}
-
-	// ---- building -------------------------------------------------------------------------------
-
-	// Building is a sealed choice (R6.1): shops are planned here, undone freely, and sent as one
-	// action on Done. Nobody sees a plan until everyone has sent theirs.
-	const canBuild = $derived(phase === 'building' && legal.some((a) => a.type === 'build'));
-
-	/**
-	 * Sounds: the pack loads and the chime plays when the table needs you (`useSounds`); Quayside's
-	 * view has no event list, so what else you hear comes from what changed (`cuesFor`). The first
-	 * view only sets where "new" starts, so a reload is silent. The income sounds with its beat.
-	 */
-	const needsMe = $derived(phase === 'keeping' ? canKeep : phase === 'building' ? canBuild : false);
-	useSounds<never>({ packs: [PACK], myTurn: () => needsMe, view: () => null, map: () => [] });
-	watchChange(
-		(): PublicView | null => pub ?? null,
-		(prev, now) => {
-			if (!now) return;
-			sfx().playAll(throttle(cuesFor(prev, now, me)));
-			if (motion) {
-				const calls = fxForDiff(prev, now);
-				if (calls.length) fx.playAll(calls, ++fxSeed);
-			}
-		}
-	);
-	const plan = new Staged<{ lot: number; trade: number }>(Infinity, (a, b) => a.lot === b.lot);
-	let tradePick = $state<number | null>(null);
-	let lotPick = $state<number | null>(null);
-	const myEmpty = $derived(
-		(pub?.lots ?? []).flatMap((l, i) => (l.owner === me && l.shop === null ? [i] : []))
-	);
-	const planned = $derived(new Map(plan.items.map((p) => [p.lot, p.trade])));
-	$effect(() => {
-		if (!canBuild) {
-			tradePick = null;
-			lotPick = null;
-		}
-	});
-	// A sent plan stays on the board (and out of the tray) until the shops are revealed.
-	$effect(() => {
-		if (phase !== 'building') plan.clear();
-	});
-	/** Tiles of `trade` in hand that the plan hasn't used yet. */
-	function spare(trade: number) {
-		const held = (pub?.tiles[me] ?? []).filter((t) => t.trade === trade).length;
-		return held - plan.items.filter((p) => p.trade === trade).length;
-	}
-	function stage(lot: number, trade: number) {
-		tradePick = spare(trade) > 1 ? trade : null;
-		lotPick = null;
-		if (spare(trade) > 0) plan.add({ lot, trade });
-	}
-	function pickTrade(trade: number) {
-		if (!canBuild || rs.busy || spare(trade) < 1) return;
-		if (lotPick !== null) return stage(lotPick, trade);
-		tradePick = tradePick === trade ? null : trade;
-	}
-	function undoBuild() {
-		if (tradePick !== null || lotPick !== null) {
-			tradePick = null;
-			lotPick = null;
-		} else plan.undo();
-	}
-	function sendBuild() {
-		if (!pub) return;
-		const used = new Set<number>();
-		const shops = plan.items.flatMap(({ lot, trade }) => {
-			const t = pub.tiles[me]?.find((x) => x.trade === trade && !used.has(x.card));
-			if (!t) return [];
-			used.add(t.card);
-			return [{ lot, tile: t.card }];
-		});
-		tradePick = null;
-		lotPick = null;
-		void send({ type: 'build', shops });
-	}
-
-	/** Your tiles, all of them all the time: a planned one stays in the tray (`tiles.ts`). */
-	const myTiles = $derived(tileCounts(pub?.tiles[me] ?? [], plan.items));
-	/** The tray's width: when the tiles with names don't fit it, they show the tile alone. */
-	let trayWidth = $state(0);
-	/** A named tile card and its gap, in px. */
-	const TILE_SLOT = 92;
-	const tilesCrowded = $derived(trayWidth > 0 && myTiles.length * TILE_SLOT > trayWidth);
-
 	// ---- the board's taps ----------------------------------------------------------------------
 
-	const dealtLots = $derived(dealt.flatMap((d) => (d.lot !== null ? [d.lot] : [])));
 	function tappable(lot: number): boolean {
 		if (!pub || rs.busy) return false;
-		if (phase === 'keeping') return canKeep && dealtLots.includes(lot);
+		if (phase === 'keeping') return keeping.can && keeping.lots.includes(lot);
 		if (phase === 'trading') return pub.lots[lot].owner !== null;
-		if (phase === 'building') return canBuild && myEmpty.includes(lot);
+		if (phase === 'building') return building.can && building.empty.includes(lot);
 		return false;
 	}
 	function onlot(lot: number) {
 		if (!pub) return;
-		if (phase === 'keeping') {
-			const d = dealt.find((x) => x.lot === lot);
-			if (d) toggleDeed(d.card);
-		} else if (phase === 'trading' && composing) {
-			addLot(lot);
-		} else if (phase === 'trading') {
-			const owner = pub.lots[lot].owner;
-			if (owner === me) openOffer({ give: { ...emptyBundle(), lots: [lot] } });
-			else if (owner !== null) openOffer({ to: owner, take: { ...emptyBundle(), lots: [lot] } });
-		} else if (phase === 'building') {
-			if (planned.has(lot)) {
-				plan.remove({ lot, trade: 0 });
-				lotPick = null;
-			} else if (tradePick !== null) stage(lot, tradePick);
-			else lotPick = lotPick === lot ? null : lot;
-		}
+		if (phase === 'keeping') keeping.tapLot(lot);
+		else if (phase === 'trading' && composing) trade.addLot(lot);
+		else if (phase === 'trading') trade.offerFor(lot);
+		else if (phase === 'building') building.tapLot(lot);
 	}
 	const marked = $derived(
-		phase === 'keeping' && canKeep
-			? dealtLots
-			: phase === 'building' && canBuild && tradePick !== null
-				? myEmpty.filter((l) => !planned.has(l))
-				: []
+		phase === 'keeping' && keeping.can ? keeping.lots : phase === 'building' ? building.targets : []
 	);
 	const picked = $derived(
-		phase === 'keeping'
-			? dealt.filter((d) => keeping.has(d.card) && d.lot !== null).map((d) => d.lot as number)
-			: composing
-				? [...draft.give.lots, ...draft.take.lots]
-				: lotPick !== null
-					? [lotPick]
-					: []
+		phase === 'keeping' ? keeping.keptLots : building.lotPick !== null ? [building.lotPick] : []
 	);
 
-	// ---- what now -------------------------------------------------------------------------------
+	// ---- what the bar says ----------------------------------------------------------------------
 
-	const waitNames = $derived(watch.waiting.map(name));
-	const status = $derived.by((): Status => {
-		if (yearBeats.now) {
-			const b = yearBeats.now.beat;
-			const whoOwn = b.owner === me ? 'Your' : `${name(b.owner)}’s`;
-			if (b.kind === 'business') {
-				return wait(
-					`Year ${b.year + 1}: ${whoOwn} ${TRADES[b.trade].name} +${marksShort(b.income)}`
-				);
-			}
-			const label = b.items.length === 1 ? 'single shop' : `${b.items.length} single shops`;
-			return wait(`Year ${b.year + 1}: ${whoOwn} ${label} +${marksShort(b.total)}`);
-		}
-		if (yearBeats.counting) return wait('Counting the year’s income');
-		const shared = watch.activityStatus(!!pub, {
+	const moment = $derived({
+		pub: pub ?? null,
+		me,
+		busy: rs.busy,
+		story: director.step,
+		note: director.note,
+		shared: watch.activityStatus(!!pub, {
 			shuffling: phase === 'dealing' ? 'Shuffling the deeds' : 'Shuffling',
 			revealing:
 				phase === 'dealing'
@@ -581,118 +347,83 @@
 						? 'Drawing shop tiles'
 						: 'Showing the kept deeds',
 			drawing: 'Drawing'
-		});
-		if (shared || !pub) return shared ?? work('Setting up the table');
-		/** Short enough for a phone's headline: the prompt names them with chips. */
-		const others = waitNames.length === 1 ? waitNames[0] : `${waitNames.length} players`;
-		if (phase === 'keeping') {
-			if (canKeep) return turn(`Keep ${pub.keep} of your ${pub.deal} deeds`);
-			if (!pub.kept[me] && waitNames.length) return wait(`Sealed. Waiting for ${others}`);
-			return work('Opening everyone’s choices');
-		}
-		if (phase === 'trading') {
-			if (composing) return turn('Add lots to your offer');
-			if (amDone) return wait(waitNames.length ? `${others} still trading` : 'Trading is over');
-			if (book.pickLine) return turn(book.pickLine);
-			return turn(book.toMe.length ? 'Answer, then Done' : 'Trade, then say Done');
-		}
-		if (phase === 'building') {
-			if (canBuild) {
-				if (tradePick !== null) return turn(`Lot for the ${TRADES[tradePick].name}`);
-				if (lotPick !== null) return turn(`Pick a tile for lot ${lotPick + 1}`);
-				if (plan.size) return turn(`${plan.size} ${plan.size === 1 ? 'shop' : 'shops'} planned`);
-				return turn('Plan your shops');
-			}
-			if (!pub.done[me] && waitNames.length) return wait(`Sealed. Waiting for ${others}`);
-			if (!pub.done[me]) return work('Opening everyone’s plans');
-			return wait(waitNames.length ? `${others} still building` : 'Paying income');
-		}
-		return work('…');
+		}),
+		name,
+		waiting: watch.waiting.map(name),
+		canKeep: keeping.can,
+		composing,
+		offerTo: trade.draft.to === null ? null : name(trade.draft.to),
+		pickLine: book.pickLine,
+		offersToMe: book.toMe.length,
+		canBuild: building.can,
+		tradePick: building.tradePick,
+		lotPick: building.lotPick,
+		planned: building.plan.size
 	});
-
-	// ---- how to do it ---------------------------------------------------------------------------
-
-	const hint = $derived.by((): string => {
-		if (yearBeats.now) {
-			const b = yearBeats.now.beat;
-			if (b.kind === 'business') {
-				return `${b.lots.length}/${b.full} shops${b.lots.length >= b.full ? ' — complete business' : ''}.`;
-			}
-			return `Each single shop pays ${marksShort(10_000)}.`;
-		}
-		if (yearBeats.counting) return 'Each business pays out on the map.';
-		if (!pub || rs.busy) return '';
-		if (phase === 'keeping')
-			return canKeep
-				? 'Tap deeds or their lots. The rest go back to the deck.'
-				: 'Everyone chooses in secret; the choices open together.';
-		if (phase === 'trading') {
-			if (composing) return 'Tap your lots to give them, or others’ lots to ask for them.';
-			if (amDone) return 'Others can still offer you trades until everyone is done.';
-			return book.toMe.length
-				? 'Answer it, or tap a player or lot to offer your own. Then Done.'
-				: 'Tap a player or a lot to make an offer. Say Done when you’ve finished.';
-		}
-		if (phase === 'building') {
-			if (!canBuild) return 'Everyone’s shops appear at once.';
-			if (tradePick !== null) return 'Tap one of your glowing empty lots.';
-			if (lotPick !== null) return 'Tap a tile below to build it there.';
-			return 'Pick a tile, then an empty lot of yours. Plans stay secret.';
-		}
-		return '';
-	});
-	const phases = $derived(pub ? yearTrack(phase, yearBeats.counting) : []);
-
-	/** The turn's three moves, shown all game (`actions.ts` says what each reads; this adds the tap). */
-	const actionItems = $derived.by((): ActionItem[] => {
-		if (!pub) return [];
-		const tap = { keep, trade: () => openOffer(), build: sendBuild };
-		return actionsFor({
-			phase,
-			canKeep,
-			keeping: keeping.size,
-			keep: pub.keep,
-			canBuild,
-			planned: plan.size,
-			picking: tradePick !== null || lotPick !== null,
-			offering,
-			amDone
-		}).map((a) => ({ ...a, onclick: tap[a.id] }));
-	});
+	const status = $derived(statusOf(moment));
+	const hint = $derived(hintOf(moment));
+	const phases = $derived(pub ? yearTrack(phase, director.playing && phase !== 'trading') : []);
 
 	// ---- the players' mats ----------------------------------------------------------------------
 
-	const mats = $derived(
-		pub
-			? seats.map((s) => {
-					const m = matFor(pub, s, me);
-					return {
-						...m,
-						change: s === me ? moneyChange.value : null,
-						stats: m.stats.map((st) => ({
-							...st,
-							change: statChanges.get(s * 8 + STAT_IDS.indexOf(st.id))
-						}))
-					};
-				})
-			: []
-	);
+	const mats = $derived(pub ? seats.map((s) => matFor(pub, s, me)) : []);
 	/** The others, clockwise from you. */
 	const others = $derived(pub ? [...seats.slice(me + 1), ...seats.slice(0, me)] : []);
-	let peek = $state<number | null>(null);
-	const offersOf = (s: number) =>
-		book.ordered.filter((o) => o.from === s || (o.from === me && o.to === s));
-	const openOffers = $derived(book.ordered.filter((o) => o.from === me && o.to === null));
 	function seatStatus(s: number): string | null {
 		if (!pub) return null;
 		if (phase === 'keeping') return pub.kept[s] ? 'Chosen' : 'Choosing';
 		if (phase === 'trading' || phase === 'building') return pub.done[s] ? 'Done' : null;
 		return null;
 	}
-	/** Ring a seat only when the table waits on it alone (not everyone choosing in secret). */
+	/**
+	 * Ring a seat only when the table waits on it alone (not everyone choosing in secret), and not
+	 * while an older update is being told (who the table waits on belongs to the latest one).
+	 */
 	const waitingOnlyOn = (s: number) =>
-		phase !== 'trading' && watch.waiting.length === 1 && watch.waiting[0] === s;
+		director.scene === null &&
+		phase !== 'trading' &&
+		watch.waiting.length === 1 &&
+		watch.waiting[0] === s;
 	const canOffer = (s: number) => phase === 'trading' && s !== me && !rs.busy;
+	const toggleShown = (s: number) => (shown = shown === s ? null : s);
+
+	// ---- your side of the table ------------------------------------------------------------------
+
+	const hasBusinesses = $derived((pub?.businesses ?? []).some((b) => b.owner === me));
+	/** Your biggest business of each trade: its shops. */
+	const biggest = $derived.by(() => {
+		const m = new Map<number, number>();
+		for (const b of pub?.businesses ?? [])
+			if (b.owner === me) m.set(b.trade, Math.max(m.get(b.trade) ?? 0, b.lots.length));
+		return m;
+	});
+	const tilesHeld = $derived(building.tiles.reduce((n, t) => n + t.total, 0));
+	const choosingDeeds = $derived(phase === 'keeping' && keeping.dealt.length > 0 && keeping.can);
+	const sections = $derived<FrameSection[]>([
+		// the game is over: nothing in hand to show
+		...(phase === 'finished'
+			? []
+			: [
+					{
+						id: 'hand',
+						label: choosingDeeds ? 'Your hand' : 'Your tiles',
+						note: `${tilesHeld} ${tilesHeld === 1 ? 'tile' : 'tiles'}`
+					}
+				]),
+		...(phase === 'trading' || book.ordered.length
+			? [{ id: 'offers', label: 'Offers', count: trade.waiting }]
+			: []),
+		// wide: your businesses are in your card (`head`), under a rule
+		...(hasBusinesses && !wide
+			? [
+					{
+						id: 'shops',
+						label: 'Your businesses',
+						note: `+${marksShort(pub?.income[me] ?? 0)} a year`
+					}
+				]
+			: [])
+	]);
 
 	// ---- log --------------------------------------------------------------------------------------
 
@@ -710,12 +441,37 @@
 	// ---- the end -------------------------------------------------------------------------------
 
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'tampered with the cards'));
+	/** The latest view wants a move from you while an older update is still being told. */
+	const yourTurnWaits = $derived(
+		director.scene !== null &&
+			live.pub !== null &&
+			(live.pub.phase === 'keeping' || live.pub.phase === 'building') &&
+			live.legal.length > 0
+	);
 	const breakdown = $derived<BreakdownRow[]>(
 		(pub?.history ?? []).map((paid, y) => ({ label: String(y + 1), points: paid }))
 	);
-
-	const hasBusinesses = $derived((pub?.businesses ?? []).some((b) => b.owner === me));
-	const myIncome = $derived(pub?.income[me] ?? 0);
+	/** Everyone's money year by year, drawn on the results (shown once the game is over). */
+	const trend = $derived<Trend | null>(
+		pub?.phase === 'finished'
+			? {
+					title: 'Money each year',
+					short: 'Money',
+					labels: ['Start', ...pub.history.map((_, y) => String(y + 1))],
+					values: moneyByYear(pub),
+					// the axis: 1M, not 1000k
+					format: (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : marksShort(n)),
+					more: [
+						{
+							title: 'Income each year',
+							short: 'Income',
+							labels: pub.history.map((_, y) => String(y + 1)),
+							values: pub.money.map((_, seat) => pub.history.map((paid) => paid[seat] ?? 0))
+						}
+					]
+				}
+			: null
+	);
 	/** Shops of each trade on the board. */
 	const built = $derived(
 		TRADES.map((t) => (pub?.lots ?? []).filter((l) => l.shop === t.id).length)
@@ -723,88 +479,62 @@
 
 	$effect(() => {
 		if (!tutorial?.active) return;
-		const keptLots = dealt
-			.filter((d) => keeping.has(d.card) && d.lot !== null)
-			.map((d) => d.lot as number);
+		const draft = trade.draft;
 		const tradeOfCard = (c: number) => pub?.tileTrades.find(([id]) => id === c)?.[1] ?? -1;
-		const offerGiveTrades = draft.give.tiles.map(tradeOfCard).filter((t) => t >= 0);
-		const offerTakeTrades = draft.take.tiles.map(tradeOfCard).filter((t) => t >= 0);
 		const snapDraft = {
-			keptLots,
-			offering,
+			keptLots: keeping.keptLots,
+			offering: trade.offering,
 			offerTo: draft.to,
+			offerSide,
 			offerGiveLots: [...draft.give.lots],
-			offerGiveTrades,
+			offerGiveTrades: draft.give.tiles.map(tradeOfCard).filter((t) => t >= 0),
 			offerGiveMoney: draft.give.money,
 			offerTakeLots: [...draft.take.lots],
-			offerTakeTrades,
-			tradePick,
-			planned: plan.items.map((p) => ({ lot: p.lot, trade: p.trade })),
-			counting: yearBeats.counting
+			offerTakeTrades: draft.take.tiles.map(tradeOfCard).filter((t) => t >= 0),
+			tradePick: building.tradePick,
+			planned: building.plan.items.map((p) => ({ lot: p.lot, trade: p.trade })),
+			counting: director.playing
 		};
 		untrack(() => tutorial.reportDraft(snapDraft));
 	});
 </script>
 
 {#snippet offerCard(o: OfferT)}
+	<!-- pointing at an offer lights what it moves -->
+	<!-- svelte-ignore a11y_no_static_element_interactions -->
+	<div
+		class="contents"
+		onpointerenter={() => hoverOffer(o)}
+		onpointerleave={() => hoverOffer(null)}
+		onfocusin={() => hoverOffer(o)}
+		onfocusout={() => hoverOffer(null)}
+	>
+		{@render offerBody(o)}
+	</div>
+{/snippet}
+
+{#snippet dockCard(o: OfferT)}
+	{@render offerBody(o, !wide, true)}
+{/snippet}
+
+{#snippet offerBody(o: OfferT, compact = false, bare = false)}
 	<Offer
+		{compact}
+		{bare}
 		offer={o}
 		pub={pub!}
 		{me}
 		{who}
 		busy={rs.busy}
-		valid={valid(o)}
-		cannot={cannot(o)}
-		onaccept={() => accept(o)}
+		valid={trade.valid(o)}
+		cannot={trade.cannot(o)}
+		onaccept={() => trade.accept(o)}
 		ondecline={() => send({ type: 'decline', id: o.id })}
-		oncounter={() => counter(o)}
+		oncounter={() => trade.counter(o)}
 		onwithdraw={() => send({ type: 'withdraw', id: o.id })}
 		onchoose={(seat) => send({ type: 'choose', id: o.id, seat })}
 		onbackout={() => send({ type: 'decline', id: o.id })}
 	/>
-{/snippet}
-
-{#snippet tilesOf(s: number)}
-	{#if pub?.tiles[s]?.length}
-		<span class="flex flex-wrap gap-1" aria-label="{who(s)}'s tiles">
-			{#each pub.tiles[s] as t (t.card)}
-				{#if t.trade !== null}<TradeTile trade={t.trade} size="sm" />{/if}
-			{/each}
-		</span>
-	{/if}
-{/snippet}
-
-{#snippet seatOffers(s: number)}
-	{#each offersOf(s) as o (o.id)}{@render offerCard(o)}{/each}
-{/snippet}
-
-<!-- the other players' side of the table, beside the board on wide screens -->
-{#snippet side()}
-	{#if pub}
-		<Rivals
-			seats={others}
-			{mats}
-			{name}
-			{avatar}
-			profile={watch.publicProfile}
-			{isBot}
-			{online}
-			{waitingOnlyOn}
-			{seatStatus}
-			{shown}
-			onshow={(s) => (shown = shown === s ? null : s)}
-			{canOffer}
-			onoffer={(s) => openOffer({ to: s })}
-			{tilesOf}
-			{seatOffers}
-		/>
-		{#each openOffers as o (o.id)}{@render offerCard(o)}{/each}
-		{#if phase === 'trading' && !composing}
-			<button class="btn-accent h-11" disabled={rs.busy} onclick={() => openOffer()}>
-				<Icon name="swap" size={16} /> Make an offer
-			</button>
-		{/if}
-	{/if}
 {/snippet}
 
 {#snippet panel(_id: string)}
@@ -813,17 +543,17 @@
 		{me}
 		{seats}
 		{phase}
-		wide={wide.current}
+		wide
 		busy={rs.busy}
 		{motion}
 		{watch}
 		{book}
-		{turnedDown}
+		turnedDown={trade.turnedDown}
 		{deals}
 		{who}
 		{offerCard}
-		onoffer={offerAgain}
-		onsay={say}
+		onoffer={(o) => trade.again(o)}
+		onsay={(text) => send({ type: 'say', text })}
 	/>
 {/snippet}
 
@@ -843,235 +573,243 @@
 	<StallNotice {watch} />
 {/snippet}
 
+{#snippet yearPill()}
+	<YearCard year={heldYear(pub?.year ?? 0, director.held)} years={pub?.years ?? YEARS} />
+{/snippet}
+
 {#snippet promptAction()}
-	{#if yearBeats.counting}
-		<PromptAction
-			label={ending ? 'Show results' : 'Skip'}
+	{#if director.playing}
+		<StoryControls
+			{director}
+			skipLabel={ending ? 'Show results' : yourTurnWaits ? 'Skip to your turn' : 'Skip'}
 			tut="skip-beats"
-			onclick={() => yearBeats.skip()}
 		/>
-	{:else if phase === 'keeping' && canKeep}
-		<StagedActions
-			label={`Keep ${keeping.size}/${pub?.keep}`}
-			disabled={keeping.size !== pub?.keep || rs.busy}
-			onconfirm={keep}
-			onundo={keeping.size ? () => keeping.undo() : null}
-		/>
-	{:else if phase === 'building' && canBuild}
-		<StagedActions
-			label={plan.size ? 'Done' : 'Build nothing'}
-			disabled={rs.busy}
-			onconfirm={sendBuild}
-			onundo={plan.size || tradePick !== null || lotPick !== null ? undoBuild : null}
-		/>
-	{:else if phase === 'trading' && !amDone && !composing}
-		<PromptAction
-			label="Done"
-			tut="trading-done"
-			disabled={rs.busy}
-			onclick={() => send({ type: 'done' })}
-		/>
+	{:else}
+		<div class="flex items-center gap-2">
+			{#if director.last && motion}
+				<button
+					class="btn-ghost h-11 min-w-11 justify-center px-2"
+					aria-label="Replay what just happened"
+					title="Replay what just happened"
+					onclick={() => director.replay()}
+				>
+					<Icon name="refresh" size={16} />
+				</button>
+			{/if}
+			{@render gameAction()}
+		</div>
 	{/if}
 {/snippet}
 
-<!-- what happens now: in your mat, or floating over the harbour water when your mat is a column -->
-{#snippet whatNow()}
+{#snippet gameAction()}
+	{#if phase === 'keeping' && keeping.can}
+		<StagedActions
+			label={`Keep ${keeping.staged.size}/${pub?.keep}`}
+			disabled={keeping.staged.size !== pub?.keep || rs.busy}
+			onconfirm={() => keeping.send()}
+			onundo={keeping.staged.size ? () => keeping.staged.undo() : null}
+		/>
+	{:else if phase === 'building' && building.can}
+		<StagedActions
+			label={building.plan.size ? 'Done' : 'Build nothing'}
+			disabled={rs.busy}
+			onconfirm={() => building.send()}
+			onundo={building.plan.size || building.picking ? () => building.undo() : null}
+		/>
+	{:else if composing}
+		<!-- sending is in the offer itself (the dock's foot) -->
+	{:else if phase === 'trading' && !trade.done}
+		<div class="flex items-center gap-2">
+			<button
+				class="btn-ghost h-11 min-w-11 justify-center px-3"
+				disabled={rs.busy}
+				onclick={() => trade.start()}
+			>
+				<Icon name="swap" size={16} /><span class="@max-md:sr-only">Make an offer</span>
+			</button>
+			<PromptAction
+				label="Done"
+				tut="trading-done"
+				disabled={rs.busy}
+				onclick={() => send({ type: 'done' })}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet bar({ short }: { wide: boolean; short: boolean })}
 	<TurnBar
+		stacked={short}
 		headline={status.text}
 		{hint}
 		tone={status.tone}
-		seats={!yearBeats.counting && status.tone === 'wait' ? watch.waiting : []}
+		seats={!director.playing && !director.note && status.tone === 'wait' ? watch.waiting : []}
 		{phases}
-		urgency={yearBeats.counting
+		urgency={director.playing
 			? undefined
 			: urgency({
 					tone: status.tone,
 					phase,
-					offerWaiting: !composing && (book.toMe.length > 0 || book.toPick.length > 0),
+					offerWaiting: !composing && trade.waiting > 0,
 					lastOne: watch.waiting.length === 1 && watch.waiting[0] === me,
 					busy: rs.busy
 				})}
-		action={yearBeats.counting || settled || rs.busy ? promptAction : undefined}
+		action={director.playing || settled || rs.busy ? promptAction : undefined}
 		notice={watch.notice ? notice : undefined}
 	/>
 {/snippet}
 
-{#snippet myHead(m: Mat)}
-	<div data-mat-seat={me} data-tut="me-panel">
-		<SeatPanel
-			{...panelOf(m)}
+{#snippet head({ short }: { short: boolean })}
+	{#if mats[me]}
+		<div data-mat-seat={me} data-tut="me-panel">
+			<SeatPanel
+				{...panelOf(mats[me])}
+				name="You"
+				avatar={avatar(me)}
+				profile={watch.publicProfile(me)}
+				you
+				compact={short}
+				inline
+				portrait={qsPic('lot', me)}
+				turn={needsMe}
+				onshow={() => toggleShown(me)}
+				showing={shown === me}
+				scoreLit={purseLit}
+				nameNote="+{marksShort(pub?.income[me] ?? 0)}/yr"
+			>
+				{#if hasBusinesses}
+					<div data-tut="my-businesses"><MyBusinesses {pub} {me} titled /></div>
+				{/if}
+			</SeatPanel>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet you()}
+	{#if mats[me]}
+		<SeatTile
+			mat={mats[me]}
 			name="You"
 			avatar={avatar(me)}
 			profile={watch.publicProfile(me)}
 			you
-			portrait={ART.href('stake', me)}
 			turn={needsMe}
-			last={seatStatus(me)}
-			onshow={() => (shown = shown === me ? null : me)}
+			status={seatStatus(me)}
+			over={phase === 'finished'}
 			showing={shown === me}
+			compact
+			tut="me-panel"
+			action={shown === me ? 'Stop showing your lots' : 'Show your lots on the board'}
+			onclick={() => toggleShown(me)}
 		/>
-	</div>
-{/snippet}
-
-{#snippet myLocate()}
-	<button
-		class="locate-btn"
-		class:on={shown === me}
-		style="--colour: var(--seat-{me % 8})"
-		aria-pressed={shown === me}
-		aria-label={shown === me ? 'Stop highlighting your lots' : 'Highlight your lots on the board'}
-		onclick={() => (shown = shown === me ? null : me)}
-	>
-		<img src={ART.href('stake', me)} alt="" class="h-4 w-4" />
-		<span>{shown === me ? 'Showing' : 'My lots'}</span>
-	</button>
-{/snippet}
-
-{#snippet offerTray()}
-	{#if pub}
-		<ChoiceTray title="Make an offer" oncancel={() => (offering = false)}>
-			<OfferForm
-				bind:draft
-				{pub}
-				{me}
-				{name}
-				onsend={sendOffer}
-				oncancel={() => (offering = false)}
-			/>
-		</ChoiceTray>
 	{/if}
 {/snippet}
 
-<!-- your side of the table: what happens now, and what you hold -->
-{#snippet myMat(placement: 'bottom' | 'side')}
-	{@const side = placement === 'side'}
-	<PlayerMat
-		{placement}
-		floatIn="mat"
-		prompt={!side || shortSide ? whatNow : undefined}
-		head={side ? myHead : undefined}
-		extra={!side ? myLocate : undefined}
-		mat={mats[me] ?? null}
-		name={name(me)}
-		avatar={avatar(me)}
-		aside={hasBusinesses || noRailSide ? businesses : undefined}
-		floating={!side &&
-			!!pub &&
-			phase === 'trading' &&
-			!wide.current &&
-			(book.toMe.length > 0 || book.toPick.length > 0)}
-	>
-		{#snippet float()}
-			{#if !side && pub}
-				{#each (book.toMe.length ? book.toMe : book.toPick).slice(0, 1) as o (o.id)}
-					<div class="w-full" in:fly={{ y: 12, duration: 200 * motion }}>
-						<Offer
-							offer={o}
-							{pub}
-							{me}
-							{who}
-							busy={rs.busy}
-							valid={valid(o)}
-							cannot={cannot(o)}
-							onaccept={() => accept(o)}
-							ondecline={() => send({ type: 'decline', id: o.id })}
-							oncounter={() => counter(o)}
-							onwithdraw={() => send({ type: 'withdraw', id: o.id })}
-							onchoose={(seat) => send({ type: 'choose', id: o.id, seat })}
-							onbackout={() => send({ type: 'decline', id: o.id })}
-							compact
-						/>
-					</div>
-				{/each}
-				{#if book.toMe.length > 1 || book.mine.length}
-					<p class="text-xs text-ink-soft">{offersNote}</p>
-				{/if}
+{#snippet opponents({ short }: { wide: boolean; short: boolean })}
+	{#if pub}
+		<Opponents
+			{pub}
+			seats={others}
+			{mats}
+			detail={wide && !short}
+			{name}
+			{avatar}
+			profile={watch.publicProfile}
+			{isBot}
+			{online}
+			turn={waitingOnlyOn}
+			status={seatStatus}
+			notes={(s) => trade.between(s).length}
+			pulse={() => null}
+			{shown}
+			{canOffer}
+			onoffer={(s) => trade.start({ to: s })}
+			onshow={toggleShown}
+			onpeek={(s) => (peek = s)}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet section(id: string)}
+	{#if id === 'hand'}
+		<Tray
+			showDeeds={phase === 'keeping' && keeping.dealt.length > 0 && keeping.can}
+			showTiles={!!pub && phase !== 'finished'}
+			dealt={keeping.dealt}
+			isKept={(card) => keeping.staged.has(card)}
+			tiles={building.tiles}
+			tradePick={building.tradePick}
+			canBuild={building.can}
+			busy={rs.busy}
+			{quarterOf}
+			ontoggleDeed={(card) => keeping.toggle(card)}
+			onpickTrade={(t) => building.pickTrade(t)}
+			lit={(t) => pileLit(spot, pub?.tiles[me] ?? [], t, true)}
+			dim={spot.active}
+			yours={(t) => biggest.get(t) ?? 0}
+		/>
+	{:else if id === 'offers'}
+		<div class="flex flex-col gap-2">
+			{#each listed as o (o.id)}{@render offerCard(o)}{/each}
+			{#if reviewing}
+				<p class="text-xs text-ink-soft">Waiting on you: open over the town.</p>
+			{:else if !book.ordered.length}
+				<p class="text-sm text-ink-soft">
+					{phase === 'trading'
+						? 'No offers yet. Use Offer by a player, or tap a lot, to make one.'
+						: 'Offers are made while trading.'}
+				</p>
 			{/if}
-		{/snippet}
-		{#snippet hand()}
-			<Tray
-				{side}
-				bind:width={trayWidth}
-				showDeeds={phase === 'keeping' && dealt.length > 0 && canKeep}
-				showTiles={!!pub && phase !== 'dealing' && phase !== 'finished'}
-				{dealt}
-				isKept={(card) => keeping.has(card)}
-				tiles={myTiles}
-				crowded={tilesCrowded}
-				{tradePick}
-				{canBuild}
-				busy={rs.busy}
-				{quarterOf}
-				ontoggleDeed={toggleDeed}
-				onpickTrade={pickTrade}
-			/>
-		{/snippet}
-		{#snippet actions()}
-			{#if pub && phase !== 'finished'}
-				<ActionBar items={actionItems} label="What you can do" grid={side} />
-			{/if}
-		{/snippet}
-	</PlayerMat>
+			{#if trade.note && listed.length && !reviewing}<p class="text-xs text-ink-soft">
+					{trade.note}
+				</p>{/if}
+		</div>
+	{:else if id === 'shops' && pub}
+		<div data-tut="my-businesses"><MyBusinesses {pub} {me} /></div>
+	{/if}
 {/snippet}
 
-{#snippet mine()}
-	{@render myMat('side')}
-{/snippet}
-
-{#snippet businesses()}
-	<div class="flex flex-col gap-2">
-		{#if hasBusinesses}
-			<section class="biz-card plate" data-tut="my-businesses">
-				<h3 class="biz-head">Your businesses</h3>
-				<MyBusinesses {pub} {me} />
-			</section>
-		{/if}
-		{#if noRailSide && pub}
-			<section class="biz-card plate">
-				<h3 class="biz-head">Other players</h3>
-				<ul class="flex flex-col gap-1.5" aria-label="The other players">
-					{#each others as s (s)}
-						<li data-mat-seat={s}>
-							<OpponentMat
-								variant="mini"
-								mat={mats[s]}
-								pulse={gains.get(s)}
-								name={name(s)}
-								avatar={avatar(s)}
-								bot={isBot(s)}
-								online={isBot(s) || online(s)}
-								over={phase === 'finished'}
-								status={seatStatus(s)}
-								notes={offersOf(s).length}
-								onclick={() => (peek = s)}
-							/>
-						</li>
-					{/each}
-				</ul>
-			</section>
-		{/if}
-	</div>
-{/snippet}
-
-{#snippet yearStrip()}
-	<YearCard year={pub?.year ?? 0} years={pub?.years ?? YEARS} />
+{#snippet dock()}
+	{#if pub}
+		<TradeDock
+			{pub}
+			{me}
+			{name}
+			{wide}
+			{composing}
+			bind:draft={trade.draft}
+			bind:side={offerSide}
+			{queue}
+			bind:at={queueAt}
+			offerCard={dockCard}
+			send={{
+				label: trade.draft.to === null ? 'Send to anyone' : `Send to ${name(trade.draft.to)}`,
+				disabled: rs.busy || !pub || !draftReady(trade.draft, pub.money[me]),
+				onclick: () => trade.send(trade.draft)
+			}}
+			onclose={closeDock}
+			bind:height={dockH}
+		/>
+	{/if}
 {/snippet}
 
 {#snippet townBoard(room: StageRoom, transformView?: (base: View) => View)}
 	{#if pub}
 		<Board
 			{seatSkin}
-			lots={pub.lots}
-			businesses={pub.businesses}
+			lots={heldLots(pub.lots, director.held)}
+			businesses={heldBusinesses(pub.businesses, director.held)}
 			{marked}
 			{picked}
-			{planned}
-			{fresh}
+			planned={building.planned}
+			fresh={landedLots(director.landed)}
 			{tappable}
 			{onlot}
 			{describe}
 			highlightSeat={shown}
-			beat={yearBeats.now}
+			beat={director.boardPart
+				? { id: director.boardPart.id, beat: director.boardPart.data as Beat }
+				: null}
 			sea={room}
 			portrait={portraitTown}
 			{transformView}
@@ -1080,8 +818,29 @@
 	{/if}
 {/snippet}
 
+{#snippet board()}
+	<div class="qs-stage flex min-h-0 flex-1 flex-col">
+		<Stage {news} dock={dockOpen ? dock : undefined}>
+			{#snippet children(room: StageRoom)}
+				<PanZoom
+					{room}
+					of="the town"
+					bounds={panBounds}
+					initial={initialCamera}
+					resetKey={portraitTown}
+					{focus}
+					still={wide}
+					buttons={false}
+					children={townBoard}
+				/>
+			{/snippet}
+		</Stage>
+	</div>
+{/snippet}
+
 <GameShell
-	tone="plate"
+	tone="zine"
+	layout="frame"
 	title="Quayside"
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
@@ -1090,85 +849,43 @@
 	{reference}
 	{crest}
 	{rules}
-	{side}
-	mine={sideMode ? mine : undefined}
-	mineClass={noRailSide ? 'w-[clamp(14rem,34vw,18rem)]' : 'w-[clamp(15.5rem,21vw,21rem)]'}
-	railClass={sideMode ? 'w-[clamp(15.5rem,21vw,22rem)]' : 'w-80 xl:w-96'}
+	phase={yearPill}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
 	{home}
 >
-	<div class="qs-stage flex min-h-0 flex-1 flex-col">
-		<Flights {flights} />
-		<!-- on phones (portrait) the other players' side of the table, as a strip -->
-		{#if !wide.current && !noRailSide && pub}
-			<ul class="strip swipe flex gap-2 px-2 pt-2 pb-1" aria-label="The other players">
-				{#each others as s (s)}
-					<li data-mat-seat={s}>
-						<OpponentMat
-							variant="mini"
-							mat={mats[s]}
-							pulse={gains.get(s)}
-							name={name(s)}
-							avatar={avatar(s)}
-							bot={isBot(s)}
-							online={isBot(s) || online(s)}
-							over={phase === 'finished'}
-							status={seatStatus(s)}
-							notes={offersOf(s).length}
-							onclick={() => (peek = s)}
-						/>
-					</li>
-				{/each}
-			</ul>
-		{/if}
-
-		<!-- the painted canal town, filling the stage clear of the top year pill & bottom TurnBar -->
-		<Stage
-			{news}
-			status={yearStrip}
-			prompt={sideMode && !shortSide ? whatNow : undefined}
-			tray={composing ? offerTray : undefined}
-		>
-			{#snippet children(room: StageRoom)}
-				<PanZoom
-					{room}
-					of="the town"
-					bounds={panBounds}
-					initial={initialCamera}
-					resetKey={portraitTown}
-					children={townBoard}
-				/>
-			{/snippet}
-		</Stage>
-
-		<!-- your side of the table, below the board (beside it on wide landscape windows) -->
-		{#if !sideMode}{@render myMat('bottom')}{/if}
-	</div>
+	<TableFrame bind:wide bind:tab {opponents} {you} {head} {sections} {section} {board} {bar} />
 
 	{#if pub && peek !== null}
 		{@const s = peek}
 		<Sheet bind:open={() => peek !== null, (v) => (peek = v ? peek : null)} title={name(s)}>
 			<OpponentMat
 				mat={mats[s]}
-				pulse={gains.get(s)}
 				name={name(s)}
 				avatar={avatar(s)}
 				bot={isBot(s)}
 				online={isBot(s) || online(s)}
 				over={phase === 'finished'}
 				status={seatStatus(s)}
-				notes={offersOf(s).length}
+				notes={trade.between(s).length}
 			>
-				{#snippet contents()}{@render tilesOf(s)}{/snippet}
-				{@render seatOffers(s)}
+				{#snippet contents()}
+					{#if pub?.tiles[s]?.length}
+						<span class="flex flex-wrap gap-1" aria-label="{who(s)}'s tiles">
+							{#each pub.tiles[s] as t (t.card)}
+								{#if t.trade !== null}<TradeTile trade={t.trade} size="sm" />{/if}
+							{/each}
+						</span>
+					{/if}
+				{/snippet}
+				{#each trade.between(s) as o (o.id)}{@render offerCard(o)}{/each}
 			</OpponentMat>
 			<div class="mt-3 flex gap-2">
 				<button
 					class="btn-ghost h-11 flex-1 justify-center"
 					onclick={() => {
-						shown = shown === s ? null : s;
+						toggleShown(s);
 						peek = null;
 					}}
 				>
@@ -1177,9 +894,10 @@
 				{#if canOffer(s)}
 					<button
 						class="btn-accent h-11 flex-1 justify-center"
+						data-tut="offer-to:{s}"
 						onclick={() => {
 							peek = null;
-							openOffer({ to: s });
+							trade.start({ to: s });
 						}}
 					>
 						<Icon name="swap" size={16} /> Offer
@@ -1189,24 +907,15 @@
 		</Sheet>
 	{/if}
 
-	{#if pub}
-		<OfferSheet
-			bind:open={() => offering && !wide.current, (v) => (offering = v)}
-			bind:draft
-			{pub}
-			{me}
-			{name}
-			onsend={sendOffer}
-		/>
-	{/if}
-
-	{#if ending && !yearBeats.counting && !tutorial?.active}
+	{#if ending && !director.playing && !tutorial?.active}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
 			tone={ending.tone}
 			standings={ending.standings}
 			{breakdown}
+			{trend}
+			breakdownLabel="income each year"
 			rule="Most money wins; then most shops"
 			format={marks}
 			rowLabel="Year"
@@ -1214,11 +923,11 @@
 			{again}
 		/>
 	{/if}
-	<FxLayer player={fx} />
+	<MotionLayer {director} />
 </GameShell>
 
 <style>
-	/* the whole stage is town: the board draws it, and this carries its streets round the rest */
+	/* the whole board region is town: the board draws it, and this carries its streets round it */
 	.qs-stage {
 		--table: var(--qs-street);
 		--table-2: var(--qs-street);
@@ -1226,42 +935,5 @@
 		--on-table-soft: var(--qs-street-ink);
 		background: var(--qs-street);
 		color: var(--ink);
-	}
-	.swipe {
-		overflow-x: auto;
-		overflow-y: hidden;
-		scrollbar-width: none;
-	}
-	.swipe::-webkit-scrollbar {
-		display: none;
-	}
-	.biz-card {
-		padding: 0.65rem 0.75rem;
-	}
-	.biz-head {
-		margin-bottom: 0.45rem;
-		font-family: var(--font-display);
-		font-size: 0.85rem;
-		font-weight: 700;
-		letter-spacing: 0.04em;
-		text-transform: uppercase;
-		color: var(--on-plate-soft);
-	}
-	.locate-btn {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3rem;
-		border-radius: 999px;
-		border: 1.5px solid var(--line-strong);
-		background: var(--surface-2);
-		padding: 0.2rem 0.55rem;
-		font-size: 0.72rem;
-		font-weight: 650;
-		color: var(--ink);
-		cursor: pointer;
-	}
-	.locate-btn.on {
-		border-color: var(--colour);
-		box-shadow: 0 0 0 1.5px var(--colour);
 	}
 </style>

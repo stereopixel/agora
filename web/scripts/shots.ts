@@ -44,12 +44,12 @@ function audit(phone: boolean): string[] {
 	for (const el of document.querySelectorAll('.my-rail, .side-mat, .act, .cost, .tracks')) {
 		if (!visible(el)) continue;
 		if (el.scrollWidth > el.clientWidth + 2)
-			out.push(
-				`horizontal overflow (${el.scrollWidth}px > ${el.clientWidth}px) in ${what(el)}`
-			);
+			out.push(`horizontal overflow (${el.scrollWidth}px > ${el.clientWidth}px) in ${what(el)}`);
 	}
 	// Image clipping guard: painted icons inside buttons/costs/stats must fit inside their clipping box.
-	for (const img of document.querySelectorAll('.act img, .cost img, .seat img, .stat img, .build-tile img')) {
+	for (const img of document.querySelectorAll(
+		'.act img, .cost img, .seat img, .stat img, .build-tile img'
+	)) {
 		if (!visible(img)) continue;
 		const st = getComputedStyle(img);
 		if (st.objectFit === 'cover') continue;
@@ -102,18 +102,26 @@ function audit(phone: boolean): string[] {
 		const a = top[3] ?? 1;
 		return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a));
 	};
-	/** The colour behind an element; null when it's an image or gradient (can't tell). */
+	/**
+	 * The colour behind an element; null when it's an image or gradient, or when nothing opaque is
+	 * behind it at all (a see-through dock floating over a painted board): can't tell.
+	 */
 	function behind(e: Element | null): number[] | null {
 		const layers: number[][] = [];
+		let opaque = false;
 		for (let n = e; n; n = n.parentElement) {
 			const st = getComputedStyle(n);
 			if (st.backgroundImage !== 'none') return null;
 			const c = parse(st.backgroundColor);
 			if ((c[3] ?? 1) > 0) {
 				layers.push(c);
-				if ((c[3] ?? 1) >= 1) break;
+				if ((c[3] ?? 1) >= 1) {
+					opaque = true;
+					break;
+				}
 			}
 		}
+		if (!opaque && layers.length) return null;
 		let base = [255, 255, 255];
 		for (const l of layers.reverse()) base = mix(l, base);
 		return base;

@@ -11,7 +11,10 @@
 	import ShipPartCard from '../ShipPartCard.svelte';
 	import { CREW_BASE, RULES } from '../data.js';
 	import { paint } from '../paint.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import { shipFacts } from '../ship.js';
+
+	const art = useArt('driftwake');
 
 	interface Props {
 		/** The ship shown; null while closed. */
@@ -69,7 +72,9 @@
 							({p.shipParts.length} / {RULES.sockets})
 						</span>
 					</h3>
-					<ul class="bay-grid grid grid-cols-1 gap-2 rounded-xl p-3 sm:grid-cols-2">
+					<ul
+						class="bay-grid grid grid-cols-1 gap-2 rounded-xl p-3 sm:grid-cols-2"
+						style:--dw-bay={cssUrl(paint.shipBay(art()))}>
 						{#each Array(RULES.sockets) as _, i (i)}
 							<li>
 								<ShipPartCard id={p.shipParts[i] ?? null} full empty="Empty socket" />
@@ -152,7 +157,7 @@
 	.bay-grid {
 		background:
 			linear-gradient(180deg, rgb(12 18 32 / 0.56), rgb(12 18 32 / 0.72)),
-			url('/art/driftwake/storybook/ship-bay.webp') center / cover no-repeat;
+			var(--dw-bay) center / cover no-repeat;
 		border: 1px solid var(--line);
 	}
 </style>

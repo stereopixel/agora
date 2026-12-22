@@ -6,7 +6,7 @@
 	import GameCover from '#lib/design/GameCover.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import { seatRange, type GameId, type GameInfo } from '#lib/engine/index.js';
+	import { gameTime, seatRange, type GameId, type GameInfo } from '#lib/engine/index.js';
 
 	interface Props {
 		open: boolean;
@@ -70,7 +70,7 @@
 				<div class="flex flex-1 flex-col gap-1.5 p-3.5">
 					<div class="flex items-baseline justify-between gap-2">
 						<span class="font-brand text-base font-bold text-ink">{g.name}</span>
-						<span class="text-xs text-ink-soft">{g.time}</span>
+						<span class="text-xs text-ink-soft">{gameTime(g.minutes)}</span>
 					</div>
 					<p class="line-clamp-2 text-xs leading-relaxed text-ink-soft">{g.blurb}</p>
 					<p class="mt-auto pt-1 text-xs font-medium text-ink-soft">

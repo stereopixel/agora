@@ -11,9 +11,12 @@
 	import HazardDie from './HazardDie.svelte';
 	import { CREW_BASE, RULES } from './data.js';
 	import { paint } from './paint.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
+
+	const art = useArt('driftwake');
 </script>
 
-<div class="rules dw-learn">
+<div class="rules dw-learn" style:--dw-deck={cssUrl(paint.deck(art()))}>
 	<Rule
 		title="The goal"
 		lead="Lead a freelance starship crew and be first to {RULES.winPrestige} Prestige at the end of a turn."
@@ -160,7 +163,7 @@
 
 <style>
 	.dw-learn {
-		--rb-pic: url('/art/driftwake/storybook/deck.webp') center / 220px repeat;
+		--rb-pic: var(--dw-deck) center / 220px repeat;
 	}
 	.banner {
 		width: 6.4rem;

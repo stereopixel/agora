@@ -133,3 +133,36 @@ export function zoomAtPoint(
 		bounds
 	);
 }
+
+/**
+ * The camera that frames `box` (map units) in the part of a `room`-sized stage left clear above
+ * `bottom` pixels (a card over the board's lower part), as close as `MAX_SCALE` allows and never
+ * zoomed out to the fit (`FRAME_MIN`): a phone's trade card zooms the town to the lots in the trade.
+ */
+const FRAME_MIN = 1.25;
+export function frameBox(
+	base: View,
+	box: PanBounds,
+	room: { w: number; h: number },
+	bottom: number,
+	bounds?: PanBounds
+): PanZoomState {
+	const k = Math.min(room.w / base.w, room.h / base.h);
+	const clearH = Math.max(1, room.h - bottom);
+	const bw = Math.max(1e-3, box.x1 - box.x0);
+	const bh = Math.max(1e-3, box.y1 - box.y0);
+	// a little in at least: at the fit the camera can't pan, and the box may be under the card
+	const scale = Math.max(FRAME_MIN, Math.min(MAX_SCALE, room.w / (bw * k), clearH / (bh * k)));
+	const px = k * scale;
+	const w = base.w / scale;
+	const h = base.h / scale;
+	// the view's corner that puts the box's centre at the middle of the clear part
+	const x = (box.x0 + box.x1) / 2 - room.w / 2 / px;
+	const y = (box.y0 + box.y1) / 2 - clearH / 2 / px;
+	const cam = {
+		scale,
+		tx: x - (base.x + (base.w - w) / 2),
+		ty: y - (base.y + (base.h - h) / 2)
+	};
+	return clampPan(base, cam, bounds);
+}

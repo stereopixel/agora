@@ -49,6 +49,9 @@
 		onpiles
 	}: Props = $props();
 	const armoryTitle = $derived(pub.mode === 'crew' ? 'The Armory' : 'The Armory and hired hands');
+	/** The crew row's columns on a wide board: three crew, then every hired hand, so a fourth
+	 * hand never wraps onto a new row that pushes the board into a scrollbar. */
+	const cols = $derived(Math.max(6, 3 + (pub.mode === 'crew' ? 0 : pub.mercRow.length)));
 </script>
 
 <section class="armory" aria-label={armoryTitle} data-tut="armory">
@@ -71,7 +74,7 @@
 			</li>
 		{/each}
 	</ul>
-	<ul class="row mt-2 grid gap-2" aria-label="Crew for hire">
+	<ul class="row crew-row mt-2 grid gap-2" style:--cols={cols} aria-label="Crew for hire">
 		{#each pub.crewRow as c (c.card)}
 			<li class="armory-cell min-w-0" data-tut="crew-{c.face}">
 				<button
@@ -152,6 +155,9 @@
 	@container board (min-width: 36rem) {
 		.row {
 			grid-template-columns: repeat(6, minmax(0, 1fr));
+		}
+		.crew-row {
+			grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
 		}
 		.decks {
 			grid-column: span 3;

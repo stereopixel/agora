@@ -40,9 +40,10 @@
 		align-items: start;
 		gap: 0.75em;
 		margin-top: 0.9em;
-		border: 1px solid var(--line);
-		border-radius: 0.75rem;
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
 		background: var(--surface-2);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 		padding: 0.8em 1em;
 		font-size: 0.94em;
 	}
@@ -51,7 +52,8 @@
 		place-items: center;
 		width: 2.25rem;
 		height: 2.25rem;
-		border-radius: 0.6rem;
+		border: 1.5px solid var(--rule);
+		border-radius: 0.4rem;
 	}
 	.note .mark {
 		background: var(--accent-soft);
@@ -76,7 +78,8 @@
 	}
 	.rb-tag {
 		margin-bottom: 0.15em;
-		font-weight: 700;
+		font-family: var(--font-brand);
+		font-weight: 800;
 	}
 	.words :global(p + p) {
 		margin-top: 0.5em;
