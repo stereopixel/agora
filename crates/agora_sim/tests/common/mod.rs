@@ -18,6 +18,7 @@ pub struct HighCard {
     pub lax: bool,
     /// Seats show their cards sealed: committed first, opened together.
     pub sealed: bool,
+    pub clash: bool,
     pub noise: u64,
     /// With `Config::matching`: whether each seat's card is face 0, from a match round.
     pub matched: Option<Vec<bool>>,
@@ -50,6 +51,8 @@ pub struct Config {
     /// `reveals` doesn't check the card is in the actor's hand (a buggy engine).
     pub lax: bool,
     pub sealed: bool,
+    /// Seat 1 is refused while exactly one card is shown: another seat's action spoils its own.
+    pub clash: bool,
     /// Declares no random draws (but still rolls): the table must halt.
     pub undeclared_draws: bool,
     /// Faces alternate 0, 1, 0, 1…; after the deal every hand is matched against face 0.
@@ -103,6 +106,7 @@ impl Game for HighCard {
             flaky: cfg.flaky,
             lax: cfg.lax,
             sealed: cfg.sealed,
+            clash: cfg.clash,
             noise: 0,
             matched: None,
             matching: cfg.matching,
@@ -140,6 +144,9 @@ impl Game for HighCard {
     ) -> RuleResult<()> {
         let Action::Show(card) = action;
         let id = pk.get(*card).ok_or_else(|| RuleError::new("not_revealed", "card not face up"))?;
+        if self.clash && seat == 1 && self.shown.iter().flatten().count() == 1 {
+            return Err(RuleError::new("clash", "somebody else was first"));
+        }
         self.shown[seat as usize] = Some(id);
         if self.flaky {
             self.noise = NOISE.fetch_add(1, Ordering::Relaxed);

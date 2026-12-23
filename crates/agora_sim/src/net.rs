@@ -170,6 +170,14 @@ impl<G: Game> NetSim<G> {
         self.tables[0].stage()
     }
 
+    /// How the table ended, if it has.
+    pub fn verdict(&self) -> Option<Verdict> {
+        match self.stage() {
+            Stage::Done { verdict, .. } => Some(verdict.clone()),
+            _ => None,
+        }
+    }
+
     /// Lets one seat that can act take a bot-chosen action. False once the table is done.
     pub fn step(&mut self, bots: &mut [Box<dyn Bot<G>>]) -> Result<bool, SimError> {
         self.settle()?;
@@ -226,10 +234,7 @@ impl<G: Game> NetSim<G> {
                 break;
             }
         }
-        match self.stage() {
-            Stage::Done { verdict, .. } => Ok(verdict.clone()),
-            _ => Err(SimError::StepLimit(max_steps)),
-        }
+        self.verdict().ok_or(SimError::StepLimit(max_steps))
     }
 }
 

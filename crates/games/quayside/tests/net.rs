@@ -66,6 +66,27 @@ fn dealt_deeds_stay_private_over_the_wire() {
     }
 }
 
+/// Sealed choices and builds (R3.2, R6.1) with a seat reloading around every commit: nobody honest
+/// is ever refused, let alone called a cheat.
+#[test]
+fn honest_sealed_rounds_are_never_blamed_even_across_reloads() {
+    for (seats, seed) in [(3, 11), (4, 12), (5, 13)] {
+        let mut sim = NetSim::new(cfg(seats), seed);
+        let mut bots = merchants(seats);
+        let mut turn = 0u8;
+        while sim.step(&mut bots).unwrap_or_else(|e| panic!("{seats} seats: {e}")) {
+            let sealed = sim.table(0).game().is_some_and(Game::sealed);
+            if sealed {
+                sim.reload(turn % seats);
+            }
+            turn = turn.wrapping_add(1);
+        }
+        assert_eq!(sim.verdict(), Some(Verdict::Clean));
+        assert!(sim.table(0).rejections().is_empty(), "{:?}", sim.table(0).rejections());
+        assert!(sim.incidents.is_empty());
+    }
+}
+
 /// Pins one seeded 4-player game between merchants: the rules, the bot or the deal order
 /// changing shows up here. `UPDATE_GOLDEN=1 cargo test -p game_quayside --test net` rewrites it.
 #[test]

@@ -586,6 +586,83 @@ fn a_game_that_draws_more_than_it_declared_halts() {
     assert!(err.to_string().contains("declared"), "{err}");
 }
 
+/// Everyone but `cheat` commits honestly to its card; the cheat commits to `card`.
+fn sealed_round(mut sim: NetSim<HighCard>, cheat: Seat, card: CardRef) -> NetSim<HighCard> {
+    sim.settle().expect("dealt");
+    for seat in 0..sim.tables.len() as Seat {
+        let card = if seat == cheat { card } else { hand(&sim, seat) };
+        let msg = sim.tables[seat as usize].act(&Action::Show(card)).expect("commits");
+        sim.send(msg);
+    }
+    sim.settle().expect("settles");
+    sim
+}
+
+#[test]
+fn a_sealed_action_the_rules_refuse_is_never_committed_by_an_honest_client() {
+    let mut sim = NetSim::new(sealed_cfg(3), 4);
+    sim.settle().expect("dealt");
+    let theirs = hand(&sim, 0);
+    let err = sim.tables[1].act(&Action::Show(theirs)).expect_err("not its card");
+    assert_eq!(err.code, "not_your_card");
+    assert!(sim.table(1).can_act(), "nothing was committed: it may still choose");
+    let mine = hand(&sim, 1);
+    assert!(sim.tables[1].act(&Action::Show(mine)).is_ok());
+}
+
+#[test]
+fn opening_a_sealed_action_the_rules_refuse_is_cheating() {
+    for seats in 3..=4 {
+        let mut sim = NetSim::new(sealed_cfg(seats), 4);
+        sim.settle().expect("dealt");
+        sim.tables[1].cheats.commit_anything = true;
+        let theirs = hand(&sim, 0);
+        let sim = sealed_round(sim, 1, theirs);
+        assert_eq!(sim.verdict(), Some(Verdict::Cheated(1)));
+        // Judged before anything was applied: the others' cards never came out.
+        assert!(sim.table(0).game().expect("game").shown.iter().all(Option::is_none));
+    }
+}
+
+#[test]
+fn a_seat_isnt_blamed_for_what_another_seats_action_did_to_its_own() {
+    let mut cfg = sealed_cfg(3);
+    cfg.game.clash = true;
+    for seed in 0..6 {
+        let mut sim = NetSim::new(cfg.clone(), seed);
+        sim.settle().expect("dealt");
+        let mine = hand(&sim, 1);
+        let mut sim = sealed_round(sim, 1, mine);
+        assert_eq!(sim.verdict(), None, "seat 1 did nothing wrong");
+        assert_eq!(sim.table(0).rejections().len(), 1);
+        assert_eq!(sim.table(0).waiting_on().iter().collect::<Vec<_>>(), vec![1]);
+        // It chooses again, reloading before and after the commit.
+        sim.reload(1);
+        let msg = sim.tables[1].act(&Action::Show(mine)).expect("may again");
+        sim.send(msg);
+        sim.reload(1);
+        assert_eq!(sim.run(&mut bots(3), 50).expect("ends"), Verdict::Clean);
+    }
+}
+
+#[test]
+fn seats_reloading_between_commit_and_opening_are_never_blamed() {
+    for seed in 0..8 {
+        let mut sim = NetSim::new(sealed_cfg(3), seed);
+        sim.settle().expect("dealt");
+        for seat in [2, 0, 1] {
+            let card = hand(&sim, seat);
+            let msg = sim.tables[seat as usize].act(&Action::Show(card)).expect("commits");
+            sim.send(msg);
+            sim.reload(seat);
+            sim.collect();
+            sim.reload(2);
+        }
+        assert_eq!(sim.run(&mut bots(3), 50).expect("ends"), Verdict::Clean, "seed {seed}");
+        assert!(sim.table(0).rejections().is_empty());
+    }
+}
+
 #[test]
 fn an_opening_that_differs_from_its_commitment_is_refused() {
     let mut sim = NetSim::new(sealed_cfg(2), 10);

@@ -356,6 +356,8 @@ pub struct Cheats {
     pub garble_seal: bool,
     /// Answers match rounds the other way round ("no grain here").
     pub lie_matches: bool,
+    /// Commits to a sealed action without checking that the rules allow it.
+    pub commit_anything: bool,
 }
 
 pub struct Table<G: Game> {
@@ -401,6 +403,9 @@ pub struct Table<G: Game> {
     sealed: Option<SealedRound>,
     /// Opened sealed actions waiting to be applied, in seat order.
     queue: VecDeque<(Seat, Opened)>,
+    /// The game and what everyone knew when the queued actions were committed to: what they are
+    /// judged by, whatever the others' actions did meanwhile.
+    committed_to: Option<(G, PublicKnowledge)>,
     /// Each seat's current vote that some seats are holding up the table.
     stall_votes: Vec<Option<SeatSet>>,
     /// Each seat's current vote to remove a player.
@@ -585,6 +590,7 @@ impl<G: Game> Table<G> {
             draws: 0,
             sealed: None,
             queue: VecDeque::new(),
+            committed_to: None,
             stall_votes: vec![None; n_seats],
             kick_votes: vec![None; n_seats],
             rejections: Vec::new(),
@@ -1055,7 +1061,14 @@ impl<G: Game> Table<G> {
             return Err(RuleError::new("not_your_turn", "it isn't your turn"));
         }
         if game.sealed() {
-            game.reveals(self.me, action, &self.public)?;
+            #[cfg(feature = "adversary")]
+            let check = !self.cheats.commit_anything;
+            #[cfg(not(feature = "adversary"))]
+            let check = true;
+            if check {
+                // What the others will judge it by, with the faces only this seat knows yet.
+                self.judge(self.me, action, (game, &self.public), &self.private.known)?;
+            }
             let bytes =
                 serde_json::to_vec(action).map_err(|e| RuleError::new("encode", e.to_string()))?;
             if bytes.len() > MAX_ACTION_BYTES - 32 {
@@ -1833,8 +1846,81 @@ impl<G: Game> Table<G> {
             .is_some_and(|r| !r.committing() && r.opened.len() == r.commits.len())
         {
             let round = self.sealed.take().unwrap_or_default();
+            let Some(game) = self.game.clone() else { return };
+            let refused = round
+                .opened
+                .iter()
+                .find_map(|(&seat, o)| Some((seat, self.check_opening(seat, o, &game).err()?)));
+            self.committed_to = Some((game, self.public.clone()));
+            if let Some((seat, reason)) = refused {
+                self.blame_opening(seat, reason);
+                return;
+            }
             self.queue.extend(round.opened);
             self.drain_queue();
+        }
+    }
+
+    /// Everything about an opened action that can be told before any of the round is applied.
+    /// A handed-over seat's move is worked out by every peer: nothing to hold against anyone.
+    fn check_opening(&self, seat: Seat, opened: &Opened, game: &G) -> Result<(), String> {
+        if self.seats[seat as usize].handed.is_some() {
+            return Ok(());
+        }
+        let action: G::Action =
+            serde_json::from_slice(&opened.action).map_err(|_| "unreadable action")?;
+        let cards = game.reveals(seat, &action, &self.public).map_err(|e| e.to_string())?;
+        if let Some(card) = cards.iter().find(|&&c| !self.dealt_to(seat, c)) {
+            return Err(format!("{card:?} wasn't dealt to this seat"));
+        }
+        self.shares_for(seat, &cards, &opened.shares).map(|_| ())
+    }
+
+    /// Whether the rules allow `action` in the state `base`, if its cards show what `faces` says.
+    fn judge(
+        &self,
+        seat: Seat,
+        action: &G::Action,
+        (game, public): (&G, &PublicKnowledge),
+        faces: &Knowledge,
+    ) -> Result<(), RuleError> {
+        let cards = game.reveals(seat, action, public)?;
+        let mut public = public.clone();
+        for card in cards {
+            if !self.dealt_to(seat, card) {
+                return Err(RuleError::new(
+                    "not_dealt_to_you",
+                    format!("an action can only show cards dealt to you ({card:?} isn't)"),
+                ));
+            }
+            if let Some(id) = faces.get(card) {
+                public.0.learn(card, id);
+            }
+        }
+        game.clone().apply(seat, action, &public, &mut Ctx::new())
+    }
+
+    /// An opened action that was never allowed ends the table: its author knows everyone else's
+    /// by now, and choosing again is what sealing prevents. Honest clients can't commit to one
+    /// ([`Table::act`] judges it the same way first).
+    fn blame_opening(&mut self, seat: Seat, reason: String) {
+        self.rejections.push((seat, reason.clone()));
+        let reason = format!("seat {seat} committed to an action the rules refuse: {reason}");
+        self.end(Some(reason), Verdict::Cheated(seat));
+    }
+
+    /// An opened action failed to apply. Its author is to blame only if it would have failed on
+    /// its own too (a card that isn't what the action said); otherwise it is asked again.
+    fn refuse_opening(&mut self, seat: Seat, action: &G::Action, reason: String) {
+        let alone = self
+            .committed_to
+            .as_ref()
+            .map(|(game, public)| self.judge(seat, action, (game, public), &self.public.0));
+        match alone {
+            Some(Err(e)) if self.seats[seat as usize].handed.is_none() => {
+                self.blame_opening(seat, e.to_string());
+            }
+            _ => self.rejections.push((seat, reason)),
         }
     }
 
@@ -1842,7 +1928,10 @@ impl<G: Game> Table<G> {
     /// make have been fulfilled.
     fn drain_queue(&mut self) {
         while matches!(self.stage, Stage::Idle) {
-            let Some((seat, opened)) = self.queue.pop_front() else { return };
+            let Some((seat, opened)) = self.queue.pop_front() else {
+                self.committed_to = None;
+                return;
+            };
             if let Err(reason) = self.apply_action(seat, &opened.action, &opened.shares) {
                 self.rejections.push((seat, reason));
             }
@@ -1863,26 +1952,7 @@ impl<G: Game> Table<G> {
         if let Some(card) = cards.iter().find(|&&c| !self.dealt_to(author, c)) {
             return Err(format!("{card:?} wasn't dealt to this seat"));
         }
-        let missing: BTreeSet<CardRef> = cards
-            .iter()
-            .copied()
-            .filter(|c| !self.slots[c.index()].shares.contains_key(&author))
-            .collect();
-        let computed = self.seats[author as usize]
-            .handed
-            .as_ref()
-            .map(|h| missing.iter().map(|&c| (c, self.slots[c.index()].ct.share(&h.x))).collect());
-        let verified = match computed {
-            Some(computed) => computed,
-            None => {
-                let given: BTreeSet<CardRef> = shares.iter().map(|s| s.card).collect();
-                if given != missing || given.len() != shares.len() {
-                    return Err("action shares don't match the cards it plays".into());
-                }
-                self.verify_shares(author, shares)?
-            }
-        };
-        for (card, d) in verified {
+        for (card, d) in self.shares_for(author, &cards, shares)? {
             self.slots[card.index()].shares.insert(author, d);
         }
         let requests = if cards.is_empty() {
@@ -1892,6 +1962,32 @@ impl<G: Game> Table<G> {
         };
         self.begin(requests, Then::Apply { seat: author, action });
         Ok(())
+    }
+
+    /// The author's shares for the cards its action shows: the ones it sent, checked, or for a
+    /// handed-over seat worked out here.
+    fn shares_for(
+        &self,
+        author: Seat,
+        cards: &[CardRef],
+        shares: &[Share],
+    ) -> Result<Vec<(CardRef, RistrettoPoint)>, String> {
+        let missing: BTreeSet<CardRef> = cards
+            .iter()
+            .copied()
+            .filter(|c| !self.slots[c.index()].shares.contains_key(&author))
+            .collect();
+        if let Some(h) = &self.seats[author as usize].handed {
+            return Ok(missing
+                .iter()
+                .map(|&c| (c, self.slots[c.index()].ct.share(&h.x)))
+                .collect());
+        }
+        let given: BTreeSet<CardRef> = shares.iter().map(|s| s.card).collect();
+        if given != missing || given.len() != shares.len() {
+            return Err("action shares don't match the cards it plays".into());
+        }
+        self.verify_shares(author, shares)
     }
 
     // ---- handed-over seats ------------------------------------------------------------------
@@ -2380,8 +2476,12 @@ impl<G: Game> Table<G> {
                 let backup = game.clone();
                 if let Err(e) = game.apply(seat, &action, &self.public, &mut ctx) {
                     *game = backup;
-                    self.rejections.push((seat, e.to_string()));
                     self.stage = Stage::Idle;
+                    if self.committed_to.is_some() {
+                        self.refuse_opening(seat, &action, e.to_string());
+                    } else {
+                        self.rejections.push((seat, e.to_string()));
+                    }
                     self.drain_queue();
                     return;
                 }
