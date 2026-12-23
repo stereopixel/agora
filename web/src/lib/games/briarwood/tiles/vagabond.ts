@@ -1,5 +1,5 @@
 /** The Vagabond's tiles: each exhausts items (RULES.md R9.4, R9.5, R9.8). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { CHARACTER, RULES, vagabondFor } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Mode } from '../table.types.js';

@@ -3,6 +3,7 @@
 	move up and what that scores, each faction's marker where it stands, and the Hostile box.
 -->
 <script lang="ts">
+	import { seatVar } from '#lib/design/table/seats.js';
 	import type { Faction, PublicView, Standing } from '#lib/engine/briarwood.js';
 	import { tooltip } from '#lib/design/tooltip.js';
 	import { FACTION_SHORT, RULES, STANDING_NAME } from '../data.js';
@@ -22,11 +23,7 @@
 
 {#snippet marker(o: (typeof others)[number])}
 	{@const step = STEPS.indexOf(o.at)}
-	<li
-		class="marker"
-		style="--c: var(--seat-{o.seat})"
-		{@attach tooltip(standingHelp(o.at, o.aided))}
-	>
+	<li class="marker" style:--c={seatVar(o.seat)} {@attach tooltip(standingHelp(o.at, o.aided))}>
 		{FACTION_SHORT[o.f]}
 		{#if o.aided && step >= 0 && step < 3}<span>{o.aided}/{RULES.aidCost[step]}</span>{/if}
 	</li>

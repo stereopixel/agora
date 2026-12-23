@@ -1,7 +1,6 @@
 /** The move Confirm would send, and the words around it. Pure. */
 import { isWanderer } from '../data.js';
 import type { Action, CardView, EdictAdd, Faction, Played, Stage } from '#lib/engine/briarwood.js';
-import type { Mode } from '../table.types.js';
 import { playedFrom } from './hand.js';
 
 export interface Pending {
@@ -65,11 +64,4 @@ export function nextLabel(stage: Stage | null, faction: Faction | null): string 
 		default:
 			return 'Go on';
 	}
-}
-
-/** What the glade tap is waiting for, on the button that will confirm it. */
-export function waitingFor(mode: Mode | null, tappable: boolean, from: number | null): string {
-	if (mode === 'oddJobs') return 'Pick a discard';
-	if (!tappable) return 'Pick a card';
-	return from === null ? 'Pick a glade' : 'Pick where to';
 }

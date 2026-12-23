@@ -2,7 +2,7 @@
 	The Vagabond's board (RULES.md R9): its items as a row of tiles (face down when exhausted,
 	struck through when damaged; tiles are buttons while items are being picked), how each faction
 	regards it, and the quests face up. `part` chooses what to draw: `items` alone sits in the mat
-	where cards are held, `rest` beside it, and `compact` is another seat's view of it all.
+	where cards are held, `rest` beside it.
 -->
 <script lang="ts">
 	import type { Faction, PublicView, WItem } from '#lib/engine/briarwood.js';
@@ -14,8 +14,7 @@
 		STANDING_NAME,
 		SUITS,
 		SUIT_NAME,
-		questOf,
-		isWanderer
+		questOf
 	} from './data.js';
 	import Tip from '#lib/design/Tip.svelte';
 	import { tooltip } from '#lib/design/tooltip.js';
@@ -26,20 +25,12 @@
 	interface Props {
 		pub: PublicView;
 		part?: 'all' | 'items' | 'rest';
-		compact?: boolean;
 		/** Items a tap can pick now; absent when nothing is being picked. */
 		pickable?: ((i: number) => boolean) | null;
 		picked?: number[];
 		onpick?: (i: number) => void;
 	}
-	let {
-		pub,
-		part = 'all',
-		compact = false,
-		pickable = null,
-		picked = [],
-		onpick
-	}: Props = $props();
+	let { pub, part = 'all', pickable = null, picked = [], onpick }: Props = $props();
 	const w = $derived(pub.vagabond);
 	const friends = $derived(
 		pub.players.flatMap((p) => (p.faction && IDX[p.faction] !== undefined ? [p.faction] : []))
@@ -52,19 +43,17 @@
 </script>
 
 {#snippet tile(x: WItem)}
-	<span class="tile" class:down={!x.up} class:damaged={x.damaged} class:compact>
-		<ItemGlyph item={x.item} size={compact ? 14 : 22} />
-		{#if !compact}
-			<span class="name">{ITEM_NAME[x.item]}</span>
-			{#if !x.up || x.damaged}<span class="state">{x.damaged ? 'broken' : 'used'}</span>{/if}
-		{/if}
+	<span class="tile" class:down={!x.up} class:damaged={x.damaged}>
+		<ItemGlyph item={x.item} size={22} />
+		<span class="name">{ITEM_NAME[x.item]}</span>
+		{#if !x.up || x.damaged}<span class="state">{x.damaged ? 'broken' : 'used'}</span>{/if}
 	</span>
 {/snippet}
 
 {#if w}
 	<div class="flex min-w-0 flex-col gap-2 text-xs">
 		{#if part !== 'rest'}
-			<ul class="flex gap-1" class:scroll={!compact} class:flex-wrap={compact} aria-label="Items">
+			<ul class="scroll flex gap-1" aria-label="Items">
 				{#each w.items as x, i (i)}
 					<li class="flex-none" data-tut="item:{i}">
 						{#if pickable}
@@ -78,10 +67,6 @@
 							>
 								{@render tile(x)}
 							</button>
-						{:else if compact}
-							<span role="img" aria-label={says(x)} {@attach tooltip(itemHelp(x))}>
-								{@render tile(x)}
-							</span>
 						{:else}
 							<!-- your own: a tap says what it is for, where there is no hover -->
 							<Tip text={itemHelp(x)} label={says(x)} class="!m-0">{@render tile(x)}</Tip>
@@ -96,24 +81,21 @@
 			{#if w.character}
 				<p>
 					<b>{CHARACTER[w.character].name}.</b>
-					{#if !compact}{CHARACTER[w.character].special}: {CHARACTER[w.character].text}{/if}
+					{CHARACTER[w.character].special}: {CHARACTER[w.character].text}
 				</p>
 			{/if}
-			<ul class="flex flex-col gap-0.5" aria-label="How the factions regard the Vagabond">
+			<ul class="friends" aria-label="How the factions regard the Vagabond">
 				{#each friends as f (f)}
 					{@const s = w.standing[IDX[f]!]}
 					{@const cost =
 						s === 'wary' ? 0 : s === 'friendlyOne' ? 1 : s === 'friendlyTwo' ? 2 : null}
-					<li
-						class="flex justify-between gap-2"
-						{@attach tooltip(standingHelp(s, w.aided[IDX[f]!]))}
-					>
+					<li {@attach tooltip(standingHelp(s, w.aided[IDX[f]!]))}>
 						<span>{FACTION_SHORT[f]}</span>
-						<span class:font-semibold={s === 'allied'} class:text-danger={s === 'hostile'}>
+						<b class:text-danger={s === 'hostile'}>
 							{STANDING_NAME[s]}{cost !== null && w.aided[IDX[f]!]
 								? ` · ${w.aided[IDX[f]!]}/${RULES.aidCost[cost]}`
 								: ''}
-						</span>
+						</b>
 					</li>
 				{/each}
 			</ul>
@@ -153,14 +135,29 @@
 {/if}
 
 <style>
+	/* who likes you, side by side: one row for up to three factions */
+	.friends {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 0.9rem;
+	}
+	.friends li {
+		display: grid;
+		line-height: 1.25;
+	}
+	.friends span {
+		color: var(--ink-soft);
+	}
 	.scroll {
-		overflow-x: auto;
+		flex: none;
+		overflow: auto hidden;
 		padding: 2px;
 	}
 	.tile {
 		display: flex;
 		width: 2.9rem;
-		height: 2.75rem;
+		height: 3.1rem;
+		flex: none;
 		flex-direction: column;
 		align-items: center;
 		justify-content: center;
@@ -170,13 +167,9 @@
 		background: var(--bw-card);
 		color: var(--bw-card-ink);
 	}
-	.tile.compact {
-		width: 1.4rem;
-		height: 1.4rem;
-	}
 	.name {
-		font-size: 0.55rem;
-		line-height: 1;
+		font-size: 0.625rem;
+		line-height: 1.1;
 	}
 	.tile.down {
 		background: var(--sunken);

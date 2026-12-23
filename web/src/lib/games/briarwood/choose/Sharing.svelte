@@ -12,7 +12,6 @@
 	role="group"
 	aria-label={share.label}
 >
-	<span class="w-full text-center text-xs text-ink-soft">{share.label}: tap to change</span>
 	{#each share.slots as slot (slot.glade)}
 		{@const n = share.picks.filter((g) => g === slot.glade).length}
 		{@const next = tapShare(share.picks, slot.glade, share.slots, share.fits)}

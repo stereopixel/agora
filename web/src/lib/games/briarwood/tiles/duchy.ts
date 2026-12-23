@@ -1,5 +1,5 @@
 /** The Underground Duchy's tiles: Assembly, Parliament's ministers and the Sway (UNDERWORLD.md UW10). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
 import {
 	MINISTER_NAME,
@@ -124,8 +124,8 @@ export function duchyTiles(k: Kit): ActionItem[] {
 		tiles.push(
 			k.mode_(
 				'sway',
-				'Sway a minister',
-				'2 to 4 cards',
+				'Sway',
+				'a minister',
 				false,
 				d.step < 2 && day
 					? 'After Parliament'

@@ -1,5 +1,8 @@
 # Briarwood: blind playtest from the UI alone
 
+> Played on the table before its M17 refit (2026-12-22): kept for what players missed, not for how
+> the screen looks now.
+
 Two Haiku agents with no rules briefing played one 2-player table (Marquise vs Eyrie, standard
 board, dealt 3) in Chrome, against the working tree. They could use only what the page showed.
 The test itself changed no code; the follow-up fixes are listed next.
@@ -30,17 +33,17 @@ The game was not finished: the win, the results screen and dominance were not re
 
 ## Fix first (checked on screen or in code)
 
-| # | Problem | Evidence | Suggestion |
-|---|---|---|---|
-| 1 | **A recruit that can only partly happen disgraces you, with no warning.** The confirm banner promises two warriors under the Orator whatever the supply holds. | Turn 7: one warrior placed, then "Player A fell into disgrace (−3)". `draft.ts` (`edictRecruit`) takes the count from the lord only; `eyrie.rs` places what it can and disgraces. | Cap the preview at the supply and say "Only 1 warrior left: this will disgrace you (lose 3 points)", with a confirm in the warning style. |
-| 2 | **A stuck Edict card gives no reason.** The prompt says "Tap a ringed glade to recruit there." and no glade is ringed. | Turn 8: 0 of 20 warriors in supply, shown only as an unlabelled icon with "0/20". | When the current card has no legal use, change the prompt to name the card and the cause: no warriors left, no eyrie of that suit, no enemy in a matching glade, no free slot. Point at Disgrace. |
-| 3 | **The greyed column tile states the wrong reason.** "Nothing left in this column." while Fox Steel is still unresolved in it. | Hovered on the stuck turn; `tiles/eyrie.ts` uses that text whenever the current column has no legal action. | Use the same cause as in 2. |
-| 4 | **Nothing warns at Dawn that an Edict card will fail.** The Edict only grows, so one bad card costs the turn later. | Turn 5 (a Battle card with no enemy to hit) and turn 8. | While placing, mark columns that cannot be carried out as things stand ("no enemy in a Fox glade"). A hint, not a block. |
-| 5 | **The disgrace cost is unclear.** "Lose 2 points (Bird cards on the Edict)" when the only Bird cards were the two Stewards, which are not labelled as Bird. At 0 points nothing changes, but the log still says "(−2)". | Turn 5; R7.7.1 counts Stewards; the score is floored at 0. | "Lose 2 points: 2 Stewards (Bird)". At 0, say the score stays at 0. |
-| 6 | **The Edict is not on the main phone view** while you resolve it: you see "Edict: Recruit" but not which card. | Checked at the narrowest window Chrome allowed (about 500px, not 390px). | Show the current column's cards and suits in the prompt. This helps desktop too. |
-| 7 | **The Eyrie gets no crafting cue.** Crafting closes once the Edict starts, but the prompt goes straight to the first column. The Marquise gets "Craft first (tap a card), then take actions." | The player learned the order from a card sheet after it was too late; `words.ts`. | Add "Craft first, then carry out the Edict" before the first card, when something is craftable. |
-| 8 | **The card sheet's button says "Play {card}"** for what is crafting. Both players misread it next to the grey reason text. | `games/ReadCard.svelte`; one took the disabled button for an offer, the other took the reason "Craft in your Day" for a button. | Label it "Craft" and make the disabled state and reason unmistakable. |
-| 9 | **Faction boards are empty during setup**, which is when you choose a faction or lord. | Both players saw only the player chips. `guideFor` returns nothing until the faction is seated. | Show goal, traits, turn and the lord table from the pick onwards. |
+| #   | Problem                                                                                                                                                                                                                 | Evidence                                                                                                                                                                          | Suggestion                                                                                                                                                                                        |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **A recruit that can only partly happen disgraces you, with no warning.** The confirm banner promises two warriors under the Orator whatever the supply holds.                                                          | Turn 7: one warrior placed, then "Player A fell into disgrace (−3)". `draft.ts` (`edictRecruit`) takes the count from the lord only; `eyrie.rs` places what it can and disgraces. | Cap the preview at the supply and say "Only 1 warrior left: this will disgrace you (lose 3 points)", with a confirm in the warning style.                                                         |
+| 2   | **A stuck Edict card gives no reason.** The prompt says "Tap a ringed glade to recruit there." and no glade is ringed.                                                                                                  | Turn 8: 0 of 20 warriors in supply, shown only as an unlabelled icon with "0/20".                                                                                                 | When the current card has no legal use, change the prompt to name the card and the cause: no warriors left, no eyrie of that suit, no enemy in a matching glade, no free slot. Point at Disgrace. |
+| 3   | **The greyed column tile states the wrong reason.** "Nothing left in this column." while Fox Steel is still unresolved in it.                                                                                           | Hovered on the stuck turn; `tiles/eyrie.ts` uses that text whenever the current column has no legal action.                                                                       | Use the same cause as in 2.                                                                                                                                                                       |
+| 4   | **Nothing warns at Dawn that an Edict card will fail.** The Edict only grows, so one bad card costs the turn later.                                                                                                     | Turn 5 (a Battle card with no enemy to hit) and turn 8.                                                                                                                           | While placing, mark columns that cannot be carried out as things stand ("no enemy in a Fox glade"). A hint, not a block.                                                                          |
+| 5   | **The disgrace cost is unclear.** "Lose 2 points (Bird cards on the Edict)" when the only Bird cards were the two Stewards, which are not labelled as Bird. At 0 points nothing changes, but the log still says "(−2)". | Turn 5; R7.7.1 counts Stewards; the score is floored at 0.                                                                                                                        | "Lose 2 points: 2 Stewards (Bird)". At 0, say the score stays at 0.                                                                                                                               |
+| 6   | **The Edict is not on the main phone view** while you resolve it: you see "Edict: Recruit" but not which card.                                                                                                          | Checked at the narrowest window Chrome allowed (about 500px, not 390px).                                                                                                          | Show the current column's cards and suits in the prompt. This helps desktop too.                                                                                                                  |
+| 7   | **The Eyrie gets no crafting cue.** Crafting closes once the Edict starts, but the prompt goes straight to the first column. The Marquise gets "Craft first (tap a card), then take actions."                           | The player learned the order from a card sheet after it was too late; `words.ts`.                                                                                                 | Add "Craft first, then carry out the Edict" before the first card, when something is craftable.                                                                                                   |
+| 8   | **The card sheet's button says "Play {card}"** for what is crafting. Both players misread it next to the grey reason text.                                                                                              | `games/ReadCard.svelte`; one took the disabled button for an offer, the other took the reason "Craft in your Day" for a button.                                                   | Label it "Craft" and make the disabled state and reason unmistakable.                                                                                                                             |
+| 9   | **Faction boards are empty during setup**, which is when you choose a faction or lord.                                                                                                                                  | Both players saw only the player chips. `guideFor` returns nothing until the faction is seated.                                                                                   | Show goal, traits, turn and the lord table from the pick onwards.                                                                                                                                 |
 
 ## Rulebook ("How to play") gaps
 
@@ -90,19 +93,19 @@ The game was not finished: the win, the results screen and dominance were not re
 
 ## Players' questions
 
-| Question | Answered by the page? |
-|---|---|
-| What is "reach"? | No |
-| Why only two factions? | No |
-| What do ring colours and glade icons mean? | Partly: glade popup, by inference |
-| What is an ambush card? | Late: rulebook line, and the "Ambush" footer on the card |
-| What do the lords do? | Yes: lord card and faction board |
-| Which Edict cards go in which column, and what do they need? | Yes: faction board; not in the prompts |
-| Why can't my card be carried out? | No |
-| Why was I disgraced without choosing it? | No |
-| How many points did disgrace cost, and why? | Partly |
-| Why is my score still 0? | Partly: "0 points for 1 eyrie on the board" |
-| When can I craft? | Partly: card sheet and faction board |
+| Question                                                     | Answered by the page?                                    |
+| ------------------------------------------------------------ | -------------------------------------------------------- |
+| What is "reach"?                                             | No                                                       |
+| Why only two factions?                                       | No                                                       |
+| What do ring colours and glade icons mean?                   | Partly: glade popup, by inference                        |
+| What is an ambush card?                                      | Late: rulebook line, and the "Ambush" footer on the card |
+| What do the lords do?                                        | Yes: lord card and faction board                         |
+| Which Edict cards go in which column, and what do they need? | Yes: faction board; not in the prompts                   |
+| Why can't my card be carried out?                            | No                                                       |
+| Why was I disgraced without choosing it?                     | No                                                       |
+| How many points did disgrace cost, and why?                  | Partly                                                   |
+| Why is my score still 0?                                     | Partly: "0 points for 1 eyrie on the board"              |
+| When can I craft?                                            | Partly: card sheet and faction board                     |
 
 ## Corrections to the agents' reports
 

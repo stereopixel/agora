@@ -4,17 +4,18 @@
  * snapshot. Create it while a component initialises.
  */
 import { untrack } from 'svelte';
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import type { Action, Move } from '#lib/engine/briarwood.js';
 import { cardOf, isWanderer } from '../data.js';
 import { describeDraft } from '../draft.js';
 import { aidChoices, marchLimit, movable, ofType, otherTargets, turnSteps } from '../plan.js';
+import { onlyGlade } from '../marks.js';
 import { forestsFor, targetsFor, tapForest, tapGlade, type TargetContext } from '../targets.js';
 import { actionTiles } from '../tiles/index.js';
 import type { Mode, Share } from '../table.types.js';
 import type { Say } from '../words.js';
 import { Holder } from './holder.svelte.js';
-import { nextLabel, pendingAction, waitingFor } from './pending.js';
+import { nextLabel, pendingAction } from './pending.js';
 import type { Env } from './seated.svelte.js';
 import { shareFor, timberDraft } from './share.js';
 import { offers } from './walk.js';
@@ -98,6 +99,16 @@ export class Planner extends Holder {
 		this.mode = m;
 		this.chose = true;
 		if (m === 'oddJobs') this.pileTab = 'discard';
+		// nothing to choose between: the only glade is picked for you
+		const only = onlyGlade(this.targets, this.forests.size);
+		if (only !== null) this.tap(only);
+	};
+	/** Back to where the action in hand starts, still doing it. */
+	restart = () => {
+		const m = this.mode;
+		this.clear();
+		this.mode = m;
+		this.chose = true;
 	};
 
 	/** Drops the plan in hand, back to where this step starts. */
@@ -148,8 +159,34 @@ export class Planner extends Holder {
 			(['target', 'item', 'take'] as const).some((p) => aidChoices(this.legal, d, p).length > 1)
 		);
 	});
-	/** Choices that take the place of your hand and actions below the board. */
-	chooserOpen = $derived.by(() => this.choosing || (this.hasExtras && !this.itemMode));
+	/** A question with several answers, asked in the panel over the woods. */
+	question = $derived.by(() => {
+		const t = this.myPrompt?.type;
+		if (!this.myTurn || this.draft) return null;
+		return t === 'allies' || t === 'effects' || t === 'losses' || t === 'loot' ? t : null;
+	});
+	/** The panel over the woods is open: a question, or what the move in hand still needs. */
+	dockOpen = $derived.by(() => !this.choosing && (!!this.question || this.hasExtras));
+	dockTitle = $derived.by(() => {
+		const d = this.draft;
+		switch (this.question) {
+			case 'allies':
+				return 'Who fights beside you?';
+			case 'effects':
+				return 'Which cards do you use?';
+			case 'losses':
+				return 'What do you lose?';
+			case 'loot':
+				return 'Which card do you take?';
+		}
+		if (this.itemMode === 'damage') return 'Who takes the hits?';
+		if (this.share) return this.share.label;
+		if (this.offers.length) return this.tiles.find((t) => t.on)?.label ?? 'Pick one';
+		if (this.targetChoices.length) return 'Against whom?';
+		if (d?.type === 'aid') return 'What do you give, and take?';
+		if (d?.type === 'quest') return 'Points or cards?';
+		return 'Who comes along?';
+	});
 
 	// ---- the board -------------------------------------------------------------------------------
 
@@ -296,25 +333,6 @@ export class Planner extends Holder {
 				})
 			: null
 	);
-	waitingFor = $derived.by(() =>
-		waitingFor(this.mode, this.targets.size + this.forests.size > 0, this.from)
-	);
-	/** Choices too many for the bar under the board: float in `Stage.tray` above `TurnBar`. */
-	crowded = $derived.by(() => {
-		if (!this.myTurn) return false;
-		const p = this.myPrompt?.type;
-		const s = this.setup;
-		return (
-			this.choosing ||
-			p === 'allies' ||
-			p === 'effects' ||
-			p === 'losses' ||
-			p === 'loot' ||
-			(this.edicting && !!this.edictCard) ||
-			this.lordChoices.length > 0 ||
-			(s?.type === 'faction' && s.faction === 'marquise' && this.pub?.marquise?.dam !== null)
-		);
-	});
 	/** Your own Day with nothing forced on you or waiting to be confirmed. */
 	openTurn = $derived.by(
 		() => !this.myPrompt && !this.draft && !this.choosing && !this.discardNeed && !this.trimNeed
@@ -333,6 +351,7 @@ export class Planner extends Holder {
 					turn: this.turn,
 					myPrompt: this.myPrompt,
 					mode: this.mode,
+					doing: this.chose ? (this.tiles.find((t) => t.on)?.label ?? null) : null,
 					draft: this.draft,
 					move: this.move,
 					from: this.from,

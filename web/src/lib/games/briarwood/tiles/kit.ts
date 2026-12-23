@@ -2,7 +2,7 @@
  * What every faction's tiles are built from: the view and the plan in hand, why a tile is greyed,
  * and the two kinds of tile (one that starts a mode, one that proposes its move at once). Pure.
  */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import type { CostToken } from '#lib/design/cost-chips.js';
 import type {
 	Action,
@@ -12,35 +12,76 @@ import type {
 	Stage,
 	Turn
 } from '#lib/engine/briarwood.js';
-import { ANIMAL, ART } from '../px.js';
+import { bwPic, warriorPic, type BwSymbol } from '../symbols.js';
 import type { Mode } from '../table.types.js';
 
-/** Maps Briarwood action tile ids to their painted `@2x` sprite art. */
+/** Each action's picture: the thing it makes, moves or spends. */
+const PICTURE: Record<string, BwSymbol> = {
+	march: 'boots',
+	move: 'boots',
+	travel: 'boots',
+	slink: 'boots',
+	bootmaker: 'boots',
+	raidMove: 'boots',
+	crusadeMove: 'boots',
+	fundMove: 'boots',
+	battle: 'sword',
+	crusade: 'sword',
+	fundBattle: 'sword',
+	warBurrow: 'sword',
+	'build-mill': 'mill',
+	'build-workshop': 'workshop',
+	'build-lodge': 'lodge',
+	overtime: 'timber',
+	hawk: 'bird',
+	strike: 'crossbow',
+	repair: 'hammer',
+	explore: 'torch',
+	scorch: 'torch',
+	aid: 'supporter',
+	quest: 'item',
+	uprise: 'den',
+	stir: 'unrest',
+	organise: 'unrest',
+	rally: 'supporter',
+	drill: 'captain',
+	sanctify: 'garden',
+	ritualBuild: 'garden',
+	reveal: 'supporter',
+	fundPost: 'trade',
+	fund: 'coin',
+	setPrices: 'coin',
+	buy: 'coin',
+	'raise-citadel': 'citadel',
+	'raise-market': 'market',
+	dig: 'tunnel',
+	flip: 'plot',
+	trick: 'plot'
+};
+/** Actions that put a warrior on the map show yours. */
+const WARRIORS = new Set([
+	'recruit',
+	'raidRecruit',
+	'ritualRecruit',
+	'fundRecruit',
+	'convert',
+	'burrow',
+	'muster'
+]);
+
 function tileArt(id: string, faction: Faction, seat: number): string | undefined {
-	if (id === 'march' || id === 'move' || id === 'slip') return ART.href('item-boots');
-	if (id === 'battle' || id === 'strike') return ART.href('item-sword');
-	if (id === 'recruit' || id === 'muster' || id === 'organise' || id === 'train')
-		return ART.href(ANIMAL[faction], seat);
-	if (id === 'build-mill') return ART.href('sawmill', seat);
-	if (id === 'build-smithy') return ART.href('workshop', seat);
-	if (id === 'build-lodge') return ART.href('lodge', seat);
-	if (id === 'overtime') return ART.href('timber');
-	if (id === 'hawk') return ART.href('suit-bird');
-	if (id === 'craft' || id === 'repair') return ART.href('item-hammer');
-	if (id === 'explore') return ART.href('item-torch');
-	if (id === 'aid' || id === 'quest' || id === 'dividends' || id === 'funds')
-		return ART.href('item-coins');
-	if (id === 'revolt' || id === 'spread' || id === 'mobilise') return ART.href('unrest', seat);
-	if (id === 'roost' || id === 'build-roost') return ART.href('roost', seat);
-	if (id === 'garden' || id === 'sanctify' || id === 'convert' || id === 'crusade')
-		return ART.href('garden', seat);
-	if (id === 'post' || id === 'trade') return ART.href('trade', seat);
-	if (id === 'citadel' || id === 'build-citadel') return ART.href('citadel', seat);
-	if (id === 'market' || id === 'build-market') return ART.href('market', seat);
-	if (id === 'dig' || id === 'tunnel') return ART.href('tunnel', seat);
-	if (id === 'plot' || id === 'trick' || id === 'flip') return ART.href('plot', seat);
-	return undefined;
+	if (WARRIORS.has(id)) return warriorPic(faction, seat);
+	if (id.startsWith('scheme-') || id.startsWith('expose-')) return bwPic('plot', seat);
+	if (id.startsWith('col-')) return COLUMN_PICTURE[id.slice(4)](faction, seat);
+	const key = PICTURE[id];
+	return key && bwPic(key, seat);
 }
+const COLUMN_PICTURE: Record<string, (f: Faction, seat: number) => string | undefined> = {
+	recruit: warriorPic,
+	move: () => bwPic('boots'),
+	battle: () => bwPic('sword'),
+	build: (_f, seat) => bwPic('eyrie', seat)
+};
 
 /** Extracts visual `CostToken[]` for costs that spend timber or a Bird card. */
 function costTokensFor(cost: string): CostToken[] | undefined {
@@ -48,10 +89,10 @@ function costTokensFor(cost: string): CostToken[] | undefined {
 	if (timber) {
 		const need = Number(timber[1]);
 		if (need > 0)
-			return [{ id: 'timber', img: ART.href('timber'), label: 'timber', need, shape: 'plain' }];
+			return [{ id: 'timber', img: bwPic('timber'), label: 'timber', need, shape: 'plain' }];
 	}
 	if (cost === 'Bird card') {
-		return [{ id: 'bird', img: ART.href('suit-bird'), label: 'Bird card', need: 1, shape: 'plain' }];
+		return [{ id: 'bird', img: bwPic('bird'), label: 'Bird card', need: 1, shape: 'plain' }];
 	}
 	return undefined;
 }

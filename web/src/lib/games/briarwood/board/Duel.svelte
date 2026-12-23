@@ -1,5 +1,6 @@
 <!-- Who is fighting in a glade: the attacker's colour, an arrow, the defender's. -->
 <script lang="ts">
+	import { seatVar } from '#lib/design/table/seats.js';
 	import { R } from '../board.logic.js';
 
 	let { x, y, attacker, defender }: { x: number; y: number; attacker: number; defender: number } =
@@ -17,7 +18,7 @@
 		stroke="var(--danger)"
 		stroke-width="6"
 	/>
-	<circle cx="-36" r="15" fill="var(--seat-{attacker % 8})" />
+	<circle cx="-36" r="15" fill={seatVar(attacker)} />
 	<path
 		d="M-14 0h24M2 -10l12 10-12 10"
 		fill="none"
@@ -26,5 +27,5 @@
 		stroke-linecap="round"
 		stroke-linejoin="round"
 	/>
-	<circle cx="36" r="15" fill="var(--seat-{defender % 8})" />
+	<circle cx="36" r="15" fill={seatVar(defender)} />
 </g>

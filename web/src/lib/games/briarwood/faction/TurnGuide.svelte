@@ -12,7 +12,7 @@
 	{#each guide.phases as p (p.id)}
 		{@const now = guide.now === p.id}
 		<li class="phase" class:now aria-current={now ? 'step' : undefined}>
-			<h4 class="band" style="background: var(--bw-{p.id})">
+			<h4 class="band">
 				{p.name}
 				{#if now}<span class="mark">now</span>{/if}
 			</h4>
@@ -62,16 +62,15 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		border-radius: 0.35rem;
-		padding: 0.15rem 0.55rem;
-		color: var(--bw-on-cloth);
+		border-bottom: 1px solid var(--line-strong);
+		padding: 0.15rem 0.35rem;
 		font-size: 0.9rem;
 		font-weight: 750;
 	}
 	.mark {
 		border-radius: 999px;
-		background: var(--bw-card);
-		color: var(--bw-card-ink);
+		background: var(--accent);
+		color: var(--accent-ink);
 		padding: 0 0.45rem;
 		font-size: 0.65rem;
 		line-height: 1.1rem;

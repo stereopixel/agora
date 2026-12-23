@@ -3,9 +3,9 @@
 	captains, and the unrest track under them.
 -->
 <script lang="ts">
+	import Sym from '#lib/design/Sym.svelte';
+	import { BW } from '../symbols.js';
 	import type { CardView, PublicView } from '#lib/engine/briarwood.js';
-	import PixelSprite from '#lib/games/PixelSprite.svelte';
-	import { ART } from '../px.js';
 	import CardFace from '../CardFace.svelte';
 	import SuitGlyph from '../SuitGlyph.svelte';
 	import { DENS, RULES, SUITS, SUIT_NAME, SUPPORTERS, UNREST } from '../data.js';
@@ -57,7 +57,7 @@
 						<li class="den" class:out={!boxed}>
 							<SuitGlyph {suit} size={20} />
 							<span class="grid h-10 place-items-center">
-								{#if boxed}<PixelSprite art={ART} id="den" {seat} fit={40} />{/if}
+								{#if boxed}<Sym set={BW} of="den" {seat} size={40} />{/if}
 							</span>
 							<span>{SUIT_NAME[suit]}: {boxed ? 'in the box' : 'on the board'}</span>
 						</li>

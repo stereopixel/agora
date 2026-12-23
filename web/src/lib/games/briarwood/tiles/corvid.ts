@@ -1,5 +1,5 @@
 /** The Corvid Conspiracy's tiles: Birdsong, Daylight's plots and Exposure (UNDERWORLD.md UW11). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import type { Plot } from '#lib/engine/briarwood.js';
 import { ofType } from '../plan.js';
 import { supplyOf } from '../underworld.js';
@@ -59,8 +59,8 @@ export function corvidTiles(k: Kit): ActionItem[] {
 		...PLOTS.filter((p) => supplyOf(plots, p).length > 0).map((p) =>
 			k.mode_(
 				`scheme-${p}`,
-				`Plot: ${PLOT_NAME[p]}`,
-				`${supplyOf(plots, p).length} left`,
+				PLOT_NAME[p],
+				`plot · ${supplyOf(plots, p).length} left`,
 				ofType(legal, 'scheme').some((a) => supplyOf(plots, p).some((s) => s.card === a.plot)),
 				daylight(
 					false,

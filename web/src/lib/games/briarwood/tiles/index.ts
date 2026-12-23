@@ -1,5 +1,5 @@
 /** The actions on your mat: your faction's, then what your cards give. Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { actionHelp } from '../explain.js';
 import { ofType } from '../plan.js';
 import { allianceTiles } from './alliance.js';

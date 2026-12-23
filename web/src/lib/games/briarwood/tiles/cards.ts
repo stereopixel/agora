@@ -1,5 +1,5 @@
 /** Tiles any faction may get: an available dominance card, and the cards kept in front of you. Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { cardOf, isWanderer } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';
@@ -11,8 +11,8 @@ export function cardTiles(k: Kit): ActionItem[] {
 		out.push(
 			k.mode_(
 				'dominance',
-				'Take dominance',
-				'card of its suit',
+				'Dominance',
+				'take the card',
 				ofType(legal, 'takeDominance').length > 0,
 				'Needs a card of its suit',
 				'trophy'

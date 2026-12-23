@@ -76,8 +76,7 @@
 		border-style: dashed;
 	}
 	.space.next {
-		border-color: var(--bw-card-ink);
-		box-shadow: 0 0 0 2px var(--accent);
+		border-color: var(--accent);
 	}
 	.art {
 		display: grid;

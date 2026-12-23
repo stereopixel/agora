@@ -254,8 +254,6 @@ export function questOf(face: number): QuestDef | undefined {
 
 /** R9.8: what each character starts with, and does. */
 export const CHARACTERS: Character[] = ['pickpocket', 'mender', 'warden'];
-/** The Riverfolk Expansion's characters (RIVERFOLK.md RV9.7). */
-export const RIVERFOLK_CHARACTERS: Character[] = ['vagrant', 'arbiter', 'scoundrel'];
 export const CHARACTER: Record<
 	Character,
 	{ name: string; items: Item[]; special: string; text: string }
@@ -353,18 +351,6 @@ export const ITEM_NAME: Record<Item, string> = {
 	coins: 'Coins',
 	bag: 'Bag',
 	torch: 'Torch'
-};
-
-/** Item pictures on a 24 grid. */
-export const ITEM_ART: Record<Item, string> = {
-	boots: 'M8 3h7v10l5 3v4H5v-5l3-2zM5 17h15',
-	sword: 'M20 4l-2 6-8 8-4-4 8-8zM8 16l-4 4M5 12l7 7',
-	crossbow: 'M4 8c6-7 12-7 16 0M4 8h16M12 3v17M9 20h6',
-	hammer: 'M5 8l5-5 6 6-5 5zM11 11l9 9',
-	kettle: 'M5 10h12v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM17 12h2l2-3M8 10a3 4 0 0 1 6 0',
-	coins: 'M8 5a5 3 0 1 0 0 6 5 3 0 0 0 0-6zM3 8v8a5 3 0 0 0 10 0V8M16 11a5 3 0 0 1 0 8',
-	bag: 'M9 3h6l-2 5h-2zM11 8c-5 3-7 6-7 9s3 4 8 4 8-1 8-4-2-6-7-9',
-	torch: 'M12 3c1 3 4 3 4 7a4 4 0 0 1-8 0c0-2 2-2 2-4M9 14h6l-2 7h-2z'
 };
 
 /** What each persistent card does (RULES.md R10), in the table's words. */

@@ -14,6 +14,9 @@ import {
 import { MINISTER_NAME } from './underworld.js';
 
 /** The log line for an event; `name` is the table's seat name. */
+/** "Ada attacks", "You attack". */
+export const attacks = (who: string) => `${who} ${who === 'You' ? 'attack' : 'attacks'}`;
+
 export function eventText(e: Event, name: (seat: number) => string): string {
 	switch (e.type) {
 		case 'picked':
@@ -23,7 +26,7 @@ export function eventText(e: Event, name: (seat: number) => string): string {
 		case 'placed':
 			return `${name(e.seat)} placed ${e.building ? pieceName(e.building) : e.token ? pieceName(e.token) : `${e.warriors} warrior${e.warriors > 1 ? 's' : ''}`} in glade ${e.glade + 1}`;
 		case 'battle':
-			return `${name(e.attacker)} attacks ${name(e.defender)} in glade ${e.glade + 1}`;
+			return `${attacks(name(e.attacker))} ${name(e.defender)} in glade ${e.glade + 1}`;
 		case 'ambushed':
 			return e.foiled ? `${name(e.seat)} foiled the ambush` : `${name(e.seat)} sprang an ambush`;
 		case 'rolled':

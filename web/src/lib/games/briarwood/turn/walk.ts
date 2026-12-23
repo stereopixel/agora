@@ -3,7 +3,7 @@
  * choices offered for a quest, a strike or a lift. Pure.
  */
 import type { Action, ActionOf, Allies, PublicView, Spot } from '#lib/engine/briarwood.js';
-import { FACTION_SHORT, SERVICE_NAME, SUIT_NAME, cardOf, isWanderer, questOf } from '../data.js';
+import { FACTION_SHORT, SERVICE_NAME, SUIT_NAME, cardOf, questOf } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Mode } from '../table.types.js';
 

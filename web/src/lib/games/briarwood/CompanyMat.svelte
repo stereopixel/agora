@@ -6,7 +6,7 @@
 	import { SERVICES, type Company } from '#lib/engine/briarwood.js';
 	import { SERVICE_NAME } from './data.js';
 
-	let { company, compact = false }: { company: Company; compact?: boolean } = $props();
+	let { company }: { company: Company } = $props();
 	const sum = (b: number[]) => b.reduce((a, x) => a + x, 0);
 </script>
 
@@ -20,7 +20,7 @@
 	<ul class="flex flex-wrap gap-1" aria-label="Service prices">
 		{#each SERVICES as s, i (s)}
 			<li class="chip rounded-md tabular-nums">
-				{compact ? SERVICE_NAME[s].split(' ')[0] : SERVICE_NAME[s]}: <b>{company.prices[i]}</b>
+				{SERVICE_NAME[s]}: <b>{company.prices[i]}</b>
 			</li>
 		{/each}
 	</ul>

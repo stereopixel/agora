@@ -6,7 +6,7 @@
 	import type { PublicView } from '#lib/engine/briarwood.js';
 	import { MINISTER_NAME } from './underworld.js';
 
-	let { pub, compact = false }: { pub: PublicView; compact?: boolean } = $props();
+	let { pub }: { pub: PublicView } = $props();
 	const d = $derived(pub.duchy!);
 	const burrow = $derived(pub.glades[pub.glades.length - 1]?.warriors[6] ?? 0);
 </script>
@@ -22,7 +22,7 @@
 				<li class="chip">{MINISTER_NAME[m]}</li>
 			{/each}
 		</ul>
-	{:else if !compact}
+	{:else}
 		<p class="text-ink-soft">No minister swayed yet.</p>
 	{/if}
 </div>

@@ -7,7 +7,12 @@ export const BRIARWOOD_SOUNDS = [
 	'briarwood.decree',
 	'briarwood.uprising',
 	'briarwood.find',
-	'briarwood.fall'
+	'briarwood.fall',
+	'briarwood.page',
+	'briarwood.craft',
+	'briarwood.set',
+	'briarwood.point',
+	'briarwood.horn'
 ] as const;
 
 export type BriarwoodSound = (typeof BRIARWOOD_SOUNDS)[number];

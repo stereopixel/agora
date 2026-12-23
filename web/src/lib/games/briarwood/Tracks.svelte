@@ -1,20 +1,19 @@
 <!--
 	The Marquise's building tracks (RULES.md R6.3.6): for each kind, six spaces showing the timber
 	the next one costs and the points it uncovers; built ones are marked. Numbers come from the
-	engine's tables. `compact` for an opponent's mat.
+	engine's tables.
 -->
 <script lang="ts">
 	import type { Marquise } from '#lib/engine/briarwood.js';
 	import { tooltip } from '#lib/design/tooltip.js';
 	import { RULES, WORKS, WORKS_NAME } from './data.js';
 	import { worksSpaceHelp } from './explain.js';
-	import { ART } from './px.js';
+	import { bwPic } from './symbols.js';
 
 	interface Props {
 		marquise: Marquise;
-		compact?: boolean;
 	}
-	let { marquise, compact = false }: Props = $props();
+	let { marquise }: Props = $props();
 </script>
 
 <div class="flex flex-col gap-1.5 text-xs" aria-label="Building tracks">
@@ -28,25 +27,20 @@
 						class="space flex flex-col items-center justify-center rounded-md tabular-nums"
 						class:built
 						class:next={i === marquise.built[k]}
-						class:compact
 						{@attach tooltip(worksSpaceHelp(w, i, marquise.built[k]))}
 						aria-label="{WORKS_NAME[w]} {i + 1}: {cost} timber, {RULES.worksPoints[k][
 							i
 						]} points{built ? ', built' : ''}"
 					>
-						{#if compact}
-							<span>{RULES.worksPoints[k][i]}</span>
-						{:else}
-							<span class="font-semibold">+{RULES.worksPoints[k][i]}</span>
-							<span class="flex items-center gap-0.5">
-								{cost}<img
-									src={ART.href('timber')}
-									alt=""
-									class="size-3.5 object-contain"
-									draggable="false"
-								/>
-							</span>
-						{/if}
+						<span class="font-semibold">+{RULES.worksPoints[k][i]}</span>
+						<span class="flex items-center gap-0.5">
+							{cost}<img
+								src={bwPic('timber')}
+								alt=""
+								class="size-3.5 object-contain"
+								draggable="false"
+							/>
+						</span>
 					</li>
 				{/each}
 			</ol>
@@ -65,9 +59,11 @@
 		background: var(--surface);
 		color: var(--ink);
 	}
-	.space.compact {
-		max-width: 1.5rem;
-		height: 1.5rem;
+	/* a slim card (a tablet on its side) has room for the numbers; the hint says what they are */
+	@container (max-width: 15rem) {
+		.space img {
+			display: none;
+		}
 	}
 	.space.built {
 		background: var(--sunken);

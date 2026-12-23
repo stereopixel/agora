@@ -1,11 +1,11 @@
 <!--
 	The woods: the painted map (`board/PaintedWoods.svelte`) and its glades (`board/Glade.svelte`), with
 	the move in hand drawn over them (`board/Marks.svelte`) and the taps on top (`board/Taps.svelte`).
-	Glades a tap can use are ringed in the accent; a planned move shows as an arrow. Positions come
+	Glades a tap can use are edged in thin marching dashes (`marks.ts`); a planned move shows as an arrow. Positions come
 	from the layout (`board/px.ts`), and pieces are painted sprites (`art/briarwood/storybook`).
 -->
 <script lang="ts">
-	import type { Move, PlotView, PublicView, Spot } from '#lib/engine/briarwood.js';
+	import type { PlotView, PublicView, Spot } from '#lib/engine/briarwood.js';
 	import { nearest, SNAP_PX } from '#lib/games/board-hit.js';
 	import { fitView, type KeepOut, type View } from '#lib/games/fit.js';
 	import Glade from './board/Glade.svelte';
@@ -14,8 +14,10 @@
 	import Taps from './board/Taps.svelte';
 	import { BOARDS } from './data.js';
 	import Duel from './board/Duel.svelte';
-	import Pops from './board/Pops.svelte';
-	import type { Pop } from './beats.js';
+	import GladeMark from './board/GladeMark.svelte';
+	import StoryDice from './board/StoryDice.svelte';
+	import { markOf } from './marks.js';
+	import type { Scene } from './story.js';
 	import { MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
 	import PaintedWoods from './board/PaintedWoods.svelte';
 	import { PX_UNIT } from './board/px.js';
@@ -52,13 +54,12 @@
 		/** Where the pawn is planned to go. */
 		pawnGhost?: Spot | null;
 		onforest?: (forest: number) => void;
-		/** Glades where something was just placed or moved to, and where pieces were just lost. */
-		fresh?: number[];
-		hit?: number[];
-		/** The latest moves, shown as arrows for a moment. */
-		trail?: Move[];
-		/** What just arrived, floating over its glade. */
-		pops?: Pop[];
+		/** The battle dice a story step shows over their glade. */
+		dice?: Extract<Scene, { kind: 'dice' }> | null;
+		/** You, whose pieces wear your picture. */
+		me?: number | null;
+		myAvatar?: string | null;
+		myName?: string;
 		/** The Corvids' own plots: only they see what a face-down one is. */
 		plots?: PlotView[];
 	}
@@ -75,14 +76,15 @@
 		forests = new Set(),
 		pawnGhost = null,
 		onforest,
-		fresh = [],
-		hit = [],
-		trail = [],
-		pops = [],
+		dice = null,
+		me = null,
+		myAvatar = null,
+		myName = '',
 		plots = []
 	}: Props = $props();
 
 	const fight = $derived(pub.battle);
+	const can = $derived({ targets, from: picked, chosen: marks.glades });
 
 	/** The Burrow's glade is drawn after the map's (Underworld's Duchy). */
 	const hasBurrow = $derived(pub.glades.length > BOARDS[pub.board].glades.length);
@@ -148,7 +150,7 @@
 
 	{#each board.glades as gl (gl.index)}
 		{#if pub.battle?.glade === gl.index}
-			<circle cx={gl.x} cy={gl.y} r={R + 20} fill="var(--danger)" aria-hidden="true" />
+			<circle cx={gl.x} cy={gl.y} r={R + 8} fill="var(--danger)" aria-hidden="true" />
 		{/if}
 		<Glade
 			{pub}
@@ -156,75 +158,26 @@
 			suitMark={true}
 			index={gl.index}
 			secret={plots.find((x) => x.glade === gl.index)?.plot ?? null}
+			{me}
+			{myAvatar}
+			{myName}
 		/>
-		{#if targets.has(gl.index) || picked === gl.index}
-			{@const first = picked === gl.index}
-			<g aria-hidden="true" opacity={marks.glades.length || marks.forest !== null ? 0.5 : 1}>
-				<circle
-					cx={gl.x}
-					cy={gl.y}
-					r={R + 17}
-					fill="none"
-					stroke="white"
-					stroke-width={first ? 20 : 12}
-					stroke-dasharray={first ? undefined : '18 10'}
-					class:spin={!first}
-				/>
-				<circle
-					cx={gl.x}
-					cy={gl.y}
-					r={R + 17}
-					fill="none"
-					stroke="var(--accent)"
-					stroke-width={first ? 13 : 7}
-					stroke-dasharray={first ? undefined : '18 10'}
-					class:spin={!first}
-				/>
-			</g>
-		{/if}
+		<GladeMark mark={markOf(gl.index, can)} x={gl.x} y={gl.y} r={R + 12} />
+	{/each}
+	{#each board.forests as f (f.index)}
+		{@const mark = marks.forest === f.index ? 'chosen' : forests.has(f.index) ? 'mark' : null}
+		<circle cx={f.x} cy={f.y} r="58" fill="none" data-forest={f.index} data-round />
+		<GladeMark {mark} x={f.x} y={f.y} r={58} />
 	{/each}
 
-	<!-- what others just did, for a moment -->
-	<g aria-hidden="true">
-		{#each trail as m, k (k)}
-			{@const a = arrow(board, m)}
-			<g class="trail">
-				<line
-					x1={a.s.x}
-					y1={a.s.y}
-					x2={a.e.x}
-					y2={a.e.y}
-					stroke="var(--bw-glade-ink)"
-					stroke-width="9"
-					stroke-linecap="round"
-					stroke-dasharray="2 20"
-				/>
-				<path
-					d="M0 0l-24 -15v30z"
-					transform="translate({a.e.x} {a.e.y}) rotate({a.angle})"
-					fill="var(--bw-glade-ink)"
-				/>
-			</g>
-		{/each}
-		{#each [...fresh.map( (i) => ({ i, lost: false }) ), ...hit.map( (i) => ({ i, lost: true }) )] as m (`${m.i}${m.lost}`)}
-			{@const gl = board.glades[m.i]}
-			<circle
-				cx={gl.x}
-				cy={gl.y}
-				r={R + (m.lost ? 22 : 12)}
-				fill="none"
-				stroke={m.lost ? 'var(--danger)' : 'var(--bw-glade-ink)'}
-				stroke-width="7"
-				class="flash"
-			/>
-		{/each}
-	</g>
-
-	{#if fight}
+	{#if fight && !dice}
 		{@const g = board.glades[fight.glade]}
 		<Duel x={g.x} y={g.y} attacker={fight.attacker} defender={fight.defender} />
 	{/if}
-	<Pops {board} {pops} />
+	{#if dice}
+		{@const g = board.glades[dice.glade]}
+		<StoryDice x={g.x} y={g.y} hits={dice.hits} seats={dice.seats} />
+	{/if}
 
 	<PlanMarks {pub} {board} {marks} />
 	{#each marks.moves as m, k (k)}
@@ -281,34 +234,5 @@
 		font-size: 26px;
 		font-weight: 700;
 		font-variant-numeric: tabular-nums;
-	}
-	.spin {
-		animation: march 1.2s linear infinite;
-	}
-	.trail {
-		opacity: 0.75;
-	}
-	.flash {
-		animation: flash 1s ease-in-out 3 both;
-	}
-	@keyframes flash {
-		0%,
-		100% {
-			stroke-opacity: 0.25;
-		}
-		50% {
-			stroke-opacity: 1;
-		}
-	}
-	@keyframes march {
-		to {
-			stroke-dashoffset: -28;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.spin,
-		.flash {
-			animation: none;
-		}
 	}
 </style>

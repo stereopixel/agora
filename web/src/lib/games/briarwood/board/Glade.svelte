@@ -11,6 +11,8 @@
 	import { OWNER, R, WARRIOR_FACTIONS, slotsOf } from '../board.logic.js';
 	import { BOARDS, buildKind, pieceSuit, type Board as Map } from '../data.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
+	import Avatar from '#lib/design/Avatar.svelte';
+	import { seatVar } from '#lib/design/table/seats.js';
 	import Piece from './Piece.svelte';
 	import { ART } from '../px.js';
 	import { PX_UNIT, pxGladeLayout } from './px.js';
@@ -20,7 +22,10 @@
 		board,
 		index,
 		secret = null,
-		suitMark = false
+		suitMark = false,
+		me = null,
+		myAvatar = null,
+		myName = ''
 	}: {
 		pub: PublicView;
 		board: Map;
@@ -29,6 +34,10 @@
 		suitMark?: boolean;
 		/** What the plot here is, for the Corvids alone, who know their face-down plots. */
 		secret?: Plot | null;
+		/** You: your warriors wear your picture. */
+		me?: number | null;
+		myAvatar?: string | null;
+		myName?: string;
 	} = $props();
 	/** The Burrow is the glade after the map's (UW0.3). */
 	const burrow = $derived(
@@ -84,8 +93,8 @@
 {/snippet}
 
 <g transform="translate({at.x} {at.y})" aria-hidden="true">
-	<!-- where effects land, and how big an art pixel is here (docs/fx.md) -->
-	<circle r={R} fill="none" data-fx-glade={index} data-fx-art={(2 * R) / PX_UNIT} />
+	<!-- where a story's step points and pieces fly to (docs/motion.md) -->
+	<circle r={R} fill="none" data-glade={index} data-round />
 	{#if burrow}
 		<!-- the Burrow, dug out under the map -->
 		<PixelSprite art={ART} id="burrow" at={{ x: 0, y: (ART.get('burrow')!.h * PX_UNIT) / 2 }} />
@@ -128,12 +137,18 @@
 		<Piece id={FIGURE[w.f]} x={p.x} y={p.y} seat={s} />
 		<g transform="translate({p.x + 22} {p.y - 56})">
 			{@render mark('mark-count', s, 0, 0)}
-			<text y="10" text-anchor="middle" class="count" fill="var(--on-seat-{s})">{w.n}</text>
+			<text y="10" text-anchor="middle" class="count" fill={seatVar(s, 'on')}>{w.n}</text>
 		</g>
+		{#if s === me}
+			<g class="mine" data-mine transform="translate({p.x - 26} {p.y - 16})">
+				<circle r="17" fill="var(--surface)" stroke={seatVar(s)} stroke-width="5" />
+				<g transform="translate(-13 -13)"><Avatar code={myAvatar} name={myName} size={26} /></g>
+			</g>
+		{/if}
 		{#if prefs.seatShapes}
 			<g
 				transform="translate({p.x + 16} {p.y - 18}) scale(1.2)"
-				fill="var(--seat-{s})"
+				fill={seatVar(s)}
 				stroke="white"
 				stroke-width="1"
 			>

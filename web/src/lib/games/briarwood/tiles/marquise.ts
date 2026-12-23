@@ -1,5 +1,5 @@
 /** The Marquise's tiles (RULES.md R6.5). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { RULES, WORKS, WORKS_NAME } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';

@@ -21,6 +21,7 @@ function say(key: string, more: Partial<Say> = {}): Say {
 		move: null,
 		from: null,
 		moves: 0,
+		doing: null,
 		mill: null,
 		wide: true,
 		fewer: false,
@@ -52,8 +53,8 @@ describe('what the prompt says', () => {
 	});
 
 	test('counts the Marquise’s actions', () => {
-		expect(headline(say('marquise', { actionsLeft: 3 }))).toBe('3 actions left');
-		expect(headline(say('marquise', { actionsLeft: 1 }))).toBe('1 action left');
+		expect(headline(say('marquise', { actionsLeft: 3 }))).toBe('Take 3 actions');
+		expect(headline(say('marquise', { actionsLeft: 1 }))).toBe('Take your last action');
 	});
 
 	test('asks for the second leg of a march', () => {

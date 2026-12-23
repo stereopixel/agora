@@ -8,7 +8,6 @@
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 import type { BotMove, TutorialDef } from '../../types.js';
 import {
-	BRIARWOOD_DOCK,
 	buildQuestDeck,
 	buildRuinDeck,
 	buildSharedDeck,
@@ -113,15 +112,15 @@ const STEPS: BWStep[] = [
 	{
 		id: 'hud-you',
 		kind: 'explain',
-		title: 'Your faction mat',
-		body: 'On the left is your seat: your score, your cards, your actions, and your faction’s tracks. Every turn flows through three phases: Dawn, Day, and Dusk.',
+		title: 'Your side',
+		body: 'Your points, your colour and your faction’s own board. Your actions and cards are with it. Every turn has three parts: Dawn, Day and Dusk.',
 		target: 'seat:0'
 	},
 	{
 		id: 'hud-rival',
 		kind: 'explain',
 		title: 'Your rival: Ada (Eyrie)',
-		body: 'Ada has already claimed the Eyrie Dynasties in the top-right rail. You can always inspect her score, hand size, and programmed Edict here.',
+		body: 'Ada has already claimed the Eyrie Dynasties. This card always shows Ada’s points, cards in hand and Edict. Tap it to open their whole board.',
 		target: 'seat:1'
 	},
 	{
@@ -239,7 +238,7 @@ const STEPS: BWStep[] = [
 		target: confirmOr('act:recruit', (d) => d?.draft?.type === 'recruit'),
 		guard: {
 			allowAction: (a) => a.type === 'recruit',
-			nudge: 'Tap Recruit in your action bar.'
+			nudge: 'Tap Recruit in your actions.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 10
 	},
@@ -380,7 +379,7 @@ const STEPS: BWStep[] = [
 		target: confirmOr('act:recruit', (d) => d?.draft?.type === 'recruit'),
 		guard: {
 			allowAction: (a) => a.type === 'recruit',
-			nudge: 'Tap Recruit in your action bar.'
+			nudge: 'Tap Recruit in your actions.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 24
 	},
@@ -467,7 +466,6 @@ export const marquiseTutorial: TutorialDef<PublicView, PrivateView, Action, Bria
 	seats: 2,
 	humanSeat: 0,
 	botNames: ['Ada'],
-	dock: BRIARWOOD_DOCK,
 	config: {
 		board: 'standard',
 		advanced: false,

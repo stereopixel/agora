@@ -15,6 +15,7 @@
 
 {#snippet choice(part: AidPart, value: number | string | null, label: string)}
 	<Choice
+		tut="aid-{part}:{value}"
 		pressed={aid[part] === value}
 		onclick={() => (p.draft = changeAid(p.legal, aid, part, value))}
 	>
