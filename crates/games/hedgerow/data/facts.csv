@@ -1,0 +1,171 @@
+species,wingspan,wingspan_from,nest,clutch,eats
+Cygnus olor,230,wikidata,G,5.8,seed
+Cygnus cygnus,229,wikidata,G,4,seed
+Anser anser,155,wikidata,G,5,seed
+Anser brachyrhynchus,152,wikidata,G,4,seed
+Branta leucopsis,108,wikidata,G,4.5,seed
+Branta canadensis,169,wikidata,G,5.5,seed berry
+Tadorna tadorna,112,wikidata,H,9,grub
+Anas platyrhynchos,88,wikidata,"G,H",11,grub seed
+Anas crecca,59,wikidata,G,9.5,grub seed
+Mareca penelope,82,wikidata,G,8.5,seed
+Spatula clypeata,77,wikidata,G,10,grub seed
+Aythya ferina,77,wikidata,G,9,grub seed
+Aythya fuligula,71,wikidata,G,9.5,grub seed
+Bucephala clangula,70,wikidata,H,9.5,grub
+Somateria mollissima,98,wikidata,G,5,grub
+Mergus merganser,93,wikidata,H,9.5,fish
+Aix galericulata,71,wikidata,H,10.5,grub seed vole
+Podiceps cristatus,88,wikidata,G,4,fish
+Tachybaptus ruficollis,42,wikidata,G,5,grub fish
+Gavia stellata,104,wikidata,G,2,fish
+Ardea cinerea,173,wikidata,OA,4.5,grub fish vole
+Egretta garzetta,92,wikidata,OA,4,grub fish
+Botaurus stellaris,127,wikidata,OA,5.5,grub fish
+Platalea leucorodia,130,wikidata,OA,3.5,grub fish
+Grus grus,222,wikidata,G,2,grub seed berry
+Fulica atra,75,wikidata,G,8,grub seed
+Gallinula chloropus,52,wikidata,GC,7,grub seed berry
+Rallus aquaticus,42,wikidata,GC,8.5,grub seed berry fish vole
+Crex crex,50,wikidata,GC,10,grub seed
+Alcedo atthis,25,wikidata,H,6.5,fish
+Ciconia ciconia,191,wikidata,OA,4,grub fish vole
+Phalacrocorax carbo,140,wikidata,OA,3.5,fish
+Cinclus cinclus,28,wikidata,H,4.5,grub
+Vanellus vanellus,72,wikidata,G,4,grub
+Pluvialis apricaria,72,wikidata,G,4,grub seed
+Charadrius hiaticula,41,wikidata,G,3.5,grub
+Haematopus ostralegus,82,wikidata,G,3,grub
+Recurvirostra avosetta,78,wikidata,G,3.5,grub
+Burhinus oedicnemus,81,wikidata,G,2,grub
+Numenius arquata,97,wikidata,G,4,grub seed berry
+Limosa limosa,76,wikidata,G,4,grub
+Arenaria interpres,47,wikidata,G,4,grub
+Calidris canutus,50,wikidata,G,3.5,grub seed
+Calidris alpina,36,wikidata,G,4,grub
+Calidris pugnax,55,wikidata,G,4,grub seed
+Gallinago gallinago,52,wikidata,GC,4,grub
+Scolopax rusticola,58,wikidata,G,4,grub seed
+Actitis hypoleucos,37,estimated,GC,4,grub
+Tringa totanus,62,wikidata,G,4,grub
+Tringa nebularia,61,wikidata,G,4,grub fish
+Phalaropus lobatus,34,wikidata,G,4,grub
+Larus argentatus,134,wikidata,G,3,grub seed berry fish vole
+Larus marinus,167,wikidata,OA,2.5,grub seed berry fish vole
+Larus ridibundus,97,wikidata,G,2.5,grub fish vole
+Rissa tridactyla,96,wikidata,OA,2,grub fish vole
+Sterna hirundo,88,wikidata,G,2.5,grub fish
+Sterna paradisaea,80,wikidata,G,2,grub fish
+Sternula albifrons,52,wikidata,G,2,grub fish
+Alca torda,66,wikidata,H,1,fish
+Uria aalge,71,wikidata,OA,1,fish
+Fratercula arctica,55,wikidata,H,1,fish
+Morus bassanus,172,wikidata,OA,1,fish
+Fulmarus glacialis,107,wikidata,H,1,grub fish vole
+Puffinus puffinus,82,wikidata,H,1,grub fish
+Hydrobates pelagicus,38,wikidata,H,1,grub fish
+Catharacta skua,136,wikidata,G,2,fish vole
+Buteo buteo,124,wikidata,OA,3,grub vole
+Accipiter nisus,67,wikidata,OA,4.5,vole
+Accipiter gentilis,108,wikidata,OA,3.5,vole
+Aquila chrysaetos,203,wikidata,OA,2,vole
+Haliaeetus albicilla,218,wikidata,OA,2,fish vole
+Pandion haliaetus,160,wikidata,OA,2.5,fish
+Milvus milvus,166,wikidata,OA,2,grub fish vole
+Circus aeruginosus,116,wikidata,G,5.5,vole
+Circus cyaneus,110,wikidata,G,5,vole
+Pernis apivorus,126,wikidata,OA,2,grub vole
+Falco tinnunculus,73,wikidata,H,4.5,grub vole
+Falco columbarius,60,wikidata,"G,OA",4,vole
+Falco subbuteo,74,wikidata,OA,2.9,grub vole
+Falco peregrinus,102,wikidata,OA,3.5,vole
+Tyto alba,90,wikidata,H,5.5,vole
+Strix aluco,99,wikidata,H,3.5,grub vole
+Asio otus,95,wikidata,OA,4,vole
+Asio flammeus,102,wikidata,G,6,vole
+Athene noctua,56,wikidata,H,3.5,grub vole
+Perdix perdix,46,wikidata,G,15,seed
+Alectoris rufa,48,wikidata,G,13,seed
+Coturnix coturnix,34,wikidata,G,10.5,grub seed
+Phasianus colchicus,68,wikidata,G,11.5,grub seed berry
+Lagopus lagopus,61,estimated,G,7.5,seed berry
+Lagopus muta,57,wikidata,G,6.5,seed berry
+Lyrurus tetrix,72,wikidata,G,8.5,seed
+Tetrao urogallus,106,wikidata,G,9,seed berry
+Columba palumbus,75,wikidata,OA,1.5,seed berry
+Columba oenas,75,wikidata,H,2,seed
+Streptopelia decaocto,54,estimated,OA,2,seed berry
+Streptopelia turtur,50,wikidata,OA,1.5,seed berry
+Cuculus canorus,58,wikidata,NA,9.2,grub
+Dendrocopos major,36,wikidata,H,5.5,grub seed
+Dryobates minor,26,wikidata,H,5,grub
+Picus viridis,41,wikidata,H,6,grub
+Jynx torquilla,26,wikidata,H,8.5,grub
+Caprimulgus europaeus,60,wikidata,G,2,grub
+Apus apus,40,wikidata,H,2.5,grub
+Upupa epops,44,wikidata,H,7.5,grub
+Garrulus glandarius,54,wikidata,OA,6,grub seed berry
+Pica pica,56,wikidata,CA,6,grub seed berry vole
+Corvus monedula,65,wikidata,H,5,grub seed berry vole
+Corvus frugilegus,93,wikidata,OA,4,grub seed vole
+Corvus corone,91,wikidata,OA,4.5,grub seed vole
+Corvus corax,130,wikidata,OA,5,grub seed berry vole
+Pyrrhocorax pyrrhocorax,82,wikidata,H,4,grub seed berry
+Sitta europaea,24,wikidata,H,7,grub seed
+Certhia familiaris,19,wikidata,H,5.5,grub seed
+Lanius collurio,26,wikidata,OA,5,grub
+Cyanistes caeruleus,18,wikidata,H,11,grub seed
+Parus major,23,wikidata,H,10,grub seed
+Periparus ater,18,wikidata,H,8.5,grub seed
+Poecile palustris,19,wikidata,H,8.5,grub seed berry
+Aegithalos caudatus,18,wikidata,CA,10,grub
+Panurus biarmicus,17,wikidata,OA,6,grub seed
+Regulus regulus,14,wikidata,CA,10,grub
+Phylloscopus collybita,18,wikidata,GC,5.5,grub
+Phylloscopus trochilus,19,wikidata,GC,6,grub
+Sylvia atricapilla,23,wikidata,OA,5,grub berry
+Sylvia communis,20,wikidata,OA,4.5,grub berry
+Sylvia undata,16,wikidata,OA,4,grub
+Acrocephalus scirpaceus,19,wikidata,OA,4,grub
+Acrocephalus schoenobaenus,19,wikidata,OA,5.5,grub
+Cettia cetti,17,wikidata,OA,4.5,grub
+Locustella naevia,17,wikidata,GC,5.5,grub
+Troglodytes troglodytes,15,wikidata,H,6.5,grub
+Turdus merula,36,wikidata,OA,4,grub berry
+Turdus philomelos,36,wikidata,OA,4,grub berry
+Turdus viscivorus,44,wikidata,OA,4,grub berry
+Turdus pilaris,42,wikidata,OA,5.5,grub berry
+Turdus iliacus,36,wikidata,GC,5,grub berry
+Erithacus rubecula,21,wikidata,H,5,grub seed berry
+Luscinia megarhynchos,24,wikidata,GC,4.5,grub berry
+Phoenicurus phoenicurus,22,wikidata,H,6,grub
+Saxicola rubetra,22,wikidata,GC,5.5,grub seed
+Saxicola rubicola,19,estimated,GC,5,grub
+Oenanthe oenanthe,28,wikidata,H,5.5,grub
+Muscicapa striata,24,wikidata,OA,5,grub berry
+Ficedula hypoleuca,22,wikidata,H,6.5,grub berry
+Prunella modularis,21,wikidata,OA,5,grub seed
+Sturnus vulgaris,38,wikidata,H,5,grub seed berry
+Bombycilla garrulus,34,wikidata,OA,5.5,grub berry
+Hirundo rustica,32,wikidata,H,4.5,grub
+Delichon urbicum,29,wikidata,H,4,grub
+Fringilla coelebs,26,wikidata,OA,4.5,grub seed
+Fringilla montifringilla,27,wikidata,OA,6,grub seed berry
+Chloris chloris,25,wikidata,OA,5,seed
+Carduelis carduelis,24,wikidata,OA,5,seed
+Spinus spinus,21,wikidata,OA,4,seed
+Linaria cannabina,24,wikidata,OA,5,seed
+Acanthis flammea,23,wikidata,OA,5,grub seed
+Pyrrhula pyrrhula,26,wikidata,OA,4.5,seed berry
+Coccothraustes coccothraustes,31,wikidata,OA,4.5,grub seed
+Loxia curvirostra,29,wikidata,OA,4,seed
+Emberiza citrinella,26,wikidata,GC,4,grub seed
+Emberiza schoeniclus,24,wikidata,GC,4.5,grub seed
+Passer domesticus,23,wikidata,H,4.5,grub seed
+Passer montanus,21,wikidata,H,5,grub seed
+Alauda arvensis,35,wikidata,G,4,grub seed
+Lullula arborea,29,wikidata,GC,4,grub seed
+Anthus pratensis,26,wikidata,GC,4,grub
+Motacilla alba,26,wikidata,H,5.5,grub
+Motacilla cinerea,26,wikidata,H,5,grub
+Motacilla flava,26,wikidata,GC,5,grub
