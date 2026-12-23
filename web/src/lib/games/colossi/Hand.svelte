@@ -47,11 +47,11 @@
 	.hand {
 		position: relative;
 		display: grid;
-		width: min(100%, calc(var(--n) * 11.4rem + 0.5rem));
+		width: min(100%, calc(var(--n) * 12.4rem + 0.5rem));
 		height: 100%;
 		min-width: 0;
 		margin-inline: auto;
-		grid-template-columns: repeat(var(--n), minmax(0, 11rem));
+		grid-template-columns: repeat(var(--n), minmax(0, 12rem));
 		grid-auto-rows: minmax(0, 1fr);
 		justify-content: center;
 		gap: 0.4rem;
@@ -75,5 +75,11 @@
 	}
 	.tight .held {
 		--card-window: 1.6rem;
+	}
+	/* a low window: the words come first */
+	@media (max-height: 780px) {
+		.held {
+			--card-window: 1.5rem;
+		}
 	}
 </style>

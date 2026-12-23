@@ -25,7 +25,7 @@
 			onclick={() => onpick?.(side)}
 		>
 			<b>{name}</b>
-			<MonumentView city={{ ...city, side }} {seat} size={tight ? 17 : 26} big={!tight} />
+			<MonumentView city={{ ...city, side }} {seat} size={tight ? 17 : 26} big={!tight} whole />
 			{#if onpick}<ActMark radius={12} inset={0} long />{/if}
 		</button>
 	{/each}

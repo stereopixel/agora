@@ -19,8 +19,18 @@
 		big?: boolean;
 		/** What the stages take and give stands beside the painting, each at its height. */
 		beside?: boolean;
+		/** Painted to the top, whatever stands: what it would be. */
+		whole?: boolean;
 	}
-	let { city, seat, small = false, size = 18, big = false, beside = false }: Props = $props();
+	let {
+		city,
+		seat,
+		small = false,
+		size = 18,
+		big = false,
+		beside = false,
+		whole = false
+	}: Props = $props();
 	const art = useArt('colossi');
 	let w = $state(0);
 	let h = $state(0);
@@ -28,7 +38,7 @@
 	const stages = $derived(board(city));
 	/** Room for sentences in a stage's band. */
 	const roomy = $derived(w >= 185 && h / Math.max(stages.length, 1) >= 84);
-	const up = $derived(stages.length ? city.stages / stages.length : 0);
+	const up = $derived(whole ? 1 : stages.length ? city.stages / stages.length : 0);
 </script>
 
 <div
