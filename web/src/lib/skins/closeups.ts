@@ -1,6 +1,7 @@
 /** Every game's close-ups for the shop (`closeup.ts`). A new game must say what its looks are about. */
 import type { GameId } from '#lib/engine/index.js';
 import { briarwoodCloseUps } from '#lib/games/briarwood/closeups.js';
+import { colossiCloseUps } from '#lib/games/colossi/closeups.js';
 import { driftwakeCloseUps } from '#lib/games/driftwake/closeups.js';
 import { emberholmCloseUps } from '#lib/games/emberholm/closeups.js';
 import { mainlineCloseUps } from '#lib/games/mainline/closeups.js';
@@ -17,7 +18,8 @@ const OF: Record<GameId, CloseUps> = {
 	driftwake: driftwakeCloseUps,
 	marchwall: marchwallCloseUps,
 	taproom: taproomCloseUps,
-	mainline: mainlineCloseUps
+	mainline: mainlineCloseUps,
+	colossi: colossiCloseUps
 };
 
 export const closeUpsOf = (game: GameId, art: string | undefined, hd = false): CloseUp[] =>

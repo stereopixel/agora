@@ -709,6 +709,47 @@ const GAMES = {
 		options: [],
 		describe: () => 'one map of Europe',
 		load: () => import('./games/mainline.js').then((m) => m.mainline)
+	},
+	colossi: {
+		id: 'colossi' as const,
+		name: 'Colossi',
+		blurb:
+			'Everyone picks a card at once and passes the rest. Build a city over three ages, trade with your neighbours and raise a monument the world will remember.',
+		howItPlays: [
+			'Pick one card from your hand, all at the same time, then pass the rest to your neighbour.',
+			'Build the card, use it to raise your monument, or sell it for coins.',
+			'After each age you measure armies with both neighbours; after three, every point is counted.'
+		],
+		minutes: [25, 45],
+		genre: 'Card drafting',
+		weight: 'medium',
+		seats: [3, 7],
+		defaultSeats: 4,
+		defaultConfig: { sides: 'dealt' },
+		options: [
+			{
+				key: 'sides',
+				label: 'Monument sides',
+				help: 'Every monument has a day side and a night side with other stages.',
+				choices: [
+					{ value: 'dealt', label: 'Dealt', hint: 'Each player’s side is drawn at random.' },
+					{
+						value: 'day',
+						label: 'Day',
+						hint: 'The simpler side for everyone: best for a first game.'
+					},
+					{
+						value: 'choose',
+						label: 'Choose',
+						hint: 'You choose your side once you see your monument.'
+					}
+				]
+			}
+		],
+		describe: (c) =>
+			c.sides === 'day' ? 'day sides' : c.sides === 'choose' ? 'choose your side' : 'sides dealt',
+		soon: true,
+		load: () => import('./games/colossi.js').then((m) => m.colossi)
 	}
 } satisfies Record<string, GameInfo>;
 

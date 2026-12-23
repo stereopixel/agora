@@ -40,7 +40,9 @@ export const MUSIC: Readonly<Record<GameId, readonly Track[]>> = {
 	// a busy tavern
 	taproom: list('inn', 'feast', 'rejoicing', 'tavern', 'pub', 'bard', 'minstrel'),
 	// crossing the continent by rail
-	mainline: list('faraway', 'cruise', 'merchants', 'seaside', 'meadows', 'winged', 'harvest')
+	mainline: list('faraway', 'cruise', 'merchants', 'seaside', 'meadows', 'winged', 'harvest'),
+	// the ancient world: stand-ins until its tracks are picked by ear
+	colossi: list('chant', 'lament', 'observing')
 };
 
 /** `tracks` in a random order (`random` as `Math.random`). */

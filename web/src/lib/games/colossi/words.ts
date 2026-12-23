@@ -1,0 +1,135 @@
+/** What a card, a stage and a choice say, in words. Pure. */
+import type { Count, Effect, Offer, Pay, Power, Who } from '#lib/engine/colossi.js';
+import { CS } from './symbols.js';
+import {
+	ALL_CRAFT,
+	ALL_RAW,
+	building,
+	DISCIPLINES,
+	GOODS,
+	goodsIn,
+	RAW_GOODS,
+	type Building
+} from './data.js';
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+export const coinsText = (n: number) => plural(n, 'coin', 'coins');
+export const pointsText = (n: number) => plural(n, 'point', 'points');
+/** "a, b or c" */
+export const listed = (words: readonly string[], last: 'and' | 'or' = 'and') =>
+	words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
+
+export const POWERS: Record<Power, { name: string; text: string }> = {
+	masterBuilders: {
+		name: 'Master builders',
+		text: 'Once each age, build a card without paying anything.'
+	},
+	toll: { name: 'Toll', text: 'Take 1 coin from the bank whenever a neighbour buys from you.' },
+	heritage: { name: 'Heritage', text: 'Take 3 coins each time you build free by a chain.' },
+	truce: { name: 'Truce', text: 'A lost conflict costs you nothing.' },
+	shrewd: { name: 'Shrewd', text: 'Selling a card brings 2 more coins.' }
+};
+
+const countNoun = (c: Count): string => {
+	if (c.of === 'family') return CS.of[c.family].name[0];
+	return {
+		stages: 'monument stage',
+		victories: 'conflict won',
+		chained: 'building built by a chain'
+	}[c.of];
+};
+const WHERE: Record<Who, string> = {
+	you: 'you have',
+	neighbours: 'your two neighbours have',
+	three: 'you and both neighbours have'
+};
+
+function goodsText(units: number[]): string {
+	const [first] = units;
+	if (first === ALL_RAW) return 'Any 1 raw material a pick. Neighbours can’t buy it.';
+	if (first === ALL_CRAFT) return 'Any 1 crafted good a pick. Neighbours can’t buy it.';
+	const names = goodsIn(first);
+	return `Makes ${units.length} ${listed(names, 'or')}${names.length > 1 ? ', either one a pick' : ''}.`;
+}
+
+export function effectText(e: Effect): string {
+	switch (e.type) {
+		case 'goods':
+			return goodsText(e.units);
+		case 'points':
+			return `${pointsText(e.n)}.`;
+		case 'coins':
+			return `${coinsText(e.n)} now.`;
+		case 'arms':
+			return `${e.n} strength.`;
+		case 'study':
+			return `A ${CS.of[e.discipline].name[0]}.`;
+		case 'studyAny':
+			return 'Any one learning sign, chosen for you at the end to score most.';
+		case 'per': {
+			const got = [
+				...(e.coins ? [`${coinsText(e.coins)} now`] : []),
+				...(e.points ? [`${pointsText(e.points)} at the end`] : [])
+			];
+			return `${listed(got)} for each ${countNoun(e.count)} ${WHERE[e.who]}.`;
+		}
+		case 'discount': {
+			const what =
+				e.goods === ALL_RAW
+					? 'Raw materials cost'
+					: e.goods === ALL_CRAFT
+						? 'Crafted goods cost'
+						: 'Every good costs';
+			const from = e.side === 'both' ? 'either neighbour' : `your ${e.side} neighbour`;
+			return `${what} 1 coin from ${from}, not 2.`;
+		}
+		case 'power':
+			return POWERS[e.power].text;
+	}
+}
+export const effectsText = (effects: readonly Effect[]) => effects.map(effectText).join(' ');
+
+/** "2 granite and 1 faience". */
+export const costText = (cost: readonly number[]) =>
+	listed(cost.flatMap((n, i) => (n ? [`${n} ${GOODS[i]}`] : [])));
+
+/** Everything a card costs, for a reader: "Costs 2 granite and 1 faience, or free with Fountain Court". */
+export function priceText(b: Building): string {
+	const parts = [...(b.coins ? [coinsText(b.coins)] : []), costText(b.cost)].filter(Boolean);
+	const price = parts.length ? `Costs ${listed(parts)}` : 'Costs nothing';
+	return b.after ? `${price}, or free with ${b.after}` : price;
+}
+
+/** The goods you can't get, in words. */
+export const missingText = (missing: readonly number[]) =>
+	missing.some(Boolean) ? costText(missing) : '';
+
+/** Why something can't be paid for, or null when it can. */
+export function whyNot(o: Offer): string | null {
+	if (o.twin) return 'You already have one';
+	if (o.pays.length) return null;
+	const lack = missingText(o.missing);
+	return lack ? `Nobody near makes ${lack}` : `${coinsText(o.short)} short`;
+}
+
+export interface Names {
+	left: string;
+	right: string;
+}
+/** "2 coins to Ada and 4 to Basil". */
+export function payText(p: Pay, n: Names): string {
+	const to = [
+		...(p.left ? [[p.left, n.left] as const] : []),
+		...(p.right ? [[p.right, n.right] as const] : [])
+	];
+	if (!to.length) return 'From your own goods';
+	return listed(to.map(([c, who], i) => `${i ? c : coinsText(c)} to ${who}`));
+}
+
+/** A card in full, for screen readers. */
+export const cardLabel = (id: number) => {
+	const b = building(id);
+	return `${b.name}. ${effectsText(b.effects)} ${priceText(b)}.`;
+};
+export const isRaw = (good: number) => good < RAW_GOODS;
+export const signNames = DISCIPLINES.map((d) => CS.of[d].name[0]);

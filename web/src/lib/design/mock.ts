@@ -981,6 +981,55 @@ export async function mainlineRoom(state: MainlineState): Promise<RoomState> {
 	};
 }
 
+export type ColossiState =
+	| 'sides'
+	| 'first'
+	| 'lastPick'
+	| 'war'
+	| 'ways'
+	| 'three'
+	| 'sevenEarly'
+	| 'seven'
+	| 'chosen'
+	| 'finished'
+	| 'finishedSeven';
+
+const LONG_TABLE = ['Dora', 'Emilia', 'Fitzgerald', 'Gus'];
+
+/** Seat 0 at moments of real games (`colossi-views.json`, made by the engine:
+ * `DUMP_VIEWS=1 cargo test -p game_colossi --test web`). `chosen`: you have picked, others haven't. */
+export async function colossiRoom(state: ColossiState): Promise<RoomState> {
+	const views = (await import('./colossi-views.json')).default as unknown as Record<
+		string,
+		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+	>;
+	const rs = await quaysideRoom('trading');
+	const v = views[state === 'chosen' ? 'ways' : state];
+	const seats = (v.public as { cities: unknown[] }).cities.length;
+	const more = LONG_TABLE.map((name, i) => ({
+		...rs.players[1],
+		seat: rs.players.length + i,
+		name
+	}));
+	const done = state.startsWith('finished');
+	return {
+		...rs,
+		room: { ...rs.room!, game: 'colossi', seats, config: { sides: 'dealt' } },
+		players: [...rs.players, ...more].slice(0, seats),
+		snapshot: {
+			...rs.snapshot!,
+			stage: done
+				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+				: { kind: 'playing' },
+			activity: done ? 'done' : 'playing',
+			waitingOn: state === 'chosen' ? [2, 3] : v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: state === 'chosen' ? [] : v.legal
+		}
+	};
+}
+
 /** The same table just before its scores are counted, so the design page can play the count. */
 export const beforeScoring = (rs: RoomState): RoomState => ({
 	...rs,

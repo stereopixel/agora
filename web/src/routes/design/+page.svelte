@@ -15,6 +15,7 @@
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
+	import ColossiTable from '#lib/games/colossi/ColossiTable.svelte';
 	import MainlineTable from '#lib/games/mainline/MainlineTable.svelte';
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import KitPreview from './KitPreview.svelte';
@@ -30,6 +31,8 @@
 		taproomRoom,
 		type TaproomState,
 		beforeScoring,
+		colossiRoom,
+		type ColossiState,
 		mainlineRoom,
 		type MainlineState,
 		briarwoodRoom,
@@ -148,6 +151,17 @@
 		{ id: 'ml-five', group: 'Mainline', name: 'Five players' },
 		{ id: 'ml-ending', group: 'Mainline', name: 'The end, counted' },
 		{ id: 'ml-finished', group: 'Mainline', name: 'Results' },
+		{ id: 'co-sides', group: 'Colossi', name: 'Choosing a side' },
+		{ id: 'co-first', group: 'Colossi', name: 'The first pick, four players' },
+		{ id: 'co-lastPick', group: 'Colossi', name: 'The last pick of an age' },
+		{ id: 'co-war', group: 'Colossi', name: 'Second age, after the first conflicts' },
+		{ id: 'co-ways', group: 'Colossi', name: 'Different ways to pay' },
+		{ id: 'co-chosen', group: 'Colossi', name: 'Chosen, waiting for others' },
+		{ id: 'co-three', group: 'Colossi', name: 'Three players, third age' },
+		{ id: 'co-sevenEarly', group: 'Colossi', name: 'Seven players, first age' },
+		{ id: 'co-seven', group: 'Colossi', name: 'Seven players, third age' },
+		{ id: 'co-finished', group: 'Colossi', name: 'Results' },
+		{ id: 'co-finishedSeven', group: 'Colossi', name: 'Results, seven players' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
@@ -755,6 +769,16 @@
 			{#await mainlineRoom(screen.id === 'ml-ending' ? 'finished' : (screen.id.slice(3) as MainlineState)) then done}
 				{@const rs = screen.id === 'ml-ending' && !counted ? beforeScoring(done) : done}
 				<MainlineTable
+					{rs}
+					act={async () => toast('In the prototype, moves go nowhere')}
+					leave={() => goto('/design')}
+					voteStall={async () => toast('Vote cast (prototype)', 'good')}
+					home="/design"
+				/>
+			{/await}
+		{:else if screen.id.startsWith('co-')}
+			{#await colossiRoom(screen.id.slice(3) as ColossiState) then rs}
+				<ColossiTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}
 					leave={() => goto('/design')}

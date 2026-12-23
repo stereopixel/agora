@@ -22,6 +22,7 @@ __pycache__/
 # art kit: rebuilt by `just art-marchwall` (cleaned sheets, guides and depth maps)
 art/kit/clean/
 art/kit/guides/
+art/kit/standin/
 
 # Music originals: fetched and checked by `web/scripts/sfx/music.ts`, only the built tracks are committed
 /art/audio/music/
@@ -29,6 +30,7 @@ art/kit/guides/
 # Painted art sets: built by `just art-<game> <set>`, served from the art bucket and pinned by
 # web/src/lib/skins/art-sets.json (`just art-publish`), never committed. Their kit.json stays.
 /web/static/art/briarwood/*/**
+/web/static/art/colossi/*/**
 /web/static/art/driftwake/*/**
 /web/static/art/emberholm/*/**
 /web/static/art/mainline/*/**

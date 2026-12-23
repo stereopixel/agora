@@ -150,6 +150,11 @@ art-mainline skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/compose_mainline.py --skin {{skin}}
     @echo 'now publish it: just art-publish mainline/{{skin}}'
 
+# Colossi: sheets not painted yet come from drawn stand-ins.
+art-colossi skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow p.cairosvg])' -c sh -c 'python3 art/kit/standins_colossi.py && python3 art/kit/compose_colossi.py --skin {{skin}}'
+    @echo 'now publish it: just art-publish colossi/{{skin}}'
+
 # Measure a game's art sets against the free one: its own place, traced lines, seat colours (docs/art-sets.md).
 art-judge game *sets:
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/judge.py {{game}} {{sets}}

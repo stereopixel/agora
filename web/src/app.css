@@ -155,6 +155,30 @@
 	--ml-locomotive: #ffd257;
 	--ml-locomotive-ink: #171412;
 
+	--game-colossi: #a4552b;
+	--game-colossi-2: #2f1a14;
+
+	/* Colossi: the seven families' plates (white reads on each), and the seven goods. */
+	--co-raw: #56742f;
+	--co-craft: #1b7680;
+	--co-civic: #8a6410;
+	--co-trade: #b04a24;
+	--co-war: #4b5161;
+	--co-learning: #5157a8;
+	--co-guild: #9b3667;
+	--co-on: #ffffff;
+	--co-good-cedar: #4d7a2c;
+	--co-good-granite: #6d737c;
+	--co-good-copper: #b5561f;
+	--co-good-salt: #3f86a8;
+	--co-good-dye: #7d3f9c;
+	--co-good-faience: #14857a;
+	--co-good-incense: #a3762a;
+	--co-coin: #c98a12;
+	--co-laurel: #3d7a3a;
+	--co-stone: light-dark(#e6d8bb, #2a241c);
+	--co-stone-2: light-dark(#d8c6a1, #1f1a14);
+
 	/* Taproom's tavern: walnut boards, stone cellar, paper cards, gold Thalers, amber Beer. */
 	--tp-wood-2: #6b4a26;
 	--tp-water: #3b5a74;

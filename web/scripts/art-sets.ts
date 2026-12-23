@@ -12,6 +12,7 @@ import { join, relative } from 'node:path';
  * (covers, site, ui) are small and ship with the site. */
 export const KIT_GAMES = [
 	'briarwood',
+	'colossi',
 	'driftwake',
 	'emberholm',
 	'mainline',

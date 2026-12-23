@@ -24,6 +24,8 @@ STYLES: dict[str, dict[str, str]] = {
         "texture": "hand-painted storybook style",
         "scifi_object": "Hand-painted space-opera storybook game asset sheet, warm retro-futuristic palette with brass, amber, cobalt and teal accents, dark ink outlines, rich painterly gouache texture",
         "scifi_texture": "hand-painted space-opera storybook style, warm painterly gouache texture",
+        "ancient_object": "Hand-painted ancient-world storybook game asset sheet, sunlit palette of sandstone, terracotta, turquoise and gold, dark brown ink outlines, rich painterly gouache texture",
+        "ancient_texture": "in a hand-painted ancient-world storybook style, sunlit palette of sandstone, terracotta, turquoise and gold, rich painterly gouache texture",
     },
     "lowpoly": {
         "object": (
@@ -221,6 +223,7 @@ PILOT = {
     "emberholm": " Land sheets need their guide attached (run `python3 art/kit/guides_hex.py`): sheet 01 `art/kit/guides/emberholm-land-1.png`, sheet 06 `-land-2`, sheet 07 `-land-3`, sheet 08 `-land-4`, sheet 24 `-land-5`.",
     "taproom": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "driftwake": " Pilot first: sheets 01, 02, 03, 04 and 05.",
+    "colossi": " Pilot first: sheets 01 to 05. Attach sheet 04 as the style reference for every monument and building sheet, and sheet 02 for sheet 06.",
 }
 
 HEAD = """# Art kit brief: {title}, {skin} skin
