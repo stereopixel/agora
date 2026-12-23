@@ -162,7 +162,8 @@
 			mine,
 			picked: choice.card !== null,
 			sent: choice.sent?.deed ?? null,
-			next: toLeft ? names.left : names.right
+			next: toLeft ? names.left : names.right,
+			sale
 		}
 	);
 	const status = $derived.by((): Status => {
@@ -245,7 +246,14 @@
 	{#if pub?.phase === 'sides' && city}
 		<Sides {city} seat={me} {tight} chosen={null} onpick={mine ? choice.side : undefined} />
 	{:else if city}
-		<MyCity seat={me} {city} avatar={watch.avatar(me)} {tight} oncard={(id) => (card = id)} />
+		<MyCity
+			seat={me}
+			{city}
+			avatar={watch.avatar(me)}
+			{tight}
+			oncard={(id) => (card = id)}
+			onopen={() => (looking = me)}
+		/>
 	{/if}
 {/snippet}
 
@@ -331,6 +339,7 @@
 			mine={mineCity}
 			{hand}
 			{turn}
+			sides={pub?.phase === 'sides'}
 			docked={mine && choice.card !== null}
 			{bar}
 		/>

@@ -18,6 +18,8 @@
 		/** Beside the hand; on a phone over the cities, when `docked`. */
 		turn: Snippet<[{ wide: boolean }]>;
 		docked: boolean;
+		/** Choosing a side: nobody holds cards, so the monuments take the whole height. */
+		sides?: boolean;
 		/** Over the cities: a story's scene. */
 		over?: Snippet;
 		bar: Snippet<[{ wide: boolean; short: boolean }]>;
@@ -31,6 +33,7 @@
 		hand,
 		turn,
 		docked,
+		sides = false,
 		over,
 		bar,
 		wide = $bindable(false)
@@ -47,7 +50,7 @@
 	});
 </script>
 
-<div class="layout" class:wide={tableSideMat.current} class:short>
+<div class="layout" class:wide={tableSideMat.current} class:short class:sides>
 	{#if tableSideMat.current}
 		{#if others}<div class="others" data-region="opponents">
 				{@render others({ tight: short })}
@@ -58,10 +61,10 @@
 			{@render right({ tight: short })}
 			{@render over?.()}
 		</div>
-		<div class="yours" data-region="me">
-			{@render hand({ tight: false })}
-			{@render turn({ wide: true })}
-		</div>
+		{#if !sides}<div class="yours" data-region="me">
+				{@render hand({ tight: false })}
+				{@render turn({ wide: true })}
+			</div>{/if}
 	{:else}
 		<div class="others" data-region="opponents">
 			{#if others}{@render others({ tight: true })}{/if}
@@ -75,7 +78,7 @@
 			{@render over?.()}
 			{#if docked}<div class="dock">{@render turn({ wide: false })}</div>{/if}
 		</div>
-		<div class="yours" data-region="me">{@render hand({ tight: true })}</div>
+		{#if !sides}<div class="yours" data-region="me">{@render hand({ tight: true })}</div>{/if}
 	{/if}
 	<div class="bar" data-region="bar" bind:offsetHeight={barH}>
 		{@render bar({ wide: tableSideMat.current, short })}
@@ -88,7 +91,8 @@
 		min-height: 0;
 		flex: 1;
 		grid-template-columns: minmax(0, 1fr);
-		grid-template-rows: auto minmax(0, 1fr) auto auto;
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		grid-auto-rows: auto;
 		gap: 0.375rem;
 		background: var(--ground, var(--bg)) center / 40rem;
 		padding: 0.375rem 0.5rem 0;
@@ -98,7 +102,8 @@
 		padding: 0.5rem 0.75rem 0;
 	}
 	.wide:not(:has(> .others)) {
-		grid-template-rows: minmax(0, 1fr) auto auto;
+		grid-template-rows: minmax(0, 1fr) auto;
+		grid-auto-rows: auto;
 	}
 	.others {
 		display: grid;
@@ -119,6 +124,9 @@
 	.wide .cities {
 		grid-template-columns: minmax(0, 11fr) minmax(0, 24fr) minmax(0, 11fr);
 		gap: 0.5rem;
+	}
+	.sides.wide .cities {
+		grid-template-columns: minmax(0, 7fr) minmax(0, 30fr) minmax(0, 7fr);
 	}
 	.yours {
 		min-width: 0;

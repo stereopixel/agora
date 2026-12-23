@@ -57,7 +57,9 @@
 	}
 	.mon {
 		display: grid;
-		height: 20rem;
+		width: min(100%, 17rem);
+		margin-inline: auto;
+		aspect-ratio: 3 / 4;
 	}
 	.cards {
 		display: grid;

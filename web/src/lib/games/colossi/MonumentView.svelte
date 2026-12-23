@@ -4,9 +4,9 @@
 	import type { CityView } from '#lib/engine/colossi.js';
 	import { useArt } from '#lib/skins/art.js';
 	import { board, monument } from './data.js';
-	import Effects from './Effects.svelte';
 	import Goods from './Goods.svelte';
 	import { paint } from './paint.js';
+	import Says from './Says.svelte';
 	import { costText, effectsText } from './words.js';
 
 	interface Props {
@@ -15,17 +15,26 @@
 		/** The picture alone, with a pip for each stage. */
 		small?: boolean;
 		size?: number;
+		/** Large, to read before choosing it. */
+		big?: boolean;
 	}
-	let { city, seat, small = false, size = 18 }: Props = $props();
+	let { city, seat, small = false, size = 18, big = false }: Props = $props();
 	const art = useArt('colossi');
+	let w = $state(0);
+	let h = $state(0);
 	const m = $derived(monument(city));
 	const stages = $derived(board(city));
+	/** Room for sentences in a stage's band. */
+	const roomy = $derived(w >= 185 && h / Math.max(stages.length, 1) >= 84);
 	const up = $derived(stages.length ? city.stages / stages.length : 0);
 </script>
 
 <div
 	class="monument"
 	class:small
+	class:big
+	bind:clientWidth={w}
+	bind:clientHeight={h}
 	role="group"
 	aria-label="{m.name}: {city.stages} of {stages.length} stages raised"
 	data-monument={seat}
@@ -53,7 +62,7 @@
 						{#if i >= city.stages}<span class="cost">
 								<Goods cost={s.cost} size={size - 2} />
 							</span>{/if}
-						<Effects effects={s.effects} {size} />
+						<Says effects={s.effects} {size} brief={!roomy} />
 					</span>
 				{/if}
 			</li>
@@ -106,15 +115,22 @@
 		background: color-mix(in srgb, var(--card-ground) 82%, transparent);
 		padding: 0.2rem 0.4rem;
 		color: var(--card-ink);
-		font-size: 0.875rem;
+		font-size: 0.8125rem;
 	}
 	.cost {
 		border-right: 1.5px solid color-mix(in srgb, var(--card-ink) 45%, transparent);
 		padding-right: 0.4rem;
 	}
+	.big .says {
+		padding: 0.4rem 0.65rem;
+		font-size: 1.05rem;
+	}
 	.done .says {
 		background: var(--good);
 		color: var(--good-soft);
+	}
+	.monument:not(.roomy, .big) .says {
+		font-size: 0.75rem;
 	}
 	/* small: a pip for each stage up the side */
 	.small li {

@@ -19,15 +19,20 @@ export const pointsText = (n: number) => plural(n, 'point', 'points');
 export const listed = (words: readonly string[], last: 'and' | 'or' = 'and') =>
 	words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} ${last} ${words.at(-1)}`;
 
-export const POWERS: Record<Power, { name: string; text: string }> = {
-	masterBuilders: {
-		name: 'Master builders',
-		text: 'Once each age, build a card without paying anything.'
-	},
-	toll: { name: 'Toll', text: 'Take 1 coin from the bank whenever a neighbour buys from you.' },
-	heritage: { name: 'Heritage', text: 'Take 3 coins each time you build free by a chain.' },
-	truce: { name: 'Truce', text: 'A lost conflict costs you nothing.' },
-	shrewd: { name: 'Shrewd', text: 'Selling a card brings 2 more coins.' }
+export const POWERS: Record<Power, string> = {
+	masterBuilders: 'Once each age, build a card for nothing.',
+	toll: 'Take 1 coin each time a neighbour buys from you.',
+	heritage: 'Take 3 coins each time another building makes one free.',
+	truce: 'Losing a conflict costs you nothing.',
+	shrewd: 'Selling a card brings 2 more coins.'
+};
+/** The same where there is hardly room; the city's own page has it whole. */
+export const POWERS_BRIEF: Record<Power, string> = {
+	masterBuilders: 'One card an age for nothing',
+	toll: '1 coin when neighbours buy',
+	heritage: '3 coins when one makes another free',
+	truce: 'Lost conflicts cost nothing',
+	shrewd: 'Sales bring 2 more'
 };
 
 const countNoun = (c: Count): string => {
@@ -84,9 +89,11 @@ export function effectText(e: Effect): string {
 			return `${what} 1 coin from ${from}, not 2.`;
 		}
 		case 'power':
-			return POWERS[e.power].text;
+			return POWERS[e.power];
 	}
 }
+/** How learning signs score, on each of their cards. */
+const SIGNS = '2 alike score 4, 3 score 9. One of each: 7 more.';
 /**
  * What stands beside an effect's marks on its card: what the marks already say isn't said again.
  * `noun` follows a plain one ("3 points"), `line` goes under one that needs a sentence.
@@ -98,25 +105,26 @@ export function besideMarks(e: Effect): { noun?: string; line?: string } {
 		case 'coins':
 			return { noun: e.n === 1 ? 'coin' : 'coins' };
 		case 'arms':
-			return { noun: 'strength' };
+			return { noun: 'strength', line: 'Fights both neighbours after each age.' };
 		case 'study':
-			return { noun: CS.of[e.discipline].name[0] };
+			return { noun: CS.of[e.discipline].name[0], line: SIGNS };
 		case 'studyAny':
-			return { line: 'Any one sign, the best for you.' };
+			return { noun: 'any one sign', line: 'Whichever scores you most at the end.' };
 		case 'goods':
-			if (e.units[0] === ALL_RAW) return { line: 'Any 1 raw material, for you alone.' };
-			if (e.units[0] === ALL_CRAFT) return { line: 'Any 1 crafted good, for you alone.' };
-			return { noun: listed(goodsIn(e.units[0]), 'or') };
+			if (e.units[0] === ALL_RAW) return { line: 'Any 1 raw material every turn, for you alone.' };
+			if (e.units[0] === ALL_CRAFT)
+				return { line: 'Any 1 crafted good every turn, for you alone.' };
+			return { noun: `${listed(goodsIn(e.units[0]), 'or')} every turn` };
 		case 'per':
 			return { line: `For each ${countNoun(e.count)} ${WHERE[e.who]}.` };
 		case 'discount': {
 			const from = e.side === 'both' ? 'both sides' : `your ${e.side}`;
 			const what =
 				e.goods === ALL_RAW ? 'Raw materials' : e.goods === ALL_CRAFT ? 'Crafted goods' : 'Goods';
-			return { line: `${what} from ${from} cost 1.` };
+			return { line: `${what} from ${from} cost you 1 coin, not 2.` };
 		}
 		case 'power':
-			return { line: POWERS[e.power].text };
+			return { line: POWERS[e.power] };
 	}
 }
 export const effectsText = (effects: readonly Effect[]) => effects.map(effectText).join(' ');

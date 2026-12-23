@@ -22,7 +22,7 @@
 </script>
 
 <span class="figures">
-	{#if stages}
+	{#if stages && city.side !== null}
 		<span>
 			<Mark of="stage" {size} n="{city.stages}/{board(city).length}" label="Stages raised" />
 		</span>

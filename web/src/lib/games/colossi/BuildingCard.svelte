@@ -5,11 +5,11 @@
 	import type { Offer } from '#lib/engine/colossi.js';
 	import { useArt } from '#lib/skins/art.js';
 	import { AGES, building, FAMILY_NAMES, leadsTo } from './data.js';
-	import Effects from './Effects.svelte';
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
 	import { paint } from './paint.js';
-	import { besideMarks, cardLabel, whyNot } from './words.js';
+	import Says from './Says.svelte';
+	import { cardLabel, whyNot } from './words.js';
 
 	interface Props {
 		id: number;
@@ -56,14 +56,7 @@
 		{/if}
 	{/snippet}
 	{#snippet rules()}
-		{#each b.effects as e, i (i)}
-			{@const says = besideMarks(e)}
-			<span class="does">
-				<Effects effects={[e]} size={tight ? 18 : 22} />
-				{#if !tight && says.noun}{says.noun}{/if}
-			</span>
-			{#if !tight && says.line}<span>{says.line}</span>{/if}
-		{/each}
+		<Says effects={b.effects} size={tight ? 18 : 22} brief={tight} />
 		{#if !tight && b.after}<span class="free-by">Free with {b.after}</span>{/if}
 		{#if !tight && next}<span class="free-by">Makes {next} free</span>{/if}
 	{/snippet}
@@ -86,13 +79,6 @@
 </GameCard>
 
 <style>
-	.does {
-		display: inline-flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0 0.35rem;
-		font-weight: 650;
-	}
 	.free-by {
 		font-size: 0.75rem;
 		line-height: 1.2;

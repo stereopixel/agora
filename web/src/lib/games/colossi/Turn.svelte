@@ -4,7 +4,7 @@
 	import ActMark from '#lib/design/ActMark.svelte';
 	import type { PrivateView } from '#lib/engine/colossi.js';
 	import type { Choice } from './choice.svelte.js';
-	import { building, RULES, type Stage } from './data.js';
+	import { building, type Stage } from './data.js';
 	import Effects from './Effects.svelte';
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
@@ -107,11 +107,6 @@
 			<span class="or">or</span>
 		{/if}
 		{@render deed('sell', 'Sell it', '')}
-	{:else}
-		<p>
-			Take one card: build it, raise a stage of your monument with it, or sell it for
-			{coinsText(sale || RULES.sale)}.
-		</p>
 	{/if}
 </div>
 
@@ -195,10 +190,5 @@
 	.beside .deed {
 		min-height: 2.5rem;
 		padding-block: 0.25rem;
-	}
-	p {
-		color: var(--ink-soft);
-		font-size: 0.9rem;
-		line-height: 1.4;
 	}
 </style>

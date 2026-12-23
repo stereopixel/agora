@@ -19,8 +19,10 @@
 		/** A phone: closer together, and slabs without names. */
 		tight?: boolean;
 		oncard: (id: number) => void;
+		/** The city whole, with every stage in full. */
+		onopen: () => void;
 	}
-	let { seat, city, avatar, score, tight = false, oncard }: Props = $props();
+	let { seat, city, avatar, score, tight = false, oncard, onopen }: Props = $props();
 	let h = $state(0);
 	/** The monument's width: its painting is 3 by 4, and never cropped. */
 	const wide = $derived(h ? Math.max(tight ? 134 : 150, Math.round(h * 0.75)) : 150);
@@ -43,7 +45,9 @@
 		<span class="figs"><Figures {city} {score} size={tight ? 18 : 23} /></span>
 	</header>
 	<div class="body" bind:clientHeight={h} style:--mon="{wide}px">
-		<MonumentView {city} {seat} size={tight ? 15 : 19} />
+		<button class="monument-button" onclick={onopen} aria-label="{monument(city).name}, up close">
+			<MonumentView {city} {seat} size={tight ? 15 : 19} />
+		</button>
 		<div class="rest">
 			<h3>{monument(city).name}</h3>
 			<div class="makes" data-tut="my-goods">
@@ -93,6 +97,16 @@
 		flex: 1;
 		grid-template-columns: var(--mon) minmax(0, 1fr);
 		gap: 0.6rem;
+	}
+	.monument-button {
+		display: grid;
+		min-height: 0;
+		border-radius: 0.6rem;
+		text-align: left;
+	}
+	.monument-button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 2px;
 	}
 	.rest {
 		display: flex;

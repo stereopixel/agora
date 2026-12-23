@@ -25,7 +25,7 @@
 			onclick={() => onpick?.(side)}
 		>
 			<b>{name}</b>
-			<MonumentView city={{ ...city, side }} {seat} size={tight ? 16 : 22} />
+			<MonumentView city={{ ...city, side }} {seat} size={tight ? 17 : 26} big={!tight} />
 			{#if onpick}<ActMark radius={12} inset={0} long />{/if}
 		</button>
 	{/each}
@@ -49,6 +49,11 @@
 		background: var(--surface);
 		padding: 0.5rem;
 		text-align: left;
+	}
+	button > :global(.monument) {
+		width: 100%;
+		height: 100%;
+		max-width: 42rem;
 	}
 	b {
 		font: 800 1.05rem/1.1 var(--font-brand);

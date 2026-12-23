@@ -6,7 +6,7 @@
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
 	import type { CoSymbol } from './symbols.js';
-	import { effectText, POWERS } from './words.js';
+	import { effectText } from './words.js';
 
 	let { effects, size = 20 }: { effects: readonly Effect[]; size?: number } = $props();
 	const counted = (e: Extract<Effect, { type: 'per' }>): CoSymbol =>
@@ -45,7 +45,7 @@
 				<Goods sets={[e.goods]} size={size * 0.8} /><i>{SIDE[e.side]}</i>
 				<Mark of="coin" {size} n={1} label="" />
 			{:else}
-				<b class="power">{POWERS[e.power].name}</b>
+				{effectText(e)}
 			{/if}
 		</span>
 	{/each}
@@ -66,8 +66,5 @@
 	i {
 		font-style: normal;
 		font-weight: 700;
-	}
-	.power {
-		font-weight: 800;
 	}
 </style>
