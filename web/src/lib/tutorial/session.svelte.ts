@@ -379,6 +379,11 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 			this.stepIndex += 1;
 			this.stepPly = this.ply;
 			const nextStep = this.step;
+			// a tutorial may stop before its game ends: it's done once its last step is
+			if (!nextStep && !this.finished) {
+				this.finished = true;
+				markTutorialDone(this.def.id);
+			}
 			if (nextStep?.showGoals) this.goalsVisible = true;
 			this.scheduleBotIfNeeded();
 		}

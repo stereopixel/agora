@@ -145,6 +145,11 @@ art-driftwake skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/driftwake.py clean --skin {{skin}} && python3 art/kit/compose_driftwake.py --skin {{skin}} --pilot'
     @echo 'now publish it: just art-publish driftwake/{{skin}}'
 
+# Mainline has no clean step: whole paintings, dyed as they are composed.
+art-mainline skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/compose_mainline.py --skin {{skin}}
+    @echo 'now publish it: just art-publish mainline/{{skin}}'
+
 # Measure a game's art sets against the free one: its own place, traced lines, seat colours (docs/art-sets.md).
 art-judge game *sets:
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/judge.py {{game}} {{sets}}

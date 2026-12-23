@@ -6,7 +6,7 @@
 -->
 <script lang="ts">
 	import { runtimeConfig } from '#lib/config.js';
-	import { games } from '#lib/engine/index.js';
+	import { readyGames } from '#lib/engine/index.js';
 	import Avatar from './Avatar.svelte';
 	import Icon from './Icon.svelte';
 	import { profile } from '#lib/profile/profile.svelte.js';
@@ -23,7 +23,7 @@
 	let { home = '/', links = [] }: Props = $props();
 	let settings = $state(false);
 	const store = runtimeConfig().store;
-	const count = games().length;
+	const count = readyGames().length;
 	const nav = $derived([
 		{ href: `${home}#games`, label: 'The shelf' },
 		{ href: '/rules', label: 'Rules' },

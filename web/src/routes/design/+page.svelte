@@ -15,6 +15,7 @@
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
+	import MainlineTable from '#lib/games/mainline/MainlineTable.svelte';
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import KitPreview from './KitPreview.svelte';
 	import IconAudit from './IconAudit.svelte';
@@ -28,6 +29,9 @@
 		type MarchwallState,
 		taproomRoom,
 		type TaproomState,
+		beforeScoring,
+		mainlineRoom,
+		type MainlineState,
 		briarwoodRoom,
 		driftwakeRoom,
 		driftwakeBeat,
@@ -132,6 +136,18 @@
 		{ id: 'tp-waiting', group: 'Taproom', name: 'Another seat serves' },
 		{ id: 'tp-free', group: 'Taproom', name: 'Evening 8: improve a tile free' },
 		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
+		{ id: 'ml-first', group: 'Mainline', name: 'First tickets: keep at least 2' },
+		{ id: 'ml-opening', group: 'Mainline', name: 'Your turn, early' },
+		{ id: 'ml-turn', group: 'Mainline', name: 'Your turn: take, build or draw' },
+		{ id: 'ml-second', group: 'Mainline', name: 'One more card to take' },
+		{ id: 'ml-tunnel', group: 'Mainline', name: 'A tunnel asks for more' },
+		{ id: 'ml-tunnelStuck', group: 'Mainline', name: 'A tunnel you can’t pay' },
+		{ id: 'ml-tickets', group: 'Mainline', name: 'Tickets drawn: keep at least 1' },
+		{ id: 'ml-waiting', group: 'Mainline', name: 'Another seat’s turn' },
+		{ id: 'ml-last', group: 'Mainline', name: 'Your last turn' },
+		{ id: 'ml-five', group: 'Mainline', name: 'Five players' },
+		{ id: 'ml-ending', group: 'Mainline', name: 'The end, counted' },
+		{ id: 'ml-finished', group: 'Mainline', name: 'Results' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
@@ -298,6 +314,14 @@
 	};
 	const index = $derived(SCREENS.findIndex((s) => s.id === current));
 	const screen = $derived(SCREENS[index]);
+	/** `ml-ending`: the scores arrive a moment after the table, so their count plays. */
+	let counted = $state(false);
+	$effect(() => {
+		counted = false;
+		if (screen.id !== 'ml-ending') return;
+		const t = setTimeout(() => (counted = true), 1200);
+		return () => clearTimeout(t);
+	});
 	const go = (i: number) => goto(`/design?s=${SCREENS[(i + SCREENS.length) % SCREENS.length].id}`);
 	const groups = $derived([...new Set(SCREENS.map((s) => s.group))]);
 
@@ -724,6 +748,17 @@
 					leave={() => goto('/design')}
 					voteStall={async () => toast('Vote cast (prototype)', 'good')}
 					skins={wornBy('marchwall', rs.room?.seats ?? 3)}
+					home="/design"
+				/>
+			{/await}
+		{:else if screen.id.startsWith('ml-')}
+			{#await mainlineRoom(screen.id === 'ml-ending' ? 'finished' : (screen.id.slice(3) as MainlineState)) then done}
+				{@const rs = screen.id === 'ml-ending' && !counted ? beforeScoring(done) : done}
+				<MainlineTable
+					{rs}
+					act={async () => toast('In the prototype, moves go nowhere')}
+					leave={() => goto('/design')}
+					voteStall={async () => toast('Vote cast (prototype)', 'good')}
 					home="/design"
 				/>
 			{/await}

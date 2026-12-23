@@ -271,6 +271,7 @@
 			<div
 				class="thing"
 				class:card={p.card}
+				class:wide={p.card && p.wide}
 				class:pic={!!p.img && !p.bare}
 				class:bare={p.bare}
 				style:--c={seatVar(p.seat)}
@@ -399,6 +400,16 @@
 		.thing.card.pic {
 			width: 2.6rem;
 			height: 3.5rem;
+		}
+	}
+	.thing.card.wide {
+		width: 5.4rem;
+		height: 3.6rem;
+	}
+	@media (max-width: 639.98px) {
+		.thing.card.wide {
+			width: 3.9rem;
+			height: 2.6rem;
 		}
 	}
 	.thing img {

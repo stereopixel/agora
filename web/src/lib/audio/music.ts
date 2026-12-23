@@ -38,7 +38,9 @@ export const MUSIC: Readonly<Record<GameId, readonly Track[]>> = {
 	// medieval country
 	marchwall: list('market', 'minstrel', 'dowland', 'lament', 'chant', 'explore', 'north'),
 	// a busy tavern
-	taproom: list('inn', 'feast', 'rejoicing', 'tavern', 'pub', 'bard', 'minstrel')
+	taproom: list('inn', 'feast', 'rejoicing', 'tavern', 'pub', 'bard', 'minstrel'),
+	// crossing the continent by rail
+	mainline: list('faraway', 'cruise', 'merchants', 'seaside', 'meadows', 'winged', 'harvest')
 };
 
 /** `tracks` in a random order (`random` as `Math.random`). */

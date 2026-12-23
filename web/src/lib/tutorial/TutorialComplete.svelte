@@ -14,6 +14,8 @@
 		goals: GoalItem[];
 		nextTutorial?: TutorialMeta | null;
 		hasMultiple?: boolean;
+		/** The scripted game was played to its end. */
+		whole?: boolean;
 		onInspectBoard?: () => void;
 	}
 
@@ -24,6 +26,7 @@
 		goals,
 		nextTutorial = null,
 		hasMultiple = false,
+		whole = true,
 		onInspectBoard
 	}: Props = $props();
 </script>
@@ -42,7 +45,9 @@
 		</p>
 		<h2 class="title">You're ready to play {gameName}!</h2>
 		<p class="lead">
-			You played through a full match from first turn to final scoring. Here's what you covered:
+			{whole
+				? 'You played through a full match from first turn to final scoring.'
+				: 'You played every kind of turn.'} Here's what you covered:
 		</p>
 
 		{#if goals.length}

@@ -2,13 +2,16 @@ import { describe, expect, test } from 'bun:test';
 import { KIT_GAMES } from '../../../scripts/art-sets.ts';
 import { PUBLISHED_SETS, artRoot, artVersion, isArt } from './art.js';
 import { SKINS } from './catalog.js';
+import { gameInfo } from '#lib/engine/index.js';
 
 /** Every art set a skin names (`<game>/<set>`). */
 const named = [...new Set(SKINS.filter((s) => s.art).map((s) => `${s.game}/${s.art}`))];
+/** A game not offered yet may still be waiting for its paintings. */
+const ready = named.filter((n) => !gameInfo(n.split('/')[0]!)?.soon);
 
 describe('published art sets', () => {
 	test('every set a skin names is published and pinned (just art-publish)', () => {
-		for (const set of named) expect(PUBLISHED_SETS[set], set).toMatch(/^[0-9a-f]{10}$/);
+		for (const set of ready) expect(PUBLISHED_SETS[set], set).toMatch(/^[0-9a-f]{10}$/);
 	});
 
 	test('every skin with art is a kit game, whose sets the image leaves out', () => {

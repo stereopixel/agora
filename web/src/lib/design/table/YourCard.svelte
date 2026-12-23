@@ -20,6 +20,8 @@
 		warn?: boolean;
 		/** The game's own picture of what is counted (a painted piece), before the number. */
 		pic?: string;
+		/** `pic` lies on its side: its width for each unit of height. */
+		wide?: number;
 		/** A crisp SVG symbol for what is counted, when `pic` is not set. */
 		glyph?: Glyph;
 	}
@@ -153,7 +155,13 @@
 				<p class="chips">
 					{#each stats as s (s.label)}
 						<span class="chip" class:warn={s.warn} title={s.tip} data-stat={s.id}>
-							{#if s.pic}<img src={s.pic} alt="" />{:else if s.glyph}<svg
+							{#if s.pic}<img
+									src={s.pic}
+									alt=""
+									style={s.wide
+										? `width: auto; height: ${Math.min(1.1, 2.1 / s.wide)}rem`
+										: undefined}
+								/>{:else if s.glyph}<svg
 									class:fill={s.glyph.fill}
 									viewBox={s.glyph.viewBox}
 									width="15"

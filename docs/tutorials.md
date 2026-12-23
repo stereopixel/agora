@@ -51,6 +51,7 @@ This guide documents the shared architecture and the lessons learned from the **
   to press, the ring says where.
 - **Mark only what the step asks for.** The opening allows 54 corners; the tutorial marks one
   (`Tutor.only`), so the card has room beside it.
+- **A long game may stop early:** a tutorial is complete when its last step is, even if the scripted game isn't over (Mainline stops after seven turns). Its last card then says how the game ends and what counts.
 - **A quick tap is never lost:** a tap while a "watch" step is settling ends the wait
   (`TutorialSession.catchUp`).
 - **The goals** sit folded in a corner of the board.

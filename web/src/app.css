@@ -122,6 +122,38 @@
 	--game-marchwall-2: #2f3a18;
 	--game-taproom: #a8741f;
 	--game-taproom-2: #2e1b0f;
+	--game-mainline: #1f5a6b;
+	--game-mainline-2: #12262f;
+
+	/* Mainline's map and its eight card colours, each with the ink that reads on it (`symbols.ts`). */
+	--ml-sea: #b7d2d9;
+	--ml-ticket: #7a1a22;
+	--ml-land: #ecdcb4;
+	--ml-coast: #8d7848;
+	--ml-paper: #fffaf0;
+	--ml-ink: #171412;
+	--ml-gold: #ffd257;
+	--ml-tunnel: #4a3b2c;
+	--ml-grey: #868c8f;
+	--ml-grey-ink: #3d4346;
+	--ml-purple: #a95fbd;
+	--ml-purple-ink: #4d1f5c;
+	--ml-blue: #3a8ccf;
+	--ml-blue-ink: #0f3a5e;
+	--ml-orange: #ea8a26;
+	--ml-orange-ink: #6a3503;
+	--ml-white: #f7f3e8;
+	--ml-white-ink: #4a4436;
+	--ml-green: #58a83a;
+	--ml-green-ink: #1d4a10;
+	--ml-yellow: #f2d13c;
+	--ml-yellow-ink: #5e4a00;
+	--ml-black: #3a3f47;
+	--ml-black-ink: #0d0f12;
+	--ml-red: #d23c30;
+	--ml-red-ink: #5e0f09;
+	--ml-locomotive: #ffd257;
+	--ml-locomotive-ink: #171412;
 
 	/* Taproom's tavern: walnut boards, stone cellar, paper cards, gold Thalers, amber Beer. */
 	--tp-wood-2: #6b4a26;

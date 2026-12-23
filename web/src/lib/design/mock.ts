@@ -938,6 +938,60 @@ export async function taproomRoom(state: TaproomState): Promise<RoomState> {
 	};
 }
 
+export type MainlineState =
+	| 'first'
+	| 'opening'
+	| 'turn'
+	| 'second'
+	| 'tunnel'
+	| 'tunnelStuck'
+	| 'tickets'
+	| 'waiting'
+	| 'last'
+	| 'five'
+	| 'finished';
+
+/** Seat 0 at moments of real games (`mainline-views.json`, made by the engine:
+ * `DUMP_VIEWS=1 cargo test -p game_mainline --test sim design_views`). */
+export async function mainlineRoom(state: MainlineState): Promise<RoomState> {
+	const views = (await import('./mainline-views.json')).default as unknown as Record<
+		MainlineState,
+		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+	>;
+	const rs = await quaysideRoom('trading');
+	const v = views[state];
+	const seats = (v.public as { players: unknown[] }).players.length;
+	const extra = { ...rs.players[1], seat: 4, name: 'Dora' };
+	const done = state === 'finished';
+	return {
+		...rs,
+		room: { ...rs.room!, game: 'mainline', seats, config: {} },
+		players: [...rs.players, extra].slice(0, seats),
+		snapshot: {
+			...rs.snapshot!,
+			stage: done
+				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+				: { kind: 'playing' },
+			activity: done ? 'done' : 'playing',
+			waitingOn: v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: v.legal
+		}
+	};
+}
+
+/** The same table just before its scores are counted, so the design page can play the count. */
+export const beforeScoring = (rs: RoomState): RoomState => ({
+	...rs,
+	snapshot: {
+		...rs.snapshot!,
+		stage: { kind: 'playing' },
+		activity: 'playing',
+		public: { ...(rs.snapshot!.public as object), phase: 'scoring', finals: [], outcome: null }
+	}
+});
+
 export type BriarwoodState =
 	| 'pick'
 	| 'keep'

@@ -77,6 +77,19 @@ const REGISTRY: Partial<Record<GameId, RegistryEntry[]>> = {
 			load: () => import('./games/taproom.js').then((m) => m.taproomTutorial)
 		}
 	],
+	mainline: [
+		{
+			meta: {
+				id: 'mainline-basics',
+				game: 'mainline',
+				title: 'Learn Mainline',
+				summary:
+					'Keep two tickets, then join their cities: an open route, a ferry, a tunnel and a station.',
+				duration: '4 min'
+			},
+			load: () => import('./games/mainline.js').then((m) => m.mainlineTutorial)
+		}
+	],
 	briarwood: [
 		{
 			meta: {

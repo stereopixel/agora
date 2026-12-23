@@ -208,6 +208,27 @@ export const ACHIEVEMENTS: Achievement[] = [
 		icon: 'crown'
 	},
 	{
+		id: 'mainline.win',
+		game: 'mainline',
+		name: 'Station Master',
+		how: 'Win a game of Mainline.',
+		icon: 'trophy'
+	},
+	{
+		id: 'mainline.express',
+		game: 'mainline',
+		name: 'The Long Way Round',
+		how: 'Finish a game of Mainline with the longest line.',
+		icon: 'spark'
+	},
+	{
+		id: 'mainline.punctual',
+		game: 'mainline',
+		name: 'Always on Time',
+		how: 'Finish a game of Mainline with five or more tickets, every one of them done.',
+		icon: 'crown'
+	},
+	{
 		id: 'any.ten',
 		game: null,
 		name: 'Regular',

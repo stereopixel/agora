@@ -85,6 +85,11 @@ off all of them at once, and no one could follow it. Now each update is one **st
    Dice are thrown by the player who rolled, stop, say the total, and go to their corner. They are
    solid (`ThrownDice.svelte`, `dice3d.ts`: rounded, one light, no seams), the number that counts
    faces up, and the board under them stays lit (the step's `focus`).
+   **A final score is counted one thing at a time** (Mainline's `closing.ts`): a card says whose
+   points, what for and the sum so far; the board then draws what earned them (`Trail.svelte`: a
+   ticket's way, city by city); only then do the points land, on the card, the player's total and
+   the bar together. The lowest total goes first, the winner last. The card takes the place of the
+   controls nobody needs any more, so it never covers the map.
 7. **The pieces themselves move.** A shop drops onto its lot. A tile flies as its painted picture.
    Money flies as the coin symbol. No trails, no decoration that says nothing.
 8. **Map-referenced.** Every anchor is a CSS selector measured again on every frame, so motion
@@ -106,7 +111,7 @@ off all of them at once, and no one could follow it. Now each update is one **st
 
 Parts: `reveal` (held keys arrive), `stamp` (an ink-ruled square on a lot), `ring` (a business
 that grew), `confetti` (something completed), `fly` (a picture or symbol between anchors; a card can hang where it lifted off, `hang`, in a
-fan with others, `slot`, and take its time, `ms`), `tag`
+fan with others, `slot`, take its time, `ms`, and be a landscape card, `wide`), `tag`
 (a seat's running "+60k"; a step puts one on each tick of a count, and the last one stays), `receipt`
 (what a player got: small pictures, each with a round +n, hung under their card), `callout` (who did
 what, pointing at the place it happened), `board` (something the game draws in board coordinates, such as

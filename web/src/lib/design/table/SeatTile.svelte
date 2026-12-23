@@ -390,6 +390,9 @@
 		align-items: center;
 		gap: 0.45rem;
 	}
+	.figures .stats {
+		gap: 0.3rem;
+	}
 	.figures .score {
 		font-size: 0.8rem;
 	}

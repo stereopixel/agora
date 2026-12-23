@@ -17,7 +17,14 @@
 
 <span class="stat" data-stat={stat.id} title={stat.label} style="--c: {seatVar(seat)}">
 	{#if stat.pic}
-		<img src={stat.pic} alt="" class="pic" style="width:{px}px;height:{px}px" draggable="false" />
+		{@const h = stat.wide ? Math.min(9, 21 / stat.wide) : px}
+		<img
+			src={stat.pic}
+			alt=""
+			class="pic"
+			style="width:{h * (stat.wide ?? 1)}px;height:{h}px"
+			draggable="false"
+		/>
 	{:else if stat.glyph}
 		<svg
 			viewBox={stat.glyph.viewBox}

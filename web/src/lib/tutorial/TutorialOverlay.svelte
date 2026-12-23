@@ -38,6 +38,7 @@
 		goals={session.goals}
 		{nextTutorial}
 		{hasMultiple}
+		whole={session.snap?.stage.kind === 'done'}
 		onInspectBoard={() => (inspectingBoard = true)}
 	/>
 {:else if showComplete && inspectingBoard}

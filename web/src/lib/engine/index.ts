@@ -412,6 +412,8 @@ export interface GameInfo {
 	combos?: GameCombo[];
 	/** "first to 100" — the config in a few words; `seats` once the table size is known. */
 	describe: (config: Record<string, unknown>, seats?: number) => string;
+	/** Not offered yet (its art is being painted): a link still opens it, no shelf shows it. */
+	soon?: boolean;
 	/** Loads the game's module; only called through {@link loadGame}. */
 	load: () => Promise<GameModule>;
 }
@@ -687,6 +689,26 @@ const GAMES = {
 		options: [],
 		describe: () => 'eight evenings',
 		load: () => import('./games/taproom.js').then((m) => m.taproom)
+	},
+	mainline: {
+		id: 'mainline' as const,
+		name: 'Mainline',
+		blurb:
+			'Collect train cards, build railways across Europe and join the cities on your secret tickets before someone takes the line you need.',
+		howItPlays: [
+			'Take train cards, or spend a set of one colour to build a route.',
+			'Your secret tickets name cities to join: done they score, missed they cost.',
+			'When someone runs out of trains, everyone gets a last turn and tickets are counted.'
+		],
+		minutes: [30, 60],
+		genre: 'Route building',
+		weight: 'light',
+		seats: [2, 5],
+		defaultSeats: 4,
+		defaultConfig: {},
+		options: [],
+		describe: () => 'one map of Europe',
+		load: () => import('./games/mainline.js').then((m) => m.mainline)
 	}
 } satisfies Record<string, GameInfo>;
 
@@ -825,6 +847,9 @@ export function capSeats(
 export function games(): (GameInfo & { id: GameId })[] {
 	return Object.values(BY_ID);
 }
+
+/** The games players are offered: every one that is ready. */
+export const readyGames = () => games().filter((g) => !g.soon);
 
 interface Loaded {
 	module: GameModule;

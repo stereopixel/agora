@@ -239,6 +239,29 @@ export const WALKS: Record<string, Walks> = {
 			free: [],
 			finished: []
 		}
+	},
+	mainline: {
+		prefix: 'ml',
+		lists: {
+			o: '[data-tut^="offer:"]',
+			r: '[data-tut^="route:"][role="button"]',
+			c: '[data-tut^="city:"][role="button"]',
+			w: '[data-tut^="way:"]',
+			p: '[data-tut^="rival:"]'
+		},
+		states: {
+			first: [['o0'], ['o0', 'o1'], ['o0', 'o0']],
+			opening: [['c:Route'], ['c:Route', 'r0']],
+			turn: [['c:Route'], ['c:Route', 'r0'], ['c:Station'], ['c:Station', 'c0'], ['p0']],
+			second: [],
+			tunnel: [['w0']],
+			tunnelStuck: [],
+			tickets: [['o0']],
+			waiting: [['p0']],
+			last: [['c:Route'], ['c:Route', 'r0', 'w1']],
+			five: [['c:Route']],
+			finished: []
+		}
 	}
 };
 

@@ -162,8 +162,8 @@
 		:where(.margin-dock)
 			:where(
 				*:not(
-					:is(.spot-tag, .btn-primary, .btn-accent, .game-card, [aria-pressed='true']),
-					:is(.spot-tag, .btn-primary, .btn-accent, .game-card, [aria-pressed='true']) *
+					:is(.spot-tag, .btn-primary, .btn-accent, .press, .game-card, [aria-pressed='true']),
+					:is(.spot-tag, .btn-primary, .btn-accent, .press, .game-card, [aria-pressed='true']) *
 				)
 			)
 	) {

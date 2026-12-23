@@ -13,7 +13,8 @@ export const GAME_RULES: Record<GameId, () => Promise<Rules>> = {
 	briarwood: async () => (await import('./briarwood/HowToPlay.svelte')).default as Rules,
 	driftwake: async () => (await import('./driftwake/HowToPlay.svelte')).default as Rules,
 	marchwall: async () => (await import('./marchwall/HowToPlay.svelte')).default as Rules,
-	taproom: async () => (await import('./taproom/HowToPlay.svelte')).default as Rules
+	taproom: async () => (await import('./taproom/HowToPlay.svelte')).default as Rules,
+	mainline: async () => (await import('./mainline/HowToPlay.svelte')).default as Rules
 };
 
 /** Each game's quick reference (the Rulebook's "Play" page), loaded on demand. */
@@ -23,7 +24,8 @@ export const GAME_REFERENCES: Record<GameId, () => Promise<Rules>> = {
 	briarwood: async () => (await import('./briarwood/Reference.svelte')).default as Rules,
 	driftwake: async () => (await import('./driftwake/Reference.svelte')).default as Rules,
 	marchwall: async () => (await import('./marchwall/Reference.svelte')).default as Rules,
-	taproom: async () => (await import('./taproom/Reference.svelte')).default as Rules
+	taproom: async () => (await import('./taproom/Reference.svelte')).default as Rules,
+	mainline: async () => (await import('./mainline/Reference.svelte')).default as Rules
 };
 
 /**

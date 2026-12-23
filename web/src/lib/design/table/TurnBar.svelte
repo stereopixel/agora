@@ -31,6 +31,8 @@
 		stacked?: boolean;
 		/** One row on a wide screen (steps, words, answers side by side), so the board gets the height. */
 		slim?: boolean;
+		/** The answers are on the table itself, so the bar is mostly words: lower on a phone. */
+		low?: boolean;
 		class?: string;
 	}
 	let {
@@ -44,6 +46,7 @@
 		urgency,
 		stacked = false,
 		slim = false,
+		low = false,
 		class: klass = ''
 	}: Props = $props();
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
@@ -66,6 +69,7 @@
 	<div
 		class="bar plate {tone} {urgency ?? ''}"
 		class:stacked
+		class:low={low && !stacked}
 		class:slim={slim && !stacked}
 		style="--edge: {edge}"
 		aria-live="polite"
@@ -105,12 +109,16 @@
 		overflow: hidden;
 		padding: 0.5rem 0.75rem 0.55rem 1.05rem;
 	}
+	.bar.low {
+		height: 5.4rem;
+	}
 	/* clear of what a theme hangs on the bar's ends (`Deco.svelte`) */
 	.main {
 		margin-inline: var(--deco-bar-pad, 0px);
 	}
 	@media (min-width: 1024px) {
-		.bar {
+		.bar,
+		.bar.low {
 			height: 6.6rem;
 			padding-inline: 1.15rem 0.9rem;
 		}

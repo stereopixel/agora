@@ -37,6 +37,8 @@ export type Part = At &
 				img?: string;
 				icon?: string;
 				card?: boolean;
+				/** The card lies on its side (a train card is wider than it is tall). */
+				wide?: boolean;
 				/** `img` is a figure cut out of its background: it flies as itself, unframed. */
 				bare?: boolean;
 				/** How long it is in the air, landing included (900), and of that how long it hangs where it

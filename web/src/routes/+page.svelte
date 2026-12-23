@@ -6,7 +6,7 @@
 	import { api } from '#lib/account/api.js';
 	import { runtimeConfig } from '#lib/config.js';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
-	import { games } from '#lib/engine/index.js';
+	import { games, readyGames } from '#lib/engine/index.js';
 	import { makeCode } from '#lib/net/room-code.js';
 	import { ongoingSeats, type OngoingSeat } from '#lib/protocol/ongoing.js';
 	import { IdbStore } from '#lib/protocol/store.js';
@@ -53,7 +53,7 @@
 			.catch(() => {});
 	});
 
-	const shelf: HomeGame[] = games();
+	const shelf: HomeGame[] = readyGames();
 </script>
 
 <svelte:head><title>Agora · board games with friends</title></svelte:head>

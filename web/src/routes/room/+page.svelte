@@ -15,6 +15,7 @@
 		gameInfo,
 		seatsOf,
 		games,
+		readyGames,
 		isGameId,
 		loadGame,
 		tableTitle,
@@ -512,7 +513,7 @@
 		{invite}
 		game={{ id: game, name: info?.name ?? 'Table', blurb: info?.blurb ?? '' }}
 		{info}
-		games={games()}
+		games={readyGames()}
 		config={tableConfig}
 		{expansions}
 		{practice}

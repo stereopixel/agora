@@ -21,6 +21,8 @@ export interface MatStat {
 	max?: number;
 	/** Painted icon URL matching the board's own artwork (takes precedence over `glyph`/`icon`). */
 	pic?: string;
+	/** `pic` lies on its side: its width for each unit of height (a train 3, a card 1.5). */
+	wide?: number;
 	glyph?: Glyph;
 	icon?: IconName;
 	/** What it means and why it matters, shown when it's asked about (else `label`). */

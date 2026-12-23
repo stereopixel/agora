@@ -1,0 +1,53 @@
+{
+	"pack": "mainline",
+	"files": {
+		"ogg": "mainline.ogg",
+		"mp3": "mainline.mp3"
+	},
+	"sprites": {
+		"mainline.card#1": {
+			"start": 0.12,
+			"dur": 0.7411
+		},
+		"mainline.card#2": {
+			"start": 0.9811,
+			"dur": 0.6802
+		},
+		"mainline.train": {
+			"start": 1.7813,
+			"dur": 0.6567
+		},
+		"mainline.point": {
+			"start": 2.558,
+			"dur": 0.6194
+		},
+		"mainline.whistle": {
+			"start": 3.2974,
+			"dur": 1.1041
+		},
+		"mainline.tunnel": {
+			"start": 4.5215,
+			"dur": 0.7682
+		},
+		"mainline.fail": {
+			"start": 5.4096,
+			"dur": 0.6924
+		},
+		"mainline.station": {
+			"start": 6.2221,
+			"dur": 0.8604
+		},
+		"mainline.ticket": {
+			"start": 7.2025,
+			"dur": 0.814
+		},
+		"mainline.stamp": {
+			"start": 8.1365,
+			"dur": 0.9454
+		},
+		"mainline.last": {
+			"start": 9.2019,
+			"dur": 1.4406
+		}
+	}
+}
