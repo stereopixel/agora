@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
 	import type { Placed } from '#lib/engine/marchwall.js';
+	import { seatVar } from '#lib/design/table/seats.js';
 	import TileArt from './TileArt.svelte';
 
 	interface Props {
@@ -24,8 +25,11 @@
 		bleed: number;
 		/** The tiles (`x,y`) to draw from their 2x files, when zoomed in that far; else null. */
 		sharp: Set<string> | null;
+		/** The tile (`x,y`) landing now: it drops into place. */
+		landing: string | null;
 	}
-	let { tiles, newest, transform, glide, moving, bleed, sharp }: Props = $props();
+	let { tiles, newest, transform, glide, moving, bleed, sharp, landing }: Props = $props();
+	const key = (t: Placed) => `${t.x},${t.y}`;
 
 	/** The lines between tiles, each edge once, so players can count tiles at a glance. */
 	const seams = $derived.by(() => {
@@ -43,18 +47,21 @@
 </script>
 
 <svg class="tiles" class:glide class:moving width="1" height="1" style:transform aria-hidden="true">
-	{#each tiles as t (`${t.x},${t.y}`)}
-		<rect x={t.x * 100 + 3} y={t.y * 100 + 5} width="100" height="100" class="shadow" />
+	{#each tiles as t (key(t))}
+		<rect
+			x={t.x * 100 + 3}
+			y={t.y * 100 + 5}
+			width="100"
+			height="100"
+			class="under"
+			class:landing={landing === key(t)}
+		/>
 	{/each}
-	{#each tiles as t (`${t.x},${t.y}`)}
+	{#each tiles as t (key(t))}
 		<g transform="translate({t.x * 100} {t.y * 100})">
-			<TileArt
-				layout={t.tile}
-				rot={t.rot}
-				layer="ground"
-				{bleed}
-				hd={!!sharp?.has(`${t.x},${t.y}`)}
-			/>
+			<g class:landing={landing === key(t)}>
+				<TileArt layout={t.tile} rot={t.rot} layer="ground" {bleed} hd={!!sharp?.has(key(t))} />
+			</g>
 		</g>
 	{/each}
 	<path d={seams} class="seams" />
@@ -65,12 +72,14 @@
 			width="98"
 			height="98"
 			class="newest"
-			style="--c: {newest.seat === null ? 'var(--mw-legal)' : `var(--seat-${newest.seat})`}"
+			style="--c: {newest.seat === null ? 'var(--mw-legal)' : seatVar(newest.seat)}"
 		/>
 	{/if}
-	{#each tiles as t (`${t.x},${t.y}`)}
+	{#each tiles as t (key(t))}
 		<g transform="translate({t.x * 100} {t.y * 100})">
-			<TileArt layout={t.tile} rot={t.rot} layer="up" {bleed} hd={!!sharp?.has(`${t.x},${t.y}`)} />
+			<g class:landing={landing === key(t)}>
+				<TileArt layout={t.tile} rot={t.rot} layer="up" {bleed} hd={!!sharp?.has(key(t))} />
+			</g>
 		</g>
 	{/each}
 </svg>
@@ -90,7 +99,7 @@
 	.glide {
 		transition: transform 0.45s ease;
 	}
-	.shadow {
+	.under {
 		fill: black;
 		opacity: 0.35;
 	}
@@ -108,7 +117,30 @@
 		vector-effect: non-scaling-stroke;
 		filter: drop-shadow(0 0 2px black);
 	}
+	.landing {
+		transform-box: fill-box;
+		transform-origin: center;
+		animation: land 0.5s cubic-bezier(0.3, 0, 0.6, 1);
+	}
+	@keyframes land {
+		from {
+			opacity: 0;
+			transform: translateY(-46px) scale(1.35);
+		}
+		25% {
+			opacity: 1;
+		}
+		68% {
+			transform: none;
+		}
+		82% {
+			transform: translateY(-3px) scale(1.02);
+		}
+	}
 	@media (prefers-reduced-motion: reduce) {
+		.landing {
+			animation: none;
+		}
 		.glide {
 			transition: none;
 		}

@@ -135,6 +135,15 @@ export interface PublicView {
 	/** Events ever logged: `events` keeps the latest. */
 	seq: number;
 	outcome: Place[] | null;
+	/** How the game went, once it is over (R10.4). */
+	tally: Tally | null;
+}
+
+export interface Tally {
+	/** Everyone's points after each tile placed, then after the final count. */
+	turns: number[][];
+	/** What each kind of feature paid each seat. */
+	from: Record<FeatureKind, number>[];
 }
 
 export interface PrivateView {

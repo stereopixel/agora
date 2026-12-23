@@ -1,61 +1,65 @@
 <!--
-	A Marchwall table for one seat (M16): the board takes the whole width on its countryside, the
-	players float small over its top corners, and the drawn tile (whoever drew it) and the turn bar
-	lie along the bottom. Every answer is in the
-	prompt bar. Moves are drafted on the board (a tap picks a space or a spot, the bar sends it),
-	and everything shown comes from the engine snapshot.
+	A Marchwall table for one seat, on the shared frame (docs/ui-standard.md): the map takes nearly
+	all the screen, the others in one row over it, and down your side the tile being placed with the
+	followers that could go with it, then what you hold. A turn is drafted on the map and sent with
+	one button in the bar. Everything shown comes from the engine snapshot.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
+	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
+	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import { useStory } from '../story.svelte.js';
 	import PromptAction from '#lib/design/PromptAction.svelte';
-	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import YourCard from '#lib/design/table/YourCard.svelte';
+	import SeatTile from '#lib/design/table/SeatTile.svelte';
+	import Stage from '#lib/design/table/Stage.svelte';
+	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
-	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
-	import PlayersPanel from '../PlayersPanel.svelte';
-	import StallNotice from '../StallNotice.svelte';
-	import { useSounds } from '../sounds.svelte.js';
-	import { voiceOf } from '#lib/audio/cue.js';
-	import FxLayer from '#lib/fx/FxLayer.svelte';
-	import { FxPlayer } from '#lib/fx/fx.svelte.js';
-	import { urgency } from '../urgency.js';
-	import { GameTable } from '../table.svelte.js';
-	import { list, work } from '../watch.svelte.js';
+	import { sfx } from '#lib/audio/browser.svelte.js';
 	import {
 		pieceKey,
 		type Action,
-		type Follower,
 		type Feature,
-		type Event,
 		type Piece,
 		type PrivateView,
 		type PublicView
 	} from '#lib/engine/marchwall.js';
-	import { useTutorial } from '#lib/tutorial/context.svelte.js';
-	import { barWords, turnButtons } from './bar.js';
-	import { finalPoints, followerKey } from './beats.js';
-	import { pieceName } from './geometry.js';
-	import { useBeats } from './beats.svelte.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
+	import { watchChange } from '../changes.svelte.js';
+	import { useNewsFeed } from '../feeds.svelte.js';
+	import type { NewsItem } from '../news.js';
+	import { useSounds } from '../sounds.svelte.js';
+	import StallNotice from '../StallNotice.svelte';
+	import { GameTable } from '../table.svelte.js';
+	import { urgency } from '../urgency.js';
+	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
 	import Board from './Board.svelte';
-	import DrawnTile from './DrawnTile.svelte';
+	import Discarded from './Discarded.svelte';
+	import { Draft } from './draft.svelte.js';
+	import { claimsOf, sameFeature } from './features.js';
+	import { finalPoints } from './final.js';
 	import HowToPlay from './HowToPlay.svelte';
-	import Log from './Log.svelte';
+	import { marksFor } from './marks.js';
+	import { matFor, myStats } from './mat.js';
+	import { newsItem } from './news.js';
+	import { followerHref } from './px.js';
 	import Reference from './Reference.svelte';
+	import Rivals from './Rivals.svelte';
 	import { layoutOf } from './rulebook.js';
+	import Claims from './side/Claims.svelte';
+	import TurnPanel from './side/TurnPanel.svelte';
+	import SidePanel from './SidePanel.svelte';
+	import { confirmLabel, turnWords } from './status.js';
+	import { endCue, storyFor, type Scene } from './story.js';
 	import TileThumb from './TileThumb.svelte';
-	import Scores from './Scores.svelte';
-	import Players, { type Player } from './Players.svelte';
-	import TurnButtons from './TurnButtons.svelte';
-	import { useDraft } from './draft.svelte.js';
-	import { useKeptNews } from './kept.svelte.js';
-	import { lastDone } from './news.js';
-	import { turnTrack } from './track.js';
-	import { PACK, endCue } from './sounds.js';
-	import { useBed } from '#lib/audio/beds.svelte.js';
+	import { heldView, standing } from './told.js';
+	import { breakdownOf, trendOf } from './trend.js';
 
-	type Props = TableProps<Action>;
 	let {
 		rs,
 		act,
@@ -66,7 +70,7 @@
 		again = null,
 		practice = false,
 		skins
-	}: Props = $props();
+	}: TableProps<Action> = $props();
 	const watch = new GameTable<PublicView, PrivateView, Action>(() => ({
 		rs,
 		act,
@@ -75,112 +79,93 @@
 		voteKick,
 		skins
 	}));
+	const root = $derived(artRoot('marchwall', watch.art));
+	provideArt(() => root);
+	const { name, who, avatar } = watch;
 	const tutorial = useTutorial();
-	const { name, who, isBot, online, avatar } = watch;
-	provideArt(() => artRoot('marchwall', watch.art));
+	const me = $derived(watch.snap?.me ?? rs.seat ?? 0);
+	let wide = $state(false);
+	let tab = $state('turn');
 
-	const snap = $derived(rs.snapshot);
-	const pub = $derived(watch.pub);
-	const me = $derived(snap?.me ?? rs.seat ?? 0);
-	const draft = useDraft({
-		pub: () => pub,
-		previews: () => watch.priv?.previews ?? [],
-		// kept while a move is on its way (the bar's buttons wait), so nothing on the board blinks
-		legal: () => watch.legal,
-		me: () => me,
-		who: (s) => name(s)
-	});
-	/** The pixel effects over the board (docs/fx.md); `FxLayer` draws them. */
-	const fxPlayer = new FxPlayer((seat) => (seat == null ? {} : voiceOf(seat, me, pub?.seats ?? 2)));
-	$effect(() => () => fxPlayer.clear());
-	const beat = useBeats({
-		pub: () => pub,
-		me: () => me,
-		fx: (c, seed) => fxPlayer.playAll(c, seed)
-	});
-	// the countryside under it all, and the music dipping while a beat is up
-	useBed('marchwall', () => beat.now !== null);
-	useSounds<Event>({
-		packs: [PACK],
-		myTurn: () => watch.legal.length > 0,
-		view: () => pub,
-		// every other event is a beat, and sounds with it
-		map: (events) =>
-			events.some((e) => e.kind === 'finished') && pub?.outcome ? [endCue(pub.outcome, me)] : []
-	});
+	// ---- what just happened: told a step at a time; the table shows what the story has reached ----
 
-	const waitingNames = $derived(watch.waiting.map(name));
-	/** What the map says: a tapped follower's earnings, or how to read the numbers. */
-	function mapHint(): string {
-		if (inspected && inspectedEarned) {
-			const role = pieceName(inspected.piece);
-			const who = inspected.seat === me ? 'Your' : `${name(inspected.seat)}'s`;
-			return inspectedEarned.won
-				? `${who} ${role} on a ${inspectedEarned.kind} earned ${inspectedEarned.points}.`
-				: `${who} ${role} on a ${inspectedEarned.kind} earned nothing.`;
-		}
-		return 'Points each follower earned. Tap one to see its feature.';
+	interface Shown {
+		pub: PublicView | null;
+		priv: PrivateView | null;
+		legal: Action[];
 	}
-	/** What the bar says: the runtime's rounds in its words, otherwise the game's. */
-	const status = $derived.by((): { text: string; hint: string; tone: 'turn' | 'wait' | 'work' } => {
-		if (looking) {
-			return { text: 'The final board', hint: mapHint(), tone: 'wait' };
-		}
-		if (beat.counting) {
-			return { text: 'Counting the last points', hint: 'Unfinished features score.', tone: 'wait' };
-		}
-		const shared = watch.activityStatus(!!pub, {
-			setup: 'Shuffling the tiles',
-			shuffling: `${list(waitingNames)} ${waitingNames.length > 1 ? 'are' : 'is'} shuffling the tiles`,
-			revealing: 'Turning a tile over',
-			drawing: 'Drawing a tile'
-		});
-		if (shared || !pub) return { hint: '', ...(shared ?? work('Setting up the table')) };
-		const words = barWords(draft.words(pub));
-		return { text: words.headline, hint: words.hint, tone: draft.move ? 'turn' : 'wait' };
+	const story = useStory<Shown>({ game: 'marchwall', motion: () => watch.motion });
+	const director = story.director;
+	const live = $derived<Shown>({
+		pub: watch.pub ?? null,
+		priv: watch.priv ?? null,
+		legal: watch.legal
 	});
-	/** A claimed feature picked in the scores panel, shown on the board. */
-	let shown = $state.raw<Feature | null>(null);
-	/** Looking at the final board instead of the results. */
-	let looking = $state(false);
-	/** The follower tapped on the final map. */
-	let inspected = $state.raw<Follower | null>(null);
-	const showFinalTally = $derived(
-		(looking || (!!tutorial?.active && pub?.phase === 'finished' && !beat.counting)) && !!pub
+	const told = $derived(director.scene ?? live);
+	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
+	watchChange(
+		(): PublicView | null => watch.pub ?? null,
+		(prev, now) => {
+			if (!now) return;
+			if (prev && now.seq < prev.seq) return director.skip();
+			director.play(
+				storyFor(prev, now, { me, who, root }),
+				untrack(() => live)
+			);
+			if (prev && !prev.outcome && now.outcome) {
+				const outcome = now.outcome;
+				director.whenShown(() => void sfx().playAll([endCue(outcome, me)]));
+			}
+		}
 	);
-	const earned = $derived(showFinalTally && pub ? finalPoints(pub.events, pub.followers) : null);
-	const inspectedEarned = $derived(
-		inspected && earned ? (earned.get(followerKey(inspected)) ?? null) : null
-	);
-	$effect(() => {
-		void pub?.board.length;
-		untrack(() => (shown = null));
-	});
+	/** A story holds the bar and the next turn until it has been told. */
+	const telling = $derived(story.telling);
 
-	/** The bar's confirm: the next step of the turn, or the one action that plays it. */
-	const buttons = $derived(
-		turnButtons({
-			move: draft.move,
-			sends: draft.sends,
+	/** What is drawn: the update being told, with what the story has yet to tell held back. */
+	const pub = $derived(told.pub && heldView(told.pub, director.held));
+	const over = $derived(pub?.phase === 'finished');
+
+	// ---- your turn -------------------------------------------------------------------------------
+
+	const draft = new Draft({
+		pub: () => told.pub,
+		previews: () => told.priv?.previews ?? [],
+		legal: () => (telling ? [] : told.legal),
+		me: () => me,
+		who
+	});
+	const marks = $derived(
+		marksFor({
+			myMove: draft.myMove && !rs.busy,
 			drafted: !!draft.space,
-			gain: draft.verdict?.gain ?? 0,
-			picked: draft.choice?.open ? draft.choice : null,
-			me
+			choices: draft.choices,
+			chosen: !!draft.choice
 		})
 	);
+	useSounds({
+		packs: ['marchwall'],
+		myTurn: () => draft.myMove
+	});
 
-	type MarchwallGuardUi = {
+	type Guard = {
 		space?: [number, number];
 		rot?: number;
 		spot?: string | null;
 		allowTurn?: boolean;
 		allowConfirm?: boolean;
 	};
-	const guardUi = $derived((tutorial?.guard?.ui ?? null) as MarchwallGuardUi | null);
+	const guard = $derived((tutorial?.guard?.ui ?? null) as Guard | null);
+	/** The tutorial asks for something else: it says so and nothing changes. */
+	function barred(wrong: (g: Guard) => boolean): boolean {
+		if (!tutorial?.active) return false;
+		if (tutorial.interactive && !(guard && wrong(guard))) return false;
+		tutorial.nudge();
+		return true;
+	}
 	$effect(() => {
 		if (!tutorial?.active) return;
 		const next = {
-			move: draft.move,
+			myMove: draft.myMove,
 			space: draft.space,
 			turned: draft.turned,
 			chosen: draft.choice ? pieceKey(draft.choice.piece) : null
@@ -188,267 +173,325 @@
 		untrack(() => tutorial.reportDraft(next));
 	});
 
-	function tapSpace(x: number, y: number) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive) return tutorial.nudge();
-			if (guardUi?.space && (guardUi.space[0] !== x || guardUi.space[1] !== y))
-				return tutorial.nudge();
-		}
-		draft.tapSpace(x, y);
+	function lay(x: number, y: number) {
+		if (rs.busy || barred((g) => !!g.space && (g.space[0] !== x || g.space[1] !== y))) return;
+		if (draft.space?.x === x && draft.space.y === y) return turnTile();
+		askedFor = null;
+		draft.lay(x, y);
+		if (!wide) tab = 'turn';
 	}
-
 	function turnTile() {
-		if (tutorial?.active && (!tutorial.interactive || guardUi?.allowTurn === false)) {
-			return tutorial.nudge();
-		}
+		if (rs.busy || barred((g) => g.allowTurn === false)) return;
+		const was = draft.space?.rot ?? draft.turned;
 		draft.turn();
+		if ((draft.space?.rot ?? draft.turned) !== was)
+			director.whenShown(() => void sfx().playAll([{ id: 'marchwall.turn' }]));
+	}
+	function send(piece: Piece) {
+		if (rs.busy || barred((g) => 'spot' in g && g.spot !== pieceKey(piece))) return;
+		draft.send(piece);
+	}
+	function confirm() {
+		const a = draft.action;
+		if (!a || rs.busy) return;
+		const wrong = (g: Guard) =>
+			g.allowConfirm === false ||
+			(!!g.space && (a.x !== g.space[0] || a.y !== g.space[1])) ||
+			(g.rot !== undefined && a.rot !== g.rot) ||
+			('spot' in g && (a.deploy ? pieceKey(a.deploy) : null) !== g.spot);
+		if (barred(wrong)) return;
+		void watch.play(a);
+	}
+	function onkeydown(e: KeyboardEvent) {
+		if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+		const el = e.target as HTMLElement | null;
+		if (el?.closest('input, textarea, select, dialog')) return;
+		if (e.key === 'Escape' && (draft.space || askedFor)) {
+			draft.clear();
+			askedFor = null;
+		} else if (e.key.toLowerCase() === 'r' && draft.myMove) turnTile();
+		else if (e.key === 'Enter' && draft.space && !el?.closest('button, a, [role="button"]'))
+			confirm();
+		else return;
+		e.preventDefault();
 	}
 
-	function tapSpot(p: Piece) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive) return tutorial.nudge();
-			if (guardUi && 'spot' in guardUi && guardUi.spot !== pieceKey(p)) return tutorial.nudge();
-		}
-		draft.tapSpot(p);
-	}
+	// ---- looking at the map ----------------------------------------------------------------------
 
-	function go(deploy: Piece | null = null) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || guardUi?.allowConfirm === false) return tutorial.nudge();
-			if (
-				draft.move === 'place' &&
-				guardUi?.space &&
-				(draft.space?.x !== guardUi.space[0] || draft.space?.y !== guardUi.space[1])
-			) {
-				return tutorial.nudge();
-			}
-			if (
-				draft.move === 'place' &&
-				guardUi?.rot !== undefined &&
-				draft.space?.rot !== guardUi.rot
-			) {
-				return tutorial.nudge();
-			}
-			if (draft.move === 'deploy' && guardUi && 'spot' in guardUi) {
-				const pickedKey = deploy ? pieceKey(deploy) : null;
-				if (pickedKey !== guardUi.spot) return tutorial.nudge();
-			}
-		}
-		const action = draft.confirm(deploy);
-		if (action) void watch.play(action);
-	}
-
-	const news = useKeptNews(() => pub, who);
-
-	const seats = $derived(
-		(pub?.scores ?? []).map((score, s) => ({
-			name: name(s),
-			avatar: avatar(s),
-			bot: isBot(s),
-			online: isBot(s) || online(s) || s === me,
-			score,
-			supply: pub!.supply[s],
-			awaited: (snap?.waitingOn ?? []).includes(s)
-		}))
-	);
-	const players = $derived<Player[]>(
-		seats.map((s, seat) => ({
-			seat,
-			name: s.name,
-			avatar: s.avatar,
-			profile: watch.publicProfile(seat),
-			bot: s.bot,
-			online: s.online,
-			score: s.score,
-			supply: s.supply,
-			turn: pub?.phase === 'placing' && pub.turn === seat,
-			last: pub ? lastDone(pub.events, seat) : null
-		}))
-	);
-	const track = $derived(pub ? turnTrack(pub.phase, draft.move) : []);
-	/** The rulebook's crest: the walled town with a banner. */
-	const CREST = layoutOf('town-four-banner');
-	/** The tile of this turn, shown beside the prompt once it is on the board. */
-	const justLaid = $derived(pub?.placed != null ? pub.board[pub.placed] : null);
-	/** Who laid the newest tile: it wears their colour on the board. */
-	const placer = $derived(pub?.events.findLast((e) => e.kind === 'placed')?.seat ?? null);
-	/** A player whose followers the board picks out (their panel was tapped). */
+	/** The feature asked about, found again as it grows. */
+	let askedFor = $state.raw<Feature | null>(null);
+	const asked = $derived((askedFor && pub?.features.find((f) => sameFeature(f, askedFor))) ?? null);
+	const claims = $derived(pub ? claimsOf(pub.features, me) : []);
 	let spotlit = $state<number | null>(null);
-	const over = $derived(watch.over);
+	const pick = (seat: number) => (spotlit = spotlit === seat ? null : seat);
+	const placer = $derived(pub?.events.findLast((e) => e.kind === 'placed')?.seat ?? null);
+	/** The results are put away to look at the finished map. */
+	let atMap = $state(false);
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'tampered with the deck'));
-	const shownDiscard = $derived(beat.now?.beat.kind === 'discard' ? beat.now.beat : null);
+	const earned = $derived(
+		over && pub && !director.playing ? finalPoints(pub.events, pub.followers) : null
+	);
+
+	const hold = $derived<FrameSection>({
+		id: 'claims',
+		label: 'You hold',
+		count: wide ? 0 : claims.length
+	});
+	const sections = $derived<FrameSection[]>(over ? [hold] : [{ id: 'turn', label: 'Tile' }, hold]);
+	$effect(() => {
+		if (over) tab = 'claims';
+	});
+	/** When you play, while someone else does. */
+	const next = $derived.by(() => {
+		if (!pub) return '';
+		const away = (me - pub.turn + pub.seats) % pub.seats;
+		return away === 1
+			? 'You play next.'
+			: `You play after ${name((me - 1 + pub.seats) % pub.seats)}.`;
+	});
+	/** On a phone, the sheet opens where a tutorial step points. */
+	$effect(() => {
+		const at = tutorial?.target ?? '';
+		if (wide) return;
+		if (/^(drawn-tile|tiles-left|send:)/.test(at)) tab = 'turn';
+		else if (at === 'claims') tab = 'claims';
+	});
+
+	// ---- what to say -----------------------------------------------------------------------------
+
+	const words = $derived(
+		pub && draft.myMove
+			? turnWords({
+					pub,
+					me,
+					myMove: true,
+					drafted: !!draft.space,
+					fits: draft.fits,
+					verdict: draft.verdict,
+					choice: draft.choice,
+					choices: draft.choices
+				})
+			: null
+	);
+	const status = $derived.by((): Status => {
+		if (telling && director.step) return { text: director.step.title, tone: 'wait' };
+		const waiting = watch.waiting.map(name);
+		const shared = watch.activityStatus(!!pub, {
+			setup: 'Shuffling the tiles',
+			shuffling: `${list(waiting)} ${waiting.length > 1 ? 'are' : 'is'} shuffling the tiles`,
+			revealing: 'Turning a tile over',
+			drawing: 'Drawing a tile'
+		});
+		if (over && pub) return wait('The map is finished');
+		if (shared || !pub) return shared ?? work('Setting up the table');
+		if (words) return turn(words.headline);
+		return wait(`${name(pub.turn)} is placing a tile`);
+	});
+	const hint = $derived.by(() => {
+		if (telling && director.step) return director.step.sub ?? '';
+		if (over) return 'The number over each follower is what it earned at the end.';
+		if (words && !rs.busy) return words.hint;
+		return director.note ?? '';
+	});
+	const news = useNewsFeed({
+		seq: () => watch.pub?.seq ?? null,
+		events: () => watch.pub?.events ?? [],
+		build: (fresh) => fresh.map((e) => newsItem(e, who)).filter((x): x is NewsItem => x !== null)
+	});
+	const CREST = layoutOf('town-four-banner');
 </script>
 
-{#snippet panel(id: string)}
-	{#if id === 'scores'}
-		<Scores
-			{seats}
-			{me}
-			features={pub?.phase === 'finished' ? null : (pub?.features ?? [])}
-			{shown}
-			onshow={(f) => (shown = shown === f ? null : f)}
-		/>
-	{:else if id === 'players'}
-		<PlayersPanel {watch} seats={seats.map((_, i) => i)} />
-	{:else}
-		<Log events={pub?.events ?? []} {who} />
-	{/if}
-{/snippet}
+<svelte:window {onkeydown} />
 
-{#snippet notice()}
-	<StallNotice {watch} />
-{/snippet}
+{#snippet panel(_id: string)}<SidePanel events={pub?.events ?? []} {me} {who} />{/snippet}
+{#snippet notice()}<StallNotice {watch} />{/snippet}
+{#snippet reference()}<Reference seat={me} />{/snippet}
+{#snippet rules()}<HowToPlay />{/snippet}
+{#snippet crest()}<TileThumb layout={CREST} size="2.6rem" />{/snippet}
 
-{#snippet action()}
-	{#if looking}
-		<PromptAction
-			label="Back to results"
-			onclick={() => {
-				looking = false;
-				inspected = null;
-			}}
-		/>
-	{:else if beat.counting}
-		<PromptAction label="Show results" onclick={beat.skip} />
-	{:else if draft.move}
-		<TurnButtons
-			back={buttons.back}
-			confirm={buttons.confirm?.label ?? null}
-			disabled={rs.busy}
-			onback={draft.back}
-			onconfirm={() => go(buttons.confirm?.piece ?? null)}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet top()}
-	<Players
-		{players}
-		{me}
-		{spotlit}
-		onspotlight={(seat) => (spotlit = spotlit === seat ? null : seat)}
-	/>
-{/snippet}
-
-{#snippet bottom()}
-	<div class="flex items-end gap-2">
-		<DrawnTile
-			layout={pub?.drawn ?? justLaid?.tile ?? null}
-			rot={pub?.drawn != null ? (draft.space?.rot ?? draft.turned) : (justLaid?.rot ?? 0)}
-			seat={pub?.turn ?? null}
-			onturn={draft.move === 'place' ? turnTile : null}
-			left={pub?.pile ?? null}
-		/>
-		<TurnBar
-			class="min-w-0 flex-1"
-			headline={status.text}
-			hint={status.hint}
-			tone={status.tone}
-			seats={status.tone === 'wait' ? watch.waiting : []}
-			phases={track}
-			urgency={urgency({
-				tone: status.tone,
-				busy: rs.busy,
-				open: draft.move === 'place' && !draft.space
-			})}
-			action={draft.move || beat.counting || looking ? action : undefined}
-			notice={watch.notice ? notice : undefined}
-		/>
-	</div>
-{/snippet}
-
-{#snippet discarded()}
-	{#if shownDiscard}
-		<div class="flex h-full items-center justify-center">
-			<div class="plate flex items-center gap-3 p-3">
-				<DrawnTile
-					layout={shownDiscard.tile}
-					rot={0}
-					seat={shownDiscard.seat}
-					onturn={null}
-					left={null}
-				/>
-				<p class="max-w-48 text-sm font-semibold">This tile fits nowhere: back in the box.</p>
-			</div>
+{#snippet head(_: { short: boolean })}
+	{#if pub}
+		<div data-mat-seat={me} data-tut="my-mat">
+			<YourCard
+				seat={me}
+				score={pub.scores[me]}
+				scoreLabel="points"
+				stats={myStats(pub, me, followerHref(root, me))}
+				avatar={avatar(me)}
+				profile={watch.publicProfile(me)}
+				turn={draft.myMove}
+				onshow={() => pick(me)}
+				showing={spotlit === me}
+			/>
 		</div>
 	{/if}
 {/snippet}
 
-{#snippet reference()}
-	<Reference {track} seat={me} />
+{#snippet you()}
+	{#if pub}
+		<SeatTile
+			mat={matFor(pub, me, (s) => followerHref(root, s))}
+			name="You"
+			avatar={avatar(me)}
+			profile={watch.publicProfile(me)}
+			you
+			turn={draft.myMove}
+			{over}
+			compact
+			points
+			showing={spotlit === me}
+			tut="my-mat"
+			action="Show your followers on the map"
+			onclick={() => pick(me)}
+		/>
+	{/if}
 {/snippet}
 
-{#snippet crest()}
-	<TileThumb layout={CREST} size="3rem" />
+{#snippet opponents({ wide: w, short }: { wide: boolean; short: boolean })}
+	{#if pub}
+		<Rivals {watch} {pub} {me} detail={w && !short} live={!telling} {spotlit} onshow={pick} />
+	{/if}
 {/snippet}
 
-{#snippet rules()}
-	<HowToPlay />
+{#snippet section(id: string)}
+	{#if pub}
+		{#if id === 'turn'}
+			<TurnPanel
+				{draft}
+				drawn={pub.drawn}
+				left={pub.pile}
+				turnKey="{pub.board.length}:{pub.drawn}"
+				seat={pub.turn}
+				supply={pub.supply[me]}
+				{who}
+				{next}
+				onturn={turnTile}
+				onsend={(c) => c && send(c.piece)}
+			/>
+		{:else}
+			<div data-tut="claims">
+				<Claims {claims} {asked} {me} {who} onask={(f) => (askedFor = f)} />
+			</div>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet answers()}
+	{#if telling}
+		<StoryControls {director} over={!!ending} yours={live.legal.length > 0} brief={!wide} />
+	{:else if ending && atMap}
+		<PromptAction label="Back to the results" onclick={() => (atMap = false)} />
+	{:else}
+		<div class="flex min-h-11 shrink-0 items-center justify-end gap-2 pe-1.5">
+			{#if draft.space}
+				<PromptAction
+					label={wide ? 'Take it back' : 'Back'}
+					quiet
+					disabled={rs.busy}
+					tut="turn-back"
+					onclick={() => !barred(() => false) && draft.clear()}
+				/>
+				{#if !wide && draft.fits > 1}
+					<PromptAction label="Turn" quiet disabled={rs.busy} tut="turn-tile" onclick={turnTile} />
+				{/if}
+				<PromptAction
+					label={confirmLabel(draft, !wide)}
+					disabled={rs.busy}
+					tut="turn-confirm"
+					onclick={confirm}
+				/>
+			{:else if wide && director.last && watch.motion && !director.playing}
+				<ReplayButton {director} />
+			{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet bar({ short, wide: w }: { wide: boolean; short: boolean })}
+	<TurnBar
+		headline={status.text}
+		{hint}
+		tone={status.tone}
+		seats={!telling && status.tone === 'wait' ? watch.waiting : []}
+		stacked={short || !w}
+		slim={w && !short}
+		urgency={telling
+			? undefined
+			: urgency({ tone: status.tone, busy: rs.busy, open: !draft.space })}
+		action={answers}
+		notice={watch.notice ? notice : undefined}
+	/>
+{/snippet}
+
+{#snippet board()}
+	<Stage {news}>
+		{#snippet children(room)}
+			{#if pub}
+				<Board
+					{room}
+					board={pub.board}
+					features={pub.features}
+					followers={pub.followers}
+					stands={standing(told.pub!, director.held)}
+					held={director.held}
+					landed={director.landed}
+					{scene}
+					pace={director.pace}
+					draft={draft.space}
+					spaces={draft.spaces}
+					rotAt={(x, y) => draft.rotAt(x, y)}
+					drawn={pub.drawn}
+					{marks}
+					choices={draft.choices}
+					chosen={draft.choice?.piece ?? null}
+					{placer}
+					{spotlit}
+					{asked}
+					{earned}
+					{me}
+					avatar={avatar(me) ?? null}
+					{who}
+					onspace={lay}
+					onspot={send}
+					onask={(f) => (askedFor = sameFeature(f, askedFor) ? null : f)}
+				/>
+				{#if scene?.kind === 'discard'}<Discarded tile={scene.tile} />{/if}
+			{/if}
+		{/snippet}
+	</Stage>
 {/snippet}
 
 <GameShell
 	title="Marchwall"
-	theme={watch.theme}
 	subtitle={practice ? 'Practice' : rs.code}
+	theme={watch.theme}
 	code={!practice}
-	panels={[
-		{ id: 'scores', label: 'Scores', icon: 'trophy' },
-		{ id: 'log', label: 'Log', icon: 'list' },
-		{ id: 'players', label: 'Players', icon: 'people' }
-	]}
+	panels={[{ id: 'log', label: 'Log', icon: 'list' }]}
 	{panel}
 	{reference}
+	{rules}
 	{crest}
-	tone="plate"
-	rail={false}
 	onLeave={leave}
 	{practice}
-	{over}
+	over={watch.over}
 	{home}
-	{rules}
 >
-	<div class="flex min-h-0 flex-1 flex-col">
-		<Stage {news} status={top} statusWidth="100%" prompt={bottom} over={discarded}>
-			{#snippet fx()}<FxLayer player={fxPlayer} contained />{/snippet}
-			{#snippet children(room: StageRoom)}
-				<Board
-					{room}
-					board={pub?.board ?? []}
-					followers={pub?.followers ?? []}
-					spaces={draft.spaces}
-					draft={draft.space}
-					drawn={pub?.drawn ?? null}
-					gain={draft.verdict?.gain ?? 0}
-					placed={pub?.placed ?? null}
-					{placer}
-					{spotlit}
-					ended={pub?.phase === 'finished'}
-					ghost={draft.ghost}
-					choices={draft.choices}
-					chosen={draft.choice?.piece ?? null}
-					lit={draft.choice?.feature.members ?? inspectedEarned?.members ?? shown?.members ?? null}
-					beat={beat.now}
-					{me}
-					onspace={tapSpace}
-					onspot={(p: Piece) => tapSpot(p)}
-					onconfirm={() => go(buttons.confirm?.piece ?? null)}
-					tally={earned}
-					onfollower={(f: Follower) => (inspected = inspected === f ? null : f)}
-				/>
-			{/snippet}
-		</Stage>
-	</div>
-
-	{#if ending && !beat.counting && !looking && !tutorial?.active}
+	<TableFrame bind:wide bind:tab {opponents} {you} {head} {sections} {section} {board} {bar} />
+	{#if ending && pub && !director.playing && !tutorial?.active && !atMap}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
 			tone={ending.tone}
 			standings={ending.standings}
 			rule="Most points wins"
+			trend={trendOf(pub)}
+			breakdown={breakdownOf(pub)}
+			rowLabel="Points from"
+			breakdownLabel="where the points came from"
+			look={{ label: 'Look at the map', onclick: () => (atMap = true) }}
 			{home}
 			{again}
-			look={{ label: 'Look at the map', onclick: () => (looking = true) }}
 		/>
 	{/if}
+	<MotionLayer {director} />
 </GameShell>

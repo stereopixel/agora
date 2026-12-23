@@ -119,6 +119,8 @@ legal placement of the drawn tile would complete (R6) before it is placed.
   - **Field (R13.5):** 3 points per completed town adjacent to it. Fields are scored only here.
 - **R10.2** Followers are not returned during final scoring, and no feature is scored twice.
 - **R10.3** The player with the most points wins. If players are tied, they are joint winners.
+- **R10.4** Once the game is over the table shows how it went: every player's points after each tile
+  placed and after the final count, and what each kind of feature paid them. It changes no rule.
 
 ## R11 Setup and seat order
 

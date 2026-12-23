@@ -1,7 +1,7 @@
 /**
  * The `marchwall` pack, from recordings: wooden tiles and pieces on a table, and the land the
- * tiles make (a town's fanfare, a road's steps, a priory's deep bell, a field's sheep). What the
- * shared effects already sound (the puff of a follower going home) lives in the `fx` pack.
+ * tiles make (a town's fanfare, a road's steps, a priory's deep bell, a field's sheep). Points are
+ * counted on a small bell that climbs; followers walk home on gravel.
  */
 import type { Recipe, Take } from '../layers.js';
 
@@ -27,6 +27,25 @@ export const MARCHWALL: Record<string, Recipe> = {
 		room: 0.05,
 		layers: [{ src: 'qubodup-impact/Wood.ogg', to: 0.3, pitch, fadeOut: 0.08, hp: 300 }]
 	})),
+	// a tile turned in the hand: its edge brushes the table
+	'marchwall.turn': {
+		kind: 'ui',
+		layers: [
+			{ src: 'rubberduck-100/wooden_02.ogg', to: 0.16, fadeOut: 0.08, pitch: 4, gain: -10, hp: 400 }
+		]
+	},
+	// one point counted: a small warm bell; the story climbs it
+	'marchwall.point': {
+		kind: 'world',
+		room: 0.12,
+		layers: [{ src: 'pwl-bells/ding2.flac', pitch: -5, gain: -8, to: 0.4, fadeOut: 0.28 }]
+	},
+	// followers off home: two steps on gravel
+	'marchwall.home': {
+		kind: 'world',
+		room: 0.08,
+		layers: [{ src: 'tinyworlds-steps/gravel.ogg', to: 0.62, fadeOut: 0.12, gain: -5 }]
+	},
 	// a town walled in: the first second of a fanfare from its walls (the second in the file)
 	'marchwall.town': {
 		kind: 'world',

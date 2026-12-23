@@ -1,8 +1,8 @@
 /**
- * The board's camera in motion. Until you move it, it keeps the whole board and the room round it
- * in view. Once you have, it keeps your view, and only moves by itself to show what would
- * otherwise be missed: a tile laid out of sight, and the new tile close up while you send a
- * follower (then back). The "whole board" button hands it back.
+ * The map's camera in motion. The map grows all game, so it pans and zooms on every screen; until
+ * you move it, it keeps the whole map and the room round it in view. It moves by itself only to
+ * show what would otherwise be missed: a tile laid out of sight, a feature being scored or asked
+ * about, and, on a map too small to tap a spot on, the tile you are laying (then back).
  */
 import { untrack } from 'svelte';
 import type { Placed } from '#lib/engine/marchwall.js';
@@ -14,17 +14,24 @@ import {
 	inView,
 	pan,
 	zoomAt,
+	ZOOM_SPOTS,
 	type Box,
 	type Camera
 } from './camera.js';
+
+type Cell = { x: number; y: number };
 
 export interface CameraSource {
 	box: () => Box;
 	board: () => Placed[];
 	/** Spaces the drawn tile may take, when it is yours to place. */
-	spaces: () => { x: number; y: number }[];
-	/** The tile you are sending a follower to, if you are. */
-	close: () => Placed | null;
+	spaces: () => Cell[];
+	/** The tile you are laying, if you are. */
+	close: () => Cell | null;
+	/** Tiles to have in view now (a feature being scored). */
+	focus: () => Cell[] | null;
+	/** The map is finished: no room is kept round it for more. */
+	over: () => boolean;
 }
 
 export function useCamera(o: CameraSource) {
@@ -32,19 +39,22 @@ export function useCamera(o: CameraSource) {
 	let glide = $state(false);
 	let started = false;
 	let tiles = 0;
-	/** The player has moved the board since it last showed everything. */
+	/** The player has moved the map since it last showed everything. */
 	let own = false;
+	/** Where it was before it came close to your tile. */
 	let before: Camera | null = null;
 
 	const move = (next: Camera, smooth: boolean) => {
 		glide = smooth && started;
 		cam = next;
 	};
-	const everything = () => fit(cellsRect(o.board().flatMap(around)), o.box());
+	const everything = () =>
+		fit(cellsRect(o.over() ? o.board() : o.board().flatMap(around)), o.box());
 
 	$effect(() => {
 		const box = o.box();
 		const board = o.board();
+		void o.over();
 		if (!box.w || !box.h || !board.length) return;
 		untrack(() => {
 			if (!started || (!own && !before)) {
@@ -59,14 +69,15 @@ export function useCamera(o: CameraSource) {
 		});
 	});
 
+	const close = $derived(o.close());
 	$effect(() => {
-		const target = o.close();
-		const box = o.box();
-		if (!box.w) return;
+		const target = close;
 		untrack(() => {
+			if (!o.box().w) return;
 			if (target) {
+				if (cam.z >= ZOOM_SPOTS && inView(cam, o.box(), target)) return;
 				before ??= cam;
-				move(closeOn(target, box, before), true);
+				move(closeOn(target, o.box(), cam), true);
 			} else if (before) {
 				move(own ? before : everything(), true);
 				before = null;
@@ -74,7 +85,25 @@ export function useCamera(o: CameraSource) {
 		});
 	});
 
-	// Your turn to place with every space out of sight: show the board.
+	const focus = $derived(o.focus());
+	let looking = false;
+	$effect(() => {
+		const cells = focus;
+		untrack(() => {
+			const box = o.box();
+			if (!box.w || !started) return;
+			if (cells?.length) {
+				if (cells.every((c) => inView(cam, box, c))) return;
+				looking = true;
+				move(fit(cellsRect(cells.flatMap(around)), box, cam.z), true);
+			} else if (looking) {
+				looking = false;
+				if (!own) move(everything(), true);
+			}
+		});
+	});
+
+	// your turn with every space out of sight: show the map
 	const choosing = $derived(o.spaces().length > 0);
 	$effect(() => {
 		if (!choosing) return;
@@ -100,13 +129,8 @@ export function useCamera(o: CameraSource) {
 		},
 		all: () => {
 			own = false;
+			before = null;
 			move(everything(), true);
-		},
-		last: () => {
-			const p = o.board().at(-1);
-			if (!p) return;
-			own = true;
-			move({ ...cam, x: p.x * 100 + 50, y: p.y * 100 + 50 }, true);
 		}
 	};
 }

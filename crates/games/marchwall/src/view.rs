@@ -86,6 +86,25 @@ pub struct PublicView {
     pub events: Vec<Event>,
     pub seq: u32,
     pub outcome: Option<Standings>,
+    /// R10.4: how the game went, once it is over.
+    pub tally: Option<Tally>,
+}
+
+/// R10.4: how the game went, for the results.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Tally {
+    /// Everyone's points after each tile placed, then after the final count.
+    pub turns: Vec<Vec<u32>>,
+    /// What each kind of feature paid each seat.
+    pub from: Vec<Earned>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct Earned {
+    pub road: u32,
+    pub town: u32,
+    pub priory: u32,
+    pub field: u32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -118,6 +137,7 @@ pub(crate) fn public(g: &Marchwall, pk: &PublicKnowledge) -> PublicView {
         events: g.events.clone(),
         seq: g.seq,
         outcome: g.outcome.clone(),
+        tally: g.outcome.as_ref().map(|_| g.tally.clone()),
     }
 }
 

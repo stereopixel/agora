@@ -2,6 +2,7 @@
 
 mod common;
 
+use agora_core::Game;
 use common::{Table, canon, id, sig, turn_for};
 use game_marchwall::board::{Board, Feature, FeatureKind, Grid, Placed, features, fields, fits};
 use game_marchwall::rules::{field_points, points, winners};
@@ -475,6 +476,24 @@ fn r13_6_farmers_off_offers_no_herders() {
     let table = Table::stacked_with(&config, 2, &[id("priory")]);
     let herders = offered(&table, (0, 1, 0), |p| matches!(p, Piece::Meadow(_))).len();
     assert_eq!(herders, 0, "no herders with Farmers off");
+}
+
+/// R10.4: the history adds up to the scores, and is shown only once the game is over.
+#[test]
+fn r10_4_the_history_adds_up_to_the_scores() {
+    let config = Config { farmers: true, pile_size: Some(2) };
+    let mut table = Table::stacked_with(&config, 2, &[id("town-cap"), id("priory")]);
+    table.play(0, (0, -1, 0), Some(Piece::Town(0))).expect("close town for 4");
+    let view = |t: &Table| t.game().public_view(t.sim.public());
+    assert!(view(&table).tally.is_none(), "not while playing");
+    table.play(1, (0, 1, 0), Some(Piece::Priory)).expect("place priory as last tile");
+    let tally = view(&table).tally.expect("the game is over");
+    assert_eq!(tally.turns, vec![vec![4, 0], vec![4, 0], vec![4, 2]], "two tiles, then the count");
+    assert_eq!(tally.from[0].town, 4);
+    assert_eq!(tally.from[1].priory, 2);
+    for (f, score) in tally.from.iter().zip(table.game().scores()) {
+        assert_eq!(f.road + f.town + f.priory + f.field, *score);
+    }
 }
 
 /// Optional `pile_size` caps the draw pile so short/tutorial games reach real R9.1/R10 end scoring.

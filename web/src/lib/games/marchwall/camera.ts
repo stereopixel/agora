@@ -30,8 +30,8 @@ export const ZOOM_MIN = 0.22;
 export const ZOOM_MAX = 4.8;
 /** A tile 160px across, one screen pixel per art pixel: the usual view, at most. */
 export const ZOOM_USUAL = 1.6;
-/** Two screen pixels per art pixel: spots 24 units apart are well over 44px targets. */
-export const ZOOM_DEPLOY = 3.2;
+/** A tile 150px across: the spots on it are large enough to tap. */
+export const ZOOM_SPOTS = 1.5;
 
 /** How much to enlarge what must stay readable (followers, numbers) when the board is small. */
 export const boost = (z: number, most = 1.6) => Math.min(most, Math.max(1, 0.55 / z));
@@ -93,9 +93,9 @@ export function inView(c: Camera, b: Box, p: Pick<Placed, 'x' | 'y'>): boolean {
 	return x0 >= 0 && x1 <= b.w && y0 >= b.top && y1 <= b.h - b.bottom;
 }
 
-/** The camera close on one tile, for sending a follower. */
+/** The camera near one tile, so the spots on it can be tapped and its neighbours still show. */
 export function closeOn(p: Pick<Placed, 'x' | 'y'>, b: Box, now: Camera): Camera {
 	const room = Math.min(b.w - 16, b.h - b.top - b.bottom - 16);
-	const z = clampZoom(Math.max(now.z, Math.min(ZOOM_DEPLOY, room / 110)));
+	const z = clampZoom(Math.max(now.z, Math.min(ZOOM_SPOTS, room / 150)));
 	return { x: p.x * 100 + 50, y: p.y * 100 + 50, z };
 }

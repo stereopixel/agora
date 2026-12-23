@@ -1,10 +1,8 @@
 <!--
-	Marchwall's quick reference, the Play page of its rulebook: the turn as three picture cards, its
-	step lit as in the turn bar, and what each feature scores as four. The rules themselves are the
+	Marchwall's quick reference, the Play page of its rulebook: the turn as three picture cards, and what each feature scores as four. The rules themselves are the
 	Learn page (HowToPlay).
 -->
 <script lang="ts">
-	import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 	import StepCards, { type Step } from '#lib/design/rulebook/StepCards.svelte';
 	import PointCards, { type Points } from '#lib/design/rulebook/PointCards.svelte';
 	import TileThumb from './TileThumb.svelte';
@@ -13,28 +11,17 @@
 	import { landHref } from './px.js';
 
 	interface Props {
-		/** Where the turn is (`turnTrack`); empty outside play. */
-		track?: TrackPhase[];
 		/** Whose follower stands in the pictures. */
 		seat?: number;
 	}
-	let { track = [], seat = 0 }: Props = $props();
+	let { seat = 0 }: Props = $props();
 
 	const STEPS = [
 		['Place a tile', 'Every side must match what it touches. Turn it to fit.'],
 		['Send a follower', 'Onto a road, town, priory or field of that tile, if no one is on it yet.'],
 		['Score', 'Whatever your tile finished scores now, and its followers come home.']
 	];
-	const steps = $derived<Step[]>(
-		STEPS.map(([title, text], i) => {
-			const s = track[i]?.state;
-			return {
-				title: track[i]?.label ?? title,
-				text,
-				state: s === 'now' || s === 'done' ? s : undefined
-			};
-		})
-	);
+	const steps: Step[] = STEPS.map(([title, text]) => ({ title, text }));
 	const STEP_ART = ['road-bend', 'road-straight', 'town-corner-banner'].map(layoutOf);
 
 	const POINTS: Points[] = [

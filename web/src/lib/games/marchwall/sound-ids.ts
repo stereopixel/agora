@@ -1,7 +1,10 @@
 /** The sounds of Marchwall's own pack (`static/sfx/marchwall/`); shared ones are in `audio/ids.ts`. */
 export const MARCHWALL_SOUNDS = [
 	'marchwall.tile',
+	'marchwall.turn',
 	'marchwall.follower',
+	'marchwall.home',
+	'marchwall.point',
 	'marchwall.town',
 	'marchwall.road',
 	'marchwall.priory',
