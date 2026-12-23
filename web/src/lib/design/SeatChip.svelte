@@ -56,7 +56,7 @@
 	{#if portrait}<img
 			src={portrait}
 			alt=""
-			class="size-full rounded-[inherit] object-cover object-[50%_18%]"
+			class="absolute inset-0 size-full rounded-[inherit] object-cover object-[50%_18%]"
 		/>{:else if bot}<Icon
 			name="bot"
 			size={size === 'lg' ? 26 : size === 'md' ? 20 : 15}
