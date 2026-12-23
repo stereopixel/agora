@@ -57,6 +57,7 @@ A set goes on sale only when it passes all seven.
 | Driftwake | the space round the board, the deck   | card symbols, contract kinds, crew faces      | crew, contracts, ships             | 13     |
 | Taproom   | the room round the board, the boards  | tile kinds, guest cards, dice on their places | the tavern board, guests, staff    | 15     |
 | Mainline  | the map (one painting over the guide) | the eight card colours, taken routes, coast   | carriages, the locomotive, the map | 4      |
+| Colossi   | the monuments, the cards in hand      | goods and signs at 16px, a monument's storeys | monuments by day and night, cards  | 18     |
 
 Notes that will save a repaint:
 
@@ -65,6 +66,8 @@ Notes that will save a repaint:
 - **Briarwood:** each suit keeps its animal and its ring colour. Winter ground is taken: it is a map.
 - **Quayside** is the cheapest set to paint and the most visible: the town is one picture. A good first
   paid set after Marchwall.
+- **Colossi:** a stage line crosses every monument at each quarter or third of its height, so a storey
+  must end there; day and night are one drawing in two lights, or the raised part won't meet its sketch.
 - **Driftwake and Taproom** are card games on a small board: sell the cards. New faces matter more than
   a new background.
 

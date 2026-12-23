@@ -85,7 +85,7 @@ off all of them at once, and no one could follow it. Now each update is one **st
    Dice are thrown by the player who rolled, stop, say the total, and go to their corner. They are
    solid (`ThrownDice.svelte`, `dice3d.ts`: rounded, one light, no seams), the number that counts
    faces up, and the board under them stays lit (the step's `focus`).
-   **A final score is counted one thing at a time** (Mainline's `closing.ts`): a card says whose
+   **A final score is counted one thing at a time** (Mainline's and Colossi's `closing.ts`): a card says whose
    points, what for and the sum so far; the board then draws what earned them (`Trail.svelte`: a
    ticket's way, city by city); only then do the points land, on the card, the player's total and
    the bar together. The lowest total goes first, the winner last. The card takes the place of the

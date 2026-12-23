@@ -28,7 +28,7 @@ export function newsBetween(was: PublicView | null, now: PublicView, t: Teller):
 									: p.deed.type === 'raised'
 										? { n: 1, color: 'var(--co-stage)', text: `stage ${p.deed.stage + 1}`, label }
 										: { n: -1, color: 'var(--co-coin)', text: 'card sold', label };
-							return { seat: p.seat, who: t.who(p.seat), parts: [{ ...part, card: true }] };
+							return { seat: p.seat, who: t.who(p.seat), parts: [part] };
 						})
 				}
 			];
