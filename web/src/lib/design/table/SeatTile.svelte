@@ -26,6 +26,8 @@
 		mat: Mat;
 		name: string;
 		avatar?: string | null;
+		/** A game's own rival: a painted face in place of the avatar. */
+		portrait?: string;
 		bot?: boolean;
 		online?: boolean;
 		/** The table waits on them alone. */
@@ -70,6 +72,7 @@
 		mat,
 		name,
 		avatar = null,
+		portrait,
 		bot = false,
 		online = true,
 		turn = false,
@@ -121,7 +124,7 @@
 	{#if compact}
 		<!-- one row: who, their figures under the name, then the actions at its full height -->
 		<span class="row head">
-			<SeatChip seat={mat.seat} {name} {avatar} size="sm" turn={live} {bot} {online} />
+			<SeatChip seat={mat.seat} {name} {avatar} {portrait} size="sm" turn={live} {bot} {online} />
 			<span class="who">
 				<span class="name-line">
 					<span class="name">{name}</span>
@@ -144,10 +147,19 @@
 					aria-label="View {you ? 'your' : `${name}'s`} profile"
 					onclick={() => (cardOpen = true)}
 				>
-					<SeatChip seat={mat.seat} {name} {avatar} size="sm" turn={live} {bot} {online} />
+					<SeatChip
+						seat={mat.seat}
+						{name}
+						{avatar}
+						{portrait}
+						size="sm"
+						turn={live}
+						{bot}
+						{online}
+					/>
 				</button>
 			{:else}
-				<SeatChip seat={mat.seat} {name} {avatar} size="sm" turn={live} {bot} {online} />
+				<SeatChip seat={mat.seat} {name} {avatar} {portrait} size="sm" turn={live} {bot} {online} />
 			{/if}
 			<span class="who">
 				<span class="name-line">
