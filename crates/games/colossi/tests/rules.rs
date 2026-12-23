@@ -258,7 +258,7 @@ fn c12_1_counting_coins_see_what_was_built_in_the_same_pick() {
             }
             let before = coins(&sim)[0];
             rest_sell(&mut sim);
-            assert_eq!(coins(&sim)[0], before + 1 + 1, "one of its own, one for the quay");
+            assert_eq!(coins(&sim)[0], before + 2 + 1, "two of its own, one for the quay");
             seen = true;
             break;
         }
