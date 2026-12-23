@@ -450,8 +450,42 @@
 		height: 100%;
 		min-width: 0;
 	}
+	/* six other players, a line each: the kept news takes all the room beside the hand */
 	.news {
 		position: relative;
+		height: 100%;
+		container: news / inline-size;
+	}
+	.news :global(.news-slot) {
+		top: 0;
+		bottom: 0;
+	}
+	.news :global(.news-slot .news) {
+		height: 100%;
+	}
+	@container news (max-width: 18.5rem) {
+		.news :global(.news-slot .news) {
+			flex-direction: column;
+			padding: 0.4rem;
+		}
+		.news :global(.news-slot .text) {
+			align-self: stretch;
+		}
+		.news :global(.news-slot .lines) {
+			gap: 0.1rem;
+			font-size: 0.72rem;
+		}
+		.news :global(.news-slot .glyph) {
+			display: none;
+		}
+		.news :global(.news-slot .side) {
+			flex-direction: row;
+		}
+		.news :global(.news-slot .side button) {
+			min-width: 0;
+			flex: 1;
+			padding-inline: 0.3rem;
+		}
 	}
 	.act.dock {
 		display: grid;
