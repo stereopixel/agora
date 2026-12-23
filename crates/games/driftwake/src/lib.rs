@@ -13,6 +13,7 @@ mod flow;
 pub mod objectives;
 pub mod rules;
 mod run;
+pub mod tally;
 pub mod view;
 
 use agora_core::{
@@ -670,6 +671,9 @@ pub struct Driftwake {
     pub logged: u32,
     pub seq: u32,
     pub outcome: Option<Outcome>,
+    /// For the results only (D14.12).
+    #[serde(skip)]
+    pub(crate) tally: tally::Tally,
 }
 
 pub type Faces<'a> = &'a dyn Fn(CardRef) -> Option<CardId>;
@@ -679,6 +683,11 @@ pub(crate) fn err(code: &str, msg: &str) -> RuleError {
 }
 
 impl Driftwake {
+    /// How the game is going, for the results (D14.12).
+    pub fn tally(&self) -> &tally::Tally {
+        &self.tally
+    }
+
     pub fn mode(&self) -> Mode {
         mode(self.seats)
     }

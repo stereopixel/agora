@@ -1,58 +1,52 @@
-<!-- The eight contracts on the Dispatch. -->
+<!--
+	The Dispatch: the contracts to pick from. While you must pick one, a single edge runs round them
+	all: any of them will do.
+-->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/driftwake.js';
 	import ContractCard from '../ContractCard.svelte';
-	import type { Reading } from '../ReadSheet.svelte';
+	import type { Planner } from '../turn/planner.svelte.js';
 
-	interface Props {
-		pub: PublicView;
-		/** Board slots that can be tapped now, and the one picked. */
-		contracts: Set<number>;
-		picked: number | null;
-		oncontract?: (slot: number) => void;
-		/** Opens a contract that can't be tapped for anything else. */
-		onread: (reading: Reading) => void;
-	}
-	let { pub, contracts, picked, oncontract, onread }: Props = $props();
-	const run = $derived(pub.run);
-	const running = $derived(run?.slot ?? pub.negotiating);
+	let { pub, plan }: { pub: PublicView; plan: Planner } = $props();
+	const slots = $derived(pub.board.map((_, slot) => ({ kind: 'contract', slot }) as const));
+	const choosing = $derived(
+		slots.some((s) => plan.canTap(s)) && !slots.some((s) => plan.isPicked(s))
+	);
 </script>
 
-<section aria-label="Contracts on the Dispatch" data-tut="dispatch">
-	<ul class="contracts grid gap-2">
-		{#each pub.board as id, slot (slot)}
-			<li class="contract-cell min-w-0" data-tut="contract-{slot}">
-				{#if id !== null}
-					<ContractCard
-						{id}
-						active={contracts.has(slot)}
-						selected={picked === slot}
-						marked={running === slot}
-						left={running === slot && run ? run.left : null}
-						reads={!(contracts.has(slot) && oncontract)}
-						onclick={contracts.has(slot) && oncontract
-							? () => oncontract(slot)
-							: () => onread({ contract: id })}
-					/>
-				{:else}
-					<div class="empty aspect-[3/2] w-full rounded-xl"></div>
-				{/if}
-			</li>
-		{/each}
-	</ul>
-</section>
+<ul class="contracts" class:choosing data-tut="dispatch">
+	{#each pub.board as id, slot (slot)}
+		{@const s = { kind: 'contract', slot } as const}
+		<li data-slot={slot} data-tut="contract-{slot}">
+			{#if id !== null}
+				<ContractCard
+					{id}
+					on={plan.isPicked(s)}
+					onclick={plan.canTap(s) ? () => plan.tap(s) : undefined}
+				/>
+			{/if}
+		</li>
+	{/each}
+</ul>
 
 <style>
 	.contracts {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
+		display: grid;
+		/* room for the edge round them all */
+		min-height: calc(100% - 12px);
+		margin: 6px;
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		grid-auto-rows: minmax(10.5rem, 1fr);
+		gap: 0.6rem;
 	}
-	.empty {
-		border: 1.5px dashed var(--dw-line);
-		background: rgb(10 16 28 / 0.25);
+	.choosing {
+		border-radius: 0.6rem;
+		outline: 3px solid var(--accent);
+		outline-offset: 3px;
 	}
-	@container board (min-width: 28rem) {
+	@container scene (max-width: 44rem) {
 		.contracts {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
+			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
 	}
 </style>

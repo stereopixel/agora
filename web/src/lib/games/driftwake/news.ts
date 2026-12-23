@@ -1,48 +1,23 @@
-/**
- * What a Driftwake player may keep until dismissed (`prefs.keepNews`): the Prestige and Credits that
- * changed hands in the new events, as the beats read them (`beats.ts`). Pure.
- */
-import type { Event } from '#lib/engine/driftwake.js';
-import type { NewsItem } from '../news.js';
-import { happened } from './beats.js';
+/** What a player may keep until dismissed (`prefs.keepNews`): Prestige won and lost. Pure. */
+import { seatVar } from '#lib/design/table/seats.js';
+import type { PublicView } from '#lib/engine/driftwake.js';
+import type { NewsItem, NewsLine } from '../news.js';
 
-export interface NewsCtx {
-	who: (seat: number) => string;
-	/** An event's log line, or null for the ones that say nothing. */
-	text: (e: Event) => string | null;
-}
+type View = Pick<PublicView, 'players' | 'turn'>;
 
-const LOOK: Record<'prestige' | 'credits', { label: string; color: string }> = {
-	prestige: { label: 'Prestige', color: 'var(--dw-prestige)' },
-	credits: { label: 'Credits', color: 'var(--ink-soft)' }
-};
-
-/** The new events as one entry, or nothing if no one was paid or lost anything. */
-export function newsOf(fresh: Event[], c: NewsCtx): NewsItem | null {
-	const { gains } = happened(fresh);
-	if (!gains.size) return null;
-	// the floor passing and cards drawn are no headline for pay
-	const title = fresh
-		.filter((e) => e.type !== 'floor' && e.type !== 'drew')
-		.map(c.text)
-		.find((t) => t !== null);
-	return {
-		title: title ?? 'Pay and losses',
-		lines: [...gains].map(([seat, parts]) => ({
-			seat,
-			who: c.who(seat),
-			parts: parts.flatMap((p) =>
-				p.what === 'card'
-					? []
-					: [
-							{
-								n: p.n,
-								color: LOOK[p.what].color,
-								text: `${Math.abs(p.n)} ${LOOK[p.what].label}`,
-								label: LOOK[p.what].label
-							}
-						]
-			)
-		}))
-	};
+export function newsBetween(
+	was: View | null,
+	now: View,
+	who: (seat: number) => string
+): NewsItem | null {
+	if (!was || now.turn < was.turn) return null;
+	const lines: NewsLine[] = now.players.flatMap((p, seat) => {
+		const n = p.prestige - (was.players[seat]?.prestige ?? p.prestige);
+		if (!n) return [];
+		const text = `${n > 0 ? '+' : '−'}${Math.abs(n)} Prestige`;
+		return [
+			{ seat, who: who(seat), parts: [{ n, color: seatVar(seat), text, label: 'Prestige' }] }
+		];
+	});
+	return lines.length ? { title: 'Prestige changed', lines } : null;
 }

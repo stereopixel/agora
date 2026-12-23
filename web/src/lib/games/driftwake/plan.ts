@@ -112,43 +112,11 @@ export function totals(contractId: number): Record<Part, number> {
 	return { prestige: j.prestige, credits: j.credits, bonus: j.bonus, dice: j.dice };
 }
 
-/** What is not shared out yet (negative: shared out twice). */
-export function unassigned(contractId: number, shares: Share[]): Record<Part, number> {
-	const t = totals(contractId);
-	for (const s of shares) for (const p of PARTS) t[p] -= s[p];
-	return t;
-}
-
-/** Terms the engine takes: every part shared out exactly, at least one ally, the Mission Leader named. */
-export function termsReady(contractId: number, shares: Share[], missionLeader: number): boolean {
-	const u = unassigned(contractId, shares);
-	return (
-		PARTS.every((p) => u[p] === 0) &&
-		shares.length >= 2 &&
-		shares.some((s) => s.seat === missionLeader)
-	);
-}
-
-/** A starting point: the Mission Leader keeps everything, each named ally gets a Credits if there is one. */
-export function startTerms(contractId: number, missionLeader: number, allies: number[]): Share[] {
-	const t = totals(contractId);
-	const out: Share[] = [{ seat: missionLeader, ...t }];
-	for (const seat of allies) {
-		const s: Share = { seat, prestige: 0, credits: 0, bonus: 0, dice: 0 };
-		if (out[0].credits > 0) {
-			s.credits = 1;
-			out[0].credits -= 1;
-		}
-		out.push(s);
-	}
-	return out;
-}
-
 /** A share in words: "2 Prestige, 3 Credits, 1 die". */
 export function shareText(s: Share): string {
 	const parts = [];
 	if (s.prestige) parts.push(`${s.prestige} Prestige`);
-	if (s.credits) parts.push(`${s.credits} Credits`);
+	if (s.credits) parts.push(`${s.credits} ${s.credits === 1 ? 'Credit' : 'Credits'}`);
 	if (s.bonus) parts.push(`${s.bonus} bonus`);
 	if (s.dice) parts.push(`${s.dice} ${s.dice === 1 ? 'die' : 'dice'}`);
 	return parts.join(', ') || 'nothing';

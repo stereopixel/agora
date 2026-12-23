@@ -1,26 +1,31 @@
 import type { Action } from '#lib/engine/driftwake.js';
 
-/** One way to do a move, shown in a chooser in place of your hand. */
+/** One way to answer a question on the board. */
 export interface Choice {
 	label: string;
 	note?: string;
+	/** The card it is about, drawn with its text on it. */
 	face?: number;
-	/** Turning the question down: asked, it sits in the prompt bar (`answers`). */
+	/** The ship part it is about. */
+	part?: number;
+	/** The objective it is about. */
+	objective?: number;
+	/** Turning the question down: it sits in the bar (`answers`). */
 	no?: boolean;
 	action: Action;
 }
+/** A question with several answers, asked on the board. */
 export interface ChooserState {
 	title: string;
+	sub?: string;
 	choices: Choice[];
 }
 /** A move waiting to be confirmed. */
 export interface Draft {
 	action: Action;
-	/** What it was about when drafted (`draft.ts`): it falls if that changes. */
+	/** What it was about when drafted (`standing.ts`): it falls if that changes. */
 	standing: string;
 }
-/** What a tap on a contract or in the Armory does. */
-export type TapMode = 'solo' | 'negotiate' | 'swap' | 'swapArmory' | 'clear';
 export interface PromptButton {
 	label: string;
 	action: Action;

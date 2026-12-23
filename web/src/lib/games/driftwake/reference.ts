@@ -5,9 +5,12 @@ import type { Points } from '#lib/design/rulebook/PointCards.svelte';
 import { RULES } from './data.js';
 
 export const PLAY_STEPS: readonly [string, string][] = [
-	['Plan', 'Pick a contract to fly alone or negotiate, swap one for 1 Credit, or Stay at Base.'],
+	['Plan', 'Pick a contract to take alone or share, swap one for 1 Credit, or stay at base.'],
 	['Terms', 'Divide Prestige, Credits, bonus cards and hazard dice; everyone named must agree.'],
-	['Fly', 'Roll hazard dice, then play cards and ship parts in order to meet every requirement.'],
+	[
+		'Mission',
+		'Roll hazard dice, then play cards and ship parts in order to meet every requirement.'
+	],
 	['Buy', 'Only the Mission Leader buys ship parts (4 sockets) and crew from the Armory.'],
 	['Claim', 'Refresh your hand, then anyone who met a secret objective claims it for +1 Prestige.']
 ];

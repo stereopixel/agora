@@ -2,15 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import views from '#lib/design/driftwake-views.json';
 import type { Action, How, PublicView } from '#lib/engine/driftwake.js';
 import { CREW_BASE, RULES } from './data.js';
-import {
-	howLabel,
-	playsOf,
-	shareText,
-	startTerms,
-	termsReady,
-	totals,
-	unassigned
-} from './plan.js';
+import { howLabel, playsOf, shareText } from './plan.js';
 
 const all = views as unknown as Record<
 	string,
@@ -48,14 +40,7 @@ describe('Driftwake plans', () => {
 		expect(howLabel(3, { ...plain, ram: true })).toBe('As Damage 3 (Quantum Ram)');
 	});
 
-	test('terms share out the contract exactly (D5.1)', () => {
-		const contract = RULES.contracts.findIndex((j) => j.name === 'Rival Crew');
-		const t = startTerms(contract, 0, [2]);
-		expect(termsReady(contract, t, 0)).toBe(true);
-		expect(unassigned(contract, t)).toEqual({ prestige: 0, credits: 0, bonus: 0, dice: 0 });
-		expect(t[1].credits).toBe(1);
-		expect(shareText(t[1])).toBe('1 Credits');
-		expect(termsReady(contract, [{ seat: 0, ...totals(contract) }], 0)).toBe(false);
-		expect(termsReady(contract, [t[0], { ...t[1], credits: 2 }], 0)).toBe(false);
+	test('a share in words', () => {
+		expect(shareText({ seat: 1, prestige: 0, credits: 1, bonus: 0, dice: 0 })).toBe('1 Credit');
 	});
 });

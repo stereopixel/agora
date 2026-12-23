@@ -73,17 +73,3 @@ export function eventText(
 			return null;
 	}
 }
-
-/**
- * The last thing `seat` did, without their name, for the line on their mat. Drawing cards and
- * taking the floor say nothing there: everyone draws as a turn ends.
- */
-export function lastLine(events: PublicView['events'], seat: number): string | null {
-	for (let i = events.length - 1; i >= 0; i--) {
-		const e = events[i];
-		if (!('seat' in e) || e.seat !== seat || e.type === 'drew' || e.type === 'floor') continue;
-		const text = eventText(e, -1, () => '')?.trim();
-		if (text) return text[0].toUpperCase() + text.slice(1);
-	}
-	return null;
-}

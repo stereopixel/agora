@@ -39,8 +39,8 @@
 	</Rule>
 
 	<Rule
-		title="1. Planning & Negotiation"
-		lead="Pick a contract to fly alone or with allies, or Stay at Base."
+		title="1. Plan and share"
+		lead="Pick a contract to fly alone or with allies, or stay at base."
 	>
 		{#snippet art()}
 			<img src={paint.contract('bounty')} alt="" class="banner" />
@@ -48,8 +48,8 @@
 		<p>
 			Once per turn you may pay 1 Credit to swap a face-up contract. Then either take a contract
 			<b>alone</b>, <b>negotiate</b> terms with allies (at most twice per turn), or
-			<b>Stay at Base</b> (draw 2 objectives and keep 1, take 1 Credit, optional free contract swap, then
-			go straight to Buying).
+			<b>stay at base</b> (draw 2 objectives and keep 1, take 1 Credit, optional free contract swap, then
+			go straight to the Armory).
 		</p>
 		<Callout kind="careful">
 			<p>
@@ -62,14 +62,14 @@
 	</Rule>
 
 	<Rule
-		title="2. Execution"
+		title="2. The mission"
 		lead="Roll your hazard dice, then play cards in order to meet every requirement."
 	>
 		{#snippet art()}
 			<div class="fan">
-				<div class="mini-card"><CardFace face={0} /></div>
-				<div class="mini-card"><CardFace face={1} /></div>
-				<div class="mini-card"><CardFace face={2} /></div>
+				<div class="mini-card"><CardFace face={0} picture /></div>
+				<div class="mini-card"><CardFace face={1} picture /></div>
+				<div class="mini-card"><CardFace face={2} picture /></div>
 			</div>
 		{/snippet}
 		<ul>
@@ -113,7 +113,7 @@
 		</p>
 		<p class="soft">
 			At clean-up, every participant discards all played cards and leftover hand cards. Allies
-			immediately draw a fresh hand of {RULES.hand} cards; the Mission Leader moves on to Buying.
+			immediately draw a fresh hand of {RULES.hand} cards; the Mission Leader moves on to the Armory.
 		</p>
 	</Rule>
 
@@ -124,7 +124,7 @@
 		{#snippet art()}
 			<div class="row">
 				<img src={paint.maker('marrow')} alt="" class="tok" />
-				<div class="mini-card"><CardFace face={CREW_BASE + 2} /></div>
+				<div class="mini-card"><CardFace face={CREW_BASE + 2} picture /></div>
 			</div>
 		{/snippet}
 		<p>
@@ -144,7 +144,7 @@
 		<summary>Two-player Hired Hands, Solo mode &amp; Fair play</summary>
 		<ul>
 			<li>
-				<b>Two players:</b> a row of 5 Hired Hands sits beside the Armory. During Execution, the Mission
+				<b>Two players:</b> a row of 5 Hired Hands sits beside the Armory. During the mission, the Mission
 				Leader may hire them out of their own contract share (nothing owed if the contract fails): 1 Prestige
 				for crew (triggers its ability), or 1+ Credits for action cards (count toward requirements only—no
 				Actions, draws, or blocking).
@@ -190,7 +190,8 @@
 		justify-content: center;
 	}
 	.mini-card {
-		width: 2.9rem;
+		width: 3.4rem;
+		height: 4.6rem;
 	}
 	.fan .mini-card + .mini-card {
 		margin-left: -0.75rem;

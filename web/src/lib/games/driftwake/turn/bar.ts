@@ -1,35 +1,44 @@
 /**
- * The buttons in the prompt bar: every answer to what is being decided, in that one place, with
- * the main one last. Pure.
+ * The buttons in the bar: every answer to what is being decided, the main one last. Terms on the
+ * table are the one exception: each proposal carries its own Agree and Decline (`board/Offer`). Pure.
  */
 import type { Action } from '#lib/engine/driftwake.js';
 import { ofType } from '../plan.js';
 import type { ChooserState, PromptButton } from '../table.types.js';
+import type { Answer } from './subject.js';
 
 export type BarDoes =
-	/** Takes the move (held for your confirm unless it is one tap). */
+	/** Sends the move. */
+	| { do: 'send'; action: Action }
+	/** Takes the move, held for your confirm. */
 	| { do: 'press'; action: Action }
 	| { do: 'undo' }
 	| { do: 'confirm' }
-	| { do: 'close' }
-	| { do: 'compose' }
 	| { do: 'propose' }
 	| { do: 'choose'; chooser: ChooserState };
 
-export type BarButton = BarDoes & { label: string; quiet?: boolean; off?: boolean; help?: string };
+export type BarButton = BarDoes & {
+	label: string;
+	short?: string;
+	quiet?: boolean;
+	off?: boolean;
+	/** The roll: the biggest button there is. */
+	big?: boolean;
+};
 
 export interface BarContext {
 	/** The word that sends the move in hand; null with none. */
 	confirm: string | null;
-	composing: boolean;
-	/** The terms being composed can be proposed. */
-	offered: boolean;
-	/** A chooser you opened is up. */
+	/** A question you opened is up. */
 	chooser: boolean;
+	/** The moves with what you tapped. */
+	subject: Answer[];
+	/** The terms on the board name someone; null when you may not propose. */
+	terms: boolean | null;
 	legal: Action[];
-	/** What the prompt offers (`promptButtons`). */
 	buttons: PromptButton[];
-	variants: (ChooserState & { label: string }) | null;
+	/** Who you may hand the floor to. */
+	handOn: ChooserState | null;
 }
 
 export function barButtons(c: BarContext): BarButton[] {
@@ -38,24 +47,27 @@ export function barButtons(c: BarContext): BarButton[] {
 			{ do: 'undo', label: 'Undo', quiet: true },
 			{ do: 'confirm', label: c.confirm }
 		];
-	if (c.composing)
-		return [
-			{ do: 'close', label: 'Cancel', quiet: true },
-			{ do: 'propose', label: 'Propose', off: !c.offered }
-		];
-	if (c.chooser) return [{ do: 'close', label: 'Cancel', quiet: true }];
-	const press = (b: PromptButton): BarButton => ({ ...b, do: 'press' });
-	const others: BarButton[] = c.buttons.filter((b) => b.quiet).map(press);
+	if (c.chooser) return [{ do: 'undo', label: 'Cancel', quiet: true }];
+	if (c.subject.length) return c.subject.map((a) => ({ ...a, do: 'send' }));
+	const out: BarButton[] = c.buttons.filter((b) => b.quiet).map((b) => ({ ...b, do: 'press' }));
 	const base = ofType(c.legal, 'stayAtBase')[0];
-	if (base) others.push({ do: 'press', action: base, label: 'Stay at base', quiet: true });
-	if (ofType(c.legal, 'propose').length)
-		others.push({ do: 'compose', label: 'Propose terms', quiet: true });
-	if (c.variants && c.buttons.length)
-		others.push({
+	if (base) out.push({ do: 'press', action: base, label: 'Stay at base', quiet: true });
+	if (c.handOn)
+		out.push({
 			do: 'choose',
-			chooser: { title: c.variants.title, choices: c.variants.choices },
-			label: c.variants.label,
+			chooser: c.handOn,
+			label: 'Hand the floor to…',
+			short: 'Hand over',
 			quiet: true
 		});
-	return [...others, ...c.buttons.filter((b) => !b.quiet).map(press)];
+	// someone's terms wait for your answer: that button is the loud one
+	const answering = c.legal.some((a) => a.type === 'accept' || a.type === 'launch');
+	if (c.terms !== null)
+		out.push({ do: 'propose', label: 'Propose', off: !c.terms, quiet: answering });
+	return [
+		...out,
+		...c.buttons
+			.filter((b) => !b.quiet)
+			.map((b): BarButton => ({ ...b, do: 'press', big: b.action.type === 'ready' }))
+	];
 }

@@ -5,25 +5,73 @@
 		"mp3": "driftwake.mp3"
 	},
 	"sprites": {
-		"driftwake.launch": {
+		"driftwake.switch": {
 			"start": 0.12,
-			"dur": 0.9
+			"dur": 0.4583
+		},
+		"driftwake.card": {
+			"start": 0.6983,
+			"dur": 0.6968
+		},
+		"driftwake.fill": {
+			"start": 1.5151,
+			"dur": 0.7745
+		},
+		"driftwake.met": {
+			"start": 2.4096,
+			"dur": 1.0741
+		},
+		"driftwake.offer": {
+			"start": 3.6037,
+			"dur": 0.7976
+		},
+		"driftwake.agree": {
+			"start": 4.5213,
+			"dur": 0.5899
+		},
+		"driftwake.no": {
+			"start": 5.2312,
+			"dur": 0.8165
+		},
+		"driftwake.launch": {
+			"start": 6.1677,
+			"dur": 1.7864
 		},
 		"driftwake.done": {
-			"start": 1.14,
-			"dur": 0.9
+			"start": 8.0741,
+			"dur": 1.2303
 		},
 		"driftwake.failed": {
-			"start": 2.16,
-			"dur": 0.75
+			"start": 9.4244,
+			"dur": 2.8646
+		},
+		"driftwake.credit": {
+			"start": 12.409,
+			"dur": 0.4051
+		},
+		"driftwake.prestige": {
+			"start": 12.9341,
+			"dur": 0.9555
+		},
+		"driftwake.hazard": {
+			"start": 14.0096,
+			"dur": 0.7254
+		},
+		"driftwake.part": {
+			"start": 14.8549,
+			"dur": 0.4891
 		},
 		"driftwake.install": {
-			"start": 3.03,
-			"dur": 0.5
+			"start": 15.4641,
+			"dur": 0.5505
+		},
+		"driftwake.crew": {
+			"start": 16.1345,
+			"dur": 1.2277
 		},
 		"driftwake.claim": {
-			"start": 3.65,
-			"dur": 1.1
+			"start": 17.4823,
+			"dur": 1.8192
 		}
 	}
 }

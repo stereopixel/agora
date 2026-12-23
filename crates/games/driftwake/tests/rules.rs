@@ -226,6 +226,9 @@ fn d7_3_d8_3_shields_block_and_hazard_costs_prestige() {
     // D8.2 then D8.3: 3 + 1 − 1.
     assert_eq!(t.prestige(0), 3);
     assert_eq!(t.credits(0), 5);
+    // D14.12: both are counted, the pay and what the hazard took.
+    let from = t.g.tally().from[0];
+    assert_eq!((from.contracts, from.objectives, from.hazard), (1, 0, 1));
 }
 
 #[test]
@@ -869,6 +872,23 @@ fn d11_ten_prestige_then_net_worth() {
     t.ok(0, Action::Done);
     let o = t.g.outcome().expect("D11.1 over at the end of the turn");
     assert_eq!(o.winners, vec![0], "D11.2 net worth decides");
+}
+
+#[test]
+fn d14_12_a_finished_game_says_where_the_prestige_came_from() {
+    let mut t = T::new(3);
+    let tally = |t: &T| serde_json::to_value(view::public(&t.g)).expect("view")["tally"].clone();
+    t.ok(0, Action::StayAtBase);
+    let drop = t.g.zones.cards(Zone::Objectives(0))[3];
+    t.ok(0, Action::KeepObjectives { drop });
+    t.ok(0, Action::Done);
+    t.g.players[1].prestige = 10;
+    assert!(tally(&t).is_null(), "only once it is over");
+    t.ok(0, Action::Done);
+    assert!(t.g.outcome().is_some());
+    let v = tally(&t);
+    assert_eq!(v["turns"], serde_json::json!([[0, 10, 0]]));
+    assert_eq!(v["from"][0], serde_json::json!({"contracts": 0, "objectives": 0, "hazard": 0}));
 }
 
 // ---- D12 Hired hands, D13 Solo ----------------------------------------------------------------

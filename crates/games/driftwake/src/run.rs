@@ -1059,6 +1059,7 @@ fn end_contract(g: &mut Driftwake) {
             let p = &mut g.players[sh.seat as usize];
             p.prestige = p.prestige.saturating_add(prestige);
             p.credits += credits;
+            g.tally.of(sh.seat).contracts += u16::from(prestige);
             g.event(Event::Paid { seat: sh.seat, prestige, credits: credits as u8 });
             if sh.bonus > 0 {
                 bonus.push(Bonus { seat: sh.seat, left: sh.bonus, ship_part: None, crew: None });
@@ -1071,6 +1072,7 @@ fn end_contract(g: &mut Driftwake) {
         if w.hazard() > 0 {
             let p = &mut g.players[w.seat as usize];
             p.prestige -= lost;
+            g.tally.of(w.seat).hazard += u16::from(lost);
             g.event(Event::Hazard { seat: w.seat, lost });
         }
         g.feats[w.seat as usize].contract = Some(ContractFeat {

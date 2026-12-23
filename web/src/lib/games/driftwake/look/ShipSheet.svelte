@@ -1,163 +1,151 @@
 <!--
-	One ship, opened (M16): a spacious centered modal showing the player's ship bay (4 sockets in
-	a 2×2 grid over the painted hull schematic), hired crew portraits, claimed & secret objectives,
-	key stats and deck breakdown.
+	A player's sheet: the shared card of numbers (`PlayerSheet`), then their ship parts with what
+	each does, their crew, the objectives they claimed and what their deck is made of.
 -->
 <script lang="ts">
+	import PlayerSheet from '#lib/design/table/PlayerSheet.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import { tooltip } from '#lib/design/tooltip.js';
-	import type { PrivateView, PublicView } from '#lib/engine/driftwake.js';
+	import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
+	import type { GameTable } from '../../table.svelte.js';
 	import CardFace from '../CardFace.svelte';
 	import ShipPartCard from '../ShipPartCard.svelte';
 	import { CREW_BASE, RULES } from '../data.js';
-	import { paint } from '../paint.js';
-	import { cssUrl, useArt } from '#lib/skins/art.js';
+	import { matFor } from '../mat.js';
 	import { shipFacts } from '../ship.js';
-
-	const art = useArt('driftwake');
+	import { seatStatus } from '../words.js';
 
 	interface Props {
 		/** The ship shown; null while closed. */
 		seat: number | null;
+		watch: GameTable<PublicView, PrivateView, Action>;
 		pub: PublicView;
 		me: number;
-		priv: PrivateView | null;
-		name: (seat: number) => string;
-		/** Opens that seat's discards. */
 		ondiscards: (seat: number) => void;
 	}
-	let { seat = $bindable(), pub, me, priv, name, ondiscards }: Props = $props();
+	let { seat = $bindable(), watch, pub, me, ondiscards }: Props = $props();
 	const p = $derived(seat === null ? null : pub.players[seat]);
-	const facts = $derived(seat === null ? null : shipFacts(pub, seat));
-	const title = $derived(seat === null ? '' : seat === me ? 'Your ship' : `${name(seat)}’s ship`);
+	/** Being Mission Leader is a badge on the card already. */
+	const doing = $derived.by(() => {
+		const s = seat === null ? null : seatStatus(pub, seat, watch.waiting);
+		return s === 'Mission Leader' ? null : s;
+	});
+	const deck = $derived(seat === null ? [] : shipFacts(pub, seat).deck);
 </script>
 
 <Sheet
 	bind:open={() => seat !== null, (v) => (seat = v ? seat : null)}
-	variant="center"
-	class="dw-ship-modal"
-	{title}
+	title={seat === null ? '' : seat === me ? 'Your ship' : `${watch.name(seat)}'s ship`}
+	size={p && p.crew.length > 2 ? 'xl' : 'l'}
+	glass
 >
-	{#if p && facts && seat !== null}
-		<div class="flex flex-col gap-4 text-sm">
-			<div class="top-strip flex flex-wrap items-center gap-3 rounded-xl p-3">
-				<img
-					src={paint.shipPawn(seat)}
-					alt=""
-					class="size-12 shrink-0 object-contain drop-shadow"
-				/>
-				<dl class="flex min-w-0 flex-1 flex-wrap gap-x-5 gap-y-1.5">
-					{#each facts.rows as r (r.label)}
-						<div class="flex flex-col" {@attach tooltip(r.help)}>
-							<dt class="text-[0.7rem] font-semibold tracking-wide text-ink-soft uppercase">
-								{r.label}
-							</dt>
-							<dd class="text-sm font-bold num">{r.value}</dd>
-						</div>
-					{/each}
-				</dl>
-				<button
-					type="button"
-					class="btn-secondary h-11 shrink-0 px-3.5"
-					onclick={() => ondiscards(seat!)}
-				>
-					Discards ({p.discard.length})
-				</button>
-			</div>
-
-			<div class="grid gap-4 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
-				<section aria-label="Ship Parts" class="flex flex-col gap-2">
-					<h3 class="font-semibold">
-						Ship Parts <span class="font-normal text-ink-soft num">
-							({p.shipParts.length} / {RULES.sockets})
-						</span>
-					</h3>
-					<ul
-						class="bay-grid grid grid-cols-1 gap-2 rounded-xl p-3 sm:grid-cols-2"
-						style:--dw-bay={cssUrl(paint.shipBay(art()))}>
-						{#each Array(RULES.sockets) as _, i (i)}
-							<li>
-								<ShipPartCard id={p.shipParts[i] ?? null} full empty="Empty socket" />
-							</li>
-						{/each}
-					</ul>
-
-					<section aria-label="Deck" class="mt-1">
-						<h3 class="mb-1.5 font-semibold">In the deck</h3>
-						<ul class="flex flex-wrap gap-1.5">
-							{#each facts.deck as c (c.name)}
-								<li class="rounded-full bg-surface-2 px-2.5 py-1 text-xs num">
-									<b>{c.n}</b>
-									{c.name}
-								</li>
-							{/each}
-						</ul>
-						<p class="mt-1 text-xs text-ink-soft">
-							Where each card is now (hand, draw pile) stays secret.
-						</p>
-					</section>
-				</section>
-
-				<div class="flex flex-col gap-4">
-					<section aria-label="Crew">
-						<h3 class="mb-1.5 font-semibold">
-							Crew <span class="font-normal text-ink-soft num">({p.crew.length})</span>
-						</h3>
-						<ul class="grid grid-cols-3 gap-2">
-							{#each p.crew as id (id)}
-								<li><CardFace face={CREW_BASE + id} /></li>
-							{:else}
-								<li class="col-span-3 rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">
-									No crew hired yet.
-								</li>
+	{#if p && seat !== null}
+		<PlayerSheet
+			mat={matFor(pub, seat)}
+			name={watch.name(seat)}
+			avatar={watch.avatar(seat)}
+			bot={watch.isBot(seat)}
+			online={seat === me || watch.isBot(seat) || watch.online(seat)}
+			you={seat === me}
+			turn={watch.waiting.includes(seat) && pub.phase !== 'over'}
+			status={doing}
+		>
+			<div class="holds" class:many={p.crew.length > 2}>
+				<div class="col">
+					<section>
+						<h3>Ship parts</h3>
+						<ul class="parts">
+							{#each { length: RULES.sockets } as _, i (i)}
+								<li><ShipPartCard id={p.shipParts[i] ?? null} /></li>
 							{/each}
 						</ul>
 					</section>
-
-					<section aria-label="Objectives">
-						<h3 class="mb-1.5 font-semibold">Objectives</h3>
-						<ul class="grid gap-1.5">
+					{#if p.claimed.length}
+						<section>
+							<h3>Objectives claimed</h3>
 							{#each p.claimed as id (id)}
-								<li class="rounded-lg bg-surface-2 px-3 py-1.5">
-									<b>{RULES.objectives[id].name}</b> · claimed
-									<span class="block text-xs text-ink-soft">{RULES.objectives[id].text}</span>
-								</li>
-							{:else}
-								{#if seat !== me || !priv?.objectives.length}
-									<li class="rounded-lg bg-surface-2 px-3 py-2 text-xs text-ink-soft">
-										None claimed yet.
-									</li>
-								{/if}
+								<p><b>{RULES.objectives[id].name}</b> {RULES.objectives[id].text}</p>
 							{/each}
-							{#if seat === me}
-								{#each priv?.objectives ?? [] as a (a.card)}
-									<li class="rounded-lg bg-surface-2 px-3 py-1.5">
-										<b>{RULES.objectives[a.id].name}</b> · secret{a.met ? ' · met' : ''}
-										<span class="block text-xs text-ink-soft">{RULES.objectives[a.id].text}</span>
-									</li>
-								{/each}
-							{/if}
+						</section>
+					{/if}
+					<section>
+						<h3>In the deck</h3>
+						<ul class="deck">
+							{#each deck as c (c.name)}<li><b class="num">{c.n}</b> {c.name}</li>{/each}
 						</ul>
+						<div class="foot">
+							<p class="soft">Which of these are in hand stays secret.</p>
+							<button type="button" class="btn-secondary h-11" onclick={() => ondiscards(seat!)}>
+								Discards ({p.discard.length})
+							</button>
+						</div>
 					</section>
 				</div>
+				{#if p.crew.length}
+					<section>
+						<h3>Crew</h3>
+						<ul class="cards">
+							{#each p.crew as id (id)}<li><CardFace face={CREW_BASE + id} /></li>{/each}
+						</ul>
+					</section>
+				{/if}
 			</div>
-		</div>
+		</PlayerSheet>
 	{/if}
 </Sheet>
 
 <style>
-	:global(.sheet.dw-ship-modal) {
-		width: min(calc(100vw - 2rem), 56rem);
-		max-height: min(90dvh, 48rem);
+	.holds {
+		display: grid;
+		gap: 1rem 1.4rem;
 	}
-	.top-strip {
-		background: var(--surface-2);
-		border: 1px solid var(--line);
+	.col {
+		display: grid;
+		align-content: start;
+		gap: 1rem;
 	}
-	.bay-grid {
-		background:
-			linear-gradient(180deg, rgb(12 18 32 / 0.56), rgb(12 18 32 / 0.72)),
-			var(--dw-bay) center / cover no-repeat;
-		border: 1px solid var(--line);
+	h3 {
+		margin-bottom: 0.4rem;
+		font: 600 0.75rem/1 var(--font-mono);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.parts {
+		--card-window: 0.2rem;
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		grid-auto-rows: minmax(4.6rem, auto);
+		gap: 0.5rem;
+	}
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(8.4rem, 1fr));
+		grid-auto-rows: minmax(11.8rem, auto);
+		gap: 0.5rem;
+	}
+	.deck {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem;
+	}
+	.deck li {
+		border-radius: 0.4rem;
+		background: var(--dock-fill, var(--surface-2));
+		padding: 0.15rem 0.55rem;
+	}
+	.foot {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.8rem;
+		margin-top: 0.5rem;
+	}
+	.soft {
+		font-size: 0.85rem;
+	}
+	/* a big crew stands beside the ship, so nothing scrolls */
+	@media (min-width: 1024px) {
+		.many {
+			grid-template-columns: 24rem minmax(0, 1fr);
+		}
 	}
 </style>

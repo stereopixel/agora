@@ -2,51 +2,40 @@ import { describe, expect, test } from 'bun:test';
 import type { Action } from '#lib/engine/driftwake.js';
 import { barButtons, type BarContext } from './bar.js';
 
-const none: BarContext = {
-	confirm: null,
-	composing: false,
-	offered: false,
-	chooser: false,
-	legal: [],
-	buttons: [],
-	variants: null
-};
-const words = (c: Partial<BarContext>) => barButtons({ ...none, ...c }).map((b) => b.label);
-
+const pass: Action = { type: 'pass', to: null };
+const done: Action = { type: 'done' };
 const accept: Action = { type: 'accept', id: 1 };
-const decline: Action = { type: 'decline', id: 1 };
-const propose: Action = { type: 'propose', shares: [] };
-const invited = {
-	legal: [accept, decline, propose],
-	buttons: [
-		{ label: 'Agree', action: accept },
-		{ label: 'Decline', action: decline, quiet: true }
-	]
-};
-
-describe('every answer to what is asked sits in the one bar', () => {
-	test('agree, decline and a counter-offer together, the main one last', () => {
-		expect(words(invited)).toEqual(['Decline', 'Propose terms', 'Agree']);
+const at = (c: Partial<BarContext>) =>
+	barButtons({
+		confirm: null,
+		chooser: false,
+		subject: [],
+		terms: null,
+		legal: [],
+		buttons: [],
+		handOn: null,
+		...c
 	});
 
-	test('staying at base is offered there while you plan', () => {
-		expect(words({ legal: [{ type: 'stayAtBase' }] })).toEqual(['Stay at base']);
+describe('the bar', () => {
+	test('a move in hand is undone or confirmed, nothing else', () => {
+		const b = at({ confirm: 'Play', legal: [pass], buttons: [{ label: 'Done', action: pass }] });
+		expect(b.map((x) => x.do)).toEqual(['undo', 'confirm']);
+		expect(b.at(-1)!.label).toBe('Play');
 	});
-
-	test('a move in hand leaves only taking it back and sending it', () => {
-		expect(words({ ...invited, confirm: 'Agree' })).toEqual(['Undo', 'Agree']);
+	test("proposing is quiet while someone's terms wait for your answer", () => {
+		const own = at({ terms: true, legal: [{ type: 'propose', shares: [] }] });
+		const asked = at({ terms: true, legal: [{ type: 'propose', shares: [] }, accept] });
+		expect(own.find((x) => x.do === 'propose')!.quiet).toBeFalsy();
+		expect(asked.find((x) => x.do === 'propose')!.quiet).toBe(true);
 	});
-
-	test('terms being composed are sent or dropped there, once they name an ally', () => {
-		const open = barButtons({ ...none, ...invited, composing: true });
-		expect(open.map((b) => [b.label, !!b.off])).toEqual([
-			['Cancel', false],
-			['Propose', true]
-		]);
-		expect(barButtons({ ...none, composing: true, offered: true })[1].off).toBe(false);
+	test('terms that name no one cannot be proposed', () => {
+		expect(at({ terms: false }).find((x) => x.do === 'propose')!.off).toBe(true);
 	});
-
-	test('a chooser you opened is closed there', () => {
-		expect(words({ ...invited, chooser: true })).toEqual(['Cancel']);
+	test('every answer has its own label', () => {
+		const labels = at({ legal: [done], buttons: [{ label: 'Done', action: done }] }).map(
+			(x) => x.label
+		);
+		expect(new Set(labels).size).toBe(labels.length);
 	});
 });

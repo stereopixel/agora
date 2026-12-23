@@ -76,7 +76,6 @@ export const KINDS: Kind[] = [
 	'miss'
 ];
 export const REQS: Req[] = ['reactor', 'thruster', 'shield', 'damage', 'crew'];
-export const MAKERS: Maker[] = ['halcyon', 'kestrel', 'veil', 'marrow', 'hollins'];
 export const CREW_BASE = 100;
 export const OBJECTIVE_BASE = 200;
 
@@ -149,7 +148,7 @@ export function reqOfKind(k: Kind): Req | null {
 export const kindOf = (face: number): Kind | null => KINDS[face] ?? null;
 export const crewOf = (face: number): CrewDef | null =>
 	face >= CREW_BASE && face < OBJECTIVE_BASE ? (RULES.crew[face - CREW_BASE] ?? null) : null;
-export const objectiveOf = (face: number): ObjectiveDef | null =>
+const objectiveOf = (face: number): ObjectiveDef | null =>
 	face >= OBJECTIVE_BASE ? (RULES.objectives[face - OBJECTIVE_BASE] ?? null) : null;
 export const contract = (id: number): ContractDef => RULES.contracts[id];
 export const shipPartDef = (id: number): ShipPartDef => RULES.shipParts[id];
