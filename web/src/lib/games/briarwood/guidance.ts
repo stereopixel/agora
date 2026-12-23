@@ -70,3 +70,86 @@ export function vagabondHint(c: Say): string {
 		return 'In a forest you can only move out. Ending your turn here repairs damaged items.';
 	return 'Score by exploring ruins, quests, aid and crafting. A greyed action says why.';
 }
+
+const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+
+/** The question of an expansion faction's step, in a few words; null for the shared ones. */
+export function expansionTitle(c: Say): string | null {
+	const n = c.actionsLeft;
+	const left = (what: string) => (n > 1 ? `${n} ${what}s left` : n ? `Last ${what}` : null);
+	switch (`${c.faction} ${c.step}`) {
+		case 'cult conspire':
+			return 'Use your acolytes?';
+		case 'cult reveal':
+			return 'Reveal cards';
+		case 'cult rites':
+			return ofType(c.legal, 'ritual').length ? 'Perform your rituals' : 'Rituals done';
+		case 'duchy assembly':
+			return left('Assembly action') ?? 'Assembly done';
+		case 'duchy parliament':
+			return ofType(c.legal, 'minister').length ? 'Your ministers act' : 'Parliament done';
+		case 'duchy sway':
+			return ofType(c.legal, 'sway').length ? 'Sway a minister?' : 'No minister to sway';
+		case 'corvid birdsong':
+			return ofType(c.legal, 'flip').length
+				? 'Flip a plot?'
+				: ofType(c.legal, 'muster').length
+					? 'Recruit with a card?'
+					: null;
+		case 'corvid day':
+			return c.stage?.type === 'dusk' ? 'Exert, or draw?' : (left('action') ?? 'End your Day');
+		case 'company day':
+			return ofType(c.legal, 'fund').length ? 'Spend your funds' : 'Out of funds';
+		case 'company prices':
+			return 'Set your prices';
+	}
+	return null;
+}
+
+/** What an expansion faction can do now, and how it scores from it. */
+export function expansionHint(c: Say): string | null {
+	const { pub, legal } = c;
+	const has = (t: Parameters<typeof ofType>[1]) => ofType(legal, t).length > 0;
+	switch (`${c.faction} ${c.step}`) {
+		case 'cult conspire':
+			return has('crusade') || has('convert') || has('sanctify')
+				? 'They act in Outcast glades. Keep some for a dearer one, or spend them now.'
+				: 'Nothing they can do in the Outcast glades now. Move on.';
+		case 'cult rites':
+			return has('ritual')
+				? 'Tap a revealed card on your board to use it, or press a ritual.'
+				: 'Cards you didn’t spend come back at Dusk, when you craft.';
+		case 'duchy assembly':
+			return c.actionsLeft
+				? 'Citadels and markets only reveal a card; digging spends one.'
+				: 'Your swayed ministers come next.';
+		case 'duchy parliament':
+			return has('minister')
+				? 'Press a marked minister on your board. Each acts once, in any order.'
+				: 'No minister left who can act.';
+		case 'duchy sway':
+			return has('sway')
+				? 'Press a marked minister: they act every turn from the next one, and score now.'
+				: 'Needs cards matching glades that hold your pieces.';
+		case 'corvid birdsong':
+			return has('flip')
+				? 'It scores a point for every plot then face up. Tap one of the marked glades.'
+				: has('muster')
+					? 'A warrior in every glade of the card’s suit, once a turn.'
+					: null;
+		case 'corvid day':
+			if (c.stage?.type === 'dusk') return 'One more action now means no cards this turn.';
+			return c.actionsLeft
+				? 'Plots score when flipped at Dawn: lay them where your warriors can stay.'
+				: null;
+		case 'company day':
+			return has('fund')
+				? 'Trade posts score. Unspent funds score one per two at Dawn, once a post is out.'
+				: 'Funds come back when players buy your services.';
+		case 'company prices':
+			return sum(pub.company?.payments ?? []) || pub.company?.placed
+				? 'Press a price on your board. Buyers pay it in warriors, which become your funds.'
+				: 'Press a price on your board, then confirm.';
+	}
+	return null;
+}

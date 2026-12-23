@@ -164,9 +164,10 @@
 	.compact {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
+	/* a city's five cards always fit in half the list */
 	.compact .row {
-		--pay-w: 1.75rem;
-		--pay-h: 1.75rem;
+		--pay-w: clamp(0.95rem, calc((50cqw - 1.05rem) / 5 - 0.22rem), 1.75rem);
+		--pay-h: min(1.75rem, calc(var(--pay-w) * 1.3));
 		display: grid;
 		height: 100%;
 		grid-template-columns: auto 1fr;

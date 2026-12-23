@@ -43,6 +43,8 @@
 		note?: string;
 		/** Fills its box instead of keeping 5 : 7. */
 		fill?: boolean;
+		/** Very small but laid out on its own (not fanned): the whole name, over two lines. */
+		alone?: boolean;
 		/** More of the same under it. */
 		many?: boolean;
 		on?: boolean;
@@ -71,6 +73,7 @@
 		back = null,
 		note = '',
 		fill = false,
+		alone = false,
 		many = false,
 		on = false,
 		lit = false,
@@ -95,6 +98,7 @@
 	role={onclick ? undefined : label ? 'group' : undefined}
 	class="game-card"
 	class:fill
+	class:alone
 	class:many
 	class:on
 	class:dim
@@ -323,6 +327,17 @@
 		}
 		.long {
 			font-size: 0.6rem;
+		}
+		/* a card laid out on its own shows its whole name: over two lines, without the suit */
+		.alone .lead {
+			display: none;
+		}
+		.alone .name {
+			white-space: normal;
+			letter-spacing: -0.03em;
+		}
+		.alone .long {
+			font-size: clamp(0.46rem, 12.6cqw, 0.6rem);
 		}
 	}
 	.stat {

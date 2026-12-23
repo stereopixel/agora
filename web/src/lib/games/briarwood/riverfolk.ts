@@ -47,9 +47,23 @@ export function gladeActions(
 	}
 }
 
+/** Where a Crusade can start: an Outcast glade with a fight in it, or a way out of it. */
+export const crusadeStarts = (legal: Action[]) =>
+	new Set(ofType(legal, 'crusade').map((a) => a.step?.from ?? a.glade));
+/** The fights a Crusade offers where it starts. */
+export const crusadeFights = (legal: Action[], glade: number) =>
+	ofType(legal, 'crusade').filter((a) => a.step === null && a.glade === glade);
+/** What a planned Crusade can do where it lands: stop there, or fight one of the enemies. */
+export function crusadeEnds(legal: Action[], a: Action | null): ActionOf<'crusade'>[] {
+	if (a?.type !== 'crusade' || !a.step) return [];
+	const { from, to } = a.step;
+	const ends = ofType(legal, 'crusade').filter((b) => b.step?.from === from && b.step.to === to);
+	return ends.length > 1 ? ends : [];
+}
+
 /** The two-tap moves of a mode (a Crusade out of an Outcast glade, a funded move). */
 export function stepActions(legal: Action[], mode: Mode | null): { step: Move; action: Action }[] {
-	if (mode === 'crusadeMove')
+	if (mode === 'crusade')
 		return ofType(legal, 'crusade').flatMap((a) => (a.step ? [{ step: a.step, action: a }] : []));
 	if (mode === 'fundMove')
 		return deeds(legal, 'move').map((a) => ({ step: a.deed.step, action: a }));

@@ -159,10 +159,14 @@
 	--bw-ruin: #8d877a;
 	--bw-timber: #8a5a2b;
 	--bw-card: #f8f3e4;
+	/* over the woods while a place is asked for, but for the places */
+	--bw-veil: rgb(22 28 16 / 0.36);
 	--bw-card-ink: #2b2a22;
 	--bw-card-edge: #6b4a2a;
 	--bw-path-edge: #2b1c0e;
 	--bw-water-edge: #10302c;
+	--bw-bank: #b79a66;
+	--bw-foam: #fff6df;
 	--bw-tunnel: #000;
 	/* Briarwood's faction boards: each faction's own cloth, and the bands of a turn. */
 	--bw-cats: #a94f1d;

@@ -8,12 +8,18 @@
 	let {
 		radius = 10,
 		inset = 2,
-		still = false
-	}: { radius?: number; inset?: number; still?: boolean } = $props();
+		still = false,
+		long = false
+	}: {
+		radius?: number;
+		inset?: number;
+		still?: boolean;
+		/** Round a wide row: more dashes. */ long?: boolean;
+	} = $props();
 </script>
 
 <svg class="act-edge" class:still aria-hidden="true" style:--inset="{inset}px">
-	<rect class="act-mark" pathLength="100" rx={radius} ry={radius} />
+	<rect class="act-mark" pathLength={long ? 200 : 100} rx={radius} ry={radius} />
 </svg>
 
 <style>

@@ -955,7 +955,16 @@ export type BriarwoodState =
 	| 'finished4'
 	/** The Underworld Expansion, five players on the Lake. */
 	| 'duchy'
+	| 'parliament'
+	| 'sway'
 	| 'corvid'
+	| 'plots'
+	/** The Riverfolk Expansion, four players. */
+	| 'conspire'
+	| 'reveal'
+	| 'rites'
+	| 'company'
+	| 'prices'
 	/** `vagabond` at a table of long names. */
 	| 'long'
 	/** `vagabond`'s pieces shown on the other painted maps (a look, not a played game). */

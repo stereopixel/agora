@@ -335,8 +335,8 @@ function company(pub: PublicView): Words {
 				}
 			],
 			[
-				{ title: 'Discard', text: `Down to ${RULES.handLimit}.` },
-				{ title: 'Prices', text: 'Set each service to 1, 2, 3 or 4.' }
+				{ title: 'Prices', text: 'Set each service to 1, 2, 3 or 4.' },
+				{ title: 'Discard', text: `Down to ${RULES.handLimit}.` }
 			]
 		]
 	};

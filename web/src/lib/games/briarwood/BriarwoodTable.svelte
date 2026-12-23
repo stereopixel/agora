@@ -68,6 +68,8 @@
 	import { heldGlades, storyFor, type Scene } from './story.js';
 	import { Planner } from './turn/planner.svelte.js';
 	import { rehearsal, type Rehearsal } from './turn/rehearse.js';
+	import { onBoard } from './board-acts.js';
+	import { TURN_PLAN } from './tiles/steps.js';
 	import { turnTrack } from './track.js';
 	import { headline, hintFor, waitingHint } from './words.js';
 
@@ -217,7 +219,11 @@
 					id: 'actions',
 					label: p.setup?.type === 'pick' ? 'Factions' : p.choosing ? 'Characters' : 'Pick one'
 				}
-			: { id: 'actions', label: 'Actions', note: actionsLeft() }
+			: {
+					id: 'actions',
+					label: p.now?.label ?? 'Your turn',
+					note: p.now?.left === undefined ? undefined : `${p.now.left} left`
+				}
 	);
 	const sections = $derived.by<FrameSection[]>(() => {
 		if (over) return wide ? [handSection] : [handSection, { id: 'board', label: 'Faction' }];
@@ -227,26 +233,32 @@
 			isWanderer(p.faction) && !p.choosing ? [{ id: 'items', label: 'Your items' }] : [];
 		return [
 			...(wide ? items : []),
-			...(settingUp || actions.length ? [actionSection] : []),
+			// a discard needs the room: nothing can be done until it is made
+			...(settingUp || !wide || ((actions.length || !p.now) && !p.discardNeed)
+				? [actionSection]
+				: []),
 			...(wide ? [] : items),
 			...(holds ? [handSection] : []),
 			...(!wide && p.faction ? [{ id: 'board', label: 'Faction' }] : [])
 		];
 	});
-	function actionsLeft() {
-		const n = p.turn?.actions ?? 0;
-		return p.faction === 'marquise' && p.stage?.type === 'day' ? `${n} left` : undefined;
-	}
-	/** The Eyrie's columns are its Edict, on its board: not repeated as buttons. Disgrace shows when it is due. */
-	const actions = $derived(
-		p.tiles.filter((t) => !t.id.startsWith('col-') && !(t.id === 'disgrace' && t.why))
-	);
+	/** This step's actions, but for those your own board is the button of (`board-acts.ts`). */
+	const actions = $derived([
+		...(wide ? [] : p.ministers),
+		...p.tilesNow.filter(
+			(t) =>
+				!t.id.startsWith('col-') &&
+				!onBoard(t.id, wide) &&
+				// rare ones stay out of sight until they can be done
+				!(/^(disgrace|coalition|dominance|buy)$/.test(t.id) && t.why)
+		)
+	]);
 	/** What the turn asks for is where the phone's sheet opens. */
 	const asks = $derived.by(() => {
 		if (!p.myTurn || !pub) return null;
 		if (settingUp) return 'actions';
 		if (p.itemMode) return 'items';
-		if (p.edicting && p.edictCard) return 'board';
+		if (p.pricing || p.now?.id === 'rites') return p.handMode === 'read' ? 'board' : 'cards';
 		if (p.faction === 'eyrie' && p.stage?.type === 'day' && (p.turn?.column ?? -1) >= 0)
 			return 'board';
 		return p.handMode === 'read' ? 'actions' : 'cards';
@@ -255,9 +267,9 @@
 	const pointed = $derived.by(() => {
 		const at = tutorial?.target ?? '';
 		if (/^(act|pick|char|lord|works):/.test(at)) return 'actions';
-		if (/^card:/.test(at) || at === 'my-hand') return 'cards';
+		if (/^(card|edict-col):/.test(at) || at === 'my-hand') return 'cards';
 		if (/^item:/.test(at) || at === 'satchel') return 'items';
-		if (/^edict-col:/.test(at) || at === 'my-holdings') return 'board';
+		if (at === 'my-holdings') return 'board';
 		return null;
 	});
 	$effect(() => {
@@ -296,6 +308,8 @@
 	/** A scene holds the bar; your own small moves leave its answers alone. */
 	const telling = $derived(story.telling);
 
+	/** The corner of the stage the piles take (CSS pixels). */
+	const PILES = { w: 116, h: 68 };
 	const bounds = { x0: -200, y0: -200, x1: 2200, y1: 2200 };
 	const picking = $derived(p.draft?.type === 'pick' ? p.draft.faction : null);
 </script>
@@ -325,7 +339,9 @@
 			{me}
 			pile={p.pile}
 			edictPlan={p.edictPlan}
-			oncolumn={p.edicting && p.edictCard ? p.addToEdict : undefined}
+			oncolumn={wide && p.edicting && p.edictCard ? p.addToEdict : undefined}
+			onremove={p.edicting ? p.takeFromEdict : undefined}
+			acts={p.acts}
 		/>
 	</div>
 {/snippet}
@@ -384,7 +400,15 @@
 
 {#snippet section(id: string)}
 	{#if id === 'actions'}
-		{#if settingUp}<Setup {p} />{:else if p.faction}<Actions items={actions} />{:else}
+		{#if settingUp}<Setup {p} />{:else if p.faction && !actions.length}
+			<p class="px-1 py-1.5 text-sm text-ink-soft">
+				{p.now
+					? p.pricing
+						? 'Press them on your faction’s board.'
+						: 'Nothing to do in this step.'
+					: TURN_PLAN[p.faction]}
+			</p>
+		{:else if p.faction}<Actions items={actions} chosen={p.acts.chosen} />{:else}
 			<p class="px-2 py-3 text-sm text-ink-soft">Your turn to pick a faction comes soon.</p>
 		{/if}
 	{:else if id === 'items' && pub}
@@ -395,10 +419,13 @@
 				pickable={p.itemMode ? p.itemOk : null}
 				picked={p.itemPicks}
 				onpick={p.onItem}
+				usable={(i) => p.itemUse(i).length > 0}
+				onuse={p.useItem}
+				chosen={p.acts.chosen}
 			/>
 		</div>
 	{:else if id === 'cards'}
-		<Cards {p} />
+		<Cards {p} {wide} />
 	{:else if id === 'board'}
 		{@render holdings()}
 	{/if}
@@ -444,16 +471,17 @@
 			myAvatar={avatar(me)}
 			myName={name(me)}
 			targets={p.targets}
-			picked={p.from ?? (p.draft ? null : p.mill)}
+			picked={p.at ?? p.from ?? (p.draft ? null : p.mill)}
 			marks={p.move?.marks ?? noMarks()}
 			ontap={p.myTurn ? p.tap : undefined}
-			oninspect={(g) => (looking = g)}
+			oninspect={(g) => p.lookAt(g) || (looking = g)}
 			facts={(g) => gladeFacts(shownPub, g, name).join('\n')}
 			forests={p.forests}
 			pawnGhost={p.pawnGhost}
 			onforest={p.myTurn ? p.tapForest : undefined}
 			dice={scene?.kind === 'dice' ? scene : null}
 			plots={told.priv?.plots ?? []}
+			corner={PILES}
 		/>
 	{/if}
 {/snippet}
@@ -464,9 +492,8 @@
 	<Stage class="bw-stage" {news} dock={p.dockOpen ? dock : undefined}>
 		{#snippet children(room)}
 			{#if pub}
-				{@const chip = { x: 0, y: 0, w: 116, h: 68 }}
 				<PanZoom
-					room={{ ...room, keep: [...room.keep, chip] }}
+					room={{ ...room, keep: [...room.keep, { x: 0, y: 0, ...PILES }] }}
 					of="the woods"
 					{bounds}
 					still={wide}
@@ -527,7 +554,18 @@
 	over={watch.over}
 	{home}
 >
-	<TableFrame bind:wide bind:tab {opponents} {you} {head} {sections} {section} {board} {bar} />
+	<TableFrame
+		roomy
+		bind:wide
+		bind:tab
+		{opponents}
+		{you}
+		{head}
+		{sections}
+		{section}
+		{board}
+		{bar}
+	/>
 
 	{#if pub}
 		<PileSheet

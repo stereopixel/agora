@@ -512,10 +512,13 @@ pub(crate) fn prompt_act(
 }
 
 /// A resolved spill (R8.2.3.I): the drawn card that didn't fit, now face up.
-pub(crate) fn spilled(g: &mut Briarwood, card: CardRef, face: Option<u16>) -> RuleResult<()> {
+pub fn spilled(g: &mut Briarwood, card: CardRef, face: Option<u16>) -> RuleResult<()> {
     let face = face.ok_or_else(|| err("resolve", "the spilled card wasn't shown"))?;
     g.learn(card, face);
-    if cards::card(agora_core::CardId(face)).is_some_and(|d| d.kind == cards::Kind::Dominance) {
+    // RV0.5: with the Cult in play it stays in the Lost Souls, as every card does.
+    if g.cult.is_none()
+        && cards::card(agora_core::CardId(face)).is_some_and(|d| d.kind == cards::Kind::Dominance)
+    {
         g.zones.move_card(card, Zone::Discard, Zone::Available)?;
     }
     let seat = g.seat_of(Faction::Alliance).unwrap_or(0);

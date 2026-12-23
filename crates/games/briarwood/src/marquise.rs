@@ -19,12 +19,17 @@ impl Briarwood {
             .collect()
     }
 
+    /// The buildings of a kind that can put a piece in their glade now (no snare: UW11.7).
+    fn placing(&self, b: Building) -> Vec<u8> {
+        self.each(b).into_iter().filter(|&x| self.may_place(Faction::Marquise, x)).collect()
+    }
+
     pub(crate) fn mills(&self) -> Vec<u8> {
-        self.each(Building::Mill)
+        self.placing(Building::Mill)
     }
 
     pub(crate) fn lodges(&self) -> Vec<u8> {
-        self.each(Building::Lodge)
+        self.placing(Building::Lodge)
     }
 }
 
@@ -218,6 +223,7 @@ pub(crate) fn day_act(
             if !def.suit.serves(gs.suit) {
                 return Err(err("overtime_suit", "the card must match the mill's glade"));
             }
+            g.check_place(Faction::Marquise, *glade)?;
             spend_action(g)?;
             g.discard_card(Zone::Hand(seat), card.card, card.face)?;
             if let Some(s) = g.marquise.as_mut()
@@ -251,6 +257,7 @@ fn build(g: &mut Briarwood, seat: Seat, works: Works, glade: u8, timber: &[u8]) 
     if glade as usize >= g.glades.len() || !g.rules(seat, glade) {
         return Err(err("build_rule", "build in a glade you rule"));
     }
+    g.check_place(Faction::Marquise, glade)?;
     if g.open_slots(glade) == 0 {
         return Err(err("no_slot", "no open slot there"));
     }

@@ -16,7 +16,13 @@ import {
 	ofType,
 	pickEdict
 } from './plan.js';
-import { gladeActions, stepActions, stepChoice } from './riverfolk.js';
+import {
+	crusadeFights,
+	crusadeStarts,
+	gladeActions,
+	stepActions,
+	stepChoice
+} from './riverfolk.js';
 import {
 	exposable,
 	gladeActions as uwGlades,
@@ -79,7 +85,7 @@ function stepMoves(c: TargetContext, mode: Mode | null): Move[] | null {
 	if (mode === 'bootmaker' && !isWanderer(c.faction))
 		return legalMoves(ofType(c.legal, 'bootmaker'));
 	if (mode === 'col-move') return legalMoves(edictActions(c.legal, 'move'));
-	if (mode === 'crusadeMove' || mode === 'fundMove')
+	if (mode === 'crusade' || mode === 'fundMove')
 		return stepActions(c.legal, mode).map((s) => s.step);
 	const mm = parseMinister(mode);
 	if (mm?.kind === 'move') return ministerSteps(c.legal, mm).map((s) => s.step);
@@ -104,6 +110,7 @@ export function targetsFor(c: TargetContext, p: Plan): Set<number> {
 		return glades(ofType(legal, 'placeWorks').filter((a) => a.works === w));
 	}
 	const mode = p.mode;
+	if (mode === 'crusade' && p.from === null) return crusadeStarts(legal);
 	const steps = stepMoves(c, mode);
 	if (steps) {
 		const out = moveTargets(steps, p.from);
@@ -259,9 +266,14 @@ export function tapGlade(c: TargetContext, p: Plan, g: number): Partial<Plan> {
 	if (uwTap) return { draft: uwTap.action };
 
 	const steps = stepMoves(c, mode);
-	if (mode === 'crusadeMove' || mode === 'fundMove') {
+	if (mode === 'crusade' || mode === 'fundMove') {
 		const from = p.from;
-		if (from === null) return { from: g };
+		if (from === null) {
+			const leaves = steps!.some((s) => s.from === g);
+			// nowhere to go from there: it can only be the fight
+			if (mode === 'crusade' && !leaves) return { draft: crusadeFights(legal, g)[0] ?? null };
+			return { from: g, draft: null };
+		}
 		if (g === from) return { from: null };
 		return { from: null, draft: stepChoice(legal, mode, from, g) };
 	}

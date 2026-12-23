@@ -17,7 +17,7 @@
 	/** A march of two moves is taken back one at a time. */
 	const stepped = $derived(p.draft?.type === 'march' && p.moves.length > 1);
 	/** Something can still be done: moving on is the quiet choice then. */
-	const canAct = $derived(p.tiles.some((t) => !t.why));
+	const canAct = $derived(p.tilesNow.some((t) => !t.why));
 </script>
 
 {#snippet quiet(label: string, onclick: () => void, tut?: string)}
@@ -132,19 +132,23 @@
 		onconfirm={() => p.timberDraft && p.send(p.timberDraft)}
 		onundo={p.timber ? () => (p.timber = null) : null}
 	/>
-{:else if p.edicting && p.edictCard}
-	{@render quiet('Put it back', () => (p.edictCard = null))}
 {:else if p.edicting}
 	<StagedActions
-		label={p.edictPlan.length ? 'Add to the Edict' : 'Pick a card'}
-		disabled={p.busy || !p.edictLegal}
+		label={p.edictCard ? 'Pick a column' : p.edictPlan.length ? 'Add to the Edict' : 'Pick a card'}
+		disabled={p.busy || !p.edictLegal || !!p.edictCard}
 		onconfirm={() => p.send({ type: 'edict', cards: p.edictPlan })}
-		onundo={p.edictPlan.length ? () => (p.edictPlan = p.edictPlan.slice(0, -1)) : null}
+		onundo={p.edictCard
+			? () => (p.edictCard = null)
+			: p.edictPlan.length
+				? () => (p.edictPlan = p.edictPlan.slice(0, -1))
+				: null}
 	/>
 {:else if p.mode && p.chose}
 	{@render quiet(p.from !== null || p.mill !== null ? 'Start over' : 'Cancel', () =>
 		p.from !== null || p.mill !== null ? p.restart() : p.cancel()
 	)}
+{:else if p.at !== null || p.which || p.waiting !== null}
+	{@render quiet('Never mind', p.cancel)}
 {:else if p.next}
 	<PromptAction
 		label={p.nextLabel}

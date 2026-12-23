@@ -113,7 +113,11 @@ fn dig_places_a_tunnel_and_moves_warriors_from_the_burrow() {
     t.set(burrow, Faction::Duchy, 5);
     let p = t.give(DUCHY, FOX_KETTLE);
     let x = (0..12u8)
-        .find(|&x| t.g.glades[x as usize].suit == cards::Suit::Fox && !t.g.has_tunnel(x))
+        .find(|&x| {
+            t.g.glades[x as usize].suit == cards::Suit::Fox
+                && !t.g.has_tunnel(x)
+                && t.g.dam() != Some(x)
+        })
         .expect("a fox glade");
     t.ok(DUCHY, Action::Dig { card: p, glade: x, warriors: 4, remove: None });
     assert!(t.g.has_tunnel(x));
@@ -147,7 +151,11 @@ fn a_fourth_tunnel_replaces_one() {
     }
     let p = t.give(DUCHY, FOX_KETTLE);
     let x = (0..12u8)
-        .find(|&x| t.g.glades[x as usize].suit == cards::Suit::Fox && !t.g.has_tunnel(x))
+        .find(|&x| {
+            t.g.glades[x as usize].suit == cards::Suit::Fox
+                && !t.g.has_tunnel(x)
+                && t.g.dam() != Some(x)
+        })
         .expect("a fox glade");
     assert_eq!(
         t.refused(DUCHY, Action::Dig { card: p, glade: x, warriors: 1, remove: None }),
@@ -610,4 +618,35 @@ fn slink_does_not_cross_a_closed_path() {
     assert!(!t.g.slink_places().contains(&Place::Glade(b)), "closed");
     t.g.closed.retain(|p| *p != [a, b]);
     assert!(t.g.slink_places().contains(&Place::Glade(b)), "open once cleared");
+}
+
+#[test]
+fn an_eyrie_snared_out_of_its_only_roost_falls_into_disgrace() {
+    // UW11.7.2 with R7.7: with nowhere to recruit the card can't be carried out, so the turn goes on.
+    let mut t = corvid_table();
+    let c = lay(&mut t, 11, Plot::Snare);
+    t.g.faces.insert(c.0, Plot::Snare.face());
+    t.turn(1, Stage::Day);
+    let slot = EdictSlot { column: Column::Recruit, card: None };
+    let turn = t.g.turn.as_mut().expect("turn");
+    turn.todo = vec![slot];
+    turn.column = 0;
+    t.refused(1, Action::EdictRecruit { slot, glade: 11 });
+    t.ok(1, Action::Disgrace { slot });
+}
+
+#[test]
+fn a_face_up_snare_stops_builds_and_timber() {
+    // UW11.7: "enemy pieces can't be placed", buildings and tokens included.
+    let mut t = corvid_table();
+    let c = lay(&mut t, 0, Plot::Snare);
+    assert!(t.g.may_place(Faction::Marquise, 0), "face down it does nothing");
+    t.g.faces.insert(c.0, Plot::Snare.face());
+    assert!(!t.g.may_place(Faction::Marquise, 0));
+    assert!(t.g.may_place(Faction::Corvid, 4));
+    t.turn(SAW, Stage::Day);
+    t.g.glades[1].tokens.push(Token::Timber);
+    t.g.glades[0].tokens.push(Token::Timber);
+    let why = t.refused(SAW, Action::Build { works: Works::Mill, glade: 0, timber: vec![0] });
+    assert_eq!(why, "no_place");
 }

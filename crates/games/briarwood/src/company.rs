@@ -415,6 +415,7 @@ fn deed_act(
             if g.supply(me) == 0 {
                 return Err(err("recruit", "no warrior left to place"));
             }
+            g.check_place(me, *glade)?;
             take_fund(g, funds[0], true)?;
             let n = g.place_warriors(me, *glade, 1);
             g.event(Event::Placed {
@@ -447,6 +448,7 @@ fn deed_act(
             if g.supply(me) == 0 {
                 return Err(err("post", "no warrior left to place"));
             }
+            g.check_place(me, *glade)?;
             check_funds(g, funds)?;
             take_fund(g, funds[0], true)?;
             take_fund(g, funds[1], true)?;

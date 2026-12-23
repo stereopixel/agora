@@ -100,9 +100,12 @@ export interface HandContext {
 	discardNeed: number;
 	trimNeed: number;
 	edictPlan: EdictAdd[];
+	/** The card waiting for its column. */
+	edictCard?: Played | null;
 	mill: number | null;
 	mode?: Mode | null;
 	from?: number | null;
+	waiting?: number | null;
 }
 
 /** A card of yours with its face, ready to send. */
@@ -139,9 +142,14 @@ export function handEnabled(c: HandContext, card: CardView): boolean {
 			return card.face !== null && ofType(legal, 'reveal').length > 0;
 		case 'spend':
 			return !!c.draft && withCard(legal, c.draft, id) !== null;
-		case 'bank':
 		case 'sway':
-			return card.face !== null;
+			// only cards that can still make up a set with those picked
+			return c.picks.includes(id) || swaysWith(c, [...c.picks, id]).length > 0;
+		case 'bank': {
+			const suit = (x: number | null | undefined) => (x == null ? null : cardOf(x)?.suit);
+			const first = c.hand.find((x) => x.card === c.picks[0]);
+			return card.face !== null && (!first || suit(first.face) === suit(card.face));
+		}
 		case 'muster':
 			return ofType(legal, 'muster').some((a) => a.card.card === id);
 		case 'expose':
@@ -154,10 +162,12 @@ export function handEnabled(c: HandContext, card: CardView): boolean {
 		case 'mend':
 			return ofType(legal, 'mend').some((a) => a.card.card === id);
 		case 'edict':
+			// a planned card can always be taken back; another must go with those planned (one Bird)
 			return (
-				c.edictPlan.length < 2 &&
-				!c.edictPlan.some((p) => p.card === id) &&
-				ofType(legal, 'edict').some((a) => a.cards.some((x) => x.card === id))
+				c.edictPlan.some((p) => p.card === id) ||
+				ofType(legal, 'edict').some((a) =>
+					[id, ...c.edictPlan.map((p) => p.card)].every((x) => a.cards.some((y) => y.card === x))
+				)
 			);
 		case 'hawk':
 			return ofType(legal, 'hawk').some((a) => a.card.card === id);
@@ -176,8 +186,11 @@ export function handEnabled(c: HandContext, card: CardView): boolean {
 export interface HandPatch {
 	picks?: number[];
 	draft?: Action | null;
-	edictCard?: Played;
+	edictCard?: Played | null;
+	edictPlan?: EdictAdd[];
 	reading?: CardView;
+	/** A card that could do several things: which is asked. */
+	waiting?: number | null;
 }
 
 const toggled = (picks: number[], id: number, cap: number): HandPatch => {
@@ -185,9 +198,46 @@ const toggled = (picks: number[], id: number, cap: number): HandPatch => {
 	return picks.length < cap ? { picks: [...picks, id] } : {};
 };
 
+/** The card a planned move is made with, for the moves made with one card. */
+function madeWith(a: Action | null): number | null {
+	if (!a || !('card' in a) || a.card === null) return null;
+	return typeof a.card === 'number' ? a.card : a.card.card;
+}
+/** Modes where a tap plans a move with that card, and another tap on it lets go. */
+const ONE_CARD: ReadonlySet<HandMode> = new Set<HandMode>([
+	'outcry',
+	'rally',
+	'drill',
+	'ambush',
+	'mend',
+	'hawk',
+	'aid',
+	'coalition',
+	'overtime',
+	'expose'
+]);
+
+/** One thing it can do is planned at once; several wait for you to say which. */
+function oneOf(c: HandContext, id: number, opts: Action[]): HandPatch {
+	if (c.waiting === id) return { waiting: null };
+	if (c.draft && opts.includes(c.draft)) return { draft: null };
+	if (opts.length > 1) return { draft: null, waiting: id };
+	return { draft: opts[0] ?? null, waiting: null };
+}
+
+/** The legal ways to win a minister over, or to bank, that hold every one of these cards. */
+function swaysWith(c: HandContext, ids: number[]) {
+	const m = c.mode?.slice(5);
+	return ofType(c.legal, 'sway').filter(
+		(a) => a.minister === m && ids.every((x) => a.cards.some((p) => p.card === x))
+	);
+}
+
+/** A tap picks a card; the same tap again always puts it back. */
 export function tapHand(c: HandContext, card: CardView): HandPatch {
 	const { legal } = c;
 	const id = card.card;
+	if (ONE_CARD.has(c.handMode) && madeWith(c.draft) === id) return { draft: null };
 	switch (c.handMode) {
 		case 'pile': {
 			if (c.myPrompt?.type === 'trim') return toggled(c.picks, id, c.trimNeed);
@@ -203,13 +253,12 @@ export function tapHand(c: HandContext, card: CardView): HandPatch {
 			return { draft: ofType(legal, 'rally').find((a) => a.card === id) ?? null };
 		case 'drill':
 			return { draft: ofType(legal, 'drill').find((a) => a.card.card === id) ?? null };
-		case 'dominance': {
-			// Another tap on the same card offers the next dominance card it can buy.
-			const opts = ofType(legal, 'takeDominance').filter((a) => a.pay.card === id);
-			const d = c.draft;
-			const at = opts.findIndex((a) => d?.type === 'takeDominance' && a.card === d.card);
-			return { draft: opts[(at + 1) % opts.length] ?? null };
-		}
+		case 'dominance':
+			return oneOf(
+				c,
+				id,
+				ofType(legal, 'takeDominance').filter((a) => a.pay.card === id)
+			);
 		case 'reveal': {
 			// Cards pile up in one Reveal; a second tap on a card takes it back out.
 			const have = c.draft?.type === 'reveal' ? c.draft.cards : [];
@@ -249,13 +298,12 @@ export function tapHand(c: HandContext, card: CardView): HandPatch {
 					: null
 			};
 		}
-		case 'muster': {
-			// Another tap on the same Bird card offers its next suit.
-			const opts = ofType(legal, 'muster').filter((a) => a.card.card === id);
-			const d = c.draft;
-			const at = opts.findIndex((a) => d?.type === 'muster' && a.suit === d.suit);
-			return { draft: opts[(at + 1) % opts.length] ?? null };
-		}
+		case 'muster':
+			return oneOf(
+				c,
+				id,
+				ofType(legal, 'muster').filter((a) => a.card.card === id)
+			);
 		case 'expose': {
 			const p = playedFrom(c.hand, id);
 			const plot = c.mode?.slice(7) as Plot;
@@ -270,6 +318,9 @@ export function tapHand(c: HandContext, card: CardView): HandPatch {
 		case 'mend':
 			return { draft: ofType(legal, 'mend').find((a) => a.card.card === id) ?? null };
 		case 'edict': {
+			if (c.edictCard?.card === id) return { edictCard: null };
+			if (c.edictPlan.some((p) => p.card === id))
+				return { edictPlan: c.edictPlan.filter((p) => p.card !== id) };
 			const p = playedFrom(c.hand, id);
 			return p ? { edictCard: p } : {};
 		}

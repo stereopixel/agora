@@ -2,9 +2,10 @@
  * The Vagabond's walks (the allies who could come, where the pawn would stand) and the ready-made
  * choices offered for a quest, a strike or a lift. Pure.
  */
-import type { Action, ActionOf, Allies, PublicView, Spot } from '#lib/engine/briarwood.js';
+import type { Action, ActionOf, Allies, PublicView, Spot, Suit } from '#lib/engine/briarwood.js';
 import { FACTION_SHORT, SERVICE_NAME, SUIT_NAME, cardOf, questOf } from '../data.js';
 import { ofType } from '../plan.js';
+import { crusadeFights } from '../riverfolk.js';
 import type { Mode } from '../table.types.js';
 
 type Walk = ActionOf<'travel'> | ActionOf<'slink'> | ActionOf<'bootwalk'>;
@@ -56,6 +57,13 @@ export function questPoints(pub: PublicView, card: number): number {
 	return (done?.length ?? 0) + 1;
 }
 
+/** What scoring a suit's gardens gives now (RV10.5): by how many are on the map. */
+export const GARDEN_POINTS = [0, 0, 2, 2, 3, 4];
+export function gardenPoints(pub: PublicView, suit: Suit): number {
+	const i = ['fox', 'rabbit', 'mouse'].indexOf(suit);
+	return i < 0 ? 0 : GARDEN_POINTS[pub.cult?.gardens[i] ?? 0];
+}
+
 export interface Offer {
 	label: string;
 	action: Action;
@@ -66,36 +74,47 @@ export function offers(c: {
 	pub: PublicView;
 	legal: Action[];
 	mode: Mode | null;
+	/** Where the move in hand starts. */
+	from?: number | null;
 	name: (seat: number) => string;
 }): Offer[] {
 	// The Outcast is named before anything else the Cult does.
 	if (ofType(c.legal, 'setOutcast').length)
 		return ofType(c.legal, 'setOutcast').map((a) => ({ label: SUIT_NAME[a.suit], action: a }));
 	switch (c.mode) {
-		case 'ritual':
+		case 'crusade':
+			return c.from == null
+				? []
+				: crusadeFights(c.legal, c.from).map((a) => ({
+						label: `Fight ${c.name(a.defender ?? 0)} here`,
+						action: a
+					}));
+		case 'ritualScore':
+		case 'ritualSacrifice': {
+			const want = c.mode === 'ritualScore' ? 'score' : 'sacrifice';
 			return ofType(c.legal, 'ritual')
-				.filter((a) => a.ritual.type === 'score' || a.ritual.type === 'sacrifice')
+				.filter((a) => a.ritual.type === want)
 				.map((a) => {
 					const face = c.pub.cult?.revealed.find((x) => x.card === a.card)?.face;
-					const card = face != null ? (cardOf(face)?.name ?? 'a card') : 'a card';
-					return {
-						label: `${a.ritual.type === 'score' ? 'Score' : 'Sacrifice'}: ${card}`,
-						action: a
-					};
+					const d = face != null ? cardOf(face) : undefined;
+					const pts = want === 'score' && d ? ` · ${gardenPoints(c.pub, d.suit)} points` : '';
+					return { label: `${d?.name ?? 'A card'}${pts}`, action: a };
 				});
+		}
 		case 'fund':
 			return ofType(c.legal, 'fund')
-				.filter((a) => a.deed.type === 'craft' || a.deed.type === 'draw')
+				.filter((a) => a.deed.type === 'craft')
 				.map((a) => {
 					const d = a.deed;
 					const face = d.type === 'craft' ? d.card.face : null;
 					const card = face != null ? (cardOf(face)?.name ?? 'a card') : 'a card';
-					return {
-						label:
-							d.type === 'craft' ? (d.export ? `Export ${card}` : `Craft ${card}`) : 'Draw a card',
-						action: a
-					};
+					const sold = d.type === 'craft' && d.export;
+					return { label: sold ? `Export ${card}: a warrior` : `Craft ${card}`, action: a };
 				});
+		case 'fundDraw':
+			return ofType(c.legal, 'fund')
+				.filter((a) => a.deed.type === 'draw')
+				.map((a) => ({ label: `${FACTION_SHORT[a.funds[0]]} fund`, action: a }));
 		case 'buy':
 			return ofType(c.legal, 'buy').map((a) => ({
 				label: `${SERVICE_NAME[a.service]}${a.take !== null ? `: ${cardTake(c.pub, a.take)}` : ''}${a.items.length ? ` · ${a.items.length} items` : ''}`,

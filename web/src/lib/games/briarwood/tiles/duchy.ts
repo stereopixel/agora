@@ -1,5 +1,4 @@
 /** The Underground Duchy's tiles: Assembly, Parliament's ministers and the Sway (UNDERWORLD.md UW10). Pure. */
-import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
 import {
 	MINISTER_NAME,
@@ -8,7 +7,7 @@ import {
 	ministerMode,
 	type MinisterKind
 } from '../underworld.js';
-import type { Kit } from './kit.js';
+import { inStep, type Kit, type Tile } from './kit.js';
 
 const KIND_LABEL: Record<MinisterKind, string> = {
 	'raise-citadel': 'citadel',
@@ -19,7 +18,7 @@ const KIND_LABEL: Record<MinisterKind, string> = {
 	plain: ''
 };
 
-export function duchyTiles(k: Kit): ActionItem[] {
+export function duchyTiles(k: Kit): Tile[] {
 	const { pub, legal, stage } = k;
 	const d = pub.duchy;
 	if (!d) return [];
@@ -30,7 +29,7 @@ export function duchyTiles(k: Kit): ActionItem[] {
 		day ? (assembly ? (ok ? '' : need) : 'Assembly is over') : 'In your Day';
 	const has = (t: Parameters<typeof ofType>[1]) => ofType(legal, t).length > 0;
 	const raises = (b: 'citadel' | 'market') => ofType(legal, 'raise').some((a) => a.building === b);
-	const tiles: ActionItem[] = [
+	const tiles: Tile[] = inStep('assembly', [
 		k.mode_(
 			'raise-citadel',
 			'Citadel',
@@ -76,7 +75,8 @@ export function duchyTiles(k: Kit): ActionItem[] {
 			has('dig'),
 			act(has('dig'), 'Needs a card matching a glade with no tunnel, and warriors in the Burrow')
 		)
-	];
+	]);
+	const add = (step: string, t: Tile) => tiles.push(...inStep(step, [t]));
 	// Parliament: one tile per way a swayed minister can act.
 	const seen = new Set<string>();
 	for (const a of ofType(legal, 'minister')) {
@@ -98,9 +98,10 @@ export function duchyTiles(k: Kit): ActionItem[] {
 		const label = a.copy ? `Mayor as ${name}` : name;
 		const sub = KIND_LABEL[kind];
 		if (kind === 'plain') {
-			tiles.push(k.direct(`min:${key}`, label, 'once', a, 'Not in Parliament', 'trophy'));
+			add('parliament', k.direct(`min:${key}`, label, 'once', a, 'Not in Parliament', 'trophy'));
 		} else {
-			tiles.push(
+			add(
+				'parliament',
 				k.mode_(
 					ministerMode(a.minister, a.copy, kind),
 					label,
@@ -116,20 +117,20 @@ export function duchyTiles(k: Kit): ActionItem[] {
 	const sways = d.unswayed.filter((m) => ofType(legal, 'sway').some((a) => a.minister === m));
 	for (const m of sways) {
 		const r = MINISTER_RANK[m];
-		tiles.push(
+		add(
+			'sway',
 			k.mode_(`sway-${m}`, `Sway ${MINISTER_NAME[m]}`, `${SWAY_CARDS[r]} cards`, true, '', 'spark')
 		);
 	}
 	if (!sways.length && d.unswayed.length)
-		tiles.push(
+		add(
+			'sway',
 			k.mode_(
 				'sway',
 				'Sway',
 				'a minister',
 				false,
-				d.step < 2 && day
-					? 'After Parliament'
-					: 'Needs 2, 3 or 4 cards, each with a glade of its suit holding your piece, and a crown left',
+				'Needs 2, 3 or 4 cards, each with a glade of its suit holding your piece, and a crown left',
 				'spark'
 			)
 		);

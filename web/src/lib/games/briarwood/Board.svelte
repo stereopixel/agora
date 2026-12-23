@@ -18,7 +18,7 @@
 	import StoryDice from './board/StoryDice.svelte';
 	import { markOf } from './marks.js';
 	import type { Scene } from './story.js';
-	import { MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
+	import { FOREST_R, MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
 	import PaintedWoods from './board/PaintedWoods.svelte';
 	import { PX_UNIT } from './board/px.js';
 	import { setBoardPx } from '#lib/games/pixel.js';
@@ -62,6 +62,8 @@
 		myName?: string;
 		/** The Corvids' own plots: only they see what a face-down one is. */
 		plots?: PlotView[];
+		/** Pixels at the stage's top left the piles sit in: no glade is laid there. */
+		corner?: { w: number; h: number };
 	}
 	let {
 		pub,
@@ -80,7 +82,8 @@
 		me = null,
 		myAvatar = null,
 		myName = '',
-		plots = []
+		plots = [],
+		corner = { w: 0, h: 0 }
 	}: Props = $props();
 
 	const fight = $derived(pub.battle);
@@ -96,8 +99,8 @@
 	);
 	const boardId = $derived(pub.board);
 	const board = $derived.by(() => {
-		const shaped = shapeBoard(BOARDS[boardId], stageShape);
-		return hasBurrow ? withBurrow(shaped) : shaped;
+		const map = BOARDS[boardId];
+		return shapeBoard(hasBurrow ? withBurrow(map) : map, stageShape, corner);
 	});
 	/** Glades with a tunnel: where the Burrow comes up (UW10.2). */
 	const tunnels = $derived(pub.glades.flatMap((g, i) => (g.tokens.includes('tunnel') ? [i] : [])));
@@ -107,12 +110,33 @@
 			? fitView(
 					[
 						...board.glades.map((g) => ({ x: g.x, y: g.y, r: MARGIN })),
-						...board.forests.map((f) => ({ x: f.x, y: f.y, r: 44 }))
+						...board.forests.map((f) => ({ x: f.x, y: f.y, r: FOREST_R }))
 					],
 					sea,
 					sea.keep
 				)
 			: extent(board)
+	);
+	/** The places that can be picked, or are: they stay bright while the rest is veiled. */
+	const places = $derived(
+		targets.size || forests.size
+			? [
+					...board.glades
+						.filter((g) => markOf(g.index, can))
+						.map((g) => ({ x: g.x, y: g.y, r: R + 16 })),
+					...board.forests
+						.filter((f) => forests.has(f.index) || marks.forest === f.index)
+						.map((f) => ({ x: f.x, y: f.y, r: FOREST_R + 4 }))
+				]
+			: []
+	);
+	const veil = $derived(
+		`M-4000-4000h10000v10000h-10000z${places
+			.map(
+				(p) =>
+					`M${p.x - p.r} ${p.y}a${p.r} ${p.r} 0 1 0 ${p.r * 2} 0a${p.r} ${p.r} 0 1 0 ${-p.r * 2} 0z`
+			)
+			.join('')}`
 	);
 	const view = $derived(transformView ? transformView(baseView) : baseView);
 	setBoardPx(() => ({ unit: PX_UNIT }));
@@ -146,7 +170,7 @@
 	aria-label="The woods"
 	onclick={snap}
 >
-	<PaintedWoods {view} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
+	<PaintedWoods {view} area={baseView} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
 
 	{#each board.glades as gl (gl.index)}
 		{#if pub.battle?.glade === gl.index}
@@ -166,8 +190,8 @@
 	{/each}
 	{#each board.forests as f (f.index)}
 		{@const mark = marks.forest === f.index ? 'chosen' : forests.has(f.index) ? 'mark' : null}
-		<circle cx={f.x} cy={f.y} r="58" fill="none" data-forest={f.index} data-round />
-		<GladeMark {mark} x={f.x} y={f.y} r={58} />
+		<circle cx={f.x} cy={f.y} r={FOREST_R} fill="none" data-forest={f.index} data-round />
+		<GladeMark {mark} x={f.x} y={f.y} r={FOREST_R} />
 	{/each}
 
 	{#if fight && !dice}
@@ -177,6 +201,11 @@
 	{#if dice}
 		{@const g = board.glades[dice.glade]}
 		<StoryDice x={g.x} y={g.y} hits={dice.hits} seats={dice.seats} />
+	{/if}
+
+	<!-- a place is asked for: the rest of the woods steps back -->
+	{#if places.length}
+		<path class="veil" d={veil} fill-rule="evenodd" aria-hidden="true" pointer-events="none" />
 	{/if}
 
 	<PlanMarks {pub} {board} {marks} />
@@ -230,6 +259,9 @@
 </svg>
 
 <style>
+	.veil {
+		fill: var(--bw-veil);
+	}
 	.count {
 		font-size: 26px;
 		font-weight: 700;

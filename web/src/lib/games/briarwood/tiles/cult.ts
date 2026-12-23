@@ -1,9 +1,8 @@
 /** The Lizard Cult's tiles: Dawn's conspiracies and Day's rituals (RIVERFOLK.md RV10). Pure. */
-import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
-import type { Kit } from './kit.js';
+import { inStep, type Kit, type Tile } from './kit.js';
 
-export function cultTiles(k: Kit): ActionItem[] {
+export function cultTiles(k: Kit): Tile[] {
 	const { pub, legal, stage } = k;
 	if (!pub.cult) return [];
 	const dawn = stage?.type === 'dawn';
@@ -14,70 +13,93 @@ export function cultTiles(k: Kit): ActionItem[] {
 	const ritual = (kind: 'build' | 'recruit' | 'score' | 'sacrifice') =>
 		ofType(legal, 'ritual').some((a) => a.ritual.type === kind);
 	const rite = (need: string) => (day ? need : 'In your Day');
+	const lost = pub.cult.hated ? 1 : 0;
+	const price = (n: number) => `${n - lost} acolyte${n - lost > 1 ? 's' : ''}`;
 	return [
-		k.mode_(
-			'crusade',
-			'Crusade',
-			'2 acolytes',
-			has('crusade'),
-			conspire(has('crusade'), 'Needs acolytes and an Outcast glade with your warriors'),
-			'play',
-			'any'
-		),
-		k.mode_(
-			'crusadeMove',
-			'Crusade, moving',
-			'2 acolytes',
-			ofType(legal, 'crusade').some((a) => a.step),
-			conspire(has('crusade'), 'Needs acolytes and warriors in an Outcast glade'),
-			'play',
-			'any'
-		),
-		k.mode_(
-			'convert',
-			'Convert',
-			'2 acolytes',
-			has('convert'),
-			conspire(has('convert'), 'Needs an enemy warrior in an Outcast glade'),
-			'users',
-			'any'
-		),
-		k.mode_(
-			'sanctify',
-			'Sanctify',
-			'3 acolytes',
-			has('sanctify'),
-			conspire(has('sanctify'), 'Needs an enemy building in an Outcast glade'),
-			'spark',
-			'any'
-		),
-		k.mode_('reveal', 'Reveal', 'cards', has('reveal'), rite('No cards in hand'), 'users', 'any'),
-		k.mode_(
-			'ritualBuild',
-			'Garden',
-			'a revealed card',
-			ritual('build'),
-			rite('Needs a revealed card matching a glade you rule'),
-			'plus',
-			'any'
-		),
-		k.mode_(
-			'ritualRecruit',
-			'Recruit',
-			'a revealed card',
-			ritual('recruit'),
-			rite('Needs a revealed card matching a glade'),
-			'plus',
-			'any'
-		),
-		k.mode_(
-			'ritual',
-			'Score or sacrifice',
-			'a revealed card',
-			ritual('score') || ritual('sacrifice'),
-			rite('Needs a revealed card and a garden of its suit, or a Bird'),
-			'trophy',
-			'any'
-		)
+		...inStep('conspire', [
+			k.mode_(
+				'crusade',
+				'Crusade',
+				price(2),
+				has('crusade'),
+				conspire(
+					false,
+					'Needs acolytes, and warriors in an Outcast glade with a fight or a way out'
+				),
+				'play',
+				'any'
+			),
+			k.mode_(
+				'convert',
+				'Convert',
+				price(2),
+				has('convert'),
+				conspire(false, 'Needs acolytes, and an enemy warrior in an Outcast glade'),
+				'users',
+				'any'
+			),
+			k.mode_(
+				'sanctify',
+				'Sanctify',
+				price(3),
+				has('sanctify'),
+				conspire(false, 'Needs acolytes, and an enemy building in an Outcast glade'),
+				'spark',
+				'any'
+			)
+		]),
+		...inStep('reveal', [
+			k.mode_(
+				'reveal',
+				'Reveal cards',
+				'a ritual each',
+				has('reveal'),
+				rite('No cards in hand'),
+				'users',
+				'any'
+			)
+		]),
+		...inStep('rites', [
+			// cards kept back can still be shown
+			...(pub.cult.revealed.length + pub.cult.used.length && has('reveal')
+				? [k.mode_('reveal', 'Reveal more', 'a ritual each', true, '', 'users', 'any')]
+				: []),
+			k.mode_(
+				'ritualBuild',
+				'Garden',
+				'a card',
+				ritual('build'),
+				rite('Needs a revealed card matching a glade you rule, with a slot'),
+				'plus',
+				'any'
+			),
+			k.mode_(
+				'ritualRecruit',
+				'Recruit',
+				'a card',
+				ritual('recruit'),
+				rite('Needs a revealed card matching a glade'),
+				'plus',
+				'any'
+			),
+			k.mode_(
+				'ritualScore',
+				'Score',
+				'spends it',
+				ritual('score'),
+				rite('Needs a revealed card of a suit not scored this turn'),
+				'trophy',
+				'any'
+			),
+			k.mode_(
+				'ritualSacrifice',
+				'Sacrifice',
+				'a Bird card',
+				ritual('sacrifice'),
+				rite('Needs a revealed Bird card and a warrior'),
+				'users',
+				'any'
+			)
+		])
 	];
 }

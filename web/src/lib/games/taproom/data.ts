@@ -95,6 +95,15 @@ export const STAFF_TEXT: Record<Kind, string> = {
 	brewer: '+1 Beer for each die on the Brewer'
 };
 
+/** The same in a few words, for the shop's narrow rows. */
+export const STAFF_BRIEF: Record<Kind, string> = {
+	barback: '+1 Beer',
+	dishwasher: '+1 lift',
+	server: '+1 die',
+	table: '+1 table',
+	brewer: STAFF_TEXT.brewer
+};
+
 /** What a tile does (`base`), what it does improved (`better`), in the same few words. */
 export const TILE_TEXT: Record<Tile, { base: string; better: string }> = {
 	tables: { base: '3 tables', better: '4 tables every evening' },

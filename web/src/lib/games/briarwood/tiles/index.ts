@@ -1,5 +1,4 @@
 /** The actions on your mat: your faction's, then what your cards give. Pure. */
-import type { ActionItem } from '#lib/design/action.js';
 import { actionHelp } from '../explain.js';
 import { ofType } from '../plan.js';
 import { allianceTiles } from './alliance.js';
@@ -11,7 +10,7 @@ import { cardTiles } from './cards.js';
 import { PLOTS, PLOT_NAME } from './corvid.js';
 import { exposable } from '../underworld.js';
 import { eyrieTiles } from './eyrie.js';
-import { kitFor, type TileInput } from './kit.js';
+import { kitFor, type Tile, type TileInput } from './kit.js';
 import { marquiseTiles } from './marquise.js';
 import { vagabondTiles } from './vagabond.js';
 
@@ -27,7 +26,7 @@ const OF = {
 	duchy: duchyTiles
 };
 
-export function actionTiles(input: TileInput): ActionItem[] {
+export function actionTiles(input: TileInput): Tile[] {
 	const faction = input.pub.players[input.me]?.faction;
 	if (!faction) return [];
 	const kit = kitFor(input, faction);

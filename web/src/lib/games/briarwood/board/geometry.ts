@@ -3,7 +3,7 @@
  * outline, as point lists and ribbon polygons in board units. The painted woods
  * (`woods.ts`) draw from these.
  */
-import { mulberry32, ptsStr, type Pt } from '#lib/games/svg.js';
+import { ptsStr, type Pt } from '#lib/games/svg.js';
 import type { Board } from '../data.js';
 
 export function catmullRom(pts: Pt[], samplesPerSeg = 8): Pt[] {
@@ -58,7 +58,7 @@ export function ribbonPoly(pts: Pt[], norms: Pt[], offL: number[], offR: number[
 	return ptsStr([...left, ...right.reverse()]);
 }
 
-function distPtSeg(px: number, py: number, a: Pt, b: Pt): number {
+export function distPtSeg(px: number, py: number, a: Pt, b: Pt): number {
 	const vx = b.x - a.x;
 	const vy = b.y - a.y;
 	const l2 = vx * vx + vy * vy;
@@ -90,90 +90,76 @@ export function pointInPoly(px: number, py: number, poly: Pt[]): boolean {
 	return inside;
 }
 
-export function buildPathSpline(a: Pt, b: Pt, seed: number): Pt[] {
-	const rnd = mulberry32(seed);
-	const dx = b.x - a.x;
-	const dy = b.y - a.y;
-	const L = Math.hypot(dx, dy) || 1;
-	const nx = -dy / L;
-	const ny = dx / L;
-	const bend = (rnd() * 0.14 - 0.07) * L;
-	const sCurve = (rnd() * 0.08 - 0.04) * L;
-	const ctrl: Pt[] = [
-		a,
-		{ x: a.x + dx * 0.3 + nx * (bend + sCurve), y: a.y + dy * 0.3 + ny * (bend + sCurve) },
-		{ x: a.x + dx * 0.5 + nx * bend, y: a.y + dy * 0.5 + ny * bend },
-		{ x: a.x + dx * 0.7 + nx * (bend - sCurve), y: a.y + dy * 0.7 + ny * (bend - sCurve) },
-		b
-	];
-	return catmullRom(ctrl, 6);
+/** Whether segments `a`–`b` and `c`–`d` cross. */
+export function crosses(a: Pt, b: Pt, c: Pt, d: Pt): boolean {
+	const side = (p: Pt, q: Pt, r: Pt) => (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x);
+	return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
-export function extractRiverChain(board: Board): Pt[] {
-	const adj = new Map<number, number[]>();
-	for (const [a, b] of board.rivers) {
-		if (!adj.has(a)) adj.set(a, []);
-		if (!adj.has(b)) adj.set(b, []);
-		adj.get(a)!.push(b);
-		adj.get(b)!.push(a);
-	}
-	if (adj.size === 0) return [];
-	const ends = [...adj.entries()].filter(([, v]) => v.length === 1).map(([k]) => k);
-	let cur = ends[0] ?? [...adj.keys()][0];
-	const visited = new Set<number>([cur]);
-	const order = [cur];
-	while (true) {
-		const nxts = (adj.get(cur) ?? []).filter((n) => !visited.has(n));
-		if (nxts.length === 0) break;
-		cur = nxts[0];
-		visited.add(cur);
-		order.push(cur);
-	}
-	const raw = order.map((i) => ({ x: board.glades[i].x, y: board.glades[i].y }));
-	if (raw.length < 2) return raw;
-	const out: Pt[] = [];
-	const d0x = raw[0].x - raw[1].x,
-		d0y = raw[0].y - raw[1].y;
-	const l0 = Math.hypot(d0x, d0y) || 1;
-	out.push({ x: raw[0].x + (d0x / l0) * 320, y: raw[0].y + (d0y / l0) * 320 });
-	for (let i = 0; i < raw.length; i++) {
-		out.push(raw[i]);
-		if (i < raw.length - 1) {
-			const p = raw[i],
-				q = raw[i + 1];
-			const dx = q.x - p.x,
-				dy = q.y - p.y;
-			const len = Math.hypot(dx, dy) || 1;
-			const bend = (i % 2 === 0 ? 1 : -1) * 36;
-			out.push({ x: (p.x + q.x) / 2 - (dy / len) * bend, y: (p.y + q.y) / 2 + (dx / len) * bend });
+/** Where two lines cross, with the first one's direction there (radians). */
+export function meetings(one: Pt[], two: Pt[]): { x: number; y: number; angle: number }[] {
+	const out: { x: number; y: number; angle: number }[] = [];
+	for (let i = 0; i < one.length - 1; i++)
+		for (let j = 0; j < two.length - 1; j++) {
+			const [a, b, c, d] = [one[i], one[i + 1], two[j], two[j + 1]];
+			if (!crosses(a, b, c, d)) continue;
+			const [rx, ry, sx, sy] = [b.x - a.x, b.y - a.y, d.x - c.x, d.y - c.y];
+			const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / (rx * sy - ry * sx || 1);
+			out.push({ x: a.x + t * rx, y: a.y + t * ry, angle: Math.atan2(ry, rx) });
 		}
-	}
-	const last = raw[raw.length - 1],
-		prev = raw[raw.length - 2];
-	const d1x = last.x - prev.x,
-		d1y = last.y - prev.y;
-	const l1 = Math.hypot(d1x, d1y) || 1;
-	out.push({ x: last.x + (d1x / l1) * 320, y: last.y + (d1y / l1) * 320 });
 	return out;
 }
 
+/**
+ * A line from `a` to `b` bowed sideways by `bend` of its length, with a slight sway. `most`: the
+ * length counted at most, so a long line across a wide screen doesn't bow off it.
+ */
+export function bowed(a: Pt, b: Pt, bend: number, sway = 0, most = Infinity): Pt[] {
+	const [dx, dy] = [b.x - a.x, b.y - a.y];
+	const k = Math.min(1, most / (Math.hypot(dx, dy) || 1));
+	const at = (t: number, off: number) => ({
+		x: a.x + dx * t - dy * off * k,
+		y: a.y + dy * t + dx * off * k
+	});
+	return catmullRom(
+		[a, at(0.27, bend * 0.75 + sway), at(0.5, bend), at(0.73, bend * 0.75 - sway), b],
+		7
+	);
+}
+
+/** The river's glades in order, from one end to the other. */
+export function riverChain(board: Board): number[] {
+	const adj = new Map<number, number[]>();
+	for (const [a, b] of board.rivers) {
+		adj.set(a, [...(adj.get(a) ?? []), b]);
+		adj.set(b, [...(adj.get(b) ?? []), a]);
+	}
+	let cur: number | undefined = [...adj].find(([, v]) => v.length === 1)?.[0];
+	const order: number[] = [];
+	while (cur !== undefined) {
+		order.push(cur);
+		cur = adj.get(cur)?.find((n) => !order.includes(n));
+	}
+	return order;
+}
+
+/** The lake's shore: a smooth ring reaching in under each lakeside glade. */
 export function buildLakePoly(board: Board): Pt[] {
 	if (!board.lake?.length) return [];
 	const raw = board.lake.map((i) => ({ x: board.glades[i].x, y: board.glades[i].y }));
 	const cx = raw.reduce((s, p) => s + p.x, 0) / raw.length;
 	const cy = raw.reduce((s, p) => s + p.y, 0) / raw.length;
 	raw.sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx));
-	const ring: Pt[] = [];
-	const n = raw.length;
-	for (let i = 0; i < n; i++) {
-		const a = raw[i],
-			b = raw[(i + 1) % n];
-		ring.push({ x: cx + (a.x - cx) * 0.74, y: cy + (a.y - cy) * 0.74 });
-		const mx = (a.x + b.x) / 2,
-			my = (a.y + b.y) / 2;
-		const push = i % 2 === 0 ? 1.04 : 0.88;
-		ring.push({ x: cx + (mx - cx) * push, y: cy + (my - cy) * push });
-	}
-	const closed = [...ring, ring[0]];
-	return catmullRom(closed, 5).slice(0, -1);
+	const ring = raw.flatMap((a, i) => {
+		const b = raw[(i + 1) % raw.length];
+		const mid = (t: number, k: number) => ({
+			x: cx + (a.x + (b.x - a.x) * t - cx) * k,
+			y: cy + (a.y + (b.y - a.y) * t - cy) * k
+		});
+		return [mid(0, 0.8), mid(0.33, i % 2 ? 0.98 : 0.9), mid(0.67, i % 2 ? 0.9 : 1)];
+	});
+	const n = ring.length;
+	// round again at both ends so the shore has no corner where it closes
+	const smooth = catmullRom([ring[n - 2], ring[n - 1], ...ring, ring[0], ring[1]], 6);
+	return smooth.slice(12, 12 + n * 6);
 }

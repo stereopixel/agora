@@ -16,6 +16,8 @@
 		SUIT_NAME,
 		questOf
 	} from './data.js';
+	import ActMark from '#lib/design/ActMark.svelte';
+	import type { BoardActs } from './board-acts.js';
 	import Tip from '#lib/design/Tip.svelte';
 	import { tooltip } from '#lib/design/tooltip.js';
 	import { itemHelp, questHelp, standingHelp } from './explain.js';
@@ -29,8 +31,25 @@
 		pickable?: ((i: number) => boolean) | null;
 		picked?: number[];
 		onpick?: (i: number) => void;
+		/** In your Day, whether pressing an item starts something, and the press. */
+		usable?: ((i: number) => boolean) | null;
+		onuse?: (i: number) => void;
+		/** Your own board: a quest you can do here is a button. */
+		acts?: BoardActs;
+		/** Another action is in hand. */
+		chosen?: boolean;
 	}
-	let { pub, part = 'all', pickable = null, picked = [], onpick }: Props = $props();
+	let {
+		pub,
+		part = 'all',
+		pickable = null,
+		picked = [],
+		onpick,
+		usable = null,
+		onuse,
+		acts,
+		chosen = false
+	}: Props = $props();
 	const w = $derived(pub.vagabond);
 	const friends = $derived(
 		pub.players.flatMap((p) => (p.faction && IDX[p.faction] !== undefined ? [p.faction] : []))
@@ -44,16 +63,28 @@
 
 {#snippet tile(x: WItem)}
 	<span class="tile" class:down={!x.up} class:damaged={x.damaged}>
-		<ItemGlyph item={x.item} size={22} />
+		<ItemGlyph item={x.item} size={27} />
 		<span class="name">{ITEM_NAME[x.item]}</span>
 		{#if !x.up || x.damaged}<span class="state">{x.damaged ? 'broken' : 'used'}</span>{/if}
 	</span>
 {/snippet}
 
+{#snippet quest(q: ReturnType<typeof questOf>)}
+	{#if q}
+		<SuitGlyph suit={q.suit} size={18} />
+		<span class="min-w-0 flex-1 truncate">
+			{q.name}<span class="sr-only">, {SUIT_NAME[q.suit]}</span>
+		</span>
+		{#each q.items as it, k (k)}
+			<span role="img" aria-label={ITEM_NAME[it]}><ItemGlyph item={it} size={20} /></span>
+		{/each}
+	{:else}Hidden quest{/if}
+{/snippet}
+
 {#if w}
 	<div class="flex min-w-0 flex-col gap-2 text-xs">
 		{#if part !== 'rest'}
-			<ul class="scroll flex gap-1" aria-label="Items">
+			<ul class="items" aria-label="Items">
 				{#each w.items as x, i (i)}
 					<li class="flex-none" data-tut="item:{i}">
 						{#if pickable}
@@ -65,6 +96,16 @@
 								disabled={!pickable(i)}
 								onclick={() => onpick?.(i)}
 							>
+								{@render tile(x)}
+							</button>
+						{:else if usable?.(i)}
+							<button
+								class="use"
+								aria-label="Use {says(x)}"
+								onclick={() => onuse?.(i)}
+								{@attach tooltip(itemHelp(x))}
+							>
+								<ActMark radius={6} inset={0} still={chosen} />
 								{@render tile(x)}
 							</button>
 						{:else}
@@ -99,24 +140,27 @@
 					</li>
 				{/each}
 			</ul>
-			<ul class="flex flex-col gap-0.5" aria-label="Quests face up">
+			<ul
+				class="flex flex-col gap-0.5"
+				aria-label="Quests face up"
+				data-tut={acts ? 'act:quest' : undefined}
+			>
 				{#each w.quests as c (c.card)}
 					{@const q = c.face !== null ? questOf(c.face) : undefined}
-					<li
-						class="flex items-center gap-1.5"
-						{@attach tooltip(c.face === null ? '' : questHelp(c.face))}
-					>
-						{#if q}
-							<SuitGlyph suit={q.suit} size={16} />
-							<span class="min-w-0 flex-1 truncate">
-								{q.name}<span class="sr-only">, {SUIT_NAME[q.suit]}</span>
-							</span>
-							{#each q.items as it, k (k)}
-								<span role="img" aria-label={ITEM_NAME[it]}><ItemGlyph item={it} size={15} /></span>
-							{/each}
-						{:else}
-							Hidden quest
-						{/if}
+					<li {@attach tooltip(c.face === null ? '' : questHelp(c.face))}>
+						{#if acts?.quest.open(c.card)}
+							{@const held = acts.quest.held === c.card}
+							<button
+								class="quest"
+								class:held
+								aria-pressed={held}
+								data-tut="quest:{c.card}"
+								onclick={() => acts?.quest.press(c.card)}
+							>
+								{#if !held}<ActMark radius={6} inset={0} long still={chosen || acts.chosen} />{/if}
+								{@render quest(q)}
+							</button>
+						{:else}<span class="quest">{@render quest(q)}</span>{/if}
 					</li>
 				{/each}
 			</ul>
@@ -139,19 +183,44 @@
 	.friends {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.25rem 0.9rem;
+		gap: 0.1rem 0.9rem;
 	}
 	.friends li {
-		display: grid;
-		line-height: 1.25;
+		display: flex;
+		gap: 0.3rem;
 	}
 	.friends span {
 		color: var(--ink-soft);
 	}
-	.scroll {
-		flex: none;
-		overflow: auto hidden;
+	/* every item at once: a second row rather than a scroll */
+	.items {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
 		padding: 2px;
+	}
+	.use {
+		position: relative;
+		display: block;
+		border-radius: 0.375rem;
+	}
+	.quest {
+		position: relative;
+		display: flex;
+		width: 100%;
+		min-height: 1.4rem;
+		align-items: center;
+		gap: 0.375rem;
+		border-radius: 0.375rem;
+		text-align: left;
+	}
+	button.quest {
+		min-height: 2.2rem;
+		padding: 0 0.4rem;
+	}
+	.quest.held {
+		background: var(--accent);
+		color: var(--accent-ink);
 	}
 	.tile {
 		display: flex;

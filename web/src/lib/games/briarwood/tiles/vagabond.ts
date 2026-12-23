@@ -2,10 +2,11 @@
 import type { ActionItem } from '#lib/design/action.js';
 import { CHARACTER, RULES, vagabondFor } from '../data.js';
 import { ofType } from '../plan.js';
+import type { Item } from '#lib/engine/briarwood.js';
 import type { Mode } from '../table.types.js';
-import type { Kit } from './kit.js';
+import { inStep, type Kit, type Tile } from './kit.js';
 
-export function vagabondTiles(k: Kit): ActionItem[] {
+export function vagabondTiles(k: Kit): Tile[] {
 	const { pub, legal, stage } = k;
 	const w = vagabondFor(pub, k.faction);
 	if (!w) return [];
@@ -20,16 +21,19 @@ export function vagabondTiles(k: Kit): ActionItem[] {
 		icon: ActionItem['icon'] = 'play'
 	) => k.mode_(id, label, cost, ok, day ? need : 'In your Day', icon);
 	const forest = w.place !== null && 'forest' in w.place ? 'You are in a forest' : null;
+	const owns = (item: Item) => w.items.some((x) => x.item === item);
+	if (stage?.type === 'dawn' && stage.step === 1)
+		return inStep('slink', [
+			k.mode_('slink', 'Slink', 'free', has('slink'), 'Nowhere to go', 'play', 'any')
+		]);
 	const out = [
-		stage?.type === 'dawn' && stage.step === 1
-			? k.mode_('slink', 'Slink', 'free', has('slink'), 'Nowhere to go', 'play', 'any')
-			: add(
-					'travel',
-					'Move',
-					'boots',
-					has('travel'),
-					'Needs a ready boots, and a second one to move into Hostile warriors'
-				),
+		add(
+			'travel',
+			'Move',
+			'boots',
+			has('travel'),
+			'Needs a ready boots, and a second one to move into Hostile warriors'
+		),
 		add(
 			'battle',
 			'Battle',
@@ -61,21 +65,30 @@ export function vagabondTiles(k: Kit): ActionItem[] {
 			forest ?? 'Needs a quest of your glade’s suit and its two items ready',
 			'trophy'
 		),
-		add(
-			'strike',
-			'Strike',
-			'crossbow',
-			has('strike'),
-			forest ?? 'Needs a ready crossbow and an enemy in your glade'
-		),
-		add(
-			'repair',
-			'Repair',
-			'hammer',
-			has('repair'),
-			'Needs a ready hammer and a damaged item',
-			'shield'
-		)
+		// a tool you have never had is no use listing
+		...(!owns('crossbow')
+			? []
+			: [
+					add(
+						'strike',
+						'Strike',
+						'crossbow',
+						has('strike'),
+						forest ?? 'Needs a ready crossbow and an enemy in your glade'
+					)
+				]),
+		...(!owns('hammer')
+			? []
+			: [
+					add(
+						'repair',
+						'Repair',
+						'hammer',
+						has('repair'),
+						'Needs a ready hammer and a damaged item',
+						'shield'
+					)
+				])
 	];
 	if (w.character) {
 		const id = (
@@ -114,11 +127,11 @@ export function vagabondTiles(k: Kit): ActionItem[] {
 			add(
 				'coalition',
 				'Coalition',
-				'dominance card',
+				'dominance',
 				has('coalition'),
 				`Needs ${RULES.dominancePoints} points and a dominance card`,
 				'users'
 			)
 		);
-	return out;
+	return inStep('day', out);
 }

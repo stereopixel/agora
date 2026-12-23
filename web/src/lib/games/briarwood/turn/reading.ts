@@ -11,6 +11,9 @@ export function readAction(legal: Action[], card: number): Action | null {
 		ofType(legal, 'coalition').find((a) => a.card === card) ??
 		ofType(legal, 'craft').find((a) => a.card === card) ??
 		ofType(legal, 'activate').find((a) => a.card === card) ??
+		ofType(legal, 'fund').find(
+			(a) => a.deed.type === 'craft' && !a.deed.export && a.deed.card.card === card
+		) ??
 		null
 	);
 }

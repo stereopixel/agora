@@ -19,7 +19,7 @@
 	const most = $derived(few ? (stats.length > 3 ? 1 : 3) : stats.length > 4 ? 3 : 7);
 </script>
 
-<span class="held">
+<span class="held" class:many={stats.length > 4}>
 	{#each mat.piles as p, i (p.id)}
 		{#if p.count || i === 0}
 			<span
@@ -37,7 +37,7 @@
 	<span class="stats">
 		{#each stats as s (s.id)}
 			{@const src = pic(s.id)}
-			<span class="stat" title={s.label}>
+			<span class="stat" class:none={!Number(s.value)} title={s.label}>
 				{#if src}<img class:road={s.id === 'road'} {src} alt="" />{:else}<Icon
 						name="shield"
 						size={14}
@@ -55,6 +55,9 @@
 		height: 2.25rem;
 		align-items: center;
 		gap: 0.5rem;
+	}
+	.many {
+		container-type: inline-size;
 	}
 	.pile {
 		display: flex;
@@ -93,5 +96,12 @@
 	.stat img.road {
 		width: 1.3rem;
 		height: auto;
+	}
+	/* both expansions on a narrow card: one card back, and only what they have some of */
+	@container (max-width: 18.5rem) {
+		.fan img + img,
+		.none {
+			display: none;
+		}
 	}
 </style>

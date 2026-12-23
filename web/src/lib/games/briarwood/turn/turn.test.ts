@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import views from '#lib/design/briarwood-views.json';
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
+import { cardOf } from '../data.js';
 import { ofType } from '../plan.js';
 import { handEnabled, handModeOf, tapHand, type HandContext } from './hand.js';
 import { discardAction, nextLabel, pendingAction, type Pending } from './pending.js';
@@ -74,6 +75,35 @@ describe('your hand', () => {
 		expect(tapHand(c, a).picks).toEqual([a.card]);
 		expect(tapHand({ ...c, picks: [a.card] }, b)).toEqual({});
 		expect(tapHand({ ...c, picks: [a.card] }, a).picks).toEqual([]);
+	});
+
+	test('the Edict: a second tap puts a card back, picked or already planned', () => {
+		const c = hand('edict', { handMode: 'edict' });
+		const card = c.hand.find((x) => handEnabled(c, x))!;
+		const held = tapHand(c, card).edictCard!;
+		expect(held.card).toBe(card.card);
+		expect(tapHand({ ...c, edictCard: held }, card)).toEqual({ edictCard: null });
+		const planned = { ...c, edictPlan: [{ ...held, column: 'move' as const }] };
+		expect(handEnabled(planned, card)).toBe(true);
+		expect(tapHand(planned, card)).toEqual({ edictPlan: [] });
+	});
+
+	test('the Edict: only one Bird a turn, so the others stop being offered', () => {
+		const c = hand('edict', { handMode: 'edict' });
+		const birds = c.hand.filter((x) => x.face !== null && cardOf(x.face)?.suit === 'bird');
+		expect(birds.length).toBeGreaterThan(1);
+		const [a, b] = birds;
+		const plan = [{ card: a.card, face: a.face!, column: 'move' as const }];
+		expect(handEnabled({ ...c, edictPlan: plan }, b)).toBe(false);
+	});
+
+	test('a card a move is made with is let go by the same tap', () => {
+		const v = all.marquise;
+		const a = ofType(v.legal, 'hawk')[0];
+		const c = hand('marquise', { handMode: 'hawk' });
+		const card = c.hand.find((x) => x.card === a.card.card)!;
+		expect(tapHand(c, card).draft).toEqual(a);
+		expect(tapHand({ ...c, draft: a }, card)).toEqual({ draft: null });
 	});
 
 	test('with nothing asked, a tap opens the card', () => {

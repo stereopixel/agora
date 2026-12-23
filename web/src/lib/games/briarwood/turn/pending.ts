@@ -1,6 +1,14 @@
 /** The move Confirm would send, and the words around it. Pure. */
 import { isWanderer } from '../data.js';
-import type { Action, CardView, EdictAdd, Faction, Played, Stage } from '#lib/engine/briarwood.js';
+import type {
+	Action,
+	CardView,
+	EdictAdd,
+	Faction,
+	Played,
+	PublicView,
+	Stage
+} from '#lib/engine/briarwood.js';
 import { playedFrom } from './hand.js';
 
 export interface Pending {
@@ -45,8 +53,38 @@ export function pendingAction(c: Pending): Action | null {
 	return c.timber;
 }
 
+/** What moving on means in the expansions' own steps. */
+function expansionNext(
+	stage: Stage | null,
+	faction: Faction | null,
+	pub: PublicView | null
+): string | null {
+	if (faction === 'cult') {
+		if (stage?.type === 'dawn') return 'On to Day';
+		if (stage?.type === 'dusk') return 'Done crafting';
+	}
+	if (faction === 'corvid') {
+		if (stage?.type === 'dawn')
+			return stage.step === 1 ? 'Done crafting' : stage.step === 2 ? 'No more flips' : 'On to Day';
+		if (stage?.type === 'dusk') return 'Draw cards instead';
+	}
+	if (faction === 'company' && stage?.type === 'dusk') return 'Keep these prices';
+	if (faction === 'duchy' && stage?.type === 'day' && pub?.duchy) {
+		if (pub.duchy.step === 0)
+			return pub.duchy.swayed.length ? 'On to Parliament' : 'On to the Sway';
+		return pub.duchy.step === 1 ? 'On to the Sway' : 'End Day';
+	}
+	return null;
+}
+
 /** "Next" moves the turn on; its words depend on where the turn is. */
-export function nextLabel(stage: Stage | null, faction: Faction | null): string {
+export function nextLabel(
+	stage: Stage | null,
+	faction: Faction | null,
+	pub: PublicView | null = null
+): string {
+	const own = expansionNext(stage, faction, pub);
+	if (own) return own;
 	switch (stage?.type) {
 		case 'dawnStart':
 		case 'dayStart':

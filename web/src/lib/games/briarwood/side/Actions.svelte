@@ -1,14 +1,19 @@
 <!--
-	What you can do, one button each: lit while it can be done now, faded with its reason on a tap
+	What you can do, one button each: the marching edge while it can be done now, faded with its reason on a tap
 	when it can't. Pressing one marks its glades on the woods; pressing it again lets go.
 -->
 <script lang="ts">
 	import type { ActionItem } from '#lib/design/action.js';
+	import ActMark from '#lib/design/ActMark.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import { useBlockedFeedback } from '#lib/design/blocked.svelte.js';
 	import { tooltip } from '#lib/design/tooltip.js';
 
-	let { items }: { items: ActionItem[] } = $props();
+	let {
+		items,
+		chosen = false
+	}: { items: ActionItem[]; /** One is in hand: the others hold still. */ chosen?: boolean } =
+		$props();
 	const blocked = useBlockedFeedback(3200);
 	function press(a: ActionItem) {
 		if (a.why) return blocked.tell(a.id, a.why);
@@ -25,6 +30,7 @@
 				class="act"
 				class:on={a.on}
 				class:off={!!a.why}
+				class:can={chosen && !a.why && !a.on}
 				aria-pressed={a.on}
 				aria-disabled={!!a.why}
 				aria-label="{a.label}{a.why ? `: ${a.why}` : ''}"
@@ -32,6 +38,7 @@
 				onclick={() => press(a)}
 				{@attach tooltip(a.why ?? a.help)}
 			>
+				{#if !a.why && !chosen}<ActMark radius={8} inset={1} />{/if}
 				<span class="pic" aria-hidden="true">
 					{#if a.art}<img src={a.art} alt="" draggable="false" />{:else if a.icon}<Icon
 							name={a.icon}
@@ -61,17 +68,17 @@
 <style>
 	.actions {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(7.6rem, 1fr));
+		grid-template-columns: repeat(auto-fill, minmax(6.9rem, 1fr));
 		gap: 0.35rem;
 	}
 	.act {
+		position: relative;
 		display: flex;
 		width: 100%;
 		height: 3rem;
 		align-items: center;
-		gap: 0.35rem;
-		overflow: hidden;
-		border: 2px solid var(--accent);
+		gap: 0.3rem;
+		border: 1px solid var(--line-strong);
 		border-radius: 0.5rem;
 		background: var(--surface);
 		padding: 0 0.3rem;
@@ -85,7 +92,12 @@
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
+	/* still pressable while another is in hand, without asking for it */
+	.act.can {
+		border-color: var(--accent);
+	}
 	.act.on {
+		border-color: var(--accent);
 		background: var(--accent);
 		color: var(--accent-ink);
 	}
@@ -101,14 +113,14 @@
 	}
 	.pic {
 		display: grid;
-		width: 1.7rem;
-		height: 2.2rem;
+		width: 1.55rem;
+		height: 2.1rem;
 		flex: none;
 		place-items: center;
 	}
 	.pic img {
-		max-width: 100%;
-		max-height: 100%;
+		width: 1.55rem;
+		height: 2.1rem;
 		object-fit: contain;
 	}
 	.words {
@@ -117,12 +129,9 @@
 		line-height: 1.15;
 	}
 	.what {
-		overflow: hidden;
-		font-size: 0.82rem;
+		font-size: 0.8rem;
 		font-weight: 750;
-		letter-spacing: -0.01em;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		letter-spacing: -0.02em;
 	}
 	.cost {
 		display: flex;

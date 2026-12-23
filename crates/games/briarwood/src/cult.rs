@@ -324,6 +324,7 @@ pub(crate) fn dawn_act(g: &mut Briarwood, seat: Seat, a: &Action) -> RuleResult<
             if g.gardens_left(suit) == 0 {
                 return Err(err("sanctify", "no garden of that suit is left"));
             }
+            g.check_place(Faction::Cult, *glade)?;
             spend(g, SANCTIFY)?;
             g.remove(*glade, owner, 0, &[*building], &[], Some(seat));
             // A removal can queue answers before the garden goes down; the slot is free anyway.
@@ -389,6 +390,7 @@ fn ritual_act(g: &mut Briarwood, seat: Seat, card: CardRef, ritual: &Ritual) -> 
             if !g.rules(seat, *glade) {
                 return Err(err("ritual_rule", "you must rule the glade"));
             }
+            g.check_place(Faction::Cult, *glade)?;
             if g.open_slots(*glade) == 0 || g.gardens_left(suit) == 0 {
                 return Err(err("ritual_build", "no slot or no garden left"));
             }
@@ -410,6 +412,7 @@ fn ritual_act(g: &mut Briarwood, seat: Seat, card: CardRef, ritual: &Ritual) -> 
             if g.supply(Faction::Cult) == 0 {
                 return Err(err("ritual_recruit", "no warrior left to place"));
             }
+            g.check_place(Faction::Cult, *glade)?;
             let n = g.place_warriors(Faction::Cult, *glade, 1);
             g.event(Event::Placed {
                 seat,

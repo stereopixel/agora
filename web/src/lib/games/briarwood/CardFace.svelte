@@ -16,6 +16,10 @@
 		small?: boolean;
 		/** In a fan, where its neighbour covers half the text: what it is, without the text. */
 		fanned?: boolean;
+		/** Fills its box instead of keeping a card's shape. */
+		fill?: boolean;
+		/** Laid out on its own: its whole name even when very small. */
+		alone?: boolean;
 		glow?: boolean;
 		dim?: boolean;
 		selected?: boolean;
@@ -24,6 +28,8 @@
 		face,
 		small = false,
 		fanned = false,
+		fill = false,
+		alone = false,
 		glow = false,
 		dim = false,
 		selected = false
@@ -44,7 +50,7 @@
 		if (!d) return '';
 		switch (d.kind.type) {
 			case 'item':
-				return `${ITEM_NAME[d.kind.item]} · ${d.kind.points} pt`;
+				return `${ITEM_NAME[d.kind.item]} +${d.kind.points}`;
 			case 'persistent':
 				return 'Keep';
 			case 'wrath':
@@ -86,6 +92,8 @@
 		{side}
 		text={fanned ? '' : effect}
 		tone="var(--bw-{d.suit})"
+		{fill}
+		{alone}
 		on={selected}
 		lit={glow}
 		{dim}

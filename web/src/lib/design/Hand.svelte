@@ -30,6 +30,8 @@
 		toggles?: boolean;
 		/** The narrowest a card gets, in px: a full hand overlaps more rather than shrink past it. */
 		least?: number;
+		/** The widest a card gets, in px. */
+		most?: number;
 		/** Cards that fit the row side by side do, as big as the row allows, instead of a tight fan. */
 		roomy?: boolean;
 		class?: string;
@@ -47,6 +49,7 @@
 		onread,
 		toggles = false,
 		least = 58,
+		most = 104,
 		roomy = false,
 		class: klass = ''
 	}: Props = $props();
@@ -55,14 +58,12 @@
 	const n = $derived(cards.length);
 	/** Degrees between neighbours: wide for a few cards, tight for many. */
 	const spread = $derived(n <= 1 ? 0 : Math.min(5, 24 / (n - 1)));
-	/** The widest a card gets, in px. */
-	const MOST = 104;
 	/** Card width and how far apart cards sit, from the room there is: never more than 62% apart. */
 	let room = $state(360);
 	/** The widest a card can be with all of them side by side (4px apart). */
 	const apart = $derived(Math.floor((room - 24) / Math.max(n, 1)) - 4);
 	const width = $derived(
-		Math.max(least, Math.min(MOST, roomy ? Math.max(room * 0.13, apart) : room * 0.13))
+		Math.max(least, Math.min(most, roomy ? Math.max(room * 0.13, apart) : room * 0.13))
 	);
 	const step = $derived(
 		n <= 1
@@ -146,7 +147,7 @@
 		transform: translateY(-0.75rem);
 	}
 	.slot.sel .lift {
-		transform: translateY(-1.5rem);
+		transform: translateY(-0.6rem);
 	}
 	.slot.sel .lift :global(.card) {
 		box-shadow:

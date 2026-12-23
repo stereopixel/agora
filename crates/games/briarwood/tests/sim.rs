@@ -665,8 +665,84 @@ fn design_views() {
             }
         }
     }
-    for k in ["duchy", "corvid"] {
-        assert!(views.contains_key(k), "no seed reached {k}");
+    // Later moments of the expansions' factions, one from each step of their turns.
+    let more = ["conspire", "reveal", "rites", "prices", "company", "parliament", "sway", "plots"];
+    for seed in [1u64, 2, 4, 21] {
+        let river = seed % 2 == 0;
+        let cfg = Config { riverfolk: river, underworld: !river, ..Config::default() };
+        let seats = if river { 4 } else { 5 };
+        let mut bots: Vec<Box<dyn Bot<Briarwood>>> = (0..seats)
+            .map(|s| -> Box<dyn Bot<Briarwood>> {
+                if (seed / 2 + u64::from(s)) % 3 == 0 {
+                    Box::new(RandomBot::new(seed * 17 + u64::from(s)))
+                } else {
+                    Box::new(Engine)
+                }
+            })
+            .collect();
+        let mut sim = Sim::<Briarwood>::new(&cfg, seats, seed).expect("setup");
+        loop {
+            let g = sim.game();
+            if let Some(who) = g.deciding().or_else(|| g.active_seats().iter().next())
+                && g.phase == Phase::Playing
+                && g.prompts.is_empty()
+            {
+                let p = sim.peer(who);
+                let legal = p.game.legal_actions(&p.private);
+                let day = g.turn.as_ref().is_some_and(|t| t.stage == Stage::Day);
+                let any = |f: fn(&Action) -> bool| legal.iter().any(f);
+                let cards = g.hand(who).len();
+                let want = match g.faction_of(who) {
+                    Some(Faction::Cult) if any(|a| matches!(a, Action::Convert { .. })) => {
+                        Some("conspire")
+                    }
+                    Some(Faction::Cult)
+                        if cards >= 4 && any(|a| matches!(a, Action::Reveal { .. })) =>
+                    {
+                        Some("reveal")
+                    }
+                    Some(Faction::Cult)
+                        if g.zones.cards(Zone::Revealed).len() >= 2
+                            && any(|a| matches!(a, Action::Ritual { .. })) =>
+                    {
+                        Some("rites")
+                    }
+                    Some(Faction::Company)
+                        if g.turn
+                            .as_ref()
+                            .is_some_and(|t| t.stage == (Stage::Dusk { step: 0 })) =>
+                    {
+                        Some("prices")
+                    }
+                    Some(Faction::Company) if day && any(|a| matches!(a, Action::Fund { .. })) => {
+                        Some("company")
+                    }
+                    Some(Faction::Duchy)
+                        if day && any(|a| matches!(a, Action::Minister { .. })) =>
+                    {
+                        Some("parliament")
+                    }
+                    Some(Faction::Duchy) if day && any(|a| matches!(a, Action::Sway { .. })) => {
+                        Some("sway")
+                    }
+                    Some(Faction::Corvid) if any(|a| matches!(a, Action::Flip { .. })) => {
+                        Some("plots")
+                    }
+                    _ => None,
+                };
+                if let Some(k) = want
+                    && !views.contains_key(k)
+                {
+                    views.insert(k.into(), grab(&sim, who));
+                }
+            }
+            if !sim.step(&mut bots).expect("step") {
+                break;
+            }
+        }
+    }
+    for k in ["duchy", "corvid"].iter().chain(&more) {
+        assert!(views.contains_key(*k), "no seed reached {k}: {:?}", views.keys());
     }
     let missing: Vec<_> =
         two.iter().chain(&three).chain(&four).filter(|k| !views.contains_key(**k)).collect();

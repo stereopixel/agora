@@ -1,17 +1,16 @@
 /** The Marquise's tiles (RULES.md R6.5). Pure. */
-import type { ActionItem } from '#lib/design/action.js';
 import { RULES, WORKS, WORKS_NAME } from '../data.js';
 import { ofType } from '../plan.js';
-import type { Kit } from './kit.js';
+import { inStep, type Kit, type Tile } from './kit.js';
 
-export function marquiseTiles(k: Kit): ActionItem[] {
+export function marquiseTiles(k: Kit): Tile[] {
 	const { pub, legal, turn, stage } = k;
 	const none = stage?.type === 'day' && (turn?.actions ?? 0) === 0 ? 'No actions left' : null;
-	return [
+	return inStep('day', [
 		k.mode_(
 			'march',
 			'March',
-			'up to 2 moves',
+			'2 moves',
 			ofType(legal, 'march').length > 0,
 			none ?? 'Nothing can move'
 		),
@@ -47,7 +46,7 @@ export function marquiseTiles(k: Kit): ActionItem[] {
 		k.mode_(
 			'overtime',
 			'Overtime',
-			'card · +1 timber',
+			'a card',
 			ofType(legal, 'overtime').length > 0,
 			none ?? 'Needs a card matching a mill'
 		),
@@ -58,5 +57,5 @@ export function marquiseTiles(k: Kit): ActionItem[] {
 			ofType(legal, 'hawk').length > 0,
 			'Needs a Bird card'
 		)
-	];
+	]);
 }

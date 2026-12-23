@@ -25,6 +25,14 @@ export class PlanState {
 	timber = $state<number[] | null>(null);
 	/** Whether you tapped the mode (rather than the step starting in it). */
 	chose = $state(false);
+	/** A glade tapped with no action in hand: what could be done there is offered. */
+	at = $state<number | null>(null);
+	/** A card of yours tapped that could do several things: which one is asked. */
+	waiting = $state<number | null>(null);
+	/** The revealed card a ritual is being made with, once picked (RV10.5). */
+	rite = $state<number | null>(null);
+	/** One thing pressed that stands for several actions (a minister, a torch): which one is asked. */
+	which = $state<{ title: string; ids: string[] } | null>(null);
 	/** A card opened to be read. */
 	reading = $state<CardView | null>(null);
 	/** The shared pile being looked through. */
@@ -44,6 +52,10 @@ export class PlanState {
 		this.allyHits = 0;
 		this.timber = null;
 		this.chose = false;
+		this.at = null;
+		this.waiting = null;
+		this.rite = null;
+		this.which = null;
 	};
 
 	get plan(): Plan {

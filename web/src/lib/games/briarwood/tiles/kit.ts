@@ -23,7 +23,6 @@ const PICTURE: Record<string, BwSymbol> = {
 	slink: 'boots',
 	bootmaker: 'boots',
 	raidMove: 'boots',
-	crusadeMove: 'boots',
 	fundMove: 'boots',
 	battle: 'sword',
 	crusade: 'sword',
@@ -38,17 +37,18 @@ const PICTURE: Record<string, BwSymbol> = {
 	repair: 'hammer',
 	explore: 'torch',
 	scorch: 'torch',
-	aid: 'supporter',
+	aid: 'card',
 	quest: 'item',
 	uprise: 'den',
 	stir: 'unrest',
 	organise: 'unrest',
-	rally: 'supporter',
-	drill: 'captain',
+	rally: 'card',
 	sanctify: 'garden',
 	ritualBuild: 'garden',
-	reveal: 'supporter',
+	ritualScore: 'garden',
+	reveal: 'card',
 	fundPost: 'trade',
+	fundDraw: 'card',
 	fund: 'coin',
 	setPrices: 'coin',
 	buy: 'coin',
@@ -65,6 +65,8 @@ const WARRIORS = new Set([
 	'ritualRecruit',
 	'fundRecruit',
 	'convert',
+	'drill',
+	'ritualSacrifice',
 	'burrow',
 	'muster'
 ]);
@@ -98,6 +100,12 @@ function costTokensFor(cost: string): CostToken[] | undefined {
 }
 
 const PRIMARY_PREFIX = /^(build-|battle|strike|revolt|craft|plot|dig|sanctify|roost)/;
+
+/** An action, with the step of the turn it belongs to; none for what any step may allow. */
+export type Tile = ActionItem & { step?: string };
+/** Marks actions as belonging to one step of the turn (`steps.ts`). */
+export const inStep = (step: string, tiles: ActionItem[]): Tile[] =>
+	tiles.map((t) => ({ ...t, step }));
 
 export interface TileInput {
 	pub: PublicView;

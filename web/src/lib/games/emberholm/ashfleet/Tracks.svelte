@@ -1,6 +1,7 @@
 <!--
 	Ashfleet's three city tracks: how far each is, and the cards its next level costs. Improving is
-	something you buy, so on a wide table they sit inside Build; a phone has them in its Cities tab.
+	something you buy. A wide table keeps them in view over the sea, one line each (`list`); a phone
+	has them in its Cities tab.
 	A track you can improve wears the marching edge. Its name explains what it gives.
 -->
 <script lang="ts">
@@ -19,8 +20,10 @@
 		ui: AshUi;
 		ctx: AshCtx;
 		name: (seat: number) => string;
+		/** One under the other, each on a line. */
+		list?: boolean;
 	}
-	let { ui, ctx, name }: Props = $props();
+	let { ui, ctx, name, list = false }: Props = $props();
 	const art = useArt('emberholm');
 	const view = $derived(ctx.pub.ashfleet!);
 	const mine = $derived(view.players[ctx.me]);
@@ -31,7 +34,7 @@
 	};
 </script>
 
-<ul class="tracks" aria-label="City improvements">
+<ul class="tracks" class:list aria-label="City improvements">
 	{#each TRACKS as t, i (t)}
 		{@const level = mine.levels[i]}
 		{@const why = improveWhy(ctx, t)}
@@ -87,6 +90,16 @@
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));
 		gap: 0.35rem;
+	}
+	.list {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.3rem;
+	}
+	.list .track {
+		grid-template-columns: 5.1rem minmax(0, 1fr);
+		align-items: center;
+		border-top-width: 1px;
+		border-left: 3px solid var(--c);
 	}
 	.track {
 		--pay-w: 1.75rem;

@@ -182,6 +182,8 @@ export interface EdictProps {
 	plan?: EdictAdd[];
 	/** Tapping a column (to add the picked card to it). */
 	oncolumn?: (column: EdictView['column']) => void;
+	/** Tapping a planned card (to take it back). */
+	onremove?: (card: number) => void;
 }
 
 /** The column being carried out (-1 when none is), and whether a card in a column is still to do. */

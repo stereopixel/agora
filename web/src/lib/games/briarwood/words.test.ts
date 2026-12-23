@@ -39,6 +39,7 @@ function say(key: string, more: Partial<Say> = {}): Say {
 		timber: null,
 		spend: 0,
 		actionsLeft: 0,
+		step: null,
 		...more
 	};
 }

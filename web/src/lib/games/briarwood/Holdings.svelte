@@ -1,5 +1,6 @@
 <!-- A seat's faction holdings: the Marquise's tracks, the Vagabond's satchel, the Alliance's burrow, the Eyrie's Edict. -->
 <script lang="ts">
+	import type { BoardActs } from './board-acts.js';
 	import { asWanderer, isWanderer } from './data.js';
 	import type { CardView, Column, EdictAdd, PublicView } from '#lib/engine/briarwood.js';
 	import Tracks from './Tracks.svelte';
@@ -17,7 +18,9 @@
 		me,
 		pile,
 		edictPlan,
-		oncolumn
+		oncolumn,
+		onremove,
+		acts
 	}: {
 		pub: PublicView | null;
 		seat: number;
@@ -28,24 +31,28 @@
 		edictPlan: EdictAdd[];
 		/** Your Edict takes the card in hand: pressing a column adds it there. */
 		oncolumn?: (column: Column) => void;
+		/** Takes a planned card back out of your Edict. */
+		onremove?: (card: number) => void;
+		/** What your own board's parts do when pressed. */
+		acts?: BoardActs;
 	} = $props();
 	const f = $derived(pub?.players[s]?.faction);
 </script>
 
 {#if f === 'marquise' && pub?.marquise}
-	<Tracks marquise={pub.marquise} />
+	<Tracks marquise={pub.marquise} {acts} />
 {:else if isWanderer(f) && pub}
-	<Satchel pub={asWanderer(pub, f)} part={s === me ? 'rest' : 'all'} />
+	<Satchel pub={asWanderer(pub, f)} part={s === me ? 'rest' : 'all'} {acts} />
 {:else if f === 'alliance' && pub?.alliance}
-	<Burrow alliance={pub.alliance} supporters={s === me ? pile : null} />
+	<Burrow alliance={pub.alliance} supporters={s === me ? pile : null} seat={s} {acts} />
 {:else if f === 'cult' && pub?.cult}
-	<CultMat cult={pub.cult} />
+	<CultMat cult={pub.cult} seat={s} {acts} />
 {:else if f === 'company' && pub?.company}
-	<CompanyMat company={pub.company} />
+	<CompanyMat {pub} company={pub.company} seat={s} {acts} />
 {:else if f === 'duchy' && pub?.duchy}
-	<DuchyMat {pub} />
+	<DuchyMat {pub} seat={s} {acts} />
 {:else if f === 'corvid' && pub?.corvid}
-	<CorvidMat {pub} />
+	<CorvidMat {pub} seat={s} {acts} />
 {:else if f === 'eyrie' && pub?.eyrie}
 	<Edict
 		edict={pub.edict}
@@ -54,5 +61,6 @@
 		plan={s === me ? edictPlan : []}
 		rows
 		{oncolumn}
+		{onremove}
 	/>
 {/if}

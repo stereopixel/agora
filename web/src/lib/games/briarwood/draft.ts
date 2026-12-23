@@ -6,6 +6,7 @@
 import { SERVICES } from '#lib/engine/briarwood.js';
 import type {
 	Action,
+	ActionOf,
 	CardView,
 	EdictSlot,
 	Faction,
@@ -37,6 +38,7 @@ import {
 import { atRisk, disgraceCost, recruitShort, stuckLine } from './edict.js';
 import { WARRIOR_FACTIONS, forestLabel } from './board.logic.js';
 import { ruler } from './model.js';
+import { gardenPoints } from './turn/walk.js';
 import { MINISTER_NAME, MINISTER_RANK, MINISTER_TEXT, SWAY_POINTS } from './underworld.js';
 import { battleNotes, hostileGround, moveNotes, strikeNotes, walkNotes } from './warnings.js';
 
@@ -153,6 +155,42 @@ const glades = (gs: number[]) => {
 /** How often each glade is named. */
 const tally = (gs: number[]) =>
 	[...new Set(gs)].map((g) => ({ glade: g, n: gs.filter((x) => x === g).length }));
+
+type Out = (title: string, confirm: string, lines: string[], marks?: Partial<Marks>) => Description;
+/** One of the Company's deeds, by what it does and what it takes (RV11.5). */
+function fundWords(a: ActionOf<'fund'>, out: Out, funds: string): Description {
+	const d = a.deed;
+	const commits = [`Commits ${funds}: back at Dawn.`];
+	const spends = [`Spends ${funds}: back in their owner’s supply.`];
+	switch (d.type) {
+		case 'move':
+			return out(
+				`Move ${d.step.count} to glade ${d.step.to + 1}`,
+				`Move ${d.step.count}`,
+				commits,
+				{
+					glades: [d.step.to],
+					moves: [d.step]
+				}
+			);
+		case 'battle':
+			return out(`Battle in glade ${d.glade + 1}`, 'Battle', commits, { glades: [d.glade] });
+		case 'recruit':
+			return out(`Recruit in glade ${d.glade + 1}`, 'Recruit', spends, { glades: [d.glade] });
+		case 'post':
+			return out(`Trade post in glade ${d.glade + 1}`, 'Place it', ['With a warrior.', ...spends], {
+				glades: [d.glade]
+			});
+		case 'craft':
+			return out(
+				d.export ? 'Export a card' : 'Craft a card',
+				d.export ? 'Export' : 'Craft',
+				commits
+			);
+		case 'draw':
+			return out('Draw a card', 'Draw', commits);
+	}
+}
 
 export function describeDraft(a: Action, ctx: DraftContext): Description {
 	const { pub, me, name } = ctx;
@@ -696,7 +734,7 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 			return out(
 				`Convert ${name(a.victim)}’s warriors`,
 				'Convert',
-				['Replaces them with acolytes.'],
+				['Swaps one of their warriors for yours.'],
 				{
 					glades: [a.glade]
 				}
@@ -707,15 +745,28 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 			});
 		case 'reveal':
 			return out(`Reveal ${plural(a.cards.length, 'card')}`, 'Reveal', [named()]);
-		case 'ritual':
+		case 'ritual': {
+			const face = pub.cult?.revealed.find((c) => c.card === a.card)?.face ?? null;
+			const suit = face === null ? undefined : cardOf(face)?.suit;
+			const score = suit ? `Score ${gardenPoints(pub, suit)}` : 'Score';
 			return out(
-				{ build: 'Build a garden', recruit: 'Recruit', score: 'Score', sacrifice: 'Sacrifice' }[
+				{
+					build: 'Plant a garden',
+					recruit: 'Recruit here',
+					score,
+					sacrifice: 'Sacrifice a warrior'
+				}[a.ritual.type],
+				{ build: 'Plant', recruit: 'Recruit', score: 'Score', sacrifice: 'Sacrifice' }[
 					a.ritual.type
 				],
-				'Perform it',
-				[cardName(a.card)],
+				[
+					a.ritual.type === 'score' || a.ritual.type === 'sacrifice'
+						? `Spends ${cardName(a.card, face)}.`
+						: `With ${cardName(a.card, face)}, which comes back at Dusk.`
+				],
 				'glade' in a.ritual ? { glades: [a.ritual.glade] } : {}
 			);
+		}
 		case 'placeCompany':
 			return out('Place four warriors', 'Place', ['Each in a glade touching a river.'], {
 				glades: a.glades
@@ -727,7 +778,7 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 				SERVICES.map((s, i) => `${SERVICE_NAME[s]}: ${a.prices[i]}`)
 			);
 		case 'fund':
-			return out('Pay with funds', 'Spend funds', [`${plural(a.funds.length, 'fund')} committed.`]);
+			return fundWords(a, out, plural(a.funds.length, 'fund'));
 		case 'disrupt':
 			return out('Disrupt the trade post', 'Disrupt', [
 				'Choose which funds go back with the removed post.'

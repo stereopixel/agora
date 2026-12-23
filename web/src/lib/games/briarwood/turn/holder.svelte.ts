@@ -56,9 +56,11 @@ export class Holder extends Wanderer {
 			discardNeed: this.discardNeed,
 			trimNeed: this.trimNeed,
 			edictPlan: this.edictPlan,
+			edictCard: this.edictCard,
 			mill: this.mill,
 			mode: this.mode,
-			from: this.from
+			from: this.from,
+			waiting: this.waiting
 		};
 	}
 	handEnabled = (c: CardView) => handEnabled(this.#handContext(), c);
@@ -66,13 +68,24 @@ export class Holder extends Wanderer {
 		const patch = tapHand(this.#handContext(), c);
 		if (patch.picks) this.picks = patch.picks;
 		if ('draft' in patch) this.draft = patch.draft ?? null;
-		if (patch.edictCard) this.edictCard = patch.edictCard;
+		if ('edictCard' in patch) this.edictCard = patch.edictCard ?? null;
+		if (patch.edictPlan) this.edictPlan = patch.edictPlan;
+		if ('waiting' in patch) this.waiting = patch.waiting ?? null;
 		if (patch.reading) this.reading = patch.reading;
 	};
 	addToEdict = (column: Column) => {
 		if (!this.edictCard) return;
 		this.edictPlan = [...this.edictPlan, { ...this.edictCard, column }];
 		this.edictCard = null;
+	};
+	takeFromEdict = (card: number) => {
+		this.edictPlan = this.edictPlan.filter((p) => p.card !== card);
+	};
+	/** A card of yours that can be played or picked now: what the hand marks. */
+	handLit = (c: CardView) => {
+		if (!this.myTurn || this.busy) return false;
+		if (this.handMode === 'read') return !!readAction(this.legal, c.card);
+		return this.handEnabled(c);
 	};
 	/** The planned Edict cards, if the engine offers them (order aside). */
 	edictLegal = $derived.by(

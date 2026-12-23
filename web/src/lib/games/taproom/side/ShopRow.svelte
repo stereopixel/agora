@@ -22,9 +22,27 @@
 		why: string | null;
 		on: boolean;
 		onclick: () => void;
+		/** What it does in full, when the row says it in brief. */
+		hint?: string;
+		/** Half a row wide: a narrower painting, its points on the second line. */
+		slim?: boolean;
 		children: Snippet;
 	}
-	let { id, tut, art, name, vp = 0, cost, pay, why, on, onclick, children }: Props = $props();
+	let {
+		id,
+		tut,
+		art,
+		name,
+		vp = 0,
+		cost,
+		pay,
+		why,
+		on,
+		onclick,
+		hint,
+		slim = false,
+		children
+	}: Props = $props();
 	const feedback = useBlockedFeedback(2200);
 	function tap() {
 		if (why) return feedback.tell(id, why);
@@ -38,6 +56,8 @@
 	class="row"
 	class:ready={!why}
 	class:on
+	class:slim
+	title={hint}
 	data-shop={id}
 	data-tut={tut}
 	aria-pressed={on}
@@ -47,9 +67,11 @@
 	<span class="art"><img src={art} alt="" /></span>
 	<span class="words">
 		<span class="name">
-			{name}{#if vp}<Amount of="point" n={vp} size={14} />{/if}
+			{name}{#if vp && !slim}<Amount of="point" n={vp} size={14} />{/if}
 		</span>
-		<small>{@render children()}</small>
+		<small>
+			{#if vp && slim}<Amount of="point" n={vp} size={13} />{/if}{@render children()}
+		</small>
 	</span>
 	{#if cost === null}<b class="text-sm">Free</b>{:else}<Amount of={pay} n={cost} size={20} />{/if}
 	{#if feedback.told?.id === id}<span class="told" role="status">{feedback.told.text}</span>{/if}
@@ -83,6 +105,13 @@
 	}
 	.row.on small {
 		color: inherit;
+	}
+	.slim {
+		gap: 0.4rem;
+		padding-right: 0.35rem;
+	}
+	.slim .art {
+		width: 2rem;
 	}
 	/* the painting fills the row's height, whatever its own */
 	.art {

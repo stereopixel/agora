@@ -22,14 +22,13 @@
 		vector-effect: non-scaling-stroke;
 	}
 	.act-mark {
-		--act-w: 2.5px;
+		--act-w: 3px;
 	}
-	/* the paint is busy: a dark line under the dashes keeps them readable on it */
+	/* the paint is busy: a paper line under the dashes, which nothing in the woods is painted in */
 	.under {
 		fill: none;
-		stroke: var(--bw-path-edge);
-		stroke-width: 5px;
-		stroke-opacity: 0.55;
+		stroke: var(--bw-card);
+		stroke-width: 7px;
 	}
 	.mark .act-mark {
 		fill: color-mix(in srgb, var(--accent) 12%, transparent);

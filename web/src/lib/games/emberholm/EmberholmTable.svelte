@@ -173,6 +173,8 @@
 	const scene = $derived((director.boardPart?.data ?? null) as Scene | null);
 	/** The wide layout (`TableFrame`) is in use. */
 	let wide = $state(false);
+	/** The sea has room for your city tracks (`SeaHud`); if not, they sit in Build. */
+	let seaRoomy = $state(false);
 	/** The phone sheet's open tab. */
 	let tab = $state(untrack(() => (openCity ? 'city' : 'hand')));
 	const root = $derived(artRoot('emberholm', watch.art));
@@ -539,7 +541,7 @@
 		},
 		{
 			id: 'build',
-			label: isAsh && wide ? 'Build and improve' : 'Build',
+			label: 'Build',
 			// folded behind a phone's tab, it says how many you could pay for
 			count: wide ? undefined : actionItems.filter((a) => !a.why).length
 		},
@@ -711,8 +713,8 @@
 			/>
 		{:else if id === 'build'}
 			<BuildList items={actionItems} {left} have={purse} seat={me} compact={isAsh && wide} />
-			{#if ashCtx && wide}
-				<div class="tracks"><Tracks ui={ashUi} ctx={ashCtx} {name} /></div>
+			{#if ashCtx && wide && !seaRoomy}
+				<div class="mt-2"><Tracks ui={ashUi} ctx={ashCtx} {name} list /></div>
 			{/if}
 		{:else if id === 'city' && ashCtx}
 			<Tracks ui={ashUi} ctx={ashCtx} {name} />
@@ -820,6 +822,10 @@
 	{/if}
 {/snippet}
 
+{#snippet cities()}
+	{#if ashCtx}<Tracks ui={ashUi} ctx={ashCtx} {name} list />{/if}
+{/snippet}
+
 {#snippet board()}
 	<div class="eh-stage flex min-h-0 flex-1 flex-col">
 		<Stage
@@ -849,6 +855,8 @@
 					fleet={ash}
 					width={room.w}
 					under={wide}
+					bind:roomy={seaRoomy}
+					cities={seaRoomy && ashCtx ? cities : undefined}
 					bind:keep={hud}
 				/>
 				<PanZoom {room} of="the island" still={wide} buttons={false} children={island} />
@@ -995,11 +1003,6 @@
 	/* a phone's sheet: tall enough for the goods with your cards under them, and an offer's answers */
 	.eh-frame {
 		--frame-sheet: clamp(8rem, 20dvh, 11rem);
-	}
-	.tracks {
-		margin-top: 0.4rem;
-		border-top: 1px solid var(--line);
-		padding-top: 0.4rem;
 	}
 	/* where the bank's cards come from and go: the foot of the sea */
 	.bank {

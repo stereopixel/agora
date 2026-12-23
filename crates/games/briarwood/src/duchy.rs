@@ -380,6 +380,7 @@ fn raise(
     if Some(glade) == burrow || !g.rules(seat, glade) {
         return Err(err("raise_rule", "build in a clearing you rule"));
     }
+    g.check_place(Faction::Duchy, glade)?;
     if !any && !def.suit.serves(gs.suit) {
         return Err(err("raise_suit", "the card must match the clearing"));
     }
@@ -414,6 +415,7 @@ fn dig(
     if glade == burrow || !def.suit.serves(gs.suit) || gs.tokens.contains(&Token::Tunnel) {
         return Err(err("dig_where", "dig in a matching clearing without a tunnel"));
     }
+    g.check_place(Faction::Duchy, glade)?;
     let in_burrow = g.glades[burrow as usize].warriors_of(Faction::Duchy);
     if warriors == 0 || warriors > 4 || warriors > in_burrow {
         return Err(err("dig_warriors", "move one to four warriors from the Burrow"));

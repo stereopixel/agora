@@ -12,7 +12,7 @@ export function cardTiles(k: Kit): ActionItem[] {
 			k.mode_(
 				'dominance',
 				'Dominance',
-				'take the card',
+				'take card',
 				ofType(legal, 'takeDominance').length > 0,
 				'Needs a card of its suit',
 				'trophy'

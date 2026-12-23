@@ -1,15 +1,14 @@
 /** The Riverfolk Company's tiles: Day's funded deeds, and the services it sells (RIVERFOLK.md RV11). Pure. */
-import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
-import type { Kit } from './kit.js';
+import { inStep, type Kit, type Tile } from './kit.js';
 
-export function companyTiles(k: Kit): ActionItem[] {
+export function companyTiles(k: Kit): Tile[] {
 	const { pub, legal, stage } = k;
 	if (!pub.company) return [];
 	const day = stage?.type === 'day';
 	const deed = (t: string) => ofType(legal, 'fund').some((a) => a.deed.type === t);
 	const say = (ok: boolean, need: string) => (day ? (ok ? '' : need) : 'In your Day');
-	return [
+	return inStep('day', [
 		k.mode_(
 			'fundMove',
 			'Move',
@@ -47,22 +46,22 @@ export function companyTiles(k: Kit): ActionItem[] {
 			'any'
 		),
 		k.mode_(
-			'fund',
-			'Craft or draw',
-			'funds',
-			deed('craft') || deed('draw'),
-			say(deed('craft') || deed('draw'), 'Needs a fund'),
+			'fundDraw',
+			'Draw a card',
+			'1 fund',
+			deed('draw'),
+			say(deed('draw'), 'Needs a fund'),
 			'users',
 			'any'
 		),
 		k.mode_(
-			'setPrices',
-			'Prices',
-			'free',
-			ofType(legal, 'setPrices').length > 0,
-			'Set at Dusk and in setup',
-			'spark',
+			'fund',
+			'Craft or export',
+			'needs posts',
+			deed('craft'),
+			say(deed('craft'), 'Needs trade posts of the suits a card costs, and a fund for each'),
+			'users',
 			'any'
 		)
-	];
+	]);
 }

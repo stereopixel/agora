@@ -118,22 +118,23 @@ const HELP: Record<string, string> = {
 		'Exhaust a torch: make one player battle another, both with pieces here. You score what either loses.',
 	scorch:
 		'Exhaust a torch: burn this glade. Nothing is placed or moves in, and once you leave you cannot return.',
-	crusade: 'Spend acolytes: battle in an Outcast glade where you have warriors.',
-	crusadeMove: 'Spend acolytes: move out of an Outcast glade, then battle where you land.',
+	crusade:
+		'Spend acolytes: battle in an Outcast glade, or move out of one and battle where you land.',
 	convert: 'Spend acolytes: swap an enemy warrior in an Outcast glade for one of yours.',
 	sanctify: 'Spend acolytes: swap an enemy building in an Outcast glade for a garden.',
 	reveal: 'Show cards from your hand. Each allows one ritual, and nothing else this Day.',
 	ritualBuild: 'Ritual: a garden in a glade you rule that matches a revealed card.',
 	ritualRecruit: 'Ritual: a warrior in a glade matching a revealed card.',
-	ritual:
-		'Ritual: spend a revealed card to score its suit’s gardens, or sacrifice a Bird for an acolyte.',
+	ritualScore:
+		'Ritual: spend a revealed card to score your gardens of its suit, once a suit a turn.',
+	ritualSacrifice: 'Ritual: spend a revealed Bird card: a warrior joins the acolytes.',
 	fundMove: 'Commit a fund to move warriors, rivers included.',
 	fundBattle: 'Commit a fund to battle.',
 	fundRecruit: 'Spend a fund for a warrior in a glade with a river.',
 	fundPost:
 		'Spend two funds of the glade’s ruler: place its trade post and a warrior there. It scores.',
-	fund: 'Commit funds to craft a card (or export it for a warrior) or to draw.',
-	setPrices: 'Set what each of your services costs.',
+	fund: 'Commit funds on your trade posts to craft a card, or export it for a warrior.',
+	fundDraw: 'Commit a fund to draw a card.',
 	buy: 'Pay the Company’s price (warriors from your supply, or items if you are a Vagabond) for a service this turn.',
 	oddJobs: 'Exhaust a torch to take a matching card from the discards.',
 	lieLow: 'Exhaust a torch to repair three items; your Day then ends.',

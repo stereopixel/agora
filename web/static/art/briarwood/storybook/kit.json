@@ -220,46 +220,46 @@
    "w": 39
   },
   "item-boots": {
-   "fx": 6.6,
+   "fx": 18.1,
    "fy": 31.2,
    "h": 32,
-   "w": 18
+   "w": 36
   },
   "item-coins": {
-   "fx": 11.9,
-   "fy": 31.2,
-   "h": 32,
-   "w": 18
-  },
-  "item-crossbow": {
    "fx": 27.6,
    "fy": 30.9,
    "h": 32,
    "w": 48
   },
-  "item-hammer": {
+  "item-crossbow": {
    "fx": 14.6,
    "fy": 31.5,
    "h": 32,
    "w": 29
   },
-  "item-kettle": {
+  "item-hammer": {
    "fx": 8.7,
    "fy": 31.4,
    "h": 32,
    "w": 17
   },
-  "item-sword": {
+  "item-kettle": {
    "fx": 13.2,
    "fy": 31.4,
    "h": 32,
    "w": 26
   },
-  "item-torch": {
-   "fx": 13.9,
+  "item-sword": {
+   "fx": 5.8,
    "fy": 31.5,
    "h": 32,
-   "w": 30
+   "w": 11
+  },
+  "item-torch": {
+   "fx": 5.5,
+   "fy": 31.5,
+   "h": 32,
+   "w": 11
   },
   "lizard": {
    "fx": 27.6,

@@ -180,9 +180,21 @@ impl Briarwood {
         self.faction_of(seat).is_some_and(|f| self.ruler(g) == Some(f))
     }
 
-    /// R6.2.2: only the Marquise places pieces in the dam's glade.
+    /// Whether a faction may place pieces of any kind in a glade: only the Marquise in the dam's
+    /// (R6.2.2), only the Duchy in the Burrow (UW0.3), no enemy at a face-up snare (UW11.7).
     pub fn may_place(&self, f: Faction, g: u8) -> bool {
-        f == Faction::Marquise || self.dam() != Some(g)
+        (f == Faction::Marquise || self.dam() != Some(g))
+            && (f == Faction::Duchy || self.burrow() != Some(g))
+            && !self.sealed(g)
+            && !self.snared(g, f)
+    }
+
+    /// [`Self::may_place`], as a rule error.
+    pub(crate) fn check_place(&self, f: Faction, g: u8) -> agora_core::RuleResult<()> {
+        if self.may_place(f, g) {
+            return Ok(());
+        }
+        Err(crate::err("no_place", "you can't place pieces there"))
     }
 
     pub fn dam(&self) -> Option<u8> {

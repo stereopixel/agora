@@ -10,18 +10,22 @@
 	import type { Board } from '../data.js';
 	import Piece from './Piece.svelte';
 	import { PX_UNIT, pathMid } from './px.js';
-	import { buildWoods } from './woods.js';
+	import { buildWoods, PATH_HW } from './woods.js';
 	import { CLEARING_PX, paint, SCENERY, TILE_PX, U, type Tile } from './woodsArt.js';
+	import { ptsStr } from '#lib/games/svg.js';
 	import { R } from '../board.logic.js';
 
 	let {
 		view,
+		area,
 		board,
 		closed = [],
 		tunnels = [],
 		burrow = false
 	}: {
 		view: { x: number; y: number; w: number; h: number };
+		/** The part to plant: what the screen shows before any zoom, so zooming replants nothing. */
+		area: { x: number; y: number; w: number; h: number };
 		board: Board;
 		/** Paths still closed (the Mountain): rubble lies across them until they open. */
 		closed?: [number, number][];
@@ -33,7 +37,7 @@
 	const art = useArt('briarwood');
 	const root = $derived(art());
 	const uid = $props.id();
-	const woods = $derived(buildWoods(board, burrow));
+	const woods = $derived(buildWoods(board, burrow, area));
 	const ground: Tile = $derived(
 		board.id === 'frost' ? 'ground-winter' : board.id === 'mountain' ? 'ground-mountain' : 'ground'
 	);
@@ -61,41 +65,64 @@
 		fill="url(#{uid}-{ground})"
 	/>
 
-	{#each woods.paths as points, i (i)}
-		<polygon
-			{points}
-			fill="none"
-			stroke="var(--bw-path-edge)"
-			stroke-opacity="0.22"
-			stroke-width={R * 0.07}
-			stroke-linejoin="round"
-		/>
-		<polygon {points} fill="url(#{uid}-{footpath})" />
+	<!-- Water first: footpaths cross it on bridges -->
+	{#each [woods.river, woods.lake] as points, i (i)}
+		{#if points}
+			<polygon {points} class="bank" stroke-width={R * 0.3} />
+			<polygon {points} class="shore" stroke-width={R * 0.12} />
+			<polygon {points} fill="url(#{uid}-water)" />
+			<polygon {points} class="shallows" stroke-width={R * 0.07} />
+		{/if}
 	{/each}
 
-	{#if woods.river}
-		<polygon
-			points={woods.river}
-			fill="none"
-			stroke="var(--bw-water-edge)"
-			stroke-opacity="0.3"
-			stroke-width={R * 0.08}
-			stroke-linejoin="round"
-		/>
-		<polygon points={woods.river} fill="url(#{uid}-water)" />
-	{/if}
+	<!-- All the worn verges, then all the paths, so junctions join without a seam -->
+	{#each woods.paths as points, i (i)}
+		<polygon {points} class="verge" stroke-width={R * 0.2} />
+	{/each}
+	{#each woods.paths as points, i (i)}
+		<polygon {points} class="edge" stroke-width={R * 0.05} />
+	{/each}
+	{#each woods.paths as points, i (i)}
+		<polygon {points} fill="url(#{uid}-{footpath})" />
+	{/each}
+	{#each woods.lines as line, i (i)}
+		<polyline points={ptsStr(line)} class="trodden" stroke-width={PATH_HW * 0.8} />
+	{/each}
 
-	{#if woods.lake}
-		<polygon
-			points={woods.lake}
-			fill="none"
-			stroke="var(--bw-water-edge)"
-			stroke-opacity="0.35"
-			stroke-width={R * 0.1}
-			stroke-linejoin="round"
-		/>
-		<polygon points={woods.lake} fill="url(#{uid}-water)" />
-	{/if}
+	{#each woods.bridges as b, i (i)}
+		{@const wide = PATH_HW * 2.5}
+		{@const planks = Math.round(b.length / 13)}
+		<g transform="translate({b.x} {b.y}) rotate({(b.angle * 180) / Math.PI})">
+			<rect
+				x={-b.length / 2}
+				y={-wide / 2 + 6}
+				width={b.length}
+				height={wide}
+				class="bridge-shade"
+			/>
+			{#each { length: planks } as _, k (k)}
+				<rect
+					x={-b.length / 2 + (k * b.length) / planks}
+					y={-wide / 2 + (k % 3) - 1}
+					width={b.length / planks - 1.5}
+					height={wide}
+					rx="1.5"
+					class="plank"
+					class:pale={k % 2 === 1}
+				/>
+			{/each}
+			{#each [-1, 1] as side (side)}
+				<rect
+					x={-b.length / 2 - 5}
+					y={side * (wide / 2 - 2) - 3}
+					width={b.length + 10}
+					height="6"
+					rx="3"
+					class="rail"
+				/>
+			{/each}
+		</g>
+	{/each}
 
 	{#each woods.clearings as c (c.index)}
 		<image
@@ -143,3 +170,55 @@
 		{/each}
 	{/if}
 </g>
+
+<style>
+	.bank,
+	.shore,
+	.shallows,
+	.verge,
+	.edge,
+	.trodden {
+		fill: none;
+		stroke-linejoin: round;
+		stroke-linecap: round;
+	}
+	.bank {
+		stroke: var(--bw-bank);
+		stroke-opacity: 0.5;
+	}
+	.shore {
+		stroke: var(--bw-water-edge);
+		stroke-opacity: 0.45;
+	}
+	.shallows {
+		stroke: var(--bw-foam);
+		stroke-opacity: 0.28;
+	}
+	.verge {
+		stroke: var(--bw-path-edge);
+		stroke-opacity: 0.13;
+	}
+	.edge {
+		stroke: var(--bw-path-edge);
+		stroke-opacity: 0.4;
+	}
+	.trodden {
+		stroke: var(--bw-foam);
+		stroke-opacity: 0.13;
+	}
+	.bridge-shade {
+		fill: var(--bw-water-edge);
+		fill-opacity: 0.4;
+	}
+	.plank {
+		fill: var(--bw-timber);
+		stroke: var(--bw-path-edge);
+		stroke-opacity: 0.5;
+	}
+	.plank.pale {
+		fill: color-mix(in oklab, var(--bw-timber) 82%, var(--bw-foam));
+	}
+	.rail {
+		fill: color-mix(in oklab, var(--bw-timber) 70%, var(--bw-path-edge));
+	}
+</style>

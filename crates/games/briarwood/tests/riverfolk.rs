@@ -1312,3 +1312,19 @@ fn the_second_vagabond_buys_with_items_too() {
         "mercenaries"
     );
 }
+
+#[test]
+fn a_supporter_that_does_not_fit_joins_the_lost_souls() {
+    // RV0.5: with the Cult in play a spilled dominance card waits in the Lost Souls too.
+    let mut t = cult_table();
+    let face = (0..54)
+        .find(|&f| {
+            cards::card(agora_core::CardId(f)).is_some_and(|d| d.kind == cards::Kind::Dominance)
+        })
+        .expect("a dominance card");
+    soul(&mut t, face);
+    let card = t.g.zones.cards(Zone::LostSouls)[0];
+    game_briarwood::alliance::spilled(&mut t.g, card, Some(face)).expect("the spill settles");
+    assert!(t.g.zones.contains(Zone::LostSouls, card));
+    assert!(t.g.zones.cards(Zone::Available).is_empty());
+}

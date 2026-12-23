@@ -33,6 +33,7 @@
 		aria-hidden={label ? undefined : 'true'}
 		width={size}
 		height={size}
+		style:max-height="{size}px"
 		draggable="false"
 	/>
 {:else}

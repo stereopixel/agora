@@ -14,7 +14,13 @@ import {
 	vagabondFor
 } from './data.js';
 import type { Description } from './draft.js';
-import { allianceHint, edictHint, vagabondHint } from './guidance.js';
+import {
+	allianceHint,
+	edictHint,
+	expansionHint,
+	expansionTitle,
+	vagabondHint
+} from './guidance.js';
 import { ofType } from './plan.js';
 import type { Mode } from './table.types.js';
 
@@ -58,6 +64,8 @@ export interface Say {
 	/** Supporters the planned uprising or unrest takes; 0 when none is planned. */
 	spend: number;
 	actionsLeft: number;
+	/** The step of your turn whose actions are out (`tiles/steps.ts`). */
+	step: string | null;
 }
 
 export function headline(c: Say): string {
@@ -140,9 +148,8 @@ export function headline(c: Say): string {
 	}
 	if (ofType(legal, 'setOutcast').length) return 'Name the Outcast';
 	if (stage?.type === 'dawn' && ofType(legal, 'buy').length && !draft) return 'Buy a service?';
-	if (faction === 'cult' && stage?.type === 'dawn') return 'Use your acolytes?';
-	if (faction === 'cult' && stage?.type === 'day')
-		return ofType(legal, 'ritual').length ? 'Perform a ritual' : 'Reveal cards';
+	const own = expansionTitle(c);
+	if (own) return own;
 	if (wandering && stage?.type === 'dawn')
 		return stage.step === 0 ? `Refresh ${itemNeed} items` : 'A free step?';
 	if (wandering && stage?.type === 'day') return 'Use your items';
@@ -292,7 +299,7 @@ export function hintFor(c: Say): string {
 	if (mode === 'flip') return 'Tap a glade where a face-down plot lies by your warriors.';
 	if (mode === 'trick') return 'Tap one plot, then the plot to swap it with.';
 	if (mode === 'muster')
-		return 'Tap a card: a warrior in each glade of its suit. Tap a Bird again for another suit.';
+		return 'Tap a card: a warrior in each glade of its suit. A Bird can be any suit.';
 	if (mode?.startsWith('scheme-'))
 		return 'Tap a glade with no plot and enough warriors to give up.';
 	if (mode?.startsWith('expose-'))
@@ -307,15 +314,19 @@ export function hintFor(c: Say): string {
 			: mode.endsWith('~move')
 				? 'Tap where the warriors move from, then where to.'
 				: 'Tap a glade.';
-	if (mode === 'crusade') return 'Tap an Outcast glade where you have warriors: battle there.';
-	if (mode === 'crusadeMove') return 'Tap an Outcast glade you move from, then where you land.';
+	if (mode === 'crusade')
+		return from === null
+			? 'Tap a marked Outcast glade: fight there, or march out of it.'
+			: 'Tap where they go. They can fight when they land.';
 	if (mode === 'convert') return 'Tap an Outcast glade with an enemy warrior.';
 	if (mode === 'sanctify') return 'Tap an Outcast glade with an enemy building.';
-	if (mode === 'reveal') return 'Tap the cards to show, then confirm. Each gives one ritual.';
+	if (mode === 'reveal') return 'Tap every card you want a ritual from, then confirm.';
 	if (mode === 'ritualBuild') return 'Tap a glade you rule matching a revealed card.';
 	if (mode === 'ritualRecruit') return 'Tap a glade matching a revealed card.';
-	if (mode === 'ritual') return 'Pick a revealed card to score or sacrifice.';
-	if (mode === 'fund') return 'Pick a craft, an export or a draw.';
+	if (mode === 'ritualScore' || mode === 'ritualSacrifice')
+		return 'Pick the revealed card to spend.';
+	if (mode === 'fundDraw') return 'Pick which fund pays for it.';
+	if (mode === 'fund') return 'Craft a card, or export it: discard it for a warrior in Payments.';
 	if (mode === 'fundMove') return 'Tap where the warriors move from, then where to.';
 	if (mode === 'fundBattle' || mode === 'fundRecruit' || mode === 'fundPost') return 'Tap a glade.';
 	if (draft?.type === 'craft') return 'Choose the pieces, then confirm.';
@@ -347,7 +358,7 @@ export function hintFor(c: Say): string {
 			: 'Spends a supporter. Tap another to swap, then confirm.';
 	if (edicting)
 		return edictCard
-			? 'Press the column it joins, in your Edict. You repeat it every turn.'
+			? 'Tap its column, or the card again to put it back.'
 			: 'Tap 1 or 2 cards to add (one Bird at most). You repeat them every turn.';
 	if (mode === 'march')
 		return from === null
@@ -366,15 +377,17 @@ export function hintFor(c: Say): string {
 	if (faction === 'alliance' && stage?.type === 'dawn') return allianceHint(c) ?? '';
 	if (mode) return 'Tap a marked glade.';
 	if (faction === 'marquise' && stage?.type === 'day')
-		return t?.crafting
-			? 'Craft first (tap a card), then take actions.'
-			: 'Press an action, then tap where. You have three a Day.';
+		return t?.crafting && ofType(c.legal, 'craft').length
+			? 'Craft first (the marked cards), then act: press an action or tap a glade.'
+			: 'Press an action, or tap a glade to see what you can do there.';
 	if (faction === 'alliance') {
 		const hint = allianceHint(c);
 		if (hint) return hint;
 	}
+	const own = expansionHint(c);
+	if (own) return own;
 	if (stage && stage.type !== 'day') return 'Your kept cards can be used now.';
-	return 'Press an action, or tap a card to read or craft it.';
+	return 'Press an action, or tap a glade to see what you can do there.';
 }
 
 /** The line under "Waiting": who is doing what. */

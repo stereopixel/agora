@@ -7,7 +7,26 @@ import { panelOf } from '#lib/design/table/panel.js';
 import { bwPic, type BwSymbol } from '../symbols.js';
 
 /** Shown by the tracks under the numbers, or on the faction card. */
-export const ELSEWHERE: ReadonlySet<string> = new Set(['mill', 'workshop', 'lodge', 'draws']);
+export const ELSEWHERE: ReadonlySet<string> = new Set([
+	'mill',
+	'workshop',
+	'lodge',
+	'draws',
+	// each on its own board, with what it means
+	'unrest',
+	'dens',
+	'acolytes',
+	'gardens',
+	'lost',
+	'funds',
+	'payments',
+	'posts',
+	'swayed',
+	'citadels',
+	'markets',
+	'tunnels',
+	'plots'
+]);
 
 /** The painting of a mat's stat, where the art set has it. */
 const PIC: Record<string, BwSymbol> = {

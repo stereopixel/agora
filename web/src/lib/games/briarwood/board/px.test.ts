@@ -4,8 +4,73 @@ import { BOARDS } from '../data.js';
 import { ANIMAL, ART, portraitOf } from '../px.js';
 import LAYOUT from './px-layout.json';
 import { PX_UNIT, pathMid, pxGladeLayout, pxIdOf } from './px.js';
-import { extent, shapeBoard } from './shape.js';
-import { buildWoods } from './woods.js';
+import { distPtPolyline, meetings } from './geometry.js';
+import { extent, shapeBoard, withBurrow } from './shape.js';
+import { HALF, PATH_HW, buildWoods, type Woods } from './woods.js';
+import { SCENERY, U } from './woodsArt.js';
+
+/** The stage's sizes: a laptop, big screens, a tablet, phones with a low and a tall board. */
+const STAGES = [
+	[1024, 650],
+	[1504, 832],
+	[2144, 832],
+	[704, 416],
+	[390, 340],
+	[390, 520]
+] as const;
+const CORNER = { w: 116, h: 68 };
+const MAPS = (['standard', 'frost', 'lake', 'mountain'] as const).flatMap((id) =>
+	[false, true].map((burrow) => ({ id, burrow }))
+);
+
+/** Points over a plant as it is painted: foot to top, edge to edge. */
+function* over(s: Woods['stamps'][number]) {
+	const h = SCENERY[s.name].h * U * s.scale;
+	const w = SCENERY[s.name].w * U * s.scale;
+	for (const t of [0, 0.25, 0.5, 0.75, 1])
+		for (const k of [-0.9, 0, 0.9]) yield { x: s.x + HALF[s.name](t) * w * k, y: s.y - t * h };
+}
+
+describe('the woods on every map and screen', () => {
+	for (const { id, burrow } of MAPS)
+		test(`${id}${burrow ? ' with the Burrow' : ''}: fills the stage, roads clear`, () => {
+			for (const [w, h] of STAGES) {
+				const at = `${w}x${h}`;
+				const b = shapeBoard(burrow ? withBurrow(BOARDS[id]) : BOARDS[id], { w, h }, CORNER);
+				const e = extent(b);
+				// as wide for its height as the stage: within a few percent, and the ground runs on past the edge
+				expect(Math.abs(e.w / e.h / (w / h) - 1), at).toBeLessThan(0.05);
+				// room between the glades for their pieces
+				let near = Infinity;
+				b.glades.forEach((p, i) =>
+					b.glades.slice(0, i).forEach((q) => {
+						near = Math.min(near, Math.hypot(p.x - q.x, p.y - q.y));
+					})
+				);
+				expect(near, at).toBeGreaterThan(2 * R);
+				const woods = buildWoods(b, burrow);
+				// roads meet at glades alone
+				const open = (p: { x: number; y: number }) =>
+					b.glades.every((g) => Math.hypot(p.x - g.x, p.y - g.y) > 1.05 * R);
+				let met = 0;
+				woods.lines.forEach((l, i) =>
+					woods.lines.slice(0, i).forEach((m) => (met += meetings(l, m).filter(open).length))
+				);
+				expect(met, at).toBe(0);
+				// nothing that grows covers a road or a glade; the Burrow is dug in among the trees
+				const maps = BOARDS[id].glades.length;
+				let covered = 0;
+				for (const s of woods.stamps)
+					for (const p of over(s))
+						if (
+							woods.lines.some((l) => distPtPolyline(p.x, p.y, l) < PATH_HW * 0.8) ||
+							b.glades.some((g, i) => Math.hypot(p.x - g.x, p.y - g.y) < (i < maps ? R : R * 0.85))
+						)
+							covered++;
+				expect(covered, at).toBe(0);
+			}
+		});
+});
 
 describe('the reshapeable SVG/WebP woodland board', () => {
 	test('every board builds woods with a clearing at each map glade and scenery between', () => {

@@ -9,8 +9,9 @@
 	import AidPicks from '../choose/AidPicks.svelte';
 	import AllyPicks from '../choose/AllyPicks.svelte';
 	import Sharing from '../choose/Sharing.svelte';
-	import { FACTION_SHORT, cardOf, cardText, pieceName } from '../data.js';
+	import { COLUMNS, COLUMN_NAME, FACTION_SHORT, cardOf, cardText, pieceName } from '../data.js';
 	import { ofType, targetOf } from '../plan.js';
+	import type { Mode } from '../table.types.js';
 	import type { Planner } from '../turn/planner.svelte.js';
 	import { questPoints } from '../turn/walk.js';
 
@@ -33,8 +34,41 @@
 
 <MarginDock label={p.dockTitle} {wide} bind:height tut="choices">
 	{#snippet head()}<b class="title">{p.dockTitle}</b>{/snippet}
-	<div class="list">
-		{#if p.question === 'allies'}
+	<div class="list" class:pairs={p.question === 'column'}>
+		{#if p.question === 'glade'}
+			{#each p.here as a (a.id)}
+				<Choice tut="here:{a.id}" disabled={p.busy} onclick={() => p.doHere(a.id as Mode)}>
+					<span class="here">
+						{#if a.art}<img src={a.art} alt="" draggable="false" />{/if}
+						<b>{a.label}</b>
+						<span>
+							{#each a.tokens ?? [] as t (t.id)}
+								{t.need}{#if t.img}<img class="cost" src={t.img} alt={t.label} />{/if}
+							{/each}
+							{a.note ?? ''}
+						</span>
+					</span>
+				</Choice>
+			{/each}
+		{:else if p.question === 'which'}
+			{#each p.whichTiles as a (a.id)}
+				<Choice tut="which:{a.id}" disabled={p.busy} onclick={a.onclick}>
+					<span class="here"><b>{a.label}</b><span>{a.note ?? ''}</span></span>
+				</Choice>
+			{/each}
+		{:else if p.question === 'card'}
+			{#each p.cardChoices as c (c.label)}
+				<Choice disabled={p.busy} onclick={c.run}>
+					<span class="here"><b>{c.label}</b><span>{c.note ?? ''}</span></span>
+				</Choice>
+			{/each}
+		{:else if p.question === 'column'}
+			{#each COLUMNS as c (c)}
+				<Choice tut="edict-col:{c}" disabled={p.busy} onclick={() => p.addToEdict(c)}>
+					{COLUMN_NAME[c]}
+				</Choice>
+			{/each}
+		{:else if p.question === 'allies'}
 			{#each ofType(p.legal, 'allies') as a (a.faction)}
 				<Choice disabled={p.busy} onclick={() => (p.draft = a)}>
 					{a.faction ? `With the ${FACTION_SHORT[a.faction]}` : 'Alone'}
@@ -82,6 +116,14 @@
 		{/if}
 		{#if p.share}<Sharing share={p.share} busy={p.busy} />{/if}
 		{#if draft}
+			{#each p.crusadeEnds as a (a.defender)}
+				<Choice
+					pressed={a.defender === (draft.type === 'crusade' ? draft.defender : null)}
+					onclick={() => (p.draft = a)}
+				>
+					{a.defender === null ? 'Only move' : `Fight ${name(a.defender)}`}
+				</Choice>
+			{/each}
 			{#each p.targetChoices as c (c.seat)}
 				<Choice pressed={targetOf(draft) === c.seat} onclick={() => (p.draft = c.action)}>
 					{name(c.seat)}
@@ -108,6 +150,33 @@
 	.list {
 		display: grid;
 		gap: 0.4rem;
+	}
+	.here {
+		display: flex;
+		width: 100%;
+		align-items: center;
+		gap: 0.5rem;
+		text-align: left;
+	}
+	.here img {
+		width: 1.7rem;
+		height: 1.7rem;
+		object-fit: contain;
+	}
+	.here span {
+		display: inline-flex;
+		margin-left: auto;
+		align-items: center;
+		gap: 0.2rem;
+		font-size: 0.8rem;
+		font-weight: 500;
+	}
+	.here .cost {
+		width: 1.1rem;
+		height: 1.1rem;
+	}
+	.pairs {
+		grid-template-columns: 1fr 1fr;
 	}
 	.told {
 		display: grid;
