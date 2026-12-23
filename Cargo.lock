@@ -148,6 +148,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "colossi_wasm"
+version = "0.1.0"
+dependencies = [
+ "agora_wasm",
+ "game_colossi",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.10.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -298,6 +308,19 @@ checksum = "3e44f110d1777dc6559a51e7d45083945ded4f1bf3305494350f693b6d20b9c8"
 
 [[package]]
 name = "game_briarwood"
+version = "0.1.0"
+dependencies = [
+ "agora_core",
+ "agora_crypto",
+ "agora_protocol",
+ "agora_sim",
+ "curve25519-dalek",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "game_colossi"
 version = "0.1.0"
 dependencies = [
  "agora_core",

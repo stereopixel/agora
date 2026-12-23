@@ -21,6 +21,8 @@ members = [
     "crates/games/taproom/wasm",
     "crates/games/mainline",
     "crates/games/mainline/wasm",
+    "crates/games/colossi",
+    "crates/games/colossi/wasm",
 ]
 
 [workspace.package]
@@ -48,6 +50,7 @@ game_driftwake = { path = "crates/games/driftwake" }
 game_marchwall = { path = "crates/games/marchwall" }
 game_taproom = { path = "crates/games/taproom" }
 game_mainline = { path = "crates/games/mainline" }
+game_colossi = { path = "crates/games/colossi" }
 agora_wasm = { path = "crates/agora_wasm" }
 wasm-bindgen = "=0.2.130"
 
@@ -86,4 +89,7 @@ opt-level = 2
 opt-level = 2
 
 [profile.dev.package.game_mainline]
+opt-level = 2
+
+[profile.dev.package.game_colossi]
 opt-level = 2
