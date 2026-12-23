@@ -3,6 +3,7 @@
      they are a strip to swipe. -->
 <script lang="ts">
 	import type { HandCard } from '#lib/engine/hedgerow.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import BirdCard from './BirdCard.svelte';
 
 	interface Props {
@@ -17,10 +18,22 @@
 	}
 	let { hand, lit, picked, wide, me, ontap, onread }: Props = $props();
 	const rows = $derived(Math.max(1, Math.ceil(hand.length / 2)));
+
+	// the lesson points at a card further along the strip: bring it into view
+	const tutorial = useTutorial();
+	let strip = $state<HTMLElement>();
+	$effect(() => {
+		const id = tutorial?.active && !wide ? tutorial.target : null;
+		if (!id?.startsWith('card:')) return;
+		strip?.querySelector(`[data-tut="${CSS.escape(id)}"]`)?.scrollIntoView({
+			block: 'nearest',
+			inline: 'center'
+		});
+	});
 </script>
 
 <div class="hand" class:wide data-hand={me} data-tut="hand">
-	<div class="cards" style:--rows={rows - 1}>
+	<div class="cards" bind:this={strip} style:--rows={rows - 1}>
 		{#each hand as c (c.card)}
 			<div
 				class="held"

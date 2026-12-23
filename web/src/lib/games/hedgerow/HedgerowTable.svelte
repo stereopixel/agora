@@ -169,6 +169,17 @@
 	const price = $derived(priceOf(moves.step));
 	// a phone shows the tab where the answer lies
 	$effect(() => {
+		if (wide) return;
+		const at = tutorial?.active ? tutorial.target : null;
+		if (at?.startsWith('card:')) tab = 'hand';
+		else if (at?.startsWith('study:') || at === 'studies') tab = 'studies';
+		else if (at === 'surveys') tab = 'surveys';
+	});
+	// once the setup is done, your birds are what you act with
+	$effect(() => {
+		if (!moves.keeping) untrack(() => (tab = 'hand'));
+	});
+	$effect(() => {
 		if (wide || !mine) return;
 		if (moves.keeping) {
 			if (moves.kept.length + moves.foods.length === 5 && moves.study === null) tab = 'studies';
@@ -187,7 +198,7 @@
 			bare: low,
 			note: pub ? `${pub.players[me].hand} in hand` : undefined
 		},
-		{ id: 'studies', label: 'Field studies', note: 'secret', bare: low }
+		{ id: 'studies', label: wide ? 'Field studies' : 'Studies', note: 'secret', bare: low }
 	]);
 
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'reported a card they did not hold'));
@@ -326,15 +337,16 @@
 			ontap={moves.keeping ? moves.keepBird : moves.tapHand}
 			onread={(b) => (reading = b)}
 		/>
+	{:else if id === 'surveys'}
+		{#if pub}<div class="low-surveys">
+				<Surveys {pub} {me} onopen={() => (surveysOpen = true)} />
+			</div>{/if}
 	{:else}
 		<Studies
 			studies={moves.keeping ? (priv?.offered ?? []) : (priv?.studies ?? [])}
 			picked={moves.study}
 			onpick={moves.keeping ? moves.pickStudy : undefined}
 		/>
-		{#if !wide && pub}
-			<div class="low-surveys"><Surveys {pub} {me} onopen={() => (surveysOpen = true)} /></div>
-		{/if}
 	{/if}
 {/snippet}
 
@@ -462,7 +474,7 @@
 			{opponents}
 			{you}
 			{head}
-			sections={wide ? sections : sections.slice(1)}
+			sections={wide ? sections : [...sections.slice(1), { id: 'surveys', label: 'Surveys' }]}
 			{section}
 			{board}
 			{bar}
@@ -526,8 +538,8 @@
 		padding: 0.25rem 0.5rem 0;
 	}
 	.low-surveys {
-		height: 9rem;
-		margin-top: 0.4rem;
+		display: grid;
+		height: 100%;
 	}
 	/* the hand takes what height the side has left, so nothing in it scrolls */
 	.hg-table :global(.wide:not(.short) .scroll) {

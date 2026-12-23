@@ -149,7 +149,7 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 			kind: 'action',
 			title: 'Use the Copse',
 			body: 'A turn is either a bird or a habitat. The Copse gives food: press it, then take the grub from the feeder.',
-			target: ({ ply }) => (ply < 6 ? 'use:copse' : 'feeder'),
+			target: ({ ply }) => (ply < 6 ? 'use:copse' : 'die:grub'),
 			guard: {
 				allowAction: (a) =>
 					(a.type === 'use' && a.habitat === 'copse') || (a.type === 'take' && a.food === 'grub'),

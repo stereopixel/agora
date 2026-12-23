@@ -23,6 +23,7 @@
 	class:on
 	aria-label={onclick ? `Take the ${label}` : label}
 	data-die={face}
+	data-tut="die:{face}"
 	{onclick}
 >
 	{#each foods as f (f)}<Sign of={f} size={1} />{/each}
