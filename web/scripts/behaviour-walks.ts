@@ -262,6 +262,45 @@ export const WALKS: Record<string, Walks> = {
 			five: [['c:Route']],
 			finished: []
 		}
+	},
+	hedgerow: {
+		prefix: 'hg',
+		lists: {
+			h: '[data-tut^="card:"] button',
+			u: '[data-use]:not([disabled])',
+			s: '.space.open',
+			b: '[data-spot] button.face',
+			d: '[data-die]:not([disabled])',
+			f: '[data-food]:not([disabled])',
+			y: '[data-tut^="study:"]',
+			t: '[data-path] button',
+			p: '[data-tut^="rival:"], [data-tut="twitcher"]'
+		},
+		states: {
+			keep: [['h0'], ['h0', 'h1', 'f0', 'f1', 'f2', 'y0'], ['h0', 'h0'], ['y0', 'y1']],
+			opening: [['h0'], ['p0']],
+			turn: [['h0'], ['h0', 's0'], ['p0', 'c:Back to yours'], ['c:Surveys']],
+			late: [['h0'], ['p0']],
+			bigHand: [['h0'], ['h7']],
+			dice: [['d0']],
+			alike: [['c:Roll all five']],
+			lay: [['b0'], ['b0', 'b0']],
+			draw: [['t0']],
+			extra: [['h0']],
+			swap: [],
+			confirm: [],
+			any: [['f0']],
+			copy: [['b0']],
+			more: [['h0']],
+			study: [],
+			deal: [],
+			drop: [['h0'], ['h0', 'h0']],
+			waiting: [['p0'], ['p0', 'p1']],
+			five: [['h0'], ['p3']],
+			alone: [['p0']],
+			finished: [],
+			aloneFinished: []
+		}
 	}
 };
 

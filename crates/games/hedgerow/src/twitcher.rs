@@ -1,4 +1,4 @@
-//! The Twitcher, who plays against you when you are alone (H11): his plans and his survey counts.
+//! The Twitcher, who plays against you when you are alone (H11): their plans and survey counts.
 
 use crate::cards::Ask;
 use crate::rules::{Face, ROUNDS};
@@ -19,7 +19,7 @@ pub enum Act {
 
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Plan {
-    /// What he does, by round.
+    /// What they do, by round.
     pub rounds: [&'static [Act]; ROUNDS],
     /// Leaves the game after this round (0-based; H11.7).
     pub gone: Option<u8>,
@@ -61,7 +61,7 @@ pub const USUAL: u8 = 10;
 /// H11.9
 pub const FOOD: u32 = 2;
 
-/// H11.6: what he counts in a survey before his markers.
+/// H11.6: what they count in a survey before their markers.
 pub fn base(ask: Ask, round: usize) -> i32 {
     let by = |n: [i32; ROUNDS]| n[round];
     match ask {

@@ -10,6 +10,7 @@ edge. A sheet not painted yet is drawn by `hedgerow_standin.py`, so the table al
 
 from __future__ import annotations
 
+import json
 import pathlib
 import re
 import sys
@@ -19,6 +20,7 @@ from scipy import ndimage
 
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import hedgerow_place  # noqa: E402
 import kit  # noqa: E402
 
 PATHS = kit.paths("hedgerow")
@@ -58,6 +60,7 @@ STUDIES = [
     ("Favourite Corner", "a worn wooden bench under a hedge with a flask and field glasses"),
 ]
 COVER = kit.ROOT / "web/static/art/covers/hedgerow.webp"  # the home page's
+PLACES = kit.ROOT / "web/src/lib/games/hedgerow/bird-places.json"
 WARN = 0.12  # how far a picture's shape may be from what was asked
 
 
@@ -150,10 +153,17 @@ def build() -> None:
     PATHS.web.mkdir(parents=True, exist_ok=True)
     for old in PATHS.web.glob("*.webp"):
         old.unlink()
+    skin = PATHS.web.name
+    where: dict[str, tuple[float, float]] = {}
     for name, (ids, _) in sheets().items():
         for id_, pic in zip(ids, pictures(source(name), len(ids), name)):
             size = BAND if id_ in BANDS else BIRD_SIZE if id_.startswith("bird-") else CARD
             both(cover(pic, *size), id_)
+            if id_.startswith("bird-"):
+                small = cover(pic, hedgerow_place.N, hedgerow_place.N)
+                where[id_[5:]] = hedgerow_place.place(small, id_[5:], skin)
+    places = json.loads(PLACES.read_text()) if PLACES.exists() else {}
+    PLACES.write_text(json.dumps({**places, skin: dict(sorted(where.items()))}, indent="\t") + "\n")
     for name, ids in {"03-tokens": TOKENS, "22-nests": NESTS}.items():
         for id_, piece in zip(ids, kit.cut(kit.key(source(name)), len(ids))):
             h, w = piece["img"].shape[:2]

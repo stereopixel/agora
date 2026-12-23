@@ -5,7 +5,8 @@
 	import type { Action, PrivateView, PublicView } from '#lib/engine/hedgerow.js';
 	import { useArt } from '#lib/skins/art.js';
 	import type { GameTable } from '../table.svelte.js';
-	import { HIM, hisMat, matFor } from './mat.js';
+	import { TWITCHER, twitcherMat, matFor } from './mat.js';
+	import { paint } from './paint.js';
 	import Tiny from './Tiny.svelte';
 
 	interface Props {
@@ -48,16 +49,17 @@
 {/each}
 {#if pub.twitcher}
 	<SeatTile
-		mat={hisMat(pub, art(), totals?.[HIM])}
+		mat={twitcherMat(pub, art(), totals?.[TWITCHER])}
 		name="The Twitcher"
+		portrait={paint.twitcher(art())}
 		bot
 		turn={false}
 		{over}
 		compact={!detail}
 		points
-		showing={shown === HIM}
+		showing={shown === TWITCHER}
 		tut="twitcher"
-		action={shown === HIM ? 'Back to your reserve' : 'Look at what the Twitcher has'}
-		onclick={() => onshow(HIM)}
+		action={shown === TWITCHER ? 'Back to your reserve' : 'Look at what the Twitcher has'}
+		onclick={() => onshow(TWITCHER)}
 	/>
 {/if}

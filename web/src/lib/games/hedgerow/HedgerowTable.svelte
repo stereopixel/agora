@@ -49,7 +49,7 @@
 	import Hand from './Hand.svelte';
 	import HowToPlay from './HowToPlay.svelte';
 	import { priceOf } from './marks.js';
-	import { HIM, matFor, myStats } from './mat.js';
+	import { TWITCHER, matFor, myStats } from './mat.js';
 	import { Moves } from './moves.svelte.js';
 	import { newsBetween } from './news.js';
 	import { paint } from './paint.js';
@@ -114,7 +114,7 @@
 		play: (a) => watch.play(a)
 	});
 	const mine = $derived(moves.mine);
-	const whoAt = (seat: number) => (pub?.twitcher && seat === HIM ? 'The Twitcher' : who(seat));
+	const whoAt = (seat: number) => (pub?.twitcher && seat === TWITCHER ? 'The Twitcher' : who(seat));
 	// what you had started ends with the turn, or the part of it you were in
 	const key = $derived(pub ? `${pub.phase}:${pub.current}:${pub.eventCount}` : '');
 	$effect(() => {
@@ -219,7 +219,7 @@
 		if (over || pub.phase === 'scoring') return wait('Game over');
 		if (shown !== null)
 			return wait(
-				shown === HIM && pub.twitcher ? 'What the Twitcher has' : `${name(shown)}’s reserve`
+				shown === TWITCHER && pub.twitcher ? 'What the Twitcher has' : `${name(shown)}’s reserve`
 			);
 		if (mine) return turn(headline(ctx));
 		const others = list(watch.waiting.filter((s) => s !== me).map(name));
@@ -410,7 +410,7 @@
 							rolling={scene?.kind === 'roll'}
 							{surveys}
 						/>{/if}
-					{#if seen === HIM && pub.twitcher}
+					{#if seen === TWITCHER && pub.twitcher}
 						<TwitcherBoard {pub} />
 					{:else}
 						<Reserve

@@ -25,15 +25,11 @@
 {#each pieces as { p, end }, i (i)}{i ? gap(i) : ''}{#if typeof p === 'string'}{p}{end}{:else}<span
 			class="sign-and"
 		>
-			<Sign of={p.sign} named />{#if end}<span class="mark">{end}</span>{/if}
+			<Sign of={p.sign} named />{end}
 		</span>{/if}{/each}
 
 <style>
 	.sign-and {
 		white-space: nowrap;
-	}
-	/* pictures have a little air of their own */
-	.mark {
-		margin-left: -0.04em;
 	}
 </style>

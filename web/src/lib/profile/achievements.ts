@@ -229,6 +229,41 @@ export const ACHIEVEMENTS: Achievement[] = [
 		icon: 'crown'
 	},
 	{
+		id: 'hedgerow.win',
+		game: 'hedgerow',
+		name: 'Head Warden',
+		how: 'Win a game of Hedgerow.',
+		icon: 'trophy'
+	},
+	{
+		id: 'hedgerow.hundred',
+		game: 'hedgerow',
+		name: 'A Hundred in the Hedge',
+		how: 'Finish a game of Hedgerow with 100 points or more.',
+		icon: 'spark'
+	},
+	{
+		id: 'hedgerow.full',
+		game: 'hedgerow',
+		name: 'No Room at the Inn',
+		how: 'Finish a game of Hedgerow with all five spaces of a habitat filled.',
+		icon: 'crown'
+	},
+	{
+		id: 'hedgerow.flock',
+		game: 'hedgerow',
+		name: 'Safety in Numbers',
+		how: 'Finish a game of Hedgerow with six or more cards tucked under one bird.',
+		icon: 'users'
+	},
+	{
+		id: 'hedgerow.twitcher',
+		game: 'hedgerow',
+		name: 'Seen It First',
+		how: 'Beat the Twitcher at Hedgerow at their most obsessed.',
+		icon: 'shield'
+	},
+	{
 		id: 'any.ten',
 		game: null,
 		name: 'Regular',

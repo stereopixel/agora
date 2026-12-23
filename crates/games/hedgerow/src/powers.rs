@@ -296,13 +296,13 @@ impl Hedgerow {
 
     /// H8.1, H12.2: other players' watching birds, clockwise. The Twitcher's turn stirs yours.
     fn stir(&mut self, seat: Seat, cause: Cause) {
-        let his = self.twitcher.is_some();
-        // Alone, only the Twitcher is another player, and his turn is when yours is over.
-        if his && !self.twitching() {
+        let alone = self.twitcher.is_some();
+        // Alone, only the Twitcher is another player, and their turn is when yours is over.
+        if alone && !self.twitching() {
             return;
         }
         let mut jobs = vec![];
-        for s in self.from(seat).skip(usize::from(!his)) {
+        for s in self.from(seat).skip(usize::from(!alone)) {
             for (spot, p) in self.player(s).perches() {
                 let Power::Watches(on, _) = bird(p.bird).power else { continue };
                 let seen = match (on, cause) {
@@ -322,7 +322,7 @@ impl Hedgerow {
         }
     }
 
-    /// Whether the Twitcher is having his turn: only `Next` is left after his last refill.
+    /// Whether the Twitcher is having their turn: only `Next` is left after their last refill.
     fn twitching(&self) -> bool {
         !self.queue.iter().any(|j| matches!(j.step, Step::End | Step::Plan))
     }

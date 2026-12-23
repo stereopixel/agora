@@ -740,7 +740,7 @@ const GAMES = {
 				key: 'twitcher',
 				label: 'The Twitcher',
 				seatsOnly: 1,
-				help: 'Your rival when you play alone. Each bird he keeps unseen is worth 3, 4 or 5 points.',
+				help: 'Your rival when you play alone. Each bird they keep unseen is worth 3, 4 or 5 points.',
 				choices: [
 					{ value: 'casual', label: 'Casual' },
 					{ value: 'keen', label: 'Keen' },
@@ -751,7 +751,7 @@ const GAMES = {
 				key: 'competitive',
 				label: 'An eleventh plan',
 				seatsOnly: 1,
-				help: 'One more plan for him, all of it towards the surveys.',
+				help: 'One more plan for the Twitcher, all of it towards the surveys.',
 				choices: [
 					{ value: false, label: 'No' },
 					{ value: true, label: 'Yes' }

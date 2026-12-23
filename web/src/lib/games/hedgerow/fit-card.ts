@@ -4,16 +4,19 @@
  * painting set (`--art-top`, `--art-side`) so that the whole bird stands between its name and them.
  */
 import type { Attachment } from 'svelte/attachments';
+import places from './bird-places.json';
 
 const SIZES = [1, 0.95, 0.9, 0.85];
-const NAMES = [1, 0.92, 0.85];
-/** Where the bird stands in its painting, from the top (art/kit/hedgerow.py, `BIRD`). */
-const HEAD = 0.14;
-const FEET = 0.64;
+const NAMES = [1, 0.93, 0.86, 0.8];
+/** Where a bird stands in its painting, by set: the top of its head and the foot of its body, as shares
+ * of the height, measured from the painting (art/kit/hedgerow_place.py). */
+const PLACES: Record<string, Record<string, number[]>> = places;
+export const placeOf = (bird: string, root: string): readonly number[] =>
+	Object.entries(PLACES).find(([set]) => root.includes(`/${set}`))?.[1][bird] ?? [0.14, 0.64];
 
-/** `key`: what the card says, so a change measures it again. */
+/** `key`: what the card says, so a change measures it again; `place`: where its bird stands. */
 export const fitCard =
-	(key: string): Attachment<HTMLElement> =>
+	(key: string, [head, foot]: readonly number[]): Attachment<HTMLElement> =>
 	(card) => {
 		void key;
 		const get = (part: string) => card.querySelector<HTMLElement>(part);
@@ -43,12 +46,12 @@ export const fitCard =
 					if (fits()) break fitting;
 				}
 			}
-			const under = top.offsetTop + top.offsetHeight;
+			const under = top.offsetTop + top.offsetHeight + 2;
 			const free = face.clientHeight - (get('.foot')?.offsetHeight ?? 0) - under;
 			const whole = Math.max(face.clientWidth, face.clientHeight - under);
-			const side = Math.max(face.clientWidth * 0.42, Math.min(whole, free / (FEET - HEAD)));
+			const side = Math.max(face.clientWidth * 0.42, Math.min(whole, free / (foot - head)));
 			set('--art-side', `${Math.round(side)}px`);
-			set('--art-top', `${Math.round(under - HEAD * side)}px`);
+			set('--art-top', `${Math.round(under - head * side)}px`);
 		};
 		const watch = new ResizeObserver(fit);
 		watch.observe(card.parentElement ?? card);

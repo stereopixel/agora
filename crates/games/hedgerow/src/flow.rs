@@ -124,13 +124,14 @@ impl Hedgerow {
             Some(Due::TwitcherStudy) => {
                 let top = self.zones.cards(Zone::Studies)[0];
                 let id = pk.get(top).and_then(study_id);
-                let id = id.ok_or_else(|| err("hidden_card", "his study isn't shown"))?;
+                let id =
+                    id.ok_or_else(|| err("hidden_card", "the Twitcher's study isn't shown"))?;
                 if STUDIES[usize::from(id)].for_twitcher() {
                     self.zones.move_card(top, Zone::Studies, Zone::TwitcherStudy)?;
                     if let Some(t) = &mut self.twitcher {
                         t.study = id;
                     }
-                    // H11.1: the ones he couldn't use go back in.
+                    // H11.1: the ones they couldn't use go back in.
                     ctx.shuffle(self.zones.cards(Zone::Studies).to_vec());
                     self.deal(ctx)?;
                 } else {
@@ -442,10 +443,10 @@ impl Hedgerow {
         }
         let ranks = self.finals.iter().enumerate();
         self.outcome = Some(match self.twitcher_points() {
-            Some(his) => {
+            Some(theirs) => {
                 let mine = &self.finals[0];
                 // H11.9, H10.2: still level is a shared win.
-                let won = (mine.total, mine.food) >= (his, twitcher::FOOD as i32);
+                let won = (mine.total, mine.food) >= (theirs, twitcher::FOOD as i32);
                 alone(mine.total, won)
             }
             None => Standings::ranked_by(
@@ -464,7 +465,7 @@ impl Hedgerow {
         }
     }
 
-    /// One thing on it. The queue is his whole turn.
+    /// One thing on it. The queue is their whole turn.
     pub(crate) fn act_plan(
         &mut self,
         job: Job,
@@ -481,7 +482,7 @@ impl Hedgerow {
                 self.next(0, vec![Step::Stir { cause: Cause::Lay }]);
             }
             Act::Feed(order) => {
-                // All alike and more than one roll away: he always rolls first.
+                // All alike and more than one roll away: they always roll first.
                 if rules::alike(&self.tray) {
                     self.roll(ctx);
                     self.next(0, vec![job.step]);
@@ -509,18 +510,18 @@ impl Hedgerow {
             }
             Act::Spot => {
                 let ask = STUDIES[usize::from(t.study)].ask;
-                let his: Vec<(usize, u8)> = (0..rules::PATH)
+                let fit: Vec<(usize, u8)> = (0..rules::PATH)
                     .filter_map(|i| self.path_bird(i, pk).map(|b| (i, b)))
                     .filter(|&(_, b)| ask.meets(bird(b)) == Some(true))
                     .collect();
-                let best = his.iter().rev().max_by_key(|(_, b)| bird(*b).points).copied();
+                let best = fit.iter().rev().max_by_key(|(_, b)| bird(*b).points).copied();
                 let Some((slot, id)) = best else {
                     if !self.need(1, &job, ctx)? {
                         return Ok(());
                     }
                     return self.unseen();
                 };
-                for (i, _) in his {
+                for (i, _) in fit {
                     if let Some(c) = self.path[i].take() {
                         let to = if i == slot { Zone::Twitcher } else { Zone::Discard };
                         self.zones.move_card(c, Zone::Path, to)?;

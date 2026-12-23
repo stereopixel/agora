@@ -9,7 +9,7 @@ import type { Part, Step, Story } from '#lib/design/motion/story.js';
 import type { Event, Food, Habitat, PublicView, Spot } from '#lib/engine/hedgerow.js';
 import { closing, type ScoreScene } from './closing.js';
 import { bird, RULES, spotKey } from './data.js';
-import { HIM } from './mat.js';
+import { TWITCHER } from './mat.js';
 import { paint } from './paint.js';
 import { HS } from './symbols.js';
 import { HABITAT_NAME } from './text.js';
@@ -439,7 +439,7 @@ function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<S
 			return step(
 				`The Twitcher takes ${some(e.count, 'egg')}`,
 				[
-					...count(e.count).map((i) => token('egg', [headAt('meadow')], [matAt(HIM)], i)),
+					...count(e.count).map((i) => token('egg', [headAt('meadow')], [matAt(TWITCHER)], i)),
 					...count(e.count).map((i) => cue('hedgerow.egg', FLIGHT + i * NEXT, climb(i)))
 				],
 				1000 + e.count * NEXT
@@ -447,18 +447,18 @@ function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<S
 		case 'twitcherDrew':
 			return step(
 				'The Twitcher takes a bird unseen',
-				[card(back, [DECK], [matAt(HIM)], { s: HIM }), cue('hedgerow.card')],
+				[card(back, [DECK], [matAt(TWITCHER)], { s: TWITCHER }), cue('hedgerow.card')],
 				1150
 			);
 		case 'twitcherSpotted':
 			return step(
 				`The Twitcher spots the ${bird(e.bird).name}`,
 				[
-					card(face(e.bird), [pathAt(e.slot)], [matAt(HIM)], { s: HIM, hang: 700 }),
+					card(face(e.bird), [pathAt(e.slot)], [matAt(TWITCHER)], { s: TWITCHER, hang: 700 }),
 					cue('hedgerow.call')
 				],
 				1700,
-				{ sub: 'It fits his study' }
+				{ sub: 'It fits their study' }
 			);
 		case 'twitcherMarked':
 			return step(

@@ -8,7 +8,7 @@ import { HS, painted, signName, type Sign } from './symbols.js';
 const NOTE = 'Birds, eggs, stored food, tucked cards and surveys so far. Studies count at the end.';
 
 /** The seat number the Twitcher sits at: after the only player. */
-export const HIM = 1;
+export const TWITCHER = 1;
 
 const stat = (id: Sign, value: number, tip: string, root?: string): MatStat => {
 	const pic = painted(id, root);
@@ -52,18 +52,18 @@ export const myStats = (pub: PublicView, seat: number): SeatStat[] => {
 	];
 };
 
-/** The Twitcher's: what he has taken. */
-export function hisMat(pub: PublicView, root?: string, soFar?: number): Mat {
+/** The Twitcher's: what they have taken. */
+export function twitcherMat(pub: PublicView, root?: string, soFar?: number): Mat {
 	const t = pub.twitcher!;
 	return {
-		seat: HIM,
+		seat: TWITCHER,
 		score: soFar ?? t.points,
 		scoreLabel: 'points',
-		scoreNote: 'His surveys, spotted birds, eggs and unseen cards',
+		scoreNote: 'Surveys, spotted birds, eggs and unseen cards',
 		piles: [],
 		stats: [
 			stat('egg', t.eggs, 'Eggs: a point each', root),
-			stat('card', t.unseen + t.spotted.length, 'Birds he took, unseen or spotted', root)
+			stat('card', t.unseen + t.spotted.length, 'Birds taken, unseen or spotted', root)
 		],
 		badges: []
 	};

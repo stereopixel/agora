@@ -123,30 +123,30 @@ rulebook leaves open are marked **(ours)** and gathered in H12.
 2. Most points wins; then most unused food; then the win is shared.
 
 ## H11 Alone: the Twitcher
-Alone, you play against **the Twitcher**, who hurries from rarity to rarity. He has no reserve, pays for
-nothing and uses no bird's power.
+Alone, you play against **the Twitcher**, who hurries from rarity to rarity. They have no reserve, pay for
+nothing and use no bird's power.
 
-1. He gets one study, drawn before yours and shown: only one that a single bird can meet.
-2. His **ten plans** are shuffled. You start; after each turn of yours he turns up the next plan and does what
+1. They get one study, drawn before yours and shown: only one that a single bird can meet.
+2. Their **ten plans** are shuffled. You start; after each turn of yours they turn up the next plan and do what
    it says for this round:
-   - **Lay:** he takes that many eggs.
+   - **Lay:** they take that many eggs.
    - **Feed:** if the feeder shows one face only, it is rolled first. Of the foods on the plan, the first that shows:
-     he removes **all** its dice.
-   - **Draw:** the path is discarded. He takes the top card of the deck, unseen.
-   - **Spot:** of the birds of the path that meet his study he keeps the one worth most points, and the others that
-     meet it are discarded. If none does, he takes the top card of the deck, unseen.
-   - He may add a marker to the round's survey, or take one away.
+     they remove **all** its dice.
+   - **Draw:** the path is discarded. They take the top card of the deck, unseen.
+   - **Spot:** of the birds of the path that meet their study they keep the one worth most points, and the others that
+     meet it are discarded. If none does, they take the top card of the deck, unseen.
+   - They may add a marker to the round's survey, or take one away.
    - **Stir:** all your birds that watch use their power.
-3. The path is filled at the end of his turn, as after anyone's.
-4. What he does sets off your watching birds: feeding, laying and playing a bird (Spot, in its first
+3. The path is filled at the end of their turn, as after anyone's.
+4. What they do sets off your watching birds: feeding, laying and playing a bird (Spot, in its first
    habitat) **(ours)**.
-5. When all are asked for something by a power of yours, he gets nothing.
-6. In a survey he counts a number set for that survey and round, plus his markers. It is never under 0, nor
+5. When all are asked for something by a power of yours, they get nothing.
+6. In a survey they count a number set for that survey and round, plus their markers. It is never under 0, nor
    over 5 for birds in a habitat.
 7. After each round one plan leaves the game (it says which) and the rest are shuffled.
-8. **His points:** surveys, the birds he spotted at their own points, an egg each, and each unseen card **3**,
+8. **Their points:** surveys, the birds they spotted at their own points, an egg each, and each unseen card **3**,
    **4** (the usual) or **5**, as you chose. A further choice adds an eleventh plan, all markers.
-9. In a tie he has 2 unused food.
+9. In a tie they have 2 unused food.
 
 ## H12 What the rulebook leaves open, and what we do
 1. Watching birds act after the action's own gain and before the acting player's birds call.

@@ -91,8 +91,8 @@
 	</Rule>
 	<Rule title="Playing alone" lead="Beat the Twitcher.">
 		<p>
-			After each turn of yours he turns up a plan: he lays eggs, takes food, draws a bird unseen or
-			spots one from the path that fits his study. He counts in the surveys too.
+			After each turn of yours the Twitcher turns up a plan: lay eggs, take food, draw a bird unseen
+			or spot one from the path that fits their study. They count in the surveys too.
 		</p>
 	</Rule>
 </div>

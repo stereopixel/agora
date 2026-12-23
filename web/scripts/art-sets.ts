@@ -14,6 +14,7 @@ export const KIT_GAMES = [
 	'briarwood',
 	'driftwake',
 	'emberholm',
+	'hedgerow',
 	'mainline',
 	'marchwall',
 	'quayside',

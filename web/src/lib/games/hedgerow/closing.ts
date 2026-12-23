@@ -9,7 +9,7 @@ import type { Part, Step } from '#lib/design/motion/story.js';
 import type { Perch, PublicView } from '#lib/engine/hedgerow.js';
 import { bird, RULES, study, total } from './data.js';
 import { earned, earners, type Earner } from './earned.js';
-import { HIM } from './mat.js';
+import { TWITCHER } from './mat.js';
 import type { Teller } from './story.js';
 
 /** One thing that scores. */
@@ -51,14 +51,14 @@ const OVERLAP = 60;
 
 export function closing(now: PublicView, t: Teller): Step[] {
 	const order = now.finals.map((f, seat) => ({ seat, total: f.total }));
-	if (now.twitcher) order.push({ seat: HIM, total: now.twitcher.points });
+	if (now.twitcher) order.push({ seat: TWITCHER, total: now.twitcher.points });
 	const totals = order.map(() => 0);
 	order.sort((a, b) => a.total - b.total);
 	return order.flatMap(({ seat }) => {
-		const him = !!now.twitcher && seat === HIM;
-		const who = him ? 'The Twitcher' : t.who(seat);
+		const alone = !!now.twitcher && seat === TWITCHER;
+		const who = alone ? 'The Twitcher' : t.who(seat);
 		let list: ScoreScene['list'] = [];
-		return (him ? hisScores(now) : scores(now, seat)).map((s, i) => {
+		return (alone ? twitcherScores(now) : scores(now, seat)).map((s, i) => {
 			const before = { totals: [...totals], list };
 			totals[seat] += s.points;
 			list = [...list, { label: s.name, points: s.points }];
@@ -66,7 +66,7 @@ export function closing(now: PublicView, t: Teller): Step[] {
 				id: `score-${seat}-${i}`,
 				seat,
 				who,
-				him,
+				table: alone,
 				before,
 				after: { totals: [...totals], list },
 				voice: voiceOf(seat, t.me, order.length)
@@ -79,7 +79,8 @@ interface Telling {
 	id: string;
 	seat: number;
 	who: string;
-	him: boolean;
+	/** The Twitcher has no seat: the step is the table's. */
+	table: boolean;
 	before: Pick<ScoreScene, 'totals' | 'list'>;
 	after: Pick<ScoreScene, 'totals' | 'list'>;
 	voice: ReturnType<typeof voiceOf>;
@@ -113,7 +114,7 @@ function told(s: Score, o: Telling): Step {
 	const litAt = (i: number) => READ + i * EACH;
 	return {
 		id: o.id,
-		seat: o.him ? null : o.seat,
+		seat: o.table ? null : o.seat,
 		title: `${o.who}: ${s.study === undefined ? s.name.toLowerCase() : s.name}`,
 		sub: s.how,
 		focus: ['.hg-stage'],
@@ -162,11 +163,11 @@ function scores(now: PublicView, seat: number): Score[] {
 	];
 }
 
-/** What each of his unseen cards is worth (H11.8). */
+/** What each of the Twitcher's unseen cards is worth (H11.8). */
 const UNSEEN = { casual: 3, keen: 4, obsessed: 5 } as const;
 
 /** The Twitcher's points, kind by kind. */
-export function hisScores(now: PublicView): Score[] {
+export function twitcherScores(now: PublicView): Score[] {
 	const t = now.twitcher!;
 	const each = UNSEEN[now.cfg.twitcher];
 	return [
@@ -177,6 +178,6 @@ export function hisScores(now: PublicView): Score[] {
 		},
 		{ name: 'Birds unseen', how: `${t.unseen} at ${each} points each`, points: t.unseen * each },
 		{ name: 'Eggs', how: 'A point each', points: t.eggs },
-		surveys(now, HIM)
+		surveys(now, TWITCHER)
 	];
 }

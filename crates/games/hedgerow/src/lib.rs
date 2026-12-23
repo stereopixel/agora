@@ -56,7 +56,7 @@ pub struct Config {
     pub surveys: Counting,
     /// Alone only.
     pub twitcher: Keenness,
-    /// Alone only: his eleventh plan (H11.8).
+    /// Alone only: their eleventh plan (H11.8).
     pub competitive: bool,
 }
 
@@ -78,7 +78,7 @@ pub enum Zone {
     /// Studies a seat is choosing from.
     Offered(Seat),
     Held(Seat),
-    /// The Twitcher's birds, and his study.
+    /// The Twitcher's birds, and their study.
     Twitcher,
     TwitcherStudy,
 }
@@ -346,9 +346,9 @@ pub struct Scored {
 pub struct Twitcher {
     pub study: u8,
     pub eggs: u8,
-    /// Birds he spotted.
+    /// Birds they spotted.
     pub spotted: Vec<u8>,
-    /// Cards he took unseen.
+    /// Cards they took unseen.
     pub unseen: u8,
     /// This round's markers.
     pub marks: i32,

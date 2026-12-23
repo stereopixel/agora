@@ -20,6 +20,7 @@
 {#if src}
 	<img
 		class="sign"
+		class:on-paper={of !== 'egg'}
 		{src}
 		alt={named ? signName(of) : ''}
 		title={signName(of)}
@@ -29,6 +30,7 @@
 {:else}
 	<svg
 		class="sign"
+		class:on-paper={habitat}
 		class:fill={glyph.fill}
 		viewBox={glyph.viewBox}
 		style:--s="{size}em"
@@ -50,6 +52,11 @@
 		flex: none;
 		object-fit: contain;
 		vertical-align: -0.28em;
+	}
+	/* where the ground is dark, a painting or a habitat sits on a light one (`--sign-plate`) */
+	.on-paper {
+		border-radius: 0.28em;
+		background: var(--sign-plate, none);
 	}
 	svg {
 		fill: none;

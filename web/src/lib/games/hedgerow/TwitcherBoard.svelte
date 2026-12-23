@@ -1,15 +1,15 @@
-<!-- What the Twitcher has, in place of your reserve: the birds he spotted, and what the rest is worth. -->
+<!-- What the Twitcher has, in place of your reserve: the birds they spotted, and what the rest is worth. -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/hedgerow.js';
 	import { useArt } from '#lib/skins/art.js';
 	import BirdCard from './BirdCard.svelte';
-	import { hisScores } from './closing.js';
+	import { twitcherScores } from './closing.js';
 	import { paint } from './paint.js';
 
 	let { pub }: { pub: PublicView } = $props();
 	const art = useArt('hedgerow');
 	const t = $derived(pub.twitcher!);
-	const lines = $derived(hisScores(pub));
+	const lines = $derived(twitcherScores(pub));
 </script>
 
 <div class="twitcher">
@@ -20,7 +20,7 @@
 	</dl>
 	<div class="birds">
 		{#each t.spotted as b (b)}<div><BirdCard id={b} whole /></div>{:else}
-			<p>He hasn’t spotted a bird of his own yet.</p>
+			<p>The Twitcher hasn’t spotted a bird yet.</p>
 		{/each}
 	</div>
 </div>

@@ -9,8 +9,8 @@
 	import GameCard from '#lib/design/GameCard.svelte';
 	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import Cost from './Cost.svelte';
-	import { bird } from './data.js';
-	import { fitCard } from './fit-card.js';
+	import { bird, slug } from './data.js';
+	import { fitCard, placeOf } from './fit-card.js';
 	import { paint } from './paint.js';
 	import Says from './Says.svelte';
 	import Sign from './Sign.svelte';
@@ -120,7 +120,7 @@
 	style:--longest={longest}
 	data-bird={id}
 	style:--picture={cssUrl(paint.bird(id, art()))}
-	{@attach fitCard(`${id}:${JSON.stringify(perch ?? 0)}`)}
+	{@attach fitCard(`${id}:${JSON.stringify(perch ?? 0)}`, placeOf(slug(b.name), art()))}
 >
 	<GameCard
 		art={paint.bird(id, art())}
@@ -152,13 +152,15 @@
 		min-height: 0;
 		--card-window: 1.2rem;
 		--card-rim: 2px;
+		/* paintings go muddy on the dark boxes */
+		--sign-plate: var(--hg-paper);
 	}
 	/* `fitCard`: small cards set their words smaller, and move the bird out from under its name */
 	.bird-card :global(.box) {
 		font-size: calc(clamp(0.74rem, 6.6cqw, 1.1rem) * var(--fit, 1));
 	}
 	.bird-card:not(.tiny-card) :global(.top .name) {
-		font-size: calc(clamp(0.75rem, 8.4cqw, 1.45rem) * var(--name-fit, 1));
+		font-size: max(0.66rem, clamp(0.75rem, 8.4cqw, 1.45rem) * var(--name-fit, 1));
 	}
 	/* the painting whole, its quiet edge drawn out to the card's sides behind it */
 	.bird-card :global(.face) {
