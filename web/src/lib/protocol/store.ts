@@ -1,9 +1,9 @@
 /**
- * What a seat keeps so a reload can resume it: the room setup, its secret seed, the log and the
- * messages it sent that aren't logged yet. Browsers use IndexedDB; tests use memory.
+ * What a seat keeps so a reload can resume it: the room setup, its secret seed, the log, the last
+ * proposal it stored for the host (`host.ts`) and the messages it sent that aren't logged yet. Browsers use IndexedDB; tests use memory.
  */
 import type { TableSetup } from '#lib/engine/index.js';
-import type { PlayerInfo } from './messages.js';
+import type { PlayerInfo, Proposal } from './messages.js';
 
 export interface SeatRecord {
 	code: string;
@@ -29,6 +29,7 @@ export interface SavedSeat {
 	record: SeatRecord;
 	log: Uint8Array[];
 	outbox: Uint8Array[];
+	pending: Proposal | null;
 }
 
 export interface SeatStore {
@@ -36,6 +37,8 @@ export interface SeatStore {
 	save(record: SeatRecord): Promise<void>;
 	append(code: string, index: number, entry: Uint8Array): Promise<void>;
 	setOutbox(code: string, outbox: Uint8Array[]): Promise<void>;
+	/** The last proposal stored; it must be safe on disk before the seat says it has it. */
+	setPending(code: string, pending: Proposal): Promise<void>;
 	remove(code: string): Promise<void>;
 	/** Every saved seat's record, newest first. */
 	list(): Promise<SeatRecord[]>;
@@ -60,13 +63,16 @@ export function botStore(base: SeatStore, seat: () => number | null): SeatStore 
 		async load(code) {
 			const k = key(code);
 			const [mine, table] = k ? await Promise.all([base.load(k), base.load(code)]) : [null, null];
-			return mine ? { record: mine.record, log: table?.log ?? [], outbox: mine.outbox } : null;
+			return mine
+				? { record: mine.record, log: table?.log ?? [], outbox: mine.outbox, pending: null }
+				: null;
 		},
 		async save(record) {
 			const k = key(record.code);
 			if (k) await base.save({ ...record, code: k });
 		},
 		async append() {},
+		async setPending() {},
 		async setOutbox(code, outbox) {
 			const k = key(code);
 			if (k) await base.setOutbox(k, outbox);
@@ -84,7 +90,9 @@ export class MemoryStore implements SeatStore {
 
 	async load(code: string): Promise<SavedSeat | null> {
 		const s = this.seats.get(code);
-		return s ? { record: structuredClone(s.record), log: [...s.log], outbox: [...s.outbox] } : null;
+		return s
+			? { ...s, record: structuredClone(s.record), log: [...s.log], outbox: [...s.outbox] }
+			: null;
 	}
 
 	async save(record: SeatRecord) {
@@ -92,7 +100,8 @@ export class MemoryStore implements SeatStore {
 		this.seats.set(record.code, {
 			record: structuredClone(record),
 			log: s?.log ?? [],
-			outbox: s?.outbox ?? []
+			outbox: s?.outbox ?? [],
+			pending: s?.pending ?? null
 		});
 	}
 
@@ -104,6 +113,11 @@ export class MemoryStore implements SeatStore {
 	async setOutbox(code: string, outbox: Uint8Array[]) {
 		const s = this.seats.get(code);
 		if (s) s.outbox = [...outbox];
+	}
+
+	async setPending(code: string, pending: Proposal) {
+		const s = this.seats.get(code);
+		if (s) s.pending = pending;
 	}
 
 	async remove(code: string) {
@@ -123,6 +137,8 @@ export class MemoryStore implements SeatStore {
 
 const DB = 'agora';
 const VERSION = 1;
+/** Where a seat's stored proposal is kept, beside its outbox. */
+const NEXT = '~next';
 
 function req<T>(r: IDBRequest<T>): Promise<T> {
 	return new Promise((resolve, reject) => {
@@ -174,7 +190,8 @@ export class IdbStore implements SeatStore {
 		const range = IDBKeyRange.bound([code, 0], [code, Number.MAX_SAFE_INTEGER]);
 		const log = (await req(tx.objectStore('log').getAll(range))) as Uint8Array[];
 		const outbox = ((await req(tx.objectStore('outbox').get(code))) ?? []) as Uint8Array[];
-		return { record, log, outbox };
+		const pending = (await req(tx.objectStore('outbox').get(code + NEXT))) as Proposal | undefined;
+		return { record, log, outbox, pending: pending ?? null };
 	}
 
 	async save(record: SeatRecord) {
@@ -198,6 +215,13 @@ export class IdbStore implements SeatStore {
 		await done(tx);
 	}
 
+	async setPending(code: string, pending: Proposal) {
+		const db = await this.db;
+		const tx = db.transaction('outbox', 'readwrite');
+		tx.objectStore('outbox').put(pending, code + NEXT);
+		await done(tx);
+	}
+
 	async list(): Promise<SeatRecord[]> {
 		const db = await this.db;
 		const all = (await req(db.transaction('seats').objectStore('seats').getAll())) as SeatRecord[];
@@ -210,6 +234,7 @@ export class IdbStore implements SeatStore {
 		tx.objectStore('seats').delete(code);
 		tx.objectStore('log').delete(IDBKeyRange.bound([code, 0], [code, Number.MAX_SAFE_INTEGER]));
 		tx.objectStore('outbox').delete(code);
+		tx.objectStore('outbox').delete(code + NEXT);
 		if (!isBotKey(code)) {
 			// This browser's bots at the table go with it.
 			const bots = IDBKeyRange.bound(code + BOT, code + BOT + '\uffff');

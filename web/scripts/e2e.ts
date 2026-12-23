@@ -18,7 +18,8 @@
 //     seated, on the Lake or the Mountain); the host leaves a few rounds in. underworld8: eight
 //     seats with the Riverfolk too.
 //   driftwake: 4 browsers; the host leaves while a contract is being flown, a few turns in.
-//   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in.
+//   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in. With
+//     only two people the guest waits for the host, who hosts again on coming back.
 //   emberholm6: 6 browsers on the large island (paired turns), the host leaves after a second turn.
 //   ashfleet: 4 browsers play Emberholm's Ashfleet expansion; the host leaves once the fleet has
 //     landed. Every browser must show the expansion it agreed to.
@@ -245,6 +246,7 @@ interface Snap {
 interface State {
 	phase: string;
 	isHost: boolean;
+	awaiting: string | null;
 	epoch: number;
 	seat: number | null;
 	snapshot: Snap | null;
@@ -373,14 +375,19 @@ await run(
 		await pages[0].close();
 
 		const guests = pages.slice(1);
-		const newHost = await until('a guest takes over', async () => {
-			for (const p of guests) {
-				const s = await state(p);
-				if (s?.isHost) return s;
-			}
-			return null;
-		});
-		log(`seat ${newHost.seat} is hosting epoch ${newHost.epoch}`);
+		if (SEATS === 2) {
+			await until('the guest waits', async () => (await state(guests[0]))?.awaiting === 'others');
+			log('one of two people is too few to go on: the guest waits');
+		} else {
+			const newHost = await until('a guest takes over', async () => {
+				for (const p of guests) {
+					const s = await state(p);
+					if (s?.isHost) return s;
+				}
+				return null;
+			});
+			log(`seat ${newHost.seat} is hosting epoch ${newHost.epoch}`);
+		}
 		for (const p of guests) {
 			const s = (await state(p)) as (State & { trace?: string[] }) | undefined;
 			log(`  seat ${s?.seat} trace: ${s?.trace?.join(' | ')}`);
@@ -389,7 +396,7 @@ await run(
 		pages[0] = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&bot=1`, 0);
 		await until('old host resumes', async () => {
 			const s = await state(pages[0]);
-			return s?.phase === 'playing' && !s.isHost && s.seat === 0;
+			return s?.phase === 'playing' && s.isHost === (SEATS === 2) && s.seat === 0;
 		});
 		log('the old host resumed its seat from IndexedDB');
 

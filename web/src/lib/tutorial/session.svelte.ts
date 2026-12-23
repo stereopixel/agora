@@ -194,6 +194,7 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 		return {
 			phase: 'playing',
 			awaiting: null,
+			paused: false,
 			code: 'TUTOR',
 			isHost: true,
 			epoch: 0,

@@ -3,7 +3,7 @@
  * waiting on rooms (describing them when a wait times out). Tests only; needs `just wasm`.
  */
 import { loadGameSync, type BuildInfo, type GameId, type GameModule } from '#lib/engine/index.js';
-import type { MemoryNetwork } from '#lib/net/link.js';
+import type { Network } from '#lib/net/link.js';
 import { randomBot, type Room, type RoomOptions } from './room.js';
 import { MemoryStore } from './store.js';
 
@@ -22,7 +22,7 @@ export const done = (r: Room) => snap(r)?.stage.kind === 'done';
 
 /** A browser's options with every timer short and a store of its own; its seat waits for moves. */
 export function options(
-	network: MemoryNetwork,
+	network: Network,
 	name: string,
 	extra: Partial<RoomOptions> = {}
 ): RoomOptions {
@@ -32,7 +32,6 @@ export function options(
 		name,
 		timing: FAST,
 		censorMs: 1500,
-		syncMs: 1500,
 		botDelayMs: 0,
 		claimStepMs: 150,
 		hostGraceMs: 300,
@@ -46,7 +45,7 @@ export function options(
 
 /** {@link options} for a seat that plays itself (`?bot=1`): the game's own bot, else a random move. */
 export const botOptions = (
-	network: MemoryNetwork,
+	network: Network,
 	name: string,
 	extra: Partial<RoomOptions> = {}
 ): RoomOptions => options(network, name, { autoplay: randomBot, ...extra });

@@ -2,8 +2,10 @@
 //   1. in the lobby the host reloads: the same table comes back, with its bot and its guest; the
 //      guest reloads and keeps the chair;
 //   2. mid-game the host reloads, twice: it is still the host and nobody else took over;
-//   3. a guest reloads; the host's network dies (page killed): a guest takes over after the grace;
-//   4. the old host comes back as a guest, and opening the table in a second tab asks first.
+//   3. a guest reloads; the host's network dies (page killed): a guest takes over after the grace,
+//      and a newcomer's invite still finds the game;
+//   4. with a second player gone the last one waits, and it goes on once enough are back;
+//   5. the old host comes back as a guest, and opening the table in a second tab asks first.
 //
 //   bun run build && bun scripts/e2e-reconnect.ts          (KIT_OUT=<dir> for another build)
 import type { BrowserContext, Page } from 'puppeteer-core';
@@ -19,6 +21,7 @@ interface State {
 	epoch: number;
 	seat: number | null;
 	awaiting: string | null;
+	paused: boolean;
 	message: string | null;
 	players: { seat: number; name: string; online: boolean; bot: boolean }[];
 	snapshot: { logLen: number; stage: { kind: string } } | null;
@@ -130,10 +133,38 @@ await run(async () => {
 	check(`took over after only ${took} ms`, took > 8000);
 	log(`game: the host's page was gone; a guest took over after ${took} ms`);
 
-	// 4. She returns as a guest; a second tab of hers asks before taking the seat.
+	// The invite still finds the game, though it moved to another host.
+	const dee = await open(await browser.createBrowserContext(), 'Dee', `/join?code=${CODE}`);
+	await until('Dee is told it started', async () =>
+		(await text(dee)).includes('This game has already started')
+	);
+	await dee.close();
+	log('an invite opened now says the game has started');
+
+	// 4. One of three people is too few: nothing is logged until someone returns.
+	await cy.close();
+	await until('Bo waits for the others', async () => {
+		const s = await st(bo);
+		return s?.paused || s?.awaiting === 'others';
+	});
+	await until('the table says so', async () => (await text(bo)).includes('Waiting for the others'));
+	const stuck = (await st(bo))!.snapshot!.logLen;
+	await new Promise((r) => setTimeout(r, 3000));
+	check('Bo played on alone', (await st(bo))!.snapshot!.logLen === stuck);
+	log('alone, the last player waits');
+
+	// 5. She returns as a guest; a second tab of hers asks before taking the seat.
 	const back = await open(anaCtx, 'Ana', hostUrl);
 	await until('Ana is back', async () => (await st(back))?.phase === 'playing');
-	check('two hosts', !(await st(back))!.isHost);
+	await until('Bo goes on with her', async () => {
+		const s = await st(bo);
+		return s?.phase === 'playing' && !s.paused;
+	});
+	const hosts = (await Promise.all([bo, back].map(st))).filter((s) => s?.isHost);
+	check('two hosts', hosts.length === 1);
+	const cyBack = await open(cyCtx, 'Cy', `/room?code=${CODE}&bot=1`);
+	await until('Cy is back', async () => (await st(cyBack))?.phase === 'playing');
+	log('two of three were enough to go on; the third came back');
 	const second = await open(anaCtx, 'Ana (2nd tab)', hostUrl);
 	await until('the second tab asks', async () => (await text(second)).includes('in another tab'));
 	check('the first tab lost its seat', (await st(back))!.phase === 'playing');
@@ -142,7 +173,7 @@ await run(async () => {
 	await until('the first tab says so', async () => (await text(back)).includes('in another tab'));
 	log('a second tab asked first, then took the seat over');
 
-	const last = [second, bo, cy];
+	const last = [second, bo, cyBack];
 	await until(
 		'the game ends',
 		async () => (await Promise.all(last.map(st))).every((s) => s?.snapshot?.stage.kind === 'done'),

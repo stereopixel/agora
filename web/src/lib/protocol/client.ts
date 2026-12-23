@@ -18,6 +18,7 @@ import type { Dice } from './dice.js';
 import {
 	checkpointOk,
 	entriesOk,
+	MAX_PROPOSED,
 	REFUSE_CODES,
 	type Checkpoint,
 	type RefuseCode,
@@ -30,7 +31,7 @@ import {
 } from './messages.js';
 import { MAX_NAME, cleanText } from '#lib/profile/clean.js';
 import { Replica } from './replica.js';
-import type { SeatRecord, SeatStore } from './store.js';
+import type { SavedSeat, SeatStore } from './store.js';
 
 /** A move slower than this to be logged is reported in the console (`reportSlow`). */
 const SLOW_MOVE_MS = 800;
@@ -52,6 +53,8 @@ export interface ClientOptions {
 	/** Saved with the seat: a practice table resumes as one. */
 	practice?: boolean;
 	bot?: Autoplay;
+	/** This seat is one of the host's bots, not a person (who may still autoplay in tests). */
+	filler?: boolean;
 	/** Moves made without asking; defaults to the game's own (`GameModule.auto`). */
 	auto?: Autoplay;
 	botDelayMs?: number;
@@ -138,7 +141,7 @@ export class Client {
 	}
 
 	/** Resumes a seat from storage (before connecting anywhere). The game must be loaded. */
-	resume(saved: { record: SeatRecord; log: Uint8Array[]; outbox: Uint8Array[] }) {
+	resume(saved: SavedSeat) {
 		const r = saved.record;
 		this.room = {
 			code: r.code,
@@ -155,7 +158,14 @@ export class Client {
 		this.players = r.players.map((p) => ({ ...p, online: false }));
 		const engine = createEngine(r.game, r.setup, r.seat, this.secret, this.roll('engine'));
 		this.dress(engine);
-		this.replica = Replica.resume(engine, this.opts.store, r.code, saved.log, saved.outbox);
+		this.replica = Replica.resume(
+			engine,
+			this.opts.store,
+			r.code,
+			saved.log,
+			saved.outbox,
+			saved.pending
+		);
 	}
 
 	/**
@@ -187,7 +197,7 @@ export class Client {
 			name: this.opts.name,
 			...(this.opts.profile ? { profile: this.opts.profile } : {}),
 			seat: this.started ? this.seat : null,
-			bot: !!this.opts.bot,
+			bot: !!this.opts.filler,
 			have: this.helloHave,
 			...(this.opts.password ? { password: this.opts.password } : {})
 		});
@@ -283,6 +293,10 @@ export class Client {
 					this.checkpoint = msg.cp;
 				}
 				return;
+			case 'propose':
+				return this.onPropose(link, msg.from, msg.msgs);
+			case 'commit':
+				return this.onCommit(msg);
 			case 'refuse':
 				this.closed = true;
 				this.settled('rejected');
@@ -306,7 +320,11 @@ export class Client {
 			this.opts.onFork?.('This host is running a different table.');
 			return;
 		}
-		if (this.opts.rejectHost?.(msg.hostSeat)) {
+		// We promised a later host (`ready`) to take nothing from this one.
+		const stale =
+			this.started &&
+			(msg.epoch < this.epoch || (msg.epoch === this.epoch && msg.hostSeat !== this.hostSeat));
+		if (stale || this.opts.rejectHost?.(msg.hostSeat)) {
 			this.detach();
 			return;
 		}
@@ -338,10 +356,15 @@ export class Client {
 				return;
 			}
 			if (r.length > msg.logLen) {
-				this.send({ t: 'tail', from: msg.logLen, msgs: r.log.slice(msg.logLen).map(toBase64) });
+				const cp = this.checkpoint?.len === r.length ? this.checkpoint : undefined;
+				const msgs = r.log.slice(msg.logLen).map(toBase64);
+				this.send({ t: 'tail', from: msg.logLen, msgs, cp });
 			}
+			// The promise `ready` makes must outlive a reload.
+			await this.saveRecord().catch(() => {});
+			if (link !== this.link || this.closed) return;
+			this.send({ t: 'ready', len: r.length, pending: r.held });
 			this.submit(r.outbox);
-			void this.saveRecord();
 		}
 		this.settled('welcomed');
 		this.opts.onChange?.();
@@ -442,6 +465,27 @@ export class Client {
 			over: this.over,
 			...(this.opts.practice ? { practice: true } : {})
 		});
+	}
+
+	/** Stores what the host wants to log next, then tells it so. */
+	private async onPropose(link: Link, from: number, msgs: string[]) {
+		const r = this.replica;
+		if (!r || !Number.isInteger(from) || !entriesOk(msgs, MAX_PROPOSED) || from < r.length) return;
+		// We miss entries: the host proposes again once it has sent them.
+		if (from > r.length) return this.send({ t: 'sync', have: r.length });
+		await r.hold({ epoch: this.epoch, from, msgs });
+		if (link === this.link && !this.closed) this.send({ t: 'ack', from });
+	}
+
+	/** The host's proposal is in the log: apply it. */
+	private onCommit(msg: Extract<ToPeer, { t: 'commit' }>) {
+		const r = this.replica;
+		if (!r || !Number.isInteger(msg.from) || !Number.isInteger(msg.count)) return;
+		const p = r.held;
+		if (p?.epoch === this.epoch && p.from === msg.from && p.msgs.length === msg.count) {
+			this.onLog(msg.from, p.msgs);
+		} else if (r.length < msg.from + msg.count) this.send({ t: 'sync', have: r.length });
+		if (msg.cp && checkpointOk(msg.cp) && r.length === msg.cp.len) this.checkpoint = msg.cp;
 	}
 
 	/** Applies log entries (from the host, or from a peer once checked against a checkpoint). */

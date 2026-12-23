@@ -192,9 +192,12 @@ export class TableWatch {
 					? `Waiting for ${host} to come back`
 					: this.rs.awaiting === 'seat'
 						? 'Getting back to the table'
-						: 'Finding a new host'
+						: this.rs.awaiting === 'others'
+							? 'Waiting for the others'
+							: 'Finding a new host'
 			);
 		}
+		if (this.rs.paused) return work('Waiting for the others');
 		if (!snap || !ready) {
 			if (snap?.activity === 'joining') return work('Exchanging keys');
 			if (snap?.activity === 'shuffling' && labels.setup) return work(labels.setup);

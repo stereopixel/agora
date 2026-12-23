@@ -62,7 +62,7 @@ describe('before the deal', () => {
 		watcher.rooms = [back, bo];
 		await until(
 			'all back',
-			() => !!back.host?.ready || back.state().players.every((p) => p.online)
+			() => !!back.host?.allHere || back.state().players.every((p) => p.online)
 		);
 		await until('Bo in the lobby', () => bo.state().phase === 'lobby');
 		expect(back.state()).toMatchObject({ isHost: true, seat: 0, private: true, locked: true });
@@ -76,7 +76,7 @@ describe('before the deal', () => {
 
 		// And it still deals.
 		await back.addBot();
-		await until('full', () => back.host!.ready);
+		await until('full', () => back.host!.allHere);
 		back.start();
 		await until('both play', () => [back, bo].every((r) => r.state().phase === 'playing'));
 		await until('the kept lobby is gone', () => ana.lobbies!.load('LOBR1') === null);
@@ -129,7 +129,7 @@ describe('before the deal', () => {
 		await until('Bo seated', () => bo.state().seat === 1);
 		const cy = await Room.join('GRLD1', browser(net, 'Cy'));
 		watcher.rooms = [host, bo, cy];
-		await until('full', () => host.host!.ready);
+		await until('full', () => host.host!.allHere);
 		host.lock(true);
 		bo.destroy();
 		await until('Bo shows as away', () => host.host!.players[1]?.online === false);
@@ -137,7 +137,7 @@ describe('before the deal', () => {
 		expect(host.state().phase).toBe('lobby');
 		const back = await Room.join('GRLD1', him);
 		watcher.rooms = [host, back, cy];
-		await until('back in seat 1', () => back.state().seat === 1 && host.host!.ready);
+		await until('back in seat 1', () => back.state().seat === 1 && host.host!.allHere);
 	}, 20_000);
 
 	test('leaving on purpose frees the chair at once', async () => {
@@ -199,7 +199,7 @@ describe('after the deal', () => {
 		}
 		await rooms[0].fillBots();
 		watcher.rooms = rooms;
-		await until('everyone seated', () => rooms[0].host!.ready);
+		await until('everyone seated', () => rooms[0].host!.allHere);
 		rooms[0].start();
 		await until('some play', () => rooms.every((r) => (snap(r)?.logLen ?? 0) > 30));
 		return { net, opts, rooms };

@@ -206,6 +206,7 @@ export async function quaysideRoom(state: QuaysideState): Promise<RoomState> {
 	return {
 		phase: 'playing',
 		awaiting: null,
+		paused: false,
 		code: 'K7QXM',
 		isHost: false,
 		epoch: 0,
