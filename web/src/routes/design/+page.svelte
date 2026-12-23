@@ -33,8 +33,9 @@
 		driftwakeBeat,
 		type DriftwakeState,
 		briarwoodBeat,
+		emberholmBuilds,
 		emberholmLanding,
-		emberholmProduction,
+		emberholmHappens,
 		REPORTS,
 		SHELF,
 		type QuaysideState,
@@ -52,18 +53,16 @@
 	import Rules from '#lib/screens/Rules.svelte';
 	import { GAME_RULES } from '#lib/games/rules.js';
 	import { earnedFrom } from '#lib/profile/history.js';
+	import { itemOf, skinById } from '#lib/skins/catalog.js';
+	import { resolveLooks } from '#lib/skins/resolve.js';
 	import { expansionLabel, expansionsOf, gameInfo, type GameId } from '#lib/engine/index.js';
 	import LookPicker from '#lib/design/LookPicker.svelte';
-	import Prompt from '#lib/design/Prompt.svelte';
-	import PromptAction from '#lib/design/PromptAction.svelte';
-	import ActionBar from '#lib/design/ActionBar.svelte';
 	import RoomCode from '#lib/design/RoomCode.svelte';
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { SHAPE_NAMES } from '#lib/design/SeatMark.svelte';
 	import Segmented from '#lib/design/Segmented.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import { toast } from '#lib/design/toast.svelte.js';
-	import { itemName } from '#lib/skins/catalog.js';
 	import { games, gameTime } from '#lib/engine/index.js';
 	import QuaysideTable from '#lib/games/quayside/QuaysideTable.svelte';
 	import EmberholmTable from '#lib/games/emberholm/EmberholmTable.svelte';
@@ -119,10 +118,16 @@
 		{ id: 'mw-deploy', group: 'Marchwall', name: 'Send a follower, some spots taken' },
 		{ id: 'mw-waiting', group: 'Marchwall', name: 'Another turn, a large board' },
 		{ id: 'mw-finished', group: 'Marchwall', name: 'Results' },
+		{ id: 'tp-bonus', group: 'Taproom', name: 'The Moon: pick a bonus' },
+		{ id: 'tp-draw', group: 'Taproom', name: 'Keep the guests or draw again' },
 		{ id: 'tp-draft', group: 'Taproom', name: 'Your pick from the coaster' },
 		{ id: 'tp-plan', group: 'Taproom', name: 'Plan: dice to place' },
-		{ id: 'tp-serve', group: 'Taproom', name: 'Your turn to serve' },
+		{ id: 'tp-four', group: 'Taproom', name: 'Four players, late: dice to place' },
+		{ id: 'tp-serve', group: 'Taproom', name: 'Serve: dice to collect' },
+		{ id: 'tp-spend', group: 'Taproom', name: 'Serve: spend what you earned' },
+		{ id: 'tp-denied', group: 'Taproom', name: 'Serve: send a guest away' },
 		{ id: 'tp-waiting', group: 'Taproom', name: 'Another seat serves' },
+		{ id: 'tp-free', group: 'Taproom', name: 'Evening 8: improve a tile free' },
 		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
@@ -181,9 +186,9 @@
 		{ id: 'dw-beat-roll', group: 'Driftwake', name: 'Beat: rolling hazard' },
 		{ id: 'dw-beat-result', group: 'Driftwake', name: 'Beat: a contract done' },
 		{ id: 'dw-beat-buy', group: 'Driftwake', name: 'Beat: a ship part bought' },
-		{ id: 'dw-confirm-contract', group: 'Driftwake', name: 'Confirm: taking a contract alone' },
-		{ id: 'dw-confirm-buy', group: 'Driftwake', name: 'Confirm: buying a ship part' },
-		{ id: 'dw-chooser', group: 'Driftwake', name: 'A contract with several ways' },
+		{ id: 'dw-pick-contract', group: 'Driftwake', name: 'A contract picked: its moves in the bar' },
+		{ id: 'dw-pick-part', group: 'Driftwake', name: 'A ship part picked, to buy' },
+		{ id: 'dw-confirm', group: 'Driftwake', name: 'A move waiting for its confirm' },
 		{ id: 'dw-terms', group: 'Driftwake', name: 'Composing terms' },
 		{ id: 'dw-ship', group: 'Driftwake', name: 'Your ship (sheet)' },
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
@@ -191,6 +196,7 @@
 		{ id: 'art-marchwall', group: 'Art', name: 'Marchwall tiles joined on random boards' },
 		{ id: 'eh-opening', group: 'Emberholm', name: 'Opening: placing a settlement' },
 		{ id: 'eh-main', group: 'Emberholm', name: 'Your turn: trade and build' },
+		{ id: 'eh-rich', group: 'Emberholm', name: 'Your turn: everything affordable' },
 		{ id: 'eh-offer', group: 'Emberholm', name: 'An offer to you' },
 		{ id: 'eh-open', group: 'Emberholm', name: 'Your offer to anyone, two takers' },
 		{ id: 'eh-taking', group: 'Emberholm', name: 'An offer to anyone, from the player on turn' },
@@ -199,7 +205,10 @@
 		{ id: 'eh-large', group: 'Emberholm', name: 'Six players: the large island' },
 		{ id: 'eh-second', group: 'Emberholm', name: 'Six players: your second turn' },
 		{ id: 'eh-finished', group: 'Emberholm', name: 'Results' },
-		{ id: 'eh-produce', group: 'Emberholm', name: 'Beat: a roll and what it pays' },
+		{ id: 'eh-produce', group: 'Emberholm', name: 'Story: a roll and what it pays' },
+		{ id: 'eh-theft', group: 'Emberholm', name: 'Story: a 7, the robber, a theft' },
+		{ id: 'eh-turn', group: 'Emberholm', name: 'Story: a knight, a trade, a card bought' },
+		{ id: 'eh-build', group: 'Emberholm', name: 'Story: a road, a settlement, a city' },
 		{ id: 'eh-news', group: 'Emberholm', name: 'Updates kept until dismissed' },
 		{ id: 'eh-ashMain', group: 'Emberholm · Ashfleet', name: 'Your turn: guards, cities, cards' },
 		{
@@ -207,6 +216,12 @@
 			group: 'Emberholm · Ashfleet',
 			name: 'Max guards (6) & 4 progress cards'
 		},
+		{
+			id: 'eh-ashRoll',
+			group: 'Emberholm · Ashfleet',
+			name: 'Your roll, both hands over the limit'
+		},
+		{ id: 'eh-ashAway', group: 'Emberholm · Ashfleet', name: 'Another turn: your guards wait' },
 		{ id: 'eh-ashNear', group: 'Emberholm · Ashfleet', name: 'The fleet is close' },
 		{ id: 'eh-ashAnswer', group: 'Emberholm · Ashfleet', name: 'A card asks you to answer' },
 		{ id: 'eh-ashCity', group: 'Emberholm · Ashfleet', name: 'Your cities (sheet)' },
@@ -216,6 +231,11 @@
 			id: 'eh-ashLost',
 			group: 'Emberholm · Ashfleet',
 			name: 'The fleet lands and wins: cities lost'
+		},
+		{
+			id: 'eh-ashGrow',
+			group: 'Emberholm · Ashfleet',
+			name: 'Story: a track, a metropolis, guards'
 		},
 		{ id: 'eh-tideMain', group: 'Emberholm · Tidewild', name: 'New Shores: your turn, ships out' },
 		{ id: 'eh-tidePick', group: 'Emberholm · Tidewild', name: 'A vein pays: pick your goods' },
@@ -241,11 +261,11 @@
 		{ id: 'profile-edit', group: 'Profile', name: 'Profile, edit' },
 		{ id: 'rules-quayside', group: 'Rules', name: 'Quayside rules page' },
 		{ id: 'rules-emberholm', group: 'Rules', name: 'Emberholm rules page' },
-		{ id: 'store', group: 'Store', name: 'Item shop' },
-		{ id: 'store-guest', group: 'Store', name: 'Item shop, signed out' },
-		{ id: 'store-item', group: 'Store', name: 'Item shop, an item up close' },
-		{ id: 'store-short', group: 'Store', name: 'Item shop, not enough coins' },
-		{ id: 'store-pack', group: 'Store', name: 'Item shop, a pack you own' },
+		{ id: 'store', group: 'Store', name: 'Shop' },
+		{ id: 'store-guest', group: 'Store', name: 'Shop, signed out' },
+		{ id: 'store-item', group: 'Store', name: 'Shop, an item up close' },
+		{ id: 'store-short', group: 'Store', name: 'Shop, not enough coins' },
+		{ id: 'store-pack', group: 'Store', name: 'Shop, a pack you own' },
 		{ id: 'account-signin', group: 'Account', name: 'Sign in' },
 		{ id: 'account-code', group: 'Account', name: 'Entering the code' },
 		{ id: 'account-owned', group: 'Account', name: 'Signed in, with purchases' },
@@ -255,6 +275,15 @@
 	];
 
 	const current = $derived(page.url.searchParams.get('s'));
+	/** `?bare=1`: no prototype toolbar, for pictures of a table (`scripts/shop-shots.ts`). */
+	const bare = $derived(page.url.searchParams.get('bare') === '1');
+	/** `?skin=<id>`: a sample table wearing a look as if owned. */
+	const wornBy = (game: GameId, seats: number) => {
+		const ids = page.url.searchParams.getAll('skin');
+		return ids.length
+			? resolveLooks(game, seats, [], [], { ids, items: ids.map((id) => itemOf(skinById(id)!)) })
+			: undefined;
+	};
 	const index = $derived(SCREENS.findIndex((s) => s.id === current));
 	const screen = $derived(SCREENS[index]);
 	const go = (i: number) => goto(`/design?s=${SCREENS[(i + SCREENS.length) % SCREENS.length].id}`);
@@ -655,7 +684,7 @@
 			{/await}
 		{:else if (DW_REHEARSALS as string[]).includes(screen.id)}
 			{@const r = screen.id.slice(3) as DwRehearsal}
-			{#await driftwakeRoom(r === 'confirm-buy' ? 'buying' : r === 'terms' ? 'negotiate' : 'planning') then rs}
+			{#await driftwakeRoom(r === 'pick-part' ? 'buying' : r === 'terms' ? 'negotiate' : 'planning') then rs}
 				<DriftwakeTable
 					{rs}
 					rehearse={r}
@@ -682,6 +711,7 @@
 					act={async () => toast('In the prototype, moves go nowhere')}
 					leave={() => goto('/design')}
 					voteStall={async () => toast('Vote cast (prototype)', 'good')}
+					skins={wornBy('marchwall', rs.room?.seats ?? 3)}
 					home="/design"
 				/>
 			{/await}
@@ -701,8 +731,8 @@
 			<MarchwallLookBoard />
 		{:else if screen.id === 'kit-table'}
 			<KitPreview />
-		{:else if screen.id === 'eh-produce' || screen.id === 'eh-news'}
-			{#await emberholmProduction(screen.id === 'eh-news') then r}
+		{:else if ['eh-produce', 'eh-news', 'eh-theft', 'eh-turn'].includes(screen.id)}
+			{#await emberholmHappens(screen.id.slice(3) as 'produce' | 'news' | 'theft' | 'turn') then r}
 				<Replay before={r.before} after={r.after}>
 					{#snippet table(rs)}
 						<EmberholmTable
@@ -715,8 +745,8 @@
 					{/snippet}
 				</Replay>
 			{/await}
-		{:else if screen.id === 'eh-ashHeld' || screen.id === 'eh-ashLost'}
-			{#await emberholmLanding(screen.id === 'eh-ashHeld' ? 'ashHeld' : 'ashLost') then r}
+		{:else if ['eh-ashHeld', 'eh-ashLost', 'eh-build', 'eh-ashGrow'].includes(screen.id)}
+			{#await screen.id === 'eh-build' || screen.id === 'eh-ashGrow' ? emberholmBuilds(screen.id === 'eh-build' ? 'build' : 'ashGrow') : emberholmLanding(screen.id === 'eh-ashHeld' ? 'ashHeld' : 'ashLost') then r}
 				<Replay before={r.before} after={r.after}>
 					{#snippet table(rs)}
 						<EmberholmTable
@@ -774,7 +804,6 @@
 				bundles={BUNDLES}
 				owned={screen.id === 'store-guest' ? [] : ME.items}
 				balance={screen.id === 'store-guest' ? null : screen.id === 'store-short' ? 120 : ME.coins}
-				now={Date.UTC(2026, 11, 15, 9, 27, 50)}
 				open={screen.id === 'store-item' || screen.id === 'store-short'
 					? 'marchwall-steampunk'
 					: screen.id === 'store-pack'
@@ -814,29 +843,31 @@
 		{/if}
 	{/key}
 
-	<nav
-		class="fixed top-2 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-surface p-1 text-sm text-ink shadow-float max-sm:hidden"
-		aria-label="Prototype"
-	>
-		<button
-			class="btn-icon size-9 rounded-full"
-			onclick={() => go(index - 1)}
-			aria-label="Previous screen"
+	{#if !bare}
+		<nav
+			class="fixed top-2 left-1/2 z-[90] flex -translate-x-1/2 items-center gap-1 rounded-full border border-line bg-surface p-1 text-sm text-ink shadow-float max-sm:hidden"
+			aria-label="Prototype"
 		>
-			<Icon name="back" size={16} />
-		</button>
-		<a href="/design" class="max-w-[48vw] truncate px-2 text-center text-xs sm:max-w-none">
-			<span class="text-ink-soft tabular-nums">{index + 1}/{SCREENS.length}</span>
-			{screen.name}
-		</a>
-		<button
-			class="btn-icon size-9 rounded-full"
-			onclick={() => go(index + 1)}
-			aria-label="Next screen"
-		>
-			<Icon name="arrow-right" size={16} />
-		</button>
-	</nav>
+			<button
+				class="btn-icon size-9 rounded-full"
+				onclick={() => go(index - 1)}
+				aria-label="Previous screen"
+			>
+				<Icon name="back" size={16} />
+			</button>
+			<a href="/design" class="max-w-[48vw] truncate px-2 text-center text-xs sm:max-w-none">
+				<span class="text-ink-soft tabular-nums">{index + 1}/{SCREENS.length}</span>
+				{screen.name}
+			</a>
+			<button
+				class="btn-icon size-9 rounded-full"
+				onclick={() => go(index + 1)}
+				aria-label="Next screen"
+			>
+				<Icon name="arrow-right" size={16} />
+			</button>
+		</nav>
+	{/if}
 {:else}
 	<AppHeader links={[{ href: '/', label: 'App' }]} />
 	<main class="mx-auto w-full max-w-5xl px-4 pb-20 sm:px-8">
@@ -1003,67 +1034,6 @@
 		</div>
 		<div class="mt-6 max-w-md">
 			<RoomCode code="K7QXM" invite="https://agora.example/?join=K7QXM" />
-		</div>
-
-		<h2 class="mt-16 text-2xl font-semibold">On the table</h2>
-		<div class="table-surface mt-4 flex flex-col items-center gap-4 rounded-3xl px-3 py-6">
-			<div class="flex w-full max-w-2xl flex-col gap-3">
-				<Prompt
-					headline="Your turn"
-					hint="Build, trade or play a card, then end your turn."
-					tone="turn"
-					steps={[
-						{ label: 'Roll', done: true },
-						{ label: 'Trade and build', now: true },
-						{ label: 'End turn' }
-					]}
-				>
-					{#snippet action()}<PromptAction label="End turn" onclick={() => {}} />{/snippet}
-				</Prompt>
-				<Prompt
-					headline="Ada to play"
-					hint="Each heart is a point and the Q♠ is 13."
-					tone="wait"
-					seats={[1]}
-				/>
-				<Prompt headline="Shuffling the deck" tone="work" />
-				<div class="rounded-2xl bg-bg p-2">
-					<ActionBar
-						items={[
-							{
-								id: 'road',
-								label: 'Road',
-								note: '1 lumber, 1 brick',
-								why: null,
-								onclick: () => {}
-							},
-							{
-								id: 'settlement',
-								label: 'Settlement',
-								note: '4 resources',
-								why: 'Need 1 wool',
-								onclick: () => {}
-							},
-							{
-								id: 'city',
-								label: 'City',
-								note: 'on a settlement',
-								why: null,
-								on: true,
-								onclick: () => {}
-							},
-							{
-								id: 'trade',
-								label: 'Trade',
-								icon: 'swap',
-								why: null,
-								opens: true,
-								onclick: () => {}
-							}
-						]}
-					/>
-				</div>
-			</div>
 		</div>
 	</main>
 

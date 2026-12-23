@@ -11,7 +11,6 @@
 	(hold it, or hold Space) fades it almost away until let go.
 
 	What it touches is lit where it lives (`spotlight.svelte.ts`), never joined by lines.
-	`queue` steps through several (‹ 1/2 ›).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -29,23 +28,11 @@
 		/** A column down the right margin; otherwise a card over the board's lower part. */
 		wide: boolean;
 		onclose?: () => void;
-		/** Several to step through: which one shows (from 0) of how many. */
-		queue?: { at: number; of: number; onstep: (by: -1 | 1) => void } | null;
 		/** Its height in pixels, for a camera to frame what it touches above it. */
 		height?: number;
 		tut?: string;
 	}
-	let {
-		label,
-		head,
-		children,
-		foot,
-		wide,
-		onclose,
-		queue = null,
-		height = $bindable(0),
-		tut
-	}: Props = $props();
+	let { label, head, children, foot, wide, onclose, height = $bindable(0), tut }: Props = $props();
 
 	let peeking = $state(false);
 	const typing = (t: EventTarget | null) =>
@@ -104,27 +91,6 @@
 			</button>
 		{/if}
 	</header>
-	{#if queue && queue.of > 1}
-		<nav class="queue dock-solid" aria-label="Which one">
-			<button
-				class="step"
-				aria-label="Previous"
-				disabled={queue.at === 0}
-				onclick={() => queue.onstep(-1)}
-			>
-				<Icon name="chevron" size={14} class="rotate-90" />
-			</button>
-			<span class="tabular-nums">{queue.at + 1}/{queue.of}</span>
-			<button
-				class="step"
-				aria-label="Next"
-				disabled={queue.at >= queue.of - 1}
-				onclick={() => queue.onstep(1)}
-			>
-				<Icon name="chevron" size={14} class="-rotate-90" />
-			</button>
-		</nav>
-	{/if}
 	<div class="dock-body">{@render children()}</div>
 	{#if foot}<footer class="dock-foot">{@render foot()}</footer>{/if}
 </section>
@@ -147,9 +113,13 @@
 		border-radius: var(--ui-radius-panel);
 		border: var(--ui-w) solid var(--ui-panel-line);
 		/* dark ink reads on the paint through a faint wash; light ink (dark mode) needs more under it */
-		background: light-dark(
-			color-mix(in srgb, var(--surface) 10%, transparent),
-			color-mix(in srgb, var(--surface) 45%, transparent)
+		/* a table over dark ground (a sea) sets `--dock-wash` to a stronger one */
+		background: var(
+			--dock-wash,
+			light-dark(
+				color-mix(in srgb, var(--surface) 10%, transparent),
+				color-mix(in srgb, var(--surface) 45%, transparent)
+			)
 		);
 		color: var(--ink);
 		box-shadow: var(--ui-panel-shadow);
@@ -162,6 +132,10 @@
 			0 0 3px var(--surface),
 			0 0 6px var(--surface);
 	}
+	/* a painted card brings its own ground under its name */
+	.margin-dock :global(.game-card *) {
+		text-shadow: none;
+	}
 	/* the main answer is solid, and its letters need no halo */
 	.margin-dock :global(:is(.btn-primary, .btn-accent)),
 	.margin-dock :global(:is(.btn-primary, .btn-accent) *) {
@@ -173,14 +147,17 @@
 	/* on a phone it sits over the town's busy middle (the camera frames the trade above it): a
 	   little more wash, so it reads */
 	.margin-dock:not(.wide) {
-		background: light-dark(
-			color-mix(in srgb, var(--surface) 42%, transparent),
-			color-mix(in srgb, var(--surface) 55%, transparent)
+		background: var(
+			--dock-wash,
+			light-dark(
+				color-mix(in srgb, var(--surface) 42%, transparent),
+				color-mix(in srgb, var(--surface) 55%, transparent)
+			)
 		);
 	}
 	.margin-dock.wide {
 		inset: 0.5rem 0.5rem auto auto;
-		width: clamp(16rem, 25%, 20rem);
+		width: clamp(18rem, 26%, 20rem);
 		max-height: calc(100% - 1rem);
 	}
 	.margin-dock.peeking {
@@ -232,23 +209,5 @@
 	}
 	.tool:hover {
 		background: var(--dock-fill);
-	}
-	.queue {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		border-bottom: var(--ui-w) solid var(--ui-panel-line);
-		font-family: var(--font-mono);
-		font-size: 0.78rem;
-		font-weight: 700;
-	}
-	.step {
-		display: grid;
-		width: 2.75rem;
-		height: 2.75rem;
-		place-items: center;
-	}
-	.step:disabled {
-		opacity: 0.35;
 	}
 </style>

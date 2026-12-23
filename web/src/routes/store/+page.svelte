@@ -4,11 +4,11 @@
 	import { account } from '#lib/account/account.svelte.js';
 	import { api, type Catalog } from '#lib/account/api.js';
 	import AppHeader from '#lib/design/AppHeader.svelte';
+	import SiteFooter from '#lib/design/SiteFooter.svelte';
 	import { toast } from '#lib/design/toast.svelte.js';
 	import Store from '#lib/screens/Store.svelte';
 	import type { Bundle } from '#lib/screens/shop/CoinBundles.svelte';
 	import { runtimeConfig } from '#lib/config.js';
-	import { choose } from '#lib/skins/look.svelte.js';
 	import type { ShopItem } from '#lib/skins/shop.js';
 
 	const demo = runtimeConfig().storeDemo;
@@ -58,15 +58,13 @@
 		}
 	}
 
-	/** Wears the skin as this browser's look and opens a practice table in it. */
+	/** Deals a practice table dressed in the item, owned or not; nothing is saved as your look. */
 	function tryOn(item: ShopItem) {
-		if (!item.skin) return;
-		choose(item.game, item.skin.slot, item.skin.id);
-		goto(`/room?practice=1&game=${item.game}`);
+		goto(`/room?practice=1&game=${item.game}&try=${item.id}&autostart=1`);
 	}
 </script>
 
-<svelte:head><title>Item shop · Agora</title></svelte:head>
+<svelte:head><title>Looks for your table · Agora</title></svelte:head>
 
 <AppHeader />
 {#if demo}
@@ -83,5 +81,9 @@
 	onBuyCoins={buyCoins}
 	onTry={tryOn}
 	{busy}
+	loading={!catalog}
 	bind:open
 />
+<footer class="border-t-2 border-rule">
+	<SiteFooter class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6" />
+</footer>

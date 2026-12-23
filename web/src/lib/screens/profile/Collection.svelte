@@ -1,5 +1,5 @@
 <!--
-	The profile's Collection: every game's looks in one place. Pick a game, see its table in the
+	The profile's Looks: every game's looks in one place. Pick a game, see its table in the
 	preview, and tap a style in each slot. Styles you can use are buttons; with the shop open, the
 	rest show their price and link to it. The choice is the same one the lobby's picker makes (kept
 	in this browser).
@@ -10,7 +10,7 @@
 	import LookPreview from '#lib/design/LookPreview.svelte';
 	import SlotStyles from '#lib/design/SlotStyles.svelte';
 	import type { GameId } from '#lib/engine/index.js';
-	import { SLOTS } from '#lib/skins/catalog.js';
+	import { SLOTS, skinsFor } from '#lib/skins/catalog.js';
 	import { choose, pickedSkin } from '#lib/skins/look.svelte.js';
 
 	interface Props {
@@ -27,30 +27,36 @@
 	let { games, game: initial, owned = [], store = null, prices = {} }: Props = $props();
 
 	let picked = $state<GameId | null>(null);
-	const game = $derived(picked ?? initial ?? games[0]!.id);
+	const choices = (g: GameId) => SLOTS[g].some((sl) => skinsFor(g, sl.id).length > 1);
+	/** Games with looks to choose between lead. */
+	const ordered = $derived([...games].sort((a, b) => +choices(b.id) - +choices(a.id)));
+	const game = $derived(picked ?? initial ?? ordered[0]!.id);
 	const slots = $derived(SLOTS[game]);
 </script>
 
 <ChipRow
-	options={games.map((g) => ({ value: g.id, label: g.name }))}
+	options={ordered.map((g) => ({ value: g.id, label: g.name }))}
 	value={game}
 	label="Game"
 	onchange={(v) => (picked = v)}
 />
 
-<div class="mt-6 grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-	<div class="lg:sticky lg:top-6">
+<div class="mt-6 grid items-start gap-8 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+	<div class="xl:sticky xl:top-24">
 		<LookPreview
 			{game}
 			skins={slots.map((sl) => pickedSkin(game, sl.id))}
-			class="aspect-[3/2] w-full"
+			class="aspect-[8/5] w-full"
 		/>
 		<p class="mt-3 text-sm text-ink-soft">
-			{slots.map((sl) => pickedSkin(game, sl.id).name).join(' · ')}
+			{[...new Set(slots.map((sl) => pickedSkin(game, sl.id).name))].join(' · ')}
 		</p>
 	</div>
 
 	<div class="space-y-8">
+		{#if !choices(game)}
+			<p class="text-ink-soft">{games.find((g) => g.id === game)?.name} has one look so far.</p>
+		{/if}
 		{#each slots as sl (sl.id)}
 			{@const on = pickedSkin(game, sl.id).id}
 			<SlotStyles

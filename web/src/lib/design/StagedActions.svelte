@@ -5,6 +5,7 @@
 -->
 <script lang="ts">
 	import Icon from './Icon.svelte';
+	import PromptAction from './PromptAction.svelte';
 
 	interface Props {
 		/** The sending button's label ("Done", "Build settlement"). */
@@ -29,7 +30,7 @@
 
 <svelte:window {onkeydown} />
 
-<span class="-my-1.5 flex shrink-0 items-center">
+<span class="-my-1.5 flex shrink-0 items-center gap-1">
 	{#if onundo}
 		<button
 			class="grid size-11 place-items-center rounded-full"
@@ -37,23 +38,10 @@
 			title={undo === 'cancel' ? 'Cancel (Esc)' : 'Undo (Esc)'}
 			onclick={onundo}
 		>
-			<span class="grid size-8 place-items-center rounded-full bg-accent-ink/15">
+			<span class="grid size-8 place-items-center rounded-full bg-surface-2">
 				<Icon name={undo === 'cancel' ? 'close' : 'undo'} size={17} />
 			</span>
 		</button>
 	{/if}
-	<button class="pill h-11 px-0.5" data-tut="prompt-confirm" {disabled} onclick={onconfirm}>
-		<span
-			class="flex h-8 items-center rounded-full bg-accent-ink px-3.5 text-sm font-semibold text-accent"
-		>
-			{label}
-		</span>
-	</button>
+	<PromptAction {label} {disabled} tut="prompt-confirm" onclick={onconfirm} />
 </span>
-
-<style>
-	.pill:disabled {
-		cursor: not-allowed;
-		opacity: 0.45;
-	}
-</style>

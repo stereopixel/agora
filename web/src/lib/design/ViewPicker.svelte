@@ -6,6 +6,7 @@
 <script lang="ts">
 	import { SLOTS, skinsFor } from '#lib/skins/catalog.js';
 	import { chooseView, tableNow, viewFor } from '#lib/skins/look.svelte.js';
+	import { partName } from '#lib/skins/shop.js';
 	import { owns } from '#lib/skins/resolve.js';
 
 	const TABLE = '';
@@ -34,7 +35,7 @@
 
 {#each rows as r (r.slot.id)}
 	<label class="grid gap-1 text-sm text-ink-soft">
-		<span class="label">Table {r.slot.label.toLowerCase()}</span>
+		<span class="label">Table {partName(r.dressed).toLowerCase()}</span>
 		<select
 			class="field h-10 text-sm"
 			value={r.value}

@@ -70,6 +70,8 @@ async function attempt(
 			page.on('pageerror', (e) => failures.push(String(e)));
 			await page.goto(url, { waitUntil: 'load' });
 			// a dev server's socket may keep the network from ever going quiet
+			// a busy machine can take seconds to start the page
+			await page.waitForSelector('main button', { timeout: 15_000 }).catch(() => {});
 			await page.waitForNetworkIdle({ concurrency: 2, timeout: 5000 }).catch(() => {});
 			await sleep(900);
 			const trail: (string | null)[] = [];

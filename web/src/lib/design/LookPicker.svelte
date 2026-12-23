@@ -69,7 +69,7 @@
 		<span class="min-w-0 flex-1">
 			<span class="block font-medium">{creator ? 'Table and your look' : 'Your look'}</span>
 			<span class="block truncate text-sm text-ink-soft">
-				{slots.map((sl) => shown(sl).name).join(' · ')}
+				{[...new Set(slots.map((sl) => shown(sl).name))].join(' · ')}
 			</span>
 		</span>
 		<Icon name="arrow-right" size={18} class="shrink-0 text-ink-soft" />
@@ -89,7 +89,7 @@
 				{game}
 				skins={slots.map(shown)}
 				{seat}
-				class="aspect-[16/9] md:sticky md:top-0 md:aspect-[4/3]"
+				class="aspect-[16/9] md:sticky md:top-0 md:aspect-[8/5]"
 			/>
 
 			<div class="space-y-7">
@@ -116,7 +116,7 @@
 										aria-pressed={!viewing(sl.id)}
 										onclick={() => chooseView(game, sl.id, null)}
 									>
-										<span class="grid aspect-[4/3] place-items-center rounded-xl bg-surface-2">
+										<span class="grid aspect-[4/3] place-items-center rounded-md bg-surface-2">
 											<Icon name="users" size={26} class="text-ink-soft" />
 										</span>
 										<span class="mt-2 block px-1 font-medium">The host’s pick</span>
@@ -150,12 +150,13 @@
 		display: block;
 		width: 100%;
 		padding: 0.5rem;
-		border-radius: 1rem;
-		border: 1px dashed var(--line-strong);
+		border-radius: 0.5rem;
+		border: 2px dashed var(--line-strong);
 		text-align: left;
 	}
 	.host-pick.on {
-		border: 1px solid var(--accent);
-		box-shadow: 0 0 0 2px var(--accent);
+		border: 2px solid var(--rule);
+		background: var(--ochre-soft);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 </style>

@@ -189,6 +189,16 @@ describe('Director', () => {
 			expect(shown).toEqual(['chime']);
 		});
 
+		test('a key no step reveals waits for the story’s end', () => {
+			const { d, advance } = director();
+			d.play(story(step('a', 1, { hold: { next: 1 } }), step('b', 1)));
+			advance(1500);
+			expect(d.held.has('next')).toBe(true);
+			advance(1000);
+			expect(d.playing).toBe(false);
+			expect(d.held.size).toBe(0);
+		});
+
 		test('Skip and no motion show the latest view, and run what waited', () => {
 			const { d } = director();
 			const shown: string[] = [];
@@ -201,6 +211,18 @@ describe('Director', () => {
 			still.play(story(step('a1', 1)), 'A');
 			expect(still.scene).toBe(null);
 			expect(still.note).toBe('All of it');
+		});
+
+		test('your next small move finishes the last one: the live view never leaves', () => {
+			const { d, advance } = director();
+			const mine = (id: string) => ({ ...story(step(id, 0)), aside: true, own: true });
+			d.play(mine('a'), 'A');
+			advance(300);
+			d.play(mine('b'), 'B');
+			expect(d.scene).toBeNull();
+			expect(d.step?.id).toBe('b');
+			advance(1000);
+			expect(d.playing).toBe(false);
 		});
 
 		test('an aside plays over the live view, until a story waits behind it', () => {

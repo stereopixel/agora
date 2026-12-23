@@ -84,6 +84,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({ fallback: '404.html' }),
+			// a second build beside the first (`KIT_OUT=.svelte-kit-b`), so two e2e runs don't share one
+			outDir: process.env.KIT_OUT ?? '.svelte-kit',
 			// Written into each page as a <meta> with hashes of SvelteKit's own inline script.
 			// nginx adds what a <meta> can't (frame-ancestors). WebRTC isn't subject to CSP.
 			csp: {

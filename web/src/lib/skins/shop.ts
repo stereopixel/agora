@@ -1,49 +1,65 @@
 /**
  * The item shop as data: what coins buy (skins and packs this build knows that the store prices
- * in coins), how rare each looks, what's featured and what rotates in "Today". Pure, so the
- * screen stays presentational and the picks are testable.
+ * in coins), what each brings, its pictures and what it saves. Pure, so the screen stays
+ * presentational.
  */
 import type { GameId } from '#lib/engine/index.js';
-import { PACKS, SKINS, SLOTS, held, skinById, type Pack, type Skin } from '#lib/skins/catalog.js';
+import {
+	PACKS,
+	SKINS,
+	SLOTS,
+	held,
+	itemOf,
+	skinById,
+	skinsOfItem,
+	type Pack,
+	type Skin
+} from '#lib/skins/catalog.js';
 import { owns } from '#lib/skins/resolve.js';
-
-export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
 export interface ShopItem {
 	id: string;
 	game: GameId;
 	kind: 'skin' | 'pack';
 	name: string;
-	/** What it is: the slot ("Card back") or "Pack". */
+	/** What it is: its slots ("Tiles + theme") or "Pack". */
 	what: string;
 	coins: number;
-	rarity: Rarity;
+	/** What it's like, in a sentence. */
+	blurb: string;
+	/** The skin the item is named for. */
 	skin?: Skin;
+	/** Everything the item brings, that skin first ("Tiles", "Theme"). */
+	skins: Skin[];
 	pack?: Pack;
 }
 
-/** Rarity follows price, so a new item needs no extra field: the dearer, the rarer. */
-export function rarity(coins: number): Rarity {
-	if (coins >= 800) return 'legendary';
-	if (coins >= 400) return 'epic';
-	if (coins >= 300) return 'rare';
-	return 'common';
+/** What a skin changes, by its slot's name ("Tiles", "Theme", "Style"). */
+export function partName(s: Skin): string {
+	const label = SLOTS[s.game].find((sl) => sl.id === s.slot)?.label ?? 'Look';
+	return s.slot === 'style' && label === 'Tiles' ? label : label.replace(/s$/, '');
 }
-
-const singular = (label: string) => label.replace(/s$/, '');
+const whatOf = (skins: Skin[]) =>
+	skins
+		.map(partName)
+		.map((n, i) => (i ? n.toLowerCase() : n))
+		.join(' + ');
 
 /** Everything for sale: skins and packs the store prices in coins, in catalog order. */
 export function shopItems(coins: Readonly<Record<string, number>>): ShopItem[] {
-	const skins = SKINS.filter((s) => !s.free && coins[s.id] !== undefined).map((s): ShopItem => ({
-		id: s.id,
-		game: s.game,
-		kind: 'skin',
-		name: s.name,
-		what: singular(SLOTS[s.game].find((sl) => sl.id === s.slot)?.label ?? 'Look'),
-		coins: coins[s.id]!,
-		rarity: rarity(coins[s.id]!),
-		skin: s
-	}));
+	const skins = SKINS.filter((s) => !s.free && itemOf(s) === s.id && coins[s.id] !== undefined).map(
+		(s): ShopItem => ({
+			id: s.id,
+			game: s.game,
+			kind: 'skin',
+			name: s.name,
+			what: whatOf(skinsOfItem(s.id)),
+			coins: coins[s.id]!,
+			blurb: s.blurb ?? '',
+			skin: s,
+			skins: skinsOfItem(s.id)
+		})
+	);
 	const packs = PACKS.filter((p) => coins[p.id] !== undefined).map((p): ShopItem => ({
 		id: p.id,
 		game: p.game,
@@ -51,7 +67,8 @@ export function shopItems(coins: Readonly<Record<string, number>>): ShopItem[] {
 		name: `${p.name} pack`,
 		what: 'Pack',
 		coins: coins[p.id]!,
-		rarity: rarity(coins[p.id]!),
+		blurb: p.blurb,
+		skins: packSkins(p),
 		pack: p
 	}));
 	return [...skins, ...packs];
@@ -73,7 +90,13 @@ export const skinTag = (
 	owned: readonly string[],
 	coins: Readonly<Record<string, number>>
 ): 'free' | 'owned' | number | null =>
-	s.free ? 'free' : held(s.id, owned) ? 'owned' : owns(s, owned) ? 'free' : (coins[s.id] ?? null);
+	s.free
+		? 'free'
+		: held(s.id, owned)
+			? 'owned'
+			: owns(s, owned)
+				? 'free'
+				: (coins[itemOf(s)] ?? null);
 
 /** A pack's skins, as the catalog knows them. */
 export const packSkins = (p: Pack): Skin[] => p.skins.map(skinById).filter((s): s is Skin => !!s);
@@ -93,32 +116,25 @@ export function featured(items: readonly ShopItem[], n = 3): ShopItem[] {
 	return out.slice(0, n);
 }
 
-/** The UTC day a time falls in, as a number. */
-export const utcDay = (t: number) => Math.floor(t / 86_400_000);
+/** What a picture of a look shows it dressing: all of it, or one part over the free look. */
+export type Worn = 'both' | 'tiles' | 'theme';
 
-/** "Today": the same `n` items for everyone all of one UTC `day` (see `utcDay`), a different set the next. */
-export function today(items: readonly ShopItem[], day: number, n = 6): ShopItem[] {
-	let seed = day * 2654435761;
-	const rand = () => {
-		seed = (seed ^ (seed << 13)) >>> 0;
-		seed = (seed ^ (seed >>> 17)) >>> 0;
-		seed = (seed ^ (seed << 5)) >>> 0;
-		return seed / 2 ** 32;
-	};
-	const pool = items.filter((i) => i.kind === 'skin');
-	for (let i = pool.length - 1; i > 0; i--) {
-		const j = Math.floor(rand() * (i + 1));
-		[pool[i], pool[j]] = [pool[j]!, pool[i]!];
-	}
-	return pool.slice(0, n);
-}
+/** Games whose looks have been photographed (`scripts/shop-shots.ts`). */
+const PICTURED: readonly GameId[] = ['marchwall'];
 
-/** Milliseconds until "Today" changes (the next UTC midnight). */
-export const untilRefresh = (now: number) => (utcDay(now) + 1) * 86_400_000 - now;
+/** A look on the real table, or null when it has no picture (its art's own preview stands in). */
+export const shopPicture = (item: ShopItem, worn: Worn, night: boolean): string | null =>
+	item.skin && PICTURED.includes(item.game)
+		? `/shop/${item.id}-${worn}-${night ? 'dark' : 'light'}.webp`
+		: null;
 
-/** `14:32:10`. */
-export function clock(ms: number): string {
-	const s = Math.max(0, Math.floor(ms / 1000));
-	const pad = (n: number) => String(n).padStart(2, '0');
-	return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`;
+/** The same for a chosen set of skins, or null for a mix nobody has photographed. */
+export function lookPicture(game: GameId, skins: readonly Skin[], night: boolean): string | null {
+	const art = skins.find((s) => s.art);
+	if (!art || !PICTURED.includes(game)) return null;
+	const theme = skins.find((s) => s.theme);
+	const side = night ? 'dark' : 'light';
+	if (!theme) return `/shop/${art.id}-${art.free ? 'both' : 'tiles'}-${side}.webp`;
+	if (art.free) return `/shop/${itemOf(theme)}-theme-${side}.webp`;
+	return itemOf(art) === itemOf(theme) ? `/shop/${art.id}-both-${side}.webp` : null;
 }

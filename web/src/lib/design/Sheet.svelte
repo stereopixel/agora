@@ -11,6 +11,10 @@
 		open: boolean;
 		title: string;
 		variant?: 'center' | 'side';
+		/** Wider than a dialog, so all of a player's side shows without scrolling. */
+		size?: 'm' | 'l' | 'xl';
+		/** See-through, like the trade panel: the table shows behind it. */
+		glass?: boolean;
 		/** Shown under the title. */
 		lead?: string;
 		children: Snippet;
@@ -23,6 +27,8 @@
 		open = $bindable(),
 		title,
 		variant = 'center',
+		size = 'm',
+		glass = false,
 		lead,
 		children,
 		footer,
@@ -62,7 +68,8 @@
 
 <dialog
 	bind:this={el}
-	class="sheet {variant} {klass}"
+	class="sheet {variant} size-{size} {klass}"
+	class:glass
 	aria-labelledby={id}
 	tabindex="-1"
 	onclose={() => {
@@ -75,7 +82,7 @@
 		<span class="mx-auto mt-2 h-1 w-10 shrink-0 rounded-full bg-line-strong sm:hidden"></span>
 		<header class="flex items-start gap-3 px-5 pt-4 pb-1">
 			<div class="min-w-0 flex-1 pt-1.5">
-				<h2 {id} class="text-lg leading-tight font-semibold">{title}</h2>
+				<h2 {id} class="font-brand text-2xl leading-tight font-extrabold">{title}</h2>
 				{#if lead}<p class="mt-1.5 text-sm leading-relaxed text-ink-soft">{lead}</p>{/if}
 			</div>
 			<button class="btn-icon -mr-2" onclick={() => (open = false)} aria-label="Close">
@@ -106,14 +113,32 @@
 		margin: auto;
 		max-height: min(88dvh, 44rem);
 		width: min(calc(100vw - 2rem), 27rem);
-		border: 1px solid var(--line);
-		border-radius: 1.25rem;
+		border: 2px solid var(--ink);
+		border-radius: 0.8rem;
 		background: var(--surface);
 		color: var(--ink);
-		box-shadow: var(--shadow-float);
+		box-shadow: 5px 5px 0 var(--shadow-ink);
 		padding: 0;
 		overflow: hidden;
 		text-align: left;
+	}
+	.size-l {
+		width: min(calc(100vw - 2rem), 47rem);
+		max-height: 94dvh;
+	}
+	.size-xl {
+		width: min(calc(100vw - 2rem), 74rem);
+		max-height: 94dvh;
+	}
+	/* the trade panel's look (`MarginDock`), with more of its paper: a whole table is behind it */
+	.glass {
+		--dock-fill: color-mix(in srgb, var(--surface) 62%, transparent);
+		--ink-soft: var(--ink);
+		background: color-mix(in srgb, var(--surface) 66%, transparent);
+		backdrop-filter: blur(5px);
+	}
+	.glass::backdrop {
+		background: rgb(8 9 12 / 0.28);
 	}
 	.more {
 		position: sticky;
@@ -143,7 +168,7 @@
 	.sheet:focus {
 		outline: none;
 	}
-	.sheet::backdrop {
+	.sheet:not(.glass)::backdrop {
 		background: rgb(8 9 12 / 0.5);
 	}
 	.sheet[open] {
@@ -159,7 +184,8 @@
 			margin: auto 0 0;
 			width: 100%;
 			max-width: 100%;
-			border-radius: 1.25rem 1.25rem 0 0;
+			border-radius: 0.8rem 0.8rem 0 0;
+			box-shadow: none;
 			border-bottom: 0;
 		}
 		.center[open] {
@@ -173,7 +199,8 @@
 		width: 100%;
 		max-width: 100%;
 		max-height: 85dvh;
-		border-radius: 1.25rem 1.25rem 0 0;
+		border-radius: 0.8rem 0.8rem 0 0;
+		box-shadow: none;
 		border-bottom: 0;
 	}
 	.side[open] {
@@ -187,7 +214,7 @@
 			width: 24rem;
 			border-radius: 0;
 			border: 0;
-			border-left: 1px solid var(--line);
+			border-left: 2px solid var(--ink);
 		}
 		.side[open] {
 			animation: slide 0.26s var(--ease-out);

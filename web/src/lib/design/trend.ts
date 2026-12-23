@@ -16,11 +16,21 @@ export function niceRange(lo: number, hi: number, want = 4): number[] {
 	if (!(hi > lo)) return hi > 0 ? niceRange(0, hi, want) : [Math.min(0, lo)];
 	const raw = (hi - lo) / want;
 	const pow = 10 ** Math.floor(Math.log10(raw));
-	const step = [1, 2, 2.5, 5, 10].map((m) => m * pow).find((s) => s >= raw) ?? 10 * pow;
+	// 2.5 only where it is a whole number: points don't come in halves
+	const steps = pow >= 10 ? [1, 2, 2.5, 5, 10] : [1, 2, 5, 10];
+	const step = steps.map((m) => m * pow).find((s) => s >= raw) ?? 10 * pow;
 	const ticks: number[] = [];
 	for (let v = Math.floor(lo / step) * step; v < hi + step * 0.999; v += step)
 		ticks.push(Math.round(v * 1e6) / 1e6);
 	return ticks;
+}
+
+/** Which of `n` labels along `width` px to write, each needing `gap`: every k-th, and the last. */
+export function spacedLabels(n: number, width: number, gap: number): number[] {
+	const every = Math.max(1, Math.ceil(((n - 1) * gap) / Math.max(1, width)));
+	const last = n - 1;
+	// the last always shows; one too near it makes way
+	return [...Array(n).keys()].filter((i) => i === last || (i % every === 0 && last - i >= every));
 }
 
 /**

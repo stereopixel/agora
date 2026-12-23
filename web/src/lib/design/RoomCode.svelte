@@ -42,9 +42,9 @@
 	<p class="flex gap-1.5" aria-label="Table code {code.split('').join(' ')}">
 		{#each code.split('') as ch, i (i)}
 			<span
-				class="grid place-items-center rounded-xl border border-line bg-surface-2 font-mono font-semibold {size ===
+				class="grid place-items-center rounded-md border-2 border-rule bg-surface font-mono font-bold {size ===
 				'lg'
-					? 'h-16 w-13 text-4xl'
+					? 'h-14 flex-1 text-3xl'
 					: 'h-10 w-8 text-xl'}"
 				aria-hidden="true"
 			>

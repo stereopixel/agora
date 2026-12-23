@@ -1,8 +1,30 @@
 # Motion: what just happened, told as a story
 
-How a refit table shows what just happened. Quayside is the worked example
-(`web/src/lib/games/quayside/story.ts`). Tables not yet refit still play pixel effects
-(`docs/fx.md`, legacy) until their refit moves them here.
+How a table shows what just happened. Quayside is the worked example
+(`web/src/lib/games/quayside/story.ts`); Marchwall shows the longest chain of one move.
+
+## Order matters more than effect
+
+When one move sets off many things, tell them in the order they caused each other, and test that
+order. Marchwall's (`games/marchwall/story.ts`): the tile falls, its follower is placed, then each
+finished feature **on its own** (lit and named, points counted to everyone who scores, followers
+walking home), towns before roads before priories, and only then whose turn is next. The next turn's
+tile and marks wait for all of it.
+
+## Holding values back
+
+A table whose changes happen all over (Emberholm) keeps its components unaware of the story:
+`games/emberholm/held.ts` (`heldView`) takes the latest view and the values the current step still
+holds, and gives back the view as it stood before them. Every part then draws one plain view. Hold
+_amounts_ for counts (two payouts to one player add up) and _places_ for things that move.
+
+- **Your own small moves** (building, buying) play as asides whose step ids start `own-`: they
+  never take the turn's buttons away, and your next move finishes the last one's animation (`own`). What others do, rolls, thefts and landings are scenes.
+- **Bots wait for the host's table:** `useStory` reports it
+  (`telling.svelte.ts`), and the room's `botHold` keeps bots still until it is done (15 s at most).
+- **Captions** are short sentences of their own (`captions.ts`, at most 34 characters, tested), with
+  the detail on the line under them, so they fit a phone's bar. The log keeps the full sentences.
+- **Kept updates** (`prefs.keepNews`) are added with `director.whenShown`, after the story.
 
 ## Why
 
@@ -20,7 +42,9 @@ off all of them at once, and no one could follow it. Now each update is one **st
    rest is dimmed.
 3. **Cause, then result.** Within a step: the piece lands, then what it grew, then what it paid.
    Each business pays as its own step (its plaque, its coin, the card's tag counting up by what it
-   paid), never as one total per player.
+   paid), never as one total per player. The count is heard and seen together: `countUp`
+   (`audio/cue.ts`) gives the ticks, a note higher each, and the story puts a `tag` part on each
+   tick's time, so the card's number rolls with them (`counted` in Quayside's `story.ts`).
 4. **The table shows what the story has reached; the wire never waits.** Each story comes with
    the update it tells, and while it plays the table draws from that update (`Director.scene`),
    not from the latest one: the board, the hands, the cards, the prompt, the "your turn" chime
@@ -33,32 +57,49 @@ off all of them at once, and no one could follow it. Now each update is one **st
    - **Scene or aside.** A story that moves the game on (a phase, the year, the turn) is a scene,
      as above. A change in a phase you can still act in (a trade between others while trading
      goes on) is an `aside`: it plays over the live view, so what you're doing stays live.
+   - **An update that starts the next round.** When one update both ends a round and deals the
+     next (Quayside's last build ends the year at once), the scene is the round that ended, with
+     nothing to do: next round's hand and prompt wait for the story (`sceneFor` in Quayside's
+     `story.ts`, pure and tested).
    - What belongs to the latest view but isn't drawn (a year's gong, the fanfare) waits with
      `Director.whenShown`. What you send, and whether the table is busy, are always live.
+   - Asides need not come from an update: the table can play its own (Quayside names your colour
+     with one at the start of the game). The bar's phase track follows what the step is about,
+     not merely that a story plays (Quayside lights Build & earn only for build and pay steps).
 5. **Said in words.** The bar's headline is the step's caption and its hint is the detail.
    `StoryControls` shows the step count, 2× and Skip, at one fixed size so the bar never moves.
-6. **The pieces themselves move.** A shop drops onto its lot. A tile flies as its painted picture.
+6. **Nobody should have to compare the board with memory.** A piece that goes up falls in large
+   from above, lands with dust, and wears a `callout` ("Ada builds a city") long enough to read.
+   What a player receives stays on a `receipt` at their card, picture, amount and name, until
+   everyone has been paid. A change that decides the game (Ashfleet's city tracks) gets a card of
+   its own over the board, then shrinks into the place that keeps it (Emberholm's `leave.ts`).
+   Dice are thrown by the player who rolled, stop, say the total, and go to their corner. They are
+   solid (`ThrownDice.svelte`, `dice3d.ts`: rounded, one light, no seams), the number that counts
+   faces up, and the board under them stays lit (the step's `focus`).
+7. **The pieces themselves move.** A shop drops onto its lot. A tile flies as its painted picture.
    Money flies as the coin symbol. No trails, no decoration that says nothing.
-7. **Map-referenced.** Every anchor is a CSS selector measured again on every frame, so motion
+8. **Map-referenced.** Every anchor is a CSS selector measured again on every frame, so motion
    stays on its lot when the board pans or zooms. A piece from a lot out of view starts at the
    board's edge. On a phone the camera glides to each step's lots (`PanZoom`'s `focus`).
-8. **Reduced motion.** Nothing moves: the end state shows, and the bar says the whole update in a
+9. **Reduced motion.** Nothing moves: the end state shows, and the bar says the whole update in a
    line (`Story.summary`).
-9. **Deterministic.** Anything varied (confetti) is seeded from the step's id, so a replay looks
-   the same. "Replay what just happened" in the bar plays the last story again.
+10. **Deterministic.** Anything varied (confetti) is seeded from the step's id, so a replay looks
+    the same. "Replay what just happened" in the bar plays the last story again.
 
 ## The kit (`web/src/lib/design/motion/`)
 
-| Piece                  | What it does                                                                                                                                                               |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `story.ts`             | Types: a `Story` is ordered `Step`s; a step has a seat, a caption, focus anchors, held keys and timed `Part`s. Also `othersFirst`, `heldBy`, `seeded`. Pure.               |
-| `director.svelte.ts`   | `Director`: plays stories (queued, faster when another waits), shows each one's update (`scene`), reveals held keys, runs parts and cues, Skip, 2×, Replay. One per table. |
-| `MotionLayer.svelte`   | Draws the live parts over the table: focus dimming, stamps, rings, confetti, flying pieces, each seat's tag over its score.                                                |
-| `StoryControls.svelte` | The bar's controls while a story plays.                                                                                                                                    |
+| Piece                  | What it does                                                                                                                                                                                   |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `story.ts`             | Types: a `Story` is ordered `Step`s; a step has a seat, a caption, focus anchors, held keys and timed `Part`s. Also `othersFirst`, `heldBy`, `seeded`. Pure.                                   |
+| `director.svelte.ts`   | `Director`: plays stories (queued, faster when another waits), shows each one's update (`scene`), reveals held keys, runs parts and cues, Skip, 2×, Replay. One per table, made by `useStory`. |
+| `MotionLayer.svelte`   | Draws the live parts over the table: focus dimming, stamps, rings, confetti, flying pieces, each seat's tag, `Receipt.svelte`, `Callout.svelte` (anchors are measured by `box.ts`).            |
+| `StoryControls.svelte` | The bar's controls while a story plays.                                                                                                                                                        |
 
 Parts: `reveal` (held keys arrive), `stamp` (an ink-ruled square on a lot), `ring` (a business
 that grew), `confetti` (something completed), `fly` (a picture or symbol between anchors), `tag`
-(a seat's running "+60k"), `board` (something the game draws in board coordinates, such as
+(a seat's running "+60k"; a step puts one on each tick of a count, and the last one stays), `receipt`
+(what a player got, in pictures with names and amounts, pinned to their card), `callout` (who did
+what, pointing at the place it happened), `board` (something the game draws in board coordinates, such as
 Quayside's payout plaque) and `cue` (sounds).
 
 Colours come from the seat tokens (`--seat-N`, `--seat-tag-N`, `--on-seat-N`) and the zine
@@ -71,13 +112,14 @@ tokens only.
    stories are asides.
 2. Give what motion lands on `data-*` anchors: lots, `data-mat-seat` on cards, a `.score` in
    each card, and `data-tile` / `data-hand` for pieces in hands.
-3. In the table: one `Director`, fed from `watchChange` on the **live** view with the update
+3. In the table: one `useStory` (`games/story.svelte.ts`: the `Director`, with bots, tutorial and music
+   waiting for it), fed from `watchChange` on the **live** view with the update
    itself (`director.play(story, {pub, priv, legal})`). Draw everything from
    `director.scene ?? live`, and build the staged state (keeping, building, trading) from it too;
    only sending and `busy` read live. The board reads `held` (old states) and `landed` (its
    drop-in); the bar shows `director.step` and `StoryControls`; add one `<MotionLayer>`. Results
    wait for `!director.playing`; sounds of the latest view go through `whenShown`.
 4. Sounds that belong to a moment go in its step's `cue` part, not in a view diff.
-5. Remove the table's `FxPlayer`/`FxLayer`, its own flights and its change pulses.
+5. Nothing moves or sounds beside the story. `tenets.test.ts` looks for what does.
 6. Check: unit tests, `bun scripts/stability.ts <game>` (the bar never moves), the e2e, and a
    recording at 1280 and 390 with `REDUCED=1` shots.

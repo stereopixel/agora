@@ -42,6 +42,15 @@
 	export interface Trend extends TrendView {
 		labels: string[];
 		more?: TrendView[];
+		/** Something counted for the whole table (what the dice rolled), as bars in the details. */
+		counts?: {
+			title: string;
+			short: string;
+			labels: string[];
+			values: number[];
+			/** How often each was likely to come up. */
+			expected?: number[];
+		};
 	}
 </script>
 
@@ -51,6 +60,7 @@
 	import { cubicOut } from 'svelte/easing';
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import Icon from '#lib/design/Icon.svelte';
+	import CountChart from '#lib/design/CountChart.svelte';
 	import TrendChart from '#lib/design/TrendChart.svelte';
 	import Segmented from '#lib/design/Segmented.svelte';
 
@@ -105,6 +115,8 @@
 	let hidden = $state<number[]>([]);
 	const views = $derived(trend ? [trend, ...(trend.more ?? [])] : []);
 	const shown = $derived(views[view] ?? trend);
+	/** The bars are showing, after the last of the lines. */
+	const counting = $derived(view === views.length ? (trend?.counts ?? null) : null);
 	function toggle(seat: number) {
 		if (hidden.includes(seat)) hidden = hidden.filter((s) => s !== seat);
 		// one line always stays
@@ -234,42 +246,51 @@
 					<Icon name="back" size={16} /> Back to the results
 				</button>
 				<div class="flex flex-wrap items-center gap-2">
-					{#if views.length > 1}
+					{#if views.length > 1 || trend.counts}
 						<Segmented
 							label="What to draw"
-							options={views.map((v, i) => ({ value: i, label: v.short ?? v.title }))}
+							options={[...views, ...(trend.counts ? [trend.counts] : [])].map((v, i) => ({
+								value: i,
+								label: v.short ?? v.title
+							}))}
 							bind:value={view}
 						/>
 					{/if}
 				</div>
-				<ul class="flex flex-wrap gap-1.5" aria-label="Players on the chart">
-					{#each series as s (s.seat)}
-						{@const on = !hidden.includes(s.seat)}
-						<li>
-							<button
-								class="who"
-								class:off={!on}
-								style="--c: var(--seat-{s.seat % 8})"
-								aria-pressed={on}
-								onclick={() => toggle(s.seat)}
-							>
-								<i aria-hidden="true"></i>{s.you ? 'You' : s.name}
-							</button>
-						</li>
-					{/each}
-				</ul>
+				{#if !counting}<ul class="flex flex-wrap gap-1.5" aria-label="Players on the chart">
+						{#each series as s (s.seat)}
+							{@const on = !hidden.includes(s.seat)}
+							<li>
+								<button
+									class="who"
+									class:off={!on}
+									style="--c: var(--seat-{s.seat % 8})"
+									aria-pressed={on}
+									onclick={() => toggle(s.seat)}
+								>
+									<i aria-hidden="true"></i>{s.you ? 'You' : s.name}
+								</button>
+							</li>
+						{/each}
+					</ul>{/if}
 				<section aria-labelledby="results-detail">
-					<h3 id="results-detail" class="stamp mb-1">{shown.title}</h3>
+					<h3 id="results-detail" class="stamp mb-1">{(counting ?? shown).title}</h3>
 					{#key view}
-						<TrendChart
-							label={shown.title}
-							labels={shown.labels ?? trend.labels}
-							series={seen}
-							format={shown.format ?? trend.format ?? format}
-							height={300}
-							duration={1200}
-							explore
-						/>
+						{#if counting}<CountChart
+								label={counting.title}
+								labels={counting.labels}
+								values={counting.values}
+								expected={counting.expected}
+							/>{:else}
+							<TrendChart
+								label={shown.title}
+								labels={shown.labels ?? trend.labels}
+								series={seen}
+								format={shown.format ?? trend.format ?? format}
+								height={300}
+								duration={1200}
+								explore
+							/>{/if}
 					{/key}
 				</section>
 				{#if breakdown.length}

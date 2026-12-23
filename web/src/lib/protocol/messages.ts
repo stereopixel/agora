@@ -7,7 +7,7 @@ import { cleanProfile, type PublicProfile } from '#lib/profile/clean.js';
 import { isBase64, toHex } from './bytes.js';
 
 /** Matches agora_protocol::PROTOCOL_VERSION (a test checks it against every game module). */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 13;
 
 /** Prefix of every PeerJS id we register: peers on another protocol version never meet. */
 export const PEER_PREFIX = `agora-v${PROTOCOL_VERSION}-`;
@@ -98,6 +98,8 @@ export type ToHost =
 	| { t: 'peek' }
 	/** Update this seated player's display name before the game starts. */
 	| { t: 'rename'; name: string }
+	/** Gives the seat up before the game starts (a link that just closes may be a reload). */
+	| { t: 'leave' }
 	| { t: 'submit'; msgs: string[] }
 	| { t: 'sync'; have: number }
 	/** Entries the player holds beyond the host's log (after a host change). */

@@ -197,7 +197,7 @@ export const ACHIEVEMENTS: Achievement[] = [
 		id: 'taproom.renovated',
 		game: 'taproom',
 		name: 'Fully Renovated',
-		how: 'Flip every tile of your tavern.',
+		how: 'Improve every tile of your tavern.',
 		icon: 'spark'
 	},
 	{

@@ -35,6 +35,9 @@ export function options(
 		syncMs: 1500,
 		botDelayMs: 0,
 		claimStepMs: 150,
+		hostGraceMs: 300,
+		joinRetryMs: 100,
+		seatHoldMs: 400,
 		connectTimeoutMs: 300,
 		giveUpMs: 20_000,
 		...extra

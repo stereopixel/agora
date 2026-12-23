@@ -27,8 +27,8 @@
 
 <Sheet
 	bind:open
-	title="Switch game"
-	lead="Everyone in the room stays connected with the same code."
+	title="Change game"
+	lead="Everyone stays at the table, and the code stays the same."
 	class="game-picker-sheet"
 >
 	<div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Choose a game">
@@ -40,28 +40,23 @@
 				role="radio"
 				aria-checked={active}
 				disabled={tooSmall}
-				class="picker-card group relative flex flex-col overflow-hidden rounded-2xl border text-left transition {active
-					? 'border-accent ring-2 ring-accent/35'
-					: 'border-line bg-surface hover:border-line-strong'} disabled:cursor-not-allowed disabled:opacity-50"
+				class="picker-card group relative flex flex-col overflow-hidden rounded-lg border-2 text-left transition {active
+					? 'border-rule bg-ochre-soft shadow-hard-sm'
+					: 'border-line-strong bg-surface hover:border-rule'} disabled:cursor-not-allowed disabled:opacity-50"
 				onclick={() => {
 					if (tooSmall) return;
 					onSelect(g.id);
 					open = false;
 				}}
 			>
-				<div class="relative aspect-[16/7] w-full overflow-hidden">
+				<div class="relative aspect-[16/7] w-full overflow-hidden border-b-2 border-rule">
 					<GameCover game={g.id} class="size-full" />
-					<div class="cover-fade" aria-hidden="true"></div>
 					{#if active}
-						<span
-							class="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-accent-ink shadow-sm"
-						>
+						<span class="absolute top-2.5 right-2.5 tag">
 							<Icon name="check" size={13} /> Current
 						</span>
 					{:else if g.expansions?.length}
-						<span
-							class="absolute top-2.5 right-2.5 rounded-full bg-night/75 px-2.5 py-0.5 text-xs font-medium text-on-night ring-1 ring-white/15 backdrop-blur-sm"
-						>
+						<span class="absolute top-2.5 right-2.5 tag">
 							+{g.expansions.length}
 							{g.expansions.length === 1 ? 'expansion' : 'expansions'}
 						</span>
@@ -69,10 +64,10 @@
 				</div>
 				<div class="flex flex-1 flex-col gap-1.5 p-3.5">
 					<div class="flex items-baseline justify-between gap-2">
-						<span class="font-brand text-base font-bold text-ink">{g.name}</span>
+						<span class="font-brand text-lg font-extrabold text-ink">{g.name}</span>
 						<span class="text-xs text-ink-soft">{gameTime(g.minutes)}</span>
 					</div>
-					<p class="line-clamp-2 text-xs leading-relaxed text-ink-soft">{g.blurb}</p>
+					<p class="line-clamp-2 text-sm leading-relaxed text-ink-soft">{g.blurb}</p>
 					<p class="mt-auto pt-1 text-xs font-medium text-ink-soft">
 						{#if tooSmall}
 							<span class="text-danger">Max {maxPossible(g)} players ({humanCount} seated)</span>
@@ -95,14 +90,5 @@
 		:global(dialog.sheet.game-picker-sheet) {
 			width: 100%;
 		}
-	}
-	.cover-fade {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			transparent 40%,
-			color-mix(in srgb, var(--night) 45%, transparent)
-		);
 	}
 </style>

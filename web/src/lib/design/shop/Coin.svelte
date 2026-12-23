@@ -1,6 +1,6 @@
 <!-- A shop coin, drawn: the currency mark next to every price and on the balance. -->
 <script lang="ts">
-	let { size = 16, class: klass = '' }: { size?: number; class?: string } = $props();
+	let { size = 16, class: klass = '' }: { size?: number | string; class?: string } = $props();
 </script>
 
 <svg viewBox="0 0 20 20" width={size} height={size} class="shrink-0 {klass}" aria-hidden="true">

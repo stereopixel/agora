@@ -37,6 +37,9 @@ const SLOW_MOVE_MS = 800;
 
 export type { Autoplay };
 
+/** The longest a bot waits for the host's table to catch up. */
+const BOT_HOLD_MS = 15_000;
+
 export interface ClientOptions {
 	code: string;
 	name: string;
@@ -52,6 +55,8 @@ export interface ClientOptions {
 	/** Moves made without asking; defaults to the game's own (`GameModule.auto`). */
 	auto?: Autoplay;
 	botDelayMs?: number;
+	/** Bots wait while this is true (the table is still telling the last move), up to `BOT_HOLD_MS`. */
+	botHold?: () => boolean;
 	onChange?: () => void;
 	/** The link closed or the host said goodbye. */
 	onLost?: (reason: string, final: boolean) => void;
@@ -112,6 +117,11 @@ export class Client {
 
 	private roll(use: string): Uint8Array {
 		return this.opts.dice?.(`${this.opts.clientId} ${use}`, 32) ?? randomBytes(32);
+	}
+
+	/** Who this seat is to the host: its name, and the secret that proves it is the same player. */
+	get who() {
+		return { name: this.opts.name, clientId: this.opts.clientId };
 	}
 
 	get code() {
@@ -344,6 +354,16 @@ export class Client {
 		if (!this.started && this.connected) this.send({ t: 'rename', name });
 	}
 
+	/** Tells the host this seat is given up (before the game starts). */
+	giveUpSeat() {
+		if (!this.started) this.send({ t: 'leave' });
+	}
+
+	/** Resolves once everything queued so far (like saving the seat) is done. */
+	settledSoFar(): Promise<void> {
+		return this.serial(async () => {});
+	}
+
 	private async onRoom(link: Link, msg: Extract<ToPeer, { t: 'room' }>) {
 		if (this.started || !msg.room || typeof msg.room.game !== 'string') return;
 		if (msg.room.game !== this.room?.game) {
@@ -573,14 +593,18 @@ export class Client {
 		if (auto != null) return void this.act(auto).catch(() => {});
 		if (!this.opts.bot) return;
 		clearTimeout(this.botTimer);
-		this.botTimer = setTimeout(() => {
+		const since = Date.now();
+		const move = () => {
+			if (!this.closed && this.opts.botHold?.() && Date.now() - since < BOT_HOLD_MS)
+				return void (this.botTimer = setTimeout(move, 150));
 			const now = this.snapshot();
 			if (this.closed || !now || !now.legal.length || this.busy) return;
 			// A game with its own bot (Rust) plays it; the others get the room's bot.
 			const own = this.replica?.engine.bot();
 			const choice = own ? own.action : this.opts.bot?.(now);
 			if (choice != null) void this.act(choice).catch(() => {});
-		}, this.opts.botDelayMs ?? 600);
+		};
+		this.botTimer = setTimeout(move, this.opts.botDelayMs ?? 600);
 	}
 
 	/** Signs and sends a move. Throws RuleError. */

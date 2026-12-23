@@ -5,11 +5,18 @@
 <script lang="ts">
 	import type { Director } from './director.svelte.js';
 
-	let {
-		director,
-		skipLabel = 'Skip',
-		tut
-	}: { director: Director; skipLabel?: string; tut?: string } = $props();
+	interface Props {
+		director: Director;
+		/** What Skip lands on, said on the button: the results, or a move of yours. */
+		over?: boolean;
+		yours?: boolean;
+		/** No room for more than "Skip" (a phone's bar). */
+		brief?: boolean;
+	}
+	let { director, over = false, yours = false, brief = false }: Props = $props();
+	const label = $derived(
+		brief ? 'Skip' : over ? 'Show results' : yours ? 'Skip to your turn' : 'Skip'
+	);
 </script>
 
 <div class="story">
@@ -22,8 +29,8 @@
 	>
 		2×
 	</button>
-	<button class="btn-primary skip" data-tut={tut} onclick={() => director.skip()}>
-		{skipLabel}
+	<button class="btn-primary skip" data-tut="skip-beats" onclick={() => director.skip()}>
+		{label}
 	</button>
 </div>
 

@@ -6,7 +6,8 @@ import { DRIFTWAKE_SOUNDS } from '../games/driftwake/sound-ids.js';
 import { EMBERHOLM_SOUNDS } from '../games/emberholm/sound-ids.js';
 import { MARCHWALL_SOUNDS } from '../games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../games/quayside/sound-ids.js';
-import { FX_SOUNDS, UI_SOUNDS } from './ids.js';
+import { UI_SOUNDS } from './ids.js';
+import { TAPROOM_SOUNDS } from '#lib/games/taproom/sound-ids.js';
 import { baseId } from './sfx.js';
 import type { Manifest } from './manifest.js';
 
@@ -16,12 +17,12 @@ const read = (pack: string) =>
 
 for (const [pack, ids] of [
 	['ui', UI_SOUNDS],
-	['fx', FX_SOUNDS],
 	['emberholm', EMBERHOLM_SOUNDS],
 	['quayside', QUAYSIDE_SOUNDS],
 	['briarwood', BRIARWOOD_SOUNDS],
 	['marchwall', MARCHWALL_SOUNDS],
-	['driftwake', DRIFTWAKE_SOUNDS]
+	['driftwake', DRIFTWAKE_SOUNDS],
+	['taproom', TAPROOM_SOUNDS]
 ] as const)
 	test(`the ${pack} pack has exactly its sounds, files that exist, and no overlaps`, () => {
 		const m = read(pack);
@@ -47,6 +48,6 @@ test('the long loops are within their budgets', () => {
 		expect(size(`sfx/briarwood/amb.${ext}`)).toBeLessThan(1_000_000);
 		expect(size(`music/briarwood/glade.${ext}`)).toBeLessThan(3_000_000);
 	}
-	for (const pack of ['ui', 'fx', 'briarwood'])
+	for (const pack of ['ui', 'briarwood'])
 		expect(size(`sfx/${pack}/${pack}.ogg`)).toBeLessThan(600_000);
 });

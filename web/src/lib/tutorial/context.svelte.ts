@@ -21,6 +21,10 @@ export interface TutorialBridge {
 	reportDraft(draft: unknown): void;
 	/** Surface a gentle nudge when the learner taps outside the guided play. */
 	nudge(message?: string): void;
+	/** Ends an observe step that has seen all it watched, before a tap is judged. */
+	catchUp?(): void;
+	/** A refit table reports whether a story is playing (docs/motion.md), so the tutorial waits for it. */
+	reportStory?(playing: boolean): void;
 }
 
 export function provideTutorial(bridge: TutorialBridge): void {

@@ -2,11 +2,15 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { onMount } from 'svelte';
+	import { account } from '#lib/account/account.svelte.js';
+	import { api } from '#lib/account/api.js';
+	import { runtimeConfig } from '#lib/config.js';
 	import BuildStamp from '#lib/design/BuildStamp.svelte';
 	import { games } from '#lib/engine/index.js';
 	import { makeCode } from '#lib/net/room-code.js';
 	import { ongoingSeats, type OngoingSeat } from '#lib/protocol/ongoing.js';
 	import { IdbStore } from '#lib/protocol/store.js';
+	import ShopBand from '#lib/screens/home/ShopBand.svelte';
 	import Home, { type HomeGame } from '#lib/screens/Home.svelte';
 
 	/** Games this browser has a seat in that haven't ended: the way back after a drop-out. */
@@ -37,6 +41,18 @@
 		await store?.remove(c).catch(() => {});
 	}
 
+	/** What the looks cost; stays empty (and the band away) while the store is closed. */
+	let prices = $state.raw<Record<string, number>>({});
+	const selling = runtimeConfig().store;
+	onMount(() => {
+		if (!selling) return;
+		if (account.status === 'unknown') void account.refreshIfSignedIn();
+		api
+			.catalog()
+			.then((c) => (prices = c.coins))
+			.catch(() => {});
+	});
+
 	const shelf: HomeGame[] = games();
 </script>
 
@@ -49,6 +65,15 @@
 	onHost={(g) => goto(`/room?code=${makeCode()}&host=1&game=${g}`)}
 	onPractice={(g) => goto(`/room?practice=1&game=${g}`)}
 	onForget={forget}
+	featured={selling ? shopBand : undefined}
 >
 	{#snippet footer()}<BuildStamp />{/snippet}
 </Home>
+
+{#snippet shopBand()}
+	<ShopBand
+		{prices}
+		owned={account.me?.items ?? []}
+		onOpen={(it) => goto(`/store?item=${it.id}`)}
+	/>
+{/snippet}

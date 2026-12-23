@@ -10,14 +10,23 @@
 		disabled?: boolean;
 		/** A quieter button beside the main one (Back, Ship instead). */
 		quiet?: boolean;
+		/** The turn starts here (Roll): larger, on a hard shadow, and it nods twice. */
+		big?: boolean;
 		/** Optional `data-tut` anchor for interactive tutorials. */
 		tut?: string;
 	}
-	let { label, onclick, disabled = false, quiet = false, tut }: Props = $props();
+	let { label, onclick, disabled = false, quiet = false, big = false, tut }: Props = $props();
 </script>
 
-<button class="press flex h-11 items-center" class:calm={quiet} data-tut={tut} {disabled} {onclick}>
-	<span class="face" class:quiet>{label}</span>
+<button
+	class="press flex h-11 items-center"
+	class:calm={quiet}
+	class:tall={big}
+	data-tut={tut}
+	{disabled}
+	{onclick}
+>
+	<span class="face" class:quiet class:big>{label}</span>
 </button>
 
 <style>
@@ -36,6 +45,25 @@
 		white-space: nowrap;
 		box-shadow: 0 1px 0 color-mix(in srgb, var(--ink) 18%, transparent);
 		transition: filter 0.15s;
+	}
+	.press.tall {
+		height: 3.4rem;
+	}
+	.face.big {
+		min-width: 9.5rem;
+		height: 3.1rem;
+		border: 2px solid var(--shadow-ink);
+		padding: 0 1.8rem;
+		font-family: var(--font-brand);
+		font-size: 1.35rem;
+		font-weight: 800;
+		box-shadow: 3px 3px 0 var(--shadow-ink);
+	}
+	@media (max-width: 767px) {
+		.face.big {
+			min-width: 7.5rem;
+			padding: 0 1.2rem;
+		}
 	}
 	.press:hover:not(:disabled) .face {
 		filter: brightness(1.08);
@@ -72,6 +100,9 @@
 		}
 	}
 	@media (prefers-reduced-motion: no-preference) {
+		.press:not(:disabled) .face.big {
+			animation: nudge 1.1s ease-in-out 0.4s 2;
+		}
 		:global(.prompt.urgent) .press:not(.calm, :disabled) .face,
 		:global(.prompt.open) .press:not(.calm, :disabled) .face {
 			animation: nudge 1.3s ease-in-out infinite;

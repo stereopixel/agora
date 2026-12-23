@@ -32,6 +32,9 @@ export interface Timing {
 
 export const DEFAULT_TIMING: Timing = { pingMs: 1500, silenceMs: 6000 };
 
+/** How long a chair in the lobby waits for a player whose link dropped (a reload, a blip). */
+export const SEAT_HOLD_MS = 20_000;
+
 /** Links waiting for a seat (or refused one) that a host keeps at once; more are turned away. */
 export const MAX_UNSEATED = 16;
 /** Per remote link: messages a second on average, and the burst allowed. Above that, it's cut. */
@@ -60,11 +63,19 @@ export interface HostOptions {
 	hostSeat: number;
 	/** The engine build of the room's game (joiners must match it). */
 	engine: string;
-	/** Seats from an earlier epoch (names and tokens); players come back to the same seats. */
+	/**
+	 * Seats from an earlier epoch, or from this lobby before its host reloaded (names and
+	 * tokens); players come back to the same seats.
+	 */
 	players?: PlayerInfo[];
 	started?: boolean;
 	/** A private table: newcomers must give this before the game starts. */
 	password?: string | null;
+	/** Tokens of players already removed. */
+	banned?: readonly string[];
+	locked?: boolean;
+	/** How long a lobby seat is kept for a player who dropped out (`SEAT_HOLD_MS`). */
+	seatHoldMs?: number;
 	timing?: Timing;
 	/** Something worth showing the host (a refused message, a player who couldn't join). */
 	onNotice?: (text: string) => void;
@@ -105,10 +116,12 @@ export class Host {
 	private timing: Timing;
 	private buffered: { member: Member; msg: ToHost }[] = [];
 	/** Tokens of players the host removed: they aren't seated again. */
-	private banned = new Set<string>();
+	private banned: Set<string>;
+	/** Before the start: since when each absent player (by token) has been gone. */
+	private away = new Map<string, number>();
 	private password: string | null;
 	/** No newcomers at all (players already seated can still reconnect). */
-	locked = false;
+	locked: boolean;
 	/**
 	 * A new host first collects every peer's log (their `tail`s) before it orders anything
 	 * new, so it continues from the longest log anyone holds. Cleared by {@link endSync}.
@@ -122,9 +135,12 @@ export class Host {
 		this.started = opts.started ?? false;
 		this.timing = opts.timing ?? DEFAULT_TIMING;
 		this.password = opts.password || null;
+		this.banned = new Set(opts.banned);
+		this.locked = opts.locked ?? false;
 		this.players = Array.from({ length: opts.room.seats }, (_, s) =>
 			opts.players?.[s] ? { ...opts.players[s], online: false } : null
 		);
+		for (const p of this.players) if (p) this.away.set(p.token, Date.now());
 		this.timer = setInterval(() => this.tick(), this.timing.pingMs);
 	}
 
@@ -154,6 +170,16 @@ export class Host {
 
 	get full(): boolean {
 		return this.players.every((p) => p !== null);
+	}
+
+	/** Everyone is here: the game can start. */
+	get ready(): boolean {
+		return this.players.every((p) => p?.online);
+	}
+
+	/** Tokens of removed players, to keep with the lobby. */
+	get removed(): string[] {
+		return [...this.banned];
 	}
 
 	/** Seats connected from other browsers. */
@@ -200,7 +226,6 @@ export class Host {
 		link.onClose = () => this.detach(member);
 	}
 
-	/** Takes one message from the link's bucket; false once it's empty. */
 	/**
 	 * Removes a player from the lobby (host only, before the game starts): they're told so, and
 	 * the same player can't sit down again at this table. Mid-game removal is the table's vote.
@@ -320,9 +345,9 @@ export class Host {
 		}
 	}
 
-	/** Starts the game once every seat is taken. The caller gives the host seat its replica. */
+	/** Starts the game once everyone is here. The caller gives the host seat its replica. */
 	start(replica: Replica) {
-		if (this.started || !this.full) return;
+		if (this.started || !this.ready) return;
 		this.started = true;
 		this.adopt(replica);
 		this.broadcastRoster();
@@ -364,6 +389,20 @@ export class Host {
 			if (!m.local && now - m.lastHeard > this.timing.silenceMs) m.link.close();
 			else this.send(m, { t: 'ping' });
 		}
+		if (!this.started) this.freeAbandoned(now);
+	}
+
+	/** Gives up on lobby players who didn't come back in time. */
+	private freeAbandoned(now: number) {
+		const hold = this.opts.seatHoldMs ?? SEAT_HOLD_MS;
+		let freed = false;
+		for (const p of this.players) {
+			if (!p || p.online || now - (this.away.get(p.token) ?? now) < hold) continue;
+			this.away.delete(p.token);
+			this.players[p.seat] = null;
+			freed = true;
+		}
+		if (freed) this.broadcastRoster();
 	}
 
 	private detach(member: Member) {
@@ -373,8 +412,12 @@ export class Host {
 		if (this.started) {
 			const stillHere = [...this.members].some((m) => m.seat === member.seat);
 			p.online = stillHere;
-		} else {
+		} else if (member.local) {
 			this.players[member.seat] = null;
+		} else {
+			// Perhaps only a reload: their chair waits a while (`freeAbandoned`).
+			p.online = false;
+			this.away.set(p.token, Date.now());
 		}
 		this.broadcastRoster();
 	}
@@ -402,6 +445,8 @@ export class Host {
 				return this.peek(member);
 			case 'rename':
 				return this.rename(member, msg.name);
+			case 'leave':
+				return this.left(member);
 			case 'ping':
 				member.spoke ||= member.seat >= 0;
 				return;
@@ -429,6 +474,15 @@ export class Host {
 		if (member.seat >= 0) return;
 		member.peeking = true;
 		this.send(member, { t: 'preview', preview: this.preview() });
+	}
+
+	/** A player gave their lobby seat up: free it now. */
+	private left(member: Member) {
+		if (this.started || member.seat < 0) return;
+		this.players[member.seat] = null;
+		this.members.delete(member);
+		member.link.close();
+		this.broadcastRoster();
 	}
 
 	private rename(member: Member, raw: unknown) {
@@ -508,6 +562,7 @@ export class Host {
 			bot: earlier?.bot ?? (member.local && msg.bot),
 			token
 		};
+		this.away.delete(token);
 		const logLen = this.replica?.length ?? 0;
 		this.send(member, {
 			t: 'welcome',

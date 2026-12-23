@@ -1,5 +1,5 @@
 /**
- * Shared tap-to-explain feedback for blocked actions (`ActionBar`, `ActionTile`, Ashfleet
+ * Shared tap-to-explain feedback for blocked actions (`ActionTile`, Ashfleet
  * `Guards` / `CityCompact`). Holds the currently displayed reason and clears it after `ms`.
  */
 export interface BlockedFeedback {

@@ -5,47 +5,11 @@
 	score. Every anchor is measured again each frame, so motion stays on its lot or card when the
 	board pans or zooms. A fixed layer: no taps, `aria-hidden` (the bar's caption says it all).
 -->
-<script lang="ts" module>
-	export interface Box {
-		x: number;
-		y: number;
-		w: number;
-		h: number;
-	}
-	/**
-	 * The first of `selectors` with an element on screen, as a box in the viewport. With `clamp`,
-	 * an element its table region (`data-region`, the board) has scrolled out of view still counts,
-	 * pulled in to that region's nearest edge: a coin from a lot off the phone's screen starts there.
-	 */
-	export function boxOf(selectors: readonly string[] | string, clamp = false): Box | null {
-		for (const s of typeof selectors === 'string' ? [selectors] : selectors) {
-			for (const el of document.querySelectorAll(s)) {
-				const r = el.getBoundingClientRect();
-				if (!r.width || !r.height) continue;
-				const region = el.closest('[data-region]')?.getBoundingClientRect();
-				if (clamp && region) {
-					const cx = Math.min(region.right - 16, Math.max(region.left + 16, r.left + r.width / 2));
-					const cy = Math.min(region.bottom - 16, Math.max(region.top + 16, r.top + r.height / 2));
-					return { x: cx - r.width / 2, y: cy - r.height / 2, w: r.width, h: r.height };
-				}
-				if (r.bottom < 0 || r.right < 0 || r.top > innerHeight || r.left > innerWidth) continue;
-				if (
-					region &&
-					(r.bottom < region.top ||
-						r.top > region.bottom ||
-						r.right < region.left ||
-						r.left > region.right)
-				)
-					continue;
-				return { x: r.left, y: r.top, w: r.width, h: r.height };
-			}
-		}
-		return null;
-	}
-</script>
-
 <script lang="ts">
 	import type { Director, Live, Tag } from './director.svelte.js';
+	import Callout from './Callout.svelte';
+	import Receipt from './Receipt.svelte';
+	import { boxOf, type Box } from './box.js';
 	import { seeded } from './story.js';
 
 	let { director }: { director: Director } = $props();
@@ -54,7 +18,8 @@
 
 	// ---- the focus: one loop, while a step with a seat plays --------------------------------------
 
-	let holes = $state<Box[]>([]);
+	/** `round`: an anchor marked `data-round` (a hex, a corner) is lit as a circle. */
+	let holes = $state<(Box & { round: boolean })[]>([]);
 	const focusing = $derived(director.step !== null && director.step.seat !== null);
 	$effect(() => {
 		const step = director.step;
@@ -65,7 +30,10 @@
 		const anchors = [`[data-mat-seat="${step.seat}"]`, '[data-region="bar"]', ...step.focus];
 		let raf = 0;
 		const tick = () => {
-			holes = anchors.map((a) => boxOf(a)).filter((b): b is Box => b !== null);
+			holes = anchors.flatMap((a) => {
+				const b = boxOf(a);
+				return b ? [{ ...b, round: !!document.querySelector(a)?.hasAttribute('data-round') }] : [];
+			});
 			raf = requestAnimationFrame(tick);
 		};
 		tick();
@@ -181,7 +149,8 @@
 			(b) => {
 				el.style.left = `${b.x + b.w + 4}px`;
 				el.style.top = `${b.y + b.h / 2}px`;
-				el.style.minWidth = `${b.w + 8}px`;
+				// it covers the figure it is about; over anything wider it keeps its own size
+				el.style.minWidth = b.w < 150 ? `${b.w + 8}px` : '';
 			},
 			t.anchor
 		);
@@ -208,7 +177,14 @@
 				<mask id="motion-focus">
 					<rect width="100%" height="100%" fill="white" />
 					{#each holes as h, i (i)}
-						<rect x={h.x - 4} y={h.y - 4} width={h.w + 8} height={h.h + 8} rx="10" fill="black" />
+						<rect
+							x={h.x - 4}
+							y={h.y - 4}
+							width={h.w + 8}
+							height={h.h + 8}
+							rx={h.round ? h.h : 10}
+							fill="black"
+						/>
 					{/each}
 				</mask>
 			</defs>
@@ -227,7 +203,7 @@
 		{:else if p.kind === 'ring'}
 			{#each p.anchors as anchor, k (anchor)}
 				<div
-					class="stamp ring"
+					class="stamp around"
 					style:--c={seatVar(p.seat)}
 					use:stamp={{ anchor, delay: k * 110, pace: director.pace }}
 				></div>
@@ -239,11 +215,14 @@
 					></i>
 				{/each}
 			</div>
+		{:else if p.kind === 'callout'}
+			<Callout part={p} pace={director.pace} />
 		{:else if p.kind === 'fly'}
 			<div
 				class="thing"
 				class:card={p.card}
-				class:pic={!!p.img}
+				class:pic={!!p.img && !p.bare}
+				class:bare={p.bare}
 				style:--c={seatVar(p.seat)}
 				style:--on-seat="var(--on-seat-{p.seat % 8})"
 				use:fly={{ from: p.from, to: p.to, pace: director.pace }}
@@ -256,6 +235,8 @@
 			</div>
 		{/if}
 	{/each}
+
+	{#each Object.values(director.receipts) as r (r.seat)}<Receipt receipt={r} />{/each}
 
 	{#each tags as { seat, t } (seat)}
 		{#key t.id}
@@ -300,7 +281,7 @@
 		box-shadow: 3px 3px 0 var(--shadow-ink);
 		opacity: 0;
 	}
-	.ring {
+	.around {
 		border-width: 3px;
 		box-shadow:
 			0 0 0 2px var(--surface),
@@ -346,10 +327,26 @@
 		height: 2.7rem;
 		border-radius: 0.35rem;
 	}
+	.thing.card.pic {
+		width: 2.5rem;
+		height: 3.4rem;
+	}
 	.thing img {
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
+	}
+	/* a figure of the board (the robber) crossing it */
+	.thing.bare {
+		width: 3.4rem;
+		height: 3.4rem;
+		border: 0;
+		background: none;
+		box-shadow: none;
+		filter: drop-shadow(4px 5px 0 rgb(0 0 0 / 0.45));
+	}
+	.thing.bare img {
+		object-fit: contain;
 	}
 	.thing svg {
 		width: 1.2rem;

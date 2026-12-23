@@ -1,7 +1,7 @@
 /target
 /.tools
 node_modules
-.svelte-kit
+.svelte-kit*
 web/build
 web/src/lib/engine/pkg
 .env

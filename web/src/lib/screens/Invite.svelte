@@ -150,40 +150,21 @@
 				{/if}
 			</div>
 		{:else if game}
-			<div class="panel overflow-hidden shadow-card">
-				<!-- game-forward cover banner -->
-				<div class="invite-banner relative overflow-hidden bg-night text-on-night">
-					<div class="pointer-events-none absolute inset-0" aria-hidden="true">
-						<GameCover game={game.id} class="size-full" />
+			<div class="panel overflow-hidden">
+				<GameCover game={game.id} class="h-36 w-full border-b-2 border-rule sm:h-36" />
+				<div class="border-b-2 border-dashed border-rule bg-kraft p-5 sm:p-6">
+					<div class="flex flex-wrap items-center justify-between gap-2">
+						<span class="stamp">{game.hostName} invited you to play</span>
+						<span class="stamp rounded border-2 border-rule bg-surface px-2 py-0.5 text-ink">
+							{code}
+						</span>
 					</div>
-					<div class="scrim" aria-hidden="true"></div>
-					<div class="relative z-10 flex min-h-48 flex-col justify-between p-5 sm:min-h-52 sm:p-6">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<span
-								class="inline-flex items-center gap-1.5 rounded-full bg-night/75 px-3 py-1 font-mono text-xs font-semibold tracking-[0.2em] text-on-night uppercase ring-1 ring-white/15 backdrop-blur-sm"
-							>
-								{code}
-							</span>
-							<span
-								class="inline-flex items-center gap-1.5 rounded-full bg-night/75 px-3 py-1 text-xs font-medium text-on-night ring-1 ring-white/15 backdrop-blur-sm"
-							>
-								<Icon name="users" size={13} />
-								{game.seated} of {game.seats} seated
-							</span>
-						</div>
-						<div class="mt-6">
-							<p class="text-xs font-semibold tracking-wider text-on-night-soft uppercase">
-								{game.hostName} invited you to play
-							</p>
-							<h1 class="mt-1 font-brand text-3xl font-extrabold tracking-tight sm:text-4xl">
-								{game.name}
-							</h1>
-							{#if game.expansions.length}
-								<div class="mt-2 flex flex-wrap gap-1.5">
-									{#each game.expansions as x (x)}<ModeTag name={x} />{/each}
-								</div>
-							{/if}
-						</div>
+					<h1 class="mt-2 font-brand text-4xl font-extrabold tracking-tight">{game.name}</h1>
+					<div class="mt-2 flex flex-wrap items-center gap-1.5">
+						<span class="tag">
+							<Icon name="users" size={13} />{game.seated} of {game.seats} seated
+						</span>
+						{#each game.expansions as x (x)}<ModeTag name={x} />{/each}
 					</div>
 				</div>
 
@@ -207,9 +188,9 @@
 						<Icon name="book" size={17} /> How to play {game.name}
 					</button>
 
-					<div class="mt-4 border-t border-line pt-5">
+					<div class="mt-4 border-t-2 border-line pt-5">
 						{#if blocked}
-							<div class="flex items-start gap-3 rounded-xl bg-surface-2 p-4">
+							<div class="flex items-start gap-3 rounded-lg border-2 border-rule bg-surface-2 p-4">
 								<span class="mt-0.5 text-ink-soft">
 									<Icon name={blocked.icon} size={20} />
 								</span>
@@ -268,16 +249,3 @@
 </div>
 
 <GameRulebook bind:open={rulesOpen} game={game?.id ?? null} />
-
-<style>
-	.scrim {
-		position: absolute;
-		inset: 0;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--night) 18%, transparent) 0%,
-			color-mix(in srgb, var(--night) 62%, transparent) 58%,
-			color-mix(in srgb, var(--night) 92%, transparent) 100%
-		);
-	}
-</style>

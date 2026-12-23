@@ -37,14 +37,31 @@ export type Part = At &
 				img?: string;
 				icon?: string;
 				card?: boolean;
+				/** `img` is a figure cut out of its background: it flies as itself, unframed. */
+				bare?: boolean;
 		  }
 		/** The seat's tag over its score (the first of `anchor` on screen), replacing the one before. */
 		| { kind: 'tag'; seat: number; anchor: string[]; text: string }
+		/**
+		 * What a player got (or, negative, lost) so far, in pictures with amounts, pinned beside the
+		 * first of `anchor` on screen. It replaces that player's one before and stays while
+		 * the steps after it have receipts too, so everyone's can be compared.
+		 */
+		| { kind: 'receipt'; seat: number; anchor: string[]; who: string; items: ReceiptItem[] }
+		/** Words (and a picture) pointing at a place on the board for `ms`: "Ada builds a city". */
+		| { kind: 'callout'; anchor: string; seat: number; text: string; img?: string; ms: number }
 		/** Something the game draws itself in board coordinates for `ms` (Quayside's payout plaque). */
 		| { kind: 'board'; ms: number; data: unknown }
 		/** Sounds. */
 		| { kind: 'cue'; cues: Cue[] }
 	);
+
+export interface ReceiptItem {
+	img: string;
+	/** What it is, in a word ("ore"). */
+	name: string;
+	n: number;
+}
 
 export interface Step {
 	/** Unique in its story; seeds anything varied (confetti), so a replay looks the same. */
@@ -76,6 +93,8 @@ export interface Story {
 	 * table shows its update until it ends (`Director.scene`).
 	 */
 	aside?: boolean;
+	/** An aside about your own move: your next one finishes it at once. */
+	own?: boolean;
 }
 
 /** Seats in story order: the players after you, clockwise, then you last. */

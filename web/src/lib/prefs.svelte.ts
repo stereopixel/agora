@@ -20,6 +20,8 @@ const MIX = 'agora.mix';
 const MUSIC = 'agora.music';
 const AMBIENCE = 'agora.ambience';
 const NEWS = 'agora.keepNews';
+const NOTIFY = 'agora.notifyTurns';
+const ASKED = 'agora.notifyAsked';
 
 /** Default master loudness (0–1): quiet enough not to startle. */
 export const DEFAULT_VOLUME = 0.8;
@@ -46,6 +48,10 @@ export const prefs = $state({
 	seatShapes: typeof window !== 'undefined' && readStored(SHAPES) === '1',
 	/** Keep what happened at the table (who got and lost what) until you dismiss it. */
 	keepNews: typeof window !== 'undefined' && readStored(NEWS) === '1',
+	/** Notify me when it's my move (online tables, tab in the background); see notify/. */
+	notifyTurns: typeof window !== 'undefined' && readStored(NOTIFY) === '1',
+	/** The table has asked once whether to notify; it never asks again. */
+	notifyAsked: typeof window !== 'undefined' && readStored(ASKED) === '1',
 	/** Play sound at the table. */
 	sound: typeof window === 'undefined' || readStored(SOUND) !== '0',
 	/** Master loudness, 0–1. */
@@ -89,6 +95,29 @@ export function setAmbience(game: string, track: string) {
 	if (track === DEFAULT_AMBIENCE) delete prefs.ambience[game];
 	else prefs.ambience[game] = track;
 	writeStored(AMBIENCE, Object.keys(prefs.ambience).length ? JSON.stringify(prefs.ambience) : null);
+}
+
+/**
+ * Turns move notifications on or off. Turning on asks the browser's permission (so call it from a
+ * click); refused or unsupported, it stays off. Resolves to whether it ended up on.
+ */
+export async function setNotifyTurns(on: boolean): Promise<boolean> {
+	if (on) {
+		if (typeof Notification === 'undefined') return false;
+		const p =
+			Notification.permission === 'default'
+				? await Notification.requestPermission()
+				: Notification.permission;
+		on = p === 'granted';
+	}
+	prefs.notifyTurns = on;
+	writeStored(NOTIFY, on ? '1' : null);
+	return on;
+}
+
+export function setNotifyAsked() {
+	prefs.notifyAsked = true;
+	writeStored(ASKED, '1');
 }
 
 export function setKeepNews(on: boolean) {

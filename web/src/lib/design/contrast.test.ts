@@ -2,15 +2,21 @@
 // dark. Read from app.css itself, so a token change that breaks a pair fails here.
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { THEMES } from './themes.js';
+import { THEMES, type ThemeValue } from './themes.js';
 
 const css = readFileSync(new URL('../../app.css', import.meta.url), 'utf8');
 const root = css.slice(css.indexOf(':root {'), css.indexOf('\n}', css.indexOf(':root {')));
 const tokens = new Map<string, string>();
 for (const m of root.matchAll(/--([\w-]+):\s*([^;]+);/g)) tokens.set(m[1], m[2].trim());
 
-function value(name: string, theme: 'light' | 'dark', over: Record<string, string> = {}): string {
-	const v = over[`--${name}`] ?? tokens.get(name);
+function value(
+	name: string,
+	theme: 'light' | 'dark',
+	over: Record<string, ThemeValue> = {}
+): string {
+	const own = over[`--${name}`];
+	if (own && typeof own !== 'string') return own[theme === 'light' ? 0 : 1];
+	const v = own ?? tokens.get(name);
 	if (!v) throw new Error(`--${name} is not set in app.css`);
 	const pair = v.match(/^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i);
 	if (pair) return theme === 'light' ? pair[1] : pair[2];
@@ -55,11 +61,6 @@ const PAIRS: [string, string][] = [
 	['night-2', 'on-night-soft'],
 	['night', 'on-night-danger'],
 	['night-accent', 'night-accent-ink'],
-	['ribbon', 'ribbon-ink'],
-	['rarity-common-2', 'rarity-common-ink'],
-	['rarity-rare-2', 'rarity-rare-ink'],
-	['rarity-epic-2', 'rarity-epic-ink'],
-	['rarity-legendary-2', 'rarity-legendary-ink'],
 	// table surfaces (M16)
 	['plate', 'on-plate'],
 	['plate', 'on-plate-soft'],
@@ -93,16 +94,16 @@ const PAIRS: [string, string][] = [
 	...[0, 1, 2, 3, 4, 5, 6, 7].map((i): [string, string] => [`seat-tag-${i}`, `on-seat-${i}`])
 ];
 
-/** What a table theme colours: the plates and the rulebook's page. */
+/** What a table theme colours: the frame's own surfaces, and the rulebook's page made from them. */
+const OWN = ['bg', 'surface', 'surface-2', 'kraft', 'ochre-soft', 'accent', 'danger'];
 const THEMED: [string, string][] = [
-	...PAIRS.filter(([bg]) => bg.startsWith('plate')),
-	['rule-bg', 'rule-ink'],
-	['rule-bg', 'rule-soft'],
-	['rule-bg', 'rule-accent'],
-	['rule-card', 'rule-ink'],
-	['rule-card', 'rule-soft'],
-	['rule-card', 'rule-accent'],
-	['rule-accent', 'rule-accent-ink']
+	...PAIRS.filter(([bg]) => OWN.includes(bg)),
+	['surface-2', 'accent'],
+	['surface', 'danger'],
+	['surface', 'ink-faint'],
+	['accent-soft', 'ink'],
+	['good-soft', 'good'],
+	['danger-soft', 'danger']
 ];
 
 describe('text contrast', () => {
@@ -115,10 +116,11 @@ describe('text contrast', () => {
 
 describe('table themes', () => {
 	for (const t of THEMES)
-		for (const [bg, ink] of THEMED)
-			test(`${t.id}: --${ink} on --${bg}`, () => {
-				expect(ratio(value(bg, 'dark', t.vars), value(ink, 'dark', t.vars))).toBeGreaterThanOrEqual(
-					4.5
-				);
-			});
+		for (const mode of ['light', 'dark'] as const)
+			for (const [bg, ink] of THEMED)
+				test(`${t.id}, ${mode}: --${ink} on --${bg}`, () => {
+					expect(ratio(value(bg, mode, t.vars), value(ink, mode, t.vars))).toBeGreaterThanOrEqual(
+						4.5
+					);
+				});
 });

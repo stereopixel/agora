@@ -26,10 +26,10 @@
 
 {#snippet body()}
 	<SkinSwatch {skin} {seat} class="aspect-[4/3] w-full" />
-	<span class="mt-2 flex items-center gap-1.5 px-1">
-		<span class="min-w-0 flex-1 truncate font-medium">{skin.name}</span>
+	<span class="mt-1.5 flex flex-wrap items-center gap-x-1.5 px-0.5">
+		<span class="flex-1 font-medium whitespace-nowrap">{skin.name}</span>
 		{#if on}
-			<Icon name="check" size={16} class="shrink-0 text-accent" />
+			<Icon name="check" size={16} class="shrink-0 text-ink" />
 		{:else if typeof tag === 'number'}
 			<Price coins={tag} class="shrink-0 text-sm" />
 		{:else if tag}
@@ -49,8 +49,8 @@
 		display: block;
 		width: 100%;
 		padding: 0.5rem;
-		border-radius: 1rem;
-		border: 1px solid var(--line);
+		border-radius: 0.5rem;
+		border: 2px solid var(--line-strong);
 		background: var(--surface);
 		text-align: left;
 		transition:
@@ -58,11 +58,12 @@
 			box-shadow 0.15s;
 	}
 	.card:hover {
-		border-color: var(--line-strong);
+		border-color: var(--rule);
 	}
 	.card.on {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 2px var(--accent);
+		border-color: var(--rule);
+		background: var(--ochre-soft);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 	.locked :global(.swatch) {
 		filter: saturate(0.6);

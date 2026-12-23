@@ -22,13 +22,11 @@
 <script lang="ts">
 	interface Props {
 		phases: TrackPhase[];
-		/** `bar`: one row, for the turn bar. `tabs`: the phases alone. */
-		variant?: 'bar' | 'tabs';
 		class?: string;
 	}
-	let { phases, variant = 'bar', class: klass = '' }: Props = $props();
+	let { phases, class: klass = '' }: Props = $props();
 	const current = $derived(phases.find((p) => p.state === 'now'));
-	const steps = $derived(variant === 'bar' ? (current?.steps ?? []) : []);
+	const steps = $derived(current?.steps ?? []);
 </script>
 
 <div class="track {klass}">

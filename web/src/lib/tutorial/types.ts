@@ -43,7 +43,7 @@ export type StepKind = 'explain' | 'action' | 'observe';
 export interface TutorialStep<Pub = unknown, Priv = unknown, Act = unknown, Draft = unknown> {
 	id: string;
 	kind: StepKind;
-	/** Concise headline on the CoachCard. */
+	/** Concise headline on the card. */
 	title: string;
 	/** Plain-English explanation of the rule and why this move works. */
 	body: string;
@@ -86,8 +86,7 @@ export interface BotMove<Act = unknown> {
 	action: Act;
 }
 
-export type CoachDock = 'top-left' | 'bottom-left' | 'bottom-right';
-export type GoalsDock = 'top-right' | 'mid-right' | 'bottom-right';
+export type GoalsDock = 'top-right' | 'mid-right';
 
 /** Complete definition of one playable, scripted tutorial. */
 export interface TutorialDef<
@@ -101,11 +100,8 @@ export interface TutorialDef<
 	humanSeat?: number;
 	/** Names of opponent seats (indexed by seat order excluding humanSeat). */
 	botNames: string[];
-	/**
-	 * Optional fixed dock overrides for games with side rails (like Emberholm) so `CoachCard`
-	 * and `GoalTracker` never cover your hand, ActionBar, or opponent panels.
-	 */
-	dock?: { coach?: CoachDock; goals?: GoalsDock };
+	/** Where the Goal Tracker sits (`mid-right`: under a strip along the board's top). */
+	goalsDock?: GoalsDock;
 	/** Game config passed to `ScriptedTable` (e.g. `{ farmers: true, pileSize: 14 }`). */
 	config: Record<string, unknown>;
 	/** Predetermined deck shuffles and random rolls for `ScriptedTable`. */

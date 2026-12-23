@@ -67,6 +67,8 @@ async function open(browser: Browser, url: string, [width, height]: number[]): P
 	await page.setViewport({ width, height });
 	await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 	await page.goto(url, { waitUntil: 'load' });
+	// a busy machine can take seconds to start the page; a table with no regions never shows one
+	await page.waitForSelector('[data-region]', { timeout: 15_000 }).catch(() => {});
 	await page.waitForNetworkIdle({ concurrency: 2, timeout: 5000 }).catch(() => {});
 	await sleep(900);
 	return page;
@@ -111,6 +113,15 @@ async function run(browser: Browser, job: Job, url: string, walks: Walks): Promi
 	}
 }
 
+/** One job hung (a page that never answers) must name itself, not hold up the run. */
+function inTime<R>(work: Promise<R>, job: unknown): Promise<R> {
+	let timer: ReturnType<typeof setTimeout>;
+	const late = new Promise<never>((_, fail) => {
+		timer = setTimeout(() => fail(new Error(`hung for 60s: ${JSON.stringify(job)}`)), 60_000);
+	});
+	return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /** Runs the jobs over `n` browsers, each taking the next job when it is free. */
 async function pool<T>(jobs: T[], n: number, work: (browser: Browser, job: T) => Promise<Found>) {
 	const out: Found[] = new Array(jobs.length);
@@ -124,13 +135,15 @@ async function pool<T>(jobs: T[], n: number, work: (browser: Browser, job: T) =>
 		try {
 			while (next < jobs.length) {
 				const i = next++;
-				out[i] = await work(browser, jobs[i]);
+				out[i] = await inTime(work(browser, jobs[i]), jobs[i]);
 			}
 		} finally {
 			await browser.close();
 		}
 	};
-	await Promise.all(Array.from({ length: Math.min(n, jobs.length) }, worker));
+	// all of them end (and close their browser) before a failure is thrown
+	const ended = await Promise.allSettled(Array.from({ length: Math.min(n, jobs.length) }, worker));
+	for (const e of ended) if (e.status === 'rejected') throw e.reason;
 	return out;
 }
 

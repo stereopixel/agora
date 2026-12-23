@@ -123,7 +123,8 @@ describe('Cross-game icon consistency, uniqueness & asset existence', () => {
 		const claimed = m.stats.find((s) => s.id === 'claimed');
 
 		expect(hand?.pic).toBe(dwPaint.cardBack());
-		expect(deck?.pic).toBe(dwPaint.deck());
+		// the card back is the hand's: the deck is counted beside the plain card glyph
+		expect(deck?.pic).toBeUndefined();
 		expect(credits?.pic).toBe(dwPaint.credits());
 		expect(claimed?.pic).toBe(dwPaint.objective());
 		expect(objectives?.pic).toBe(dwPaint.objective());
@@ -135,15 +136,10 @@ describe('Cross-game icon consistency, uniqueness & asset existence', () => {
 		const m = tpMat(taproomViews.serve.public as unknown as TpPub, 0);
 		expectUniquePics(m, 'Taproom');
 
-		const cards = m.piles.find((p) => p.id === 'cards');
-		const thalers = m.stats.find((s) => s.id === 'thalers');
-		const beer = m.stats.find((s) => s.id === 'beer');
-		const counter = m.stats.find((s) => s.id === 'counter');
-
-		expect(cards?.pic).toBe(tpPaint.cardBack());
-		expect(thalers?.pic).toBe(tpPaint.chip('thaler'));
-		expect(beer?.pic).toBe(tpPaint.chip('beer'));
-		expect(counter?.pic).toBe(tpPaint.counterGuest());
+		const at = (id: string) => m.stats.find((s) => s.id === id)?.pic;
+		expect(at('thaler')).toBe(tpPaint.chip('thaler'));
+		expect(at('beer')).toBe(tpPaint.chip('beer'));
+		expect(at('counter')).toBe(tpPaint.counterGuest());
 	});
 
 	test('Briarwood seat panel maps cards and timber to unique painted sprites matching action buttons', () => {

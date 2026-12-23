@@ -146,28 +146,31 @@ def key(img: np.ndarray, lo: float = 0.42, hi: float = 0.82) -> np.ndarray:
     return np.dstack([col, a])
 
 
-def cut(rgba: np.ndarray, count: int, pad: int = 6) -> list[dict]:
+def cut(rgba: np.ndarray, count: int, pad: int = 6, pairs: tuple[int, ...] = ()) -> list[dict]:
     """The sheet's `count` objects, left to right: each `{img, foot: (x, y)}` trimmed to itself.
 
     The biggest `count` pieces of art are the objects; a smaller piece (a loose leaf, a sign on
     a bracket) joins the object whose span it falls in. The foot is the middle of the lowest
-    solid row, where the object meets the ground."""
+    solid row, where the object meets the ground. An object painted in two parts with a gap
+    between them (a pair of boots) is named by its place in `pairs`."""
     a = rgba[..., 3]
     lab, n = ndimage.label(ndimage.binary_dilation(a > 0.05, iterations=2))
-    if n < count:
-        raise ValueError(f"found {n} pieces of art, expected {count}")
+    parts = count + len(pairs)
+    if n < parts:
+        raise ValueError(f"found {n} pieces of art, expected {parts}")
     sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
-    main = list(1 + np.argsort(sizes)[::-1][:count])
+    main = list(1 + np.argsort(sizes)[::-1][:parts])
     boxes = ndimage.find_objects(lab)
     main.sort(key=lambda i: boxes[i - 1][1].start)
-    owner = {i: k for k, i in enumerate(main)}
+    place = [k for k in range(count) for _ in range(2 if k in pairs else 1)]
+    owner = {i: k for i, k in zip(main, place)}
     for i in range(1, n + 1):
         if i in owner:
             continue
         cx = (boxes[i - 1][1].start + boxes[i - 1][1].stop) / 2
         spans = [
-            (abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), k)
-            for k, m in enumerate(main)
+            (abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), owner[m])
+            for m in main
         ]
         owner[i] = min(spans)[1]
     out = []

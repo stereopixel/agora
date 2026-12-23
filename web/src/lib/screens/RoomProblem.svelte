@@ -12,30 +12,40 @@
 		body: string;
 		/** Ask for a private table's password; `retry` joins again with it. */
 		password?: { value: string; retry: (password: string) => void } | null;
+		/** The way on, before going home. */
+		action?: { label: string; onclick: () => void } | null;
 		/** Offer the connection test (a network problem). */
 		network?: boolean;
 		trace?: string[];
 		home?: string;
 	}
-	let { title, body, password = null, network = false, trace = [], home = '/' }: Props = $props();
+	let {
+		title,
+		body,
+		password = null,
+		action = null,
+		network = false,
+		trace = [],
+		home = '/'
+	}: Props = $props();
 	let typed = $state('');
 	$effect.pre(() => {
 		typed = password?.value ?? '';
 	});
 </script>
 
-<div class="flex min-h-dvh flex-col">
+<div class="paper-grain flex min-h-dvh flex-col">
 	<AppHeader {home} />
 	<main class="mx-auto grid w-full max-w-md flex-1 place-items-center px-4 pb-24">
 		<div class="w-full">
 			<span
-				class="grid size-12 place-items-center rounded-2xl {password
+				class="grid size-12 place-items-center rounded-lg border-2 border-rule {password
 					? 'bg-surface-2 text-ink'
 					: 'bg-danger-soft text-danger'}"
 			>
 				<Icon name={password ? 'key' : 'alert'} size={24} />
 			</span>
-			<h1 class="mt-5 text-3xl font-semibold">{title}</h1>
+			<h1 class="mt-5 font-brand text-4xl font-extrabold">{title}</h1>
 			<p class="mt-2 leading-relaxed text-ink-soft">{body}</p>
 			{#if password}
 				<form
@@ -59,7 +69,10 @@
 				</form>
 			{/if}
 			<div class="mt-6 flex flex-col gap-2 sm:flex-row">
-				<a href={home} class={password ? 'btn-secondary' : 'btn-primary'}>Back to the start</a>
+				{#if action}<button class="btn-accent" onclick={action.onclick}>{action.label}</button>{/if}
+				<a href={home} class={password || action ? 'btn-secondary' : 'btn-primary'}>
+					Back to the start
+				</a>
 				{#if network}
 					<a href="/network" class="btn-secondary">Test my connection</a>
 				{/if}

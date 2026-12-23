@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { isTelling } from '#lib/design/motion/telling.svelte.js';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
@@ -28,6 +29,8 @@
 	import { earnedFrom, listGames, recordGame } from '#lib/profile/history.js';
 	import { profile, publicProfile, updateProfile } from '#lib/profile/profile.svelte.js';
 	import { entryFor } from '#lib/profile/record.js';
+	import { holdTable } from '#lib/net/one-tab.js';
+	import { browserLobbies } from '#lib/protocol/lobbies.js';
 	import { MemoryNetwork, NetError } from '#lib/net/link.js';
 	import { PeerNetwork } from '#lib/net/peer.js';
 	import {
@@ -42,7 +45,9 @@
 	import Lobby from '#lib/screens/Lobby.svelte';
 	import RoomProblem from '#lib/screens/RoomProblem.svelte';
 	import { lookIds, tableNow, viewFor } from '#lib/skins/look.svelte.js';
-	import { SLOTS } from '#lib/skins/catalog.js';
+	import { SLOTS, skinsOfItem } from '#lib/skins/catalog.js';
+	import NotifyAsk from '#lib/design/NotifyAsk.svelte';
+	import { notifyTable } from '#lib/notify/turn.svelte.js';
 	import { resolveLooks } from '#lib/skins/resolve.js';
 
 	const params = page.url.searchParams;
@@ -61,6 +66,7 @@
 	const invitedGame = params.get('game') ?? '';
 	/** `?bot=1` plays this seat automatically (demos and end-to-end tests). */
 	const autoplay = params.get('bot') === '1';
+	const watching = () => (window as unknown as { __watch?: boolean }).__watch;
 	/** `?seats=4`: the table size, for games that take a range. */
 	const wantedSeats = Number(params.get('seats')) || undefined;
 	const valid = isValidCode(code);
@@ -82,17 +88,39 @@
 	let rs = $state.raw<RoomState | null>(null);
 	let fatal = $state<{ title: string; body: string; trace: string[] } | null>(null);
 	let room: Room | null = null;
+	/** Another tab of this browser is at this table: `asked` before this one takes over from it. */
+	let elsewhere = $state(false);
+	let takeOver = $state(false);
+	function playHere() {
+		elsewhere = false;
+		takeOver = true;
+	}
 
 	$effect(() => {
-		if (!valid) return;
+		if (!valid || elsewhere) return;
+		const take = takeOver;
 		let gone = false;
+		let release: (() => void) | null = null;
 		// Only `valid` (the URL) decides the room: the profile and config are read once.
 		untrack(async () => {
 			try {
+				release = await holdTable(code, {
+					take,
+					onTaken: () => {
+						takeOver = false;
+						elsewhere = true;
+					}
+				});
+				if (gone) return release?.();
+				if (!release) {
+					elsewhere = true;
+					return;
+				}
 				const store = new IdbStore();
 				const opts = {
 					network: practice ? new MemoryNetwork() : new PeerNetwork(),
 					store,
+					lobbies: browserLobbies(),
 					name: profile.name || 'Player',
 					// Everyone at the table sees it; they check it again on arrival.
 					profile: (({ avatar, title, motto, pins }) => ({ avatar, title, motto, pins }))(
@@ -101,6 +129,9 @@
 					autoplay: autoplay ? randomBot : undefined,
 					// Bots at a practice table take a moment, like people would.
 					botDelayMs: autoplay ? 120 : practice ? 650 : undefined,
+					// ...and wait for the table to have told the last one. (An end-to-end test's players
+					// don't, unless the test asks one to watch: `__watch`.)
+					botHold: autoplay ? () => !!watching() && isTelling() : isTelling,
 					practice,
 					// `?seed=`: the same deal and bots again, for a practice table only.
 					seed: practice ? (params.get('seed') ?? undefined) : undefined,
@@ -150,12 +181,18 @@
 			}
 		});
 		const bye = () => room?.destroy();
+		// Back to a page the browser kept as it was: its links are gone, so load it again.
+		const back = (e: PageTransitionEvent) => e.persisted && location.reload();
 		window.addEventListener('pagehide', bye);
+		window.addEventListener('pageshow', back);
 		return () => {
 			gone = true;
 			window.removeEventListener('pagehide', bye);
+			window.removeEventListener('pageshow', back);
 			room?.destroy();
 			room = null;
+			rs = null;
+			release?.();
 		};
 	});
 
@@ -325,6 +362,11 @@
 				title: "That code doesn't look right",
 				body: 'Table codes are five letters or digits, like K7QXM.'
 			};
+		if (elsewhere)
+			return {
+				title: 'This table is open in another tab',
+				body: 'Only one tab can hold your seat. Go back to that tab, or carry on here instead.'
+			};
 		if (fatal) return fatal;
 		const message = rs?.message ?? '';
 		switch (rs?.refusal) {
@@ -354,6 +396,11 @@
 	const act = (a: unknown) => room?.act(a) ?? Promise.resolve();
 	async function leave(mode: LeaveMode) {
 		if (mode !== 'save') await room?.leave(mode);
+		location.href = '/';
+	}
+	/** Out of the lobby on purpose: a guest's chair is free at once, a host's table closes. */
+	async function leaveLobby() {
+		await room?.leave();
 		location.href = '/';
 	}
 	/** Deals a fresh practice table: without its code, the URL opens a new one. */
@@ -394,10 +441,28 @@
 			: rs.badges;
 		// dev only: `?skin=<id>` shows a style as if owned, to review a skin's art on a real table
 		const tryOn = import.meta.env.DEV ? params.getAll('skin') : [];
+		// the shop's `?try=<item>`: a practice table (which nobody else sees) wears a look to try it
+		const trying = practice ? params.getAll('try') : [];
 		return resolveLooks(game, seats, rs.looks, badges, {
-			ids: [...tryOn, ...Object.values(viewFor(game))],
-			items: [...owned, ...tryOn]
+			ids: [
+				...trying.flatMap((i) => skinsOfItem(i).map((s) => s.id)),
+				...tryOn,
+				...Object.values(viewFor(game))
+			],
+			items: [...owned, ...tryOn, ...trying]
 		});
+	});
+	// move notifications: only an online table that is being played names itself (never practice)
+	const playing = $derived(
+		!!rs && (rs.phase === 'playing' || (rs.phase === 'reconnecting' && !!rs.snapshot))
+	);
+	$effect(() => {
+		if (practice || !valid || !playing || !info) return;
+		const live = { code, title: tableTitle(info, tableConfig) };
+		notifyTable.live = live;
+		return () => {
+			if (notifyTable.live === live) notifyTable.live = null;
+		};
 	});
 	// what Settings' "Table style" offers: this table's dressing and what this browser may show
 	$effect(() => {
@@ -428,10 +493,16 @@
 	<div class="contents" style={skins?.room}>
 		<ui.Table {rs} {act} {leave} {voteStall} {voteKick} {again} {practice} {skins} />
 	</div>
-{:else if !valid || fatal || rs?.phase === 'closed' || rs?.phase === 'failed'}
+	{#if !practice}<NotifyAsk />{/if}
+{:else if !valid || fatal || elsewhere || rs?.phase === 'closed' || rs?.phase === 'failed'}
 	<RoomProblem
 		{...problem()}
 		password={rs?.refusal === 'password' ? { value: password, retry: retryWithPassword } : null}
+		action={elsewhere
+			? { label: 'Play here', onclick: playHere }
+			: valid && (fatal || rs?.phase === 'failed') && !rs?.refusal
+				? { label: 'Try again', onclick: () => location.reload() }
+				: null}
 		network={!!fatal?.trace.length || fatal?.title === "Couldn't connect"}
 		trace={fatal?.trace ?? []}
 	/>
@@ -457,12 +528,18 @@
 					? 'Opening the table'
 					: 'Connecting'
 			: rs.phase === 'reconnecting'
-				? 'Finding your table'
+				? rs.awaiting === 'host'
+					? 'Waiting for the host to come back'
+					: 'Finding your table'
 				: autostartPractice && !full
 					? 'Seating the bots'
 					: autostartPractice
 						? 'Starting'
 						: null}
+		connectingHint={rs?.awaiting === 'host'
+			? 'Their connection dropped. Your chair is kept for you.'
+			: undefined}
+		onLeave={leaveLobby}
 		onAddBot={() => room?.addBot()}
 		onFillBots={() => room?.fillBots()}
 		onStart={() => room?.start()}

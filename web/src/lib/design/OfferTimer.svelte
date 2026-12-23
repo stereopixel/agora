@@ -6,8 +6,10 @@
 	interface Props {
 		/** The offer's id. */
 		id: number;
+		/** In a row rather than the card's corner: the seconds in a small pill ("43s"). */
+		pill?: boolean;
 	}
-	let { id }: Props = $props();
+	let { id, pill = false }: Props = $props();
 
 	const R = 11;
 	const CIRC = 2 * Math.PI * R;
@@ -27,23 +29,45 @@
 	const fraction = $derived(Math.max(0, left - 1000) / OFFER_TTL_MS);
 </script>
 
-<span class="timer" class:low={secs <= 10} aria-hidden="true">
-	<svg viewBox="0 0 26 26" width="26" height="26">
-		<circle class="track" cx="13" cy="13" r={R} />
-		<circle
-			class="ring"
-			cx="13"
-			cy="13"
-			r={R}
-			stroke-dasharray={CIRC}
-			stroke-dashoffset={CIRC * (1 - fraction)}
-			transform="rotate(-90 13 13)"
-		/>
-	</svg>
-	<span class="n">{secs}</span>
-</span>
+{#if pill}
+	<span class="pill" class:low={secs <= 10} aria-hidden="true">{secs}s</span>
+{:else}
+	<span class="timer" class:low={secs <= 10} aria-hidden="true">
+		<svg viewBox="0 0 26 26" width="26" height="26">
+			<circle class="track" cx="13" cy="13" r={R} />
+			<circle
+				class="dial"
+				cx="13"
+				cy="13"
+				r={R}
+				stroke-dasharray={CIRC}
+				stroke-dashoffset={CIRC * (1 - fraction)}
+				transform="rotate(-90 13 13)"
+			/>
+		</svg>
+		<span class="n">{secs}</span>
+	</span>
+{/if}
 
 <style>
+	.pill {
+		display: inline-flex;
+		flex: none;
+		align-items: center;
+		border-radius: 999px;
+		border: 1px solid var(--line-strong);
+		background: var(--dock-fill, var(--surface-2));
+		padding: 0.05rem 0.4rem;
+		font-family: var(--font-mono);
+		font-size: 0.7rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: var(--ink);
+	}
+	.pill.low {
+		border-color: var(--warn);
+		color: var(--warn);
+	}
 	.timer {
 		position: absolute;
 		top: 0.5rem;
@@ -66,7 +90,7 @@
 	.track {
 		stroke: var(--line);
 	}
-	.ring {
+	.dial {
 		stroke: currentColor;
 		stroke-linecap: round;
 	}
@@ -81,7 +105,7 @@
 		line-height: 1;
 	}
 	@media (prefers-reduced-motion: no-preference) {
-		.ring {
+		.dial {
 			transition: stroke-dashoffset 1s linear;
 		}
 	}

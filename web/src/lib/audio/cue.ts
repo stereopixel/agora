@@ -71,3 +71,48 @@ export type Bus = 'fx' | 'ui' | 'amb' | 'music';
 
 /** A one-shot's channel from its id: `ui.*` is the interface, everything else the game. */
 export const busOf = (id: string): Bus => (id.startsWith('ui.') ? 'ui' : 'fx');
+
+/** Steps of a major pentatonic scale, in semitones: any run of them sounds in tune. */
+export const CLIMB = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26] as const;
+
+/** How an amount counts up: one `tick` per `per` of it, and a `till` sound from `tillFrom` up. */
+export interface Count {
+	tick: string;
+	per: number;
+	till?: { id: string; from: number };
+}
+
+/** One tick of a count: when it sounds (ms from the start), the running amount it shows, its cue. */
+export interface Tick {
+	at: number;
+	value: number;
+	cue: Cue;
+}
+
+/**
+ * An amount counting up, heard and seen: one tick per `per` of it (at least one, at most
+ * `CLIMB.length`), each the next step up a pentatonic scale, so a bigger sum climbs further and
+ * ends higher. Ticks start 75 ms apart and speed up a little; a sum of `till.from` or more ends
+ * on the till sound. `value` is the amount reached at that tick, for the number to roll with it.
+ * `voice` is `voiceOf(seat, …)`.
+ */
+export function countUp(amount: number, c: Count, voice: Pick<Cue, 'gain' | 'pan'> = {}): Tick[] {
+	const n = Math.max(1, Math.min(CLIMB.length, Math.ceil(amount / c.per)));
+	const out: Tick[] = [];
+	let at = 0;
+	for (let i = 0; i < n; i++) {
+		out.push({
+			at: Math.round(at),
+			value: i === n - 1 ? amount : Math.round(((i + 1) / n) * amount),
+			cue: { id: c.tick, ...voice, rate: 2 ** (CLIMB[i] / 12), gap: 0, delay: at / 1000 }
+		});
+		at += 75 - Math.min(20, i * 2);
+	}
+	if (c.till && amount >= c.till.from)
+		out.push({
+			at: Math.round(at),
+			value: amount,
+			cue: { id: c.till.id, ...voice, gap: 0, delay: at / 1000 }
+		});
+	return out;
+}

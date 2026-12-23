@@ -1,5 +1,5 @@
 <!--
-	The table layout of a refit game (`docs/ui-standard.md`), inside `GameShell layout="frame"`.
+	A table's layout (`docs/ui-standard.md`), inside `GameShell`.
 	Every region is named (`data-region`) and sized up front, so nothing that opens (a trade, a
 	picker, another sheet tab) moves or resizes another region; `scripts/stability.ts` checks it.
 
@@ -20,6 +20,8 @@
 		count?: number;
 		/** A short note at the right of its heading ("+130k a year"). */
 		note?: string;
+		/** The note is a warning (a hand over its limit): red, and on a phone the tab says so. */
+		warn?: string;
 		/** No card or heading in the sidebar: the section draws its own. */
 		bare?: boolean;
 	}
@@ -46,8 +48,13 @@
 		board: Snippet;
 		/** The prompt and its answers. `short`: it sits under the sidebar, in its width. */
 		bar: Snippet<[{ wide: boolean; short: boolean }]>;
-		/** Floats over the board region (a trade dock); never resizes a region. */
-		overlay?: Snippet<[{ wide: boolean }]>;
+		/**
+		 * Wide only: the other players down the right edge instead of along the top. For a board
+		 * that is taller than it is wide (a big map with five rivals), which height limits.
+		 */
+		rivals?: 'row' | 'column';
+		/** Wide only: a roomier sidebar, for a hand of painted cards. */
+		roomy?: boolean;
 		/** The sheet's open tab (narrow). */
 		tab?: string;
 		/** Whether the wide layout is in use (read it to fit the board to it). */
@@ -61,7 +68,8 @@
 		section,
 		board,
 		bar,
-		overlay,
+		rivals = 'row',
+		roomy = false,
 		tab = $bindable(''),
 		wide = $bindable(false)
 	}: Props = $props();
@@ -72,6 +80,14 @@
 	const current = $derived(sections.find((s) => s.id === tab) ?? sections[0]);
 	/** The sheet folded to its tabs: the board takes the room (your choice, so not a shift). */
 	let folded = $state(false);
+	// the table opening a tab for you (an offer to answer) unfolds the sheet to show it
+	let shownTab = tab;
+	$effect(() => {
+		if (tab !== shownTab) {
+			shownTab = tab;
+			folded = false;
+		}
+	});
 	/**
 	 * The bar's height, as `--table-bar-h` on the page: what floats over the table from outside it
 	 * (the tutorial's coach card) sits above the bar, never over its answers.
@@ -85,13 +101,15 @@
 </script>
 
 {#snippet title(s: FrameSection)}
-	{s.label}{#if s.count}<span class="count">{s.count}</span>{/if}
+	{s.label}{#if s.warn && !tableSideMat.current}<span class="count warn">
+			{s.warn}
+		</span>{/if}{#if s.count}<span class="count">{s.count}</span>{/if}
 {/snippet}
 
 {#if tableSideMat.current}
 	{@const short = compactLandscape.current}
 	<!-- short (phone landscape): the bar moves under the sidebar so the board keeps the height -->
-	<div class="frame wide" class:short>
+	<div class="frame wide" class:short class:roomy class:column={rivals === 'column' && !short}>
 		<aside class="me" data-region="me" aria-label="Your side of the table">
 			<!-- short: the head scrolls with the rest, so your hand is never out of reach -->
 			{#if !short}<div class="head">{@render head({ short })}</div>{/if}
@@ -105,7 +123,7 @@
 						<section class="card" aria-label={s.label}>
 							<h3 class="sec-head">
 								<span>{@render title(s)}</span>
-								{#if s.note}<span class="note">{s.note}</span>{/if}
+								{#if s.note}<span class="note" class:warn={s.warn}>{s.note}</span>{/if}
 							</h3>
 							<div class="card-body">{@render section(s.id)}</div>
 						</section>
@@ -119,9 +137,6 @@
 			</div>
 			<div class="board" data-region="board">
 				{@render board()}
-				{#if overlay}
-					<div class="overlay" data-region="overlay">{@render overlay({ wide: true })}</div>
-				{/if}
 			</div>
 		</div>
 		<div class="bar" data-region="bar" bind:offsetHeight={barH}>
@@ -136,9 +151,6 @@
 		</div>
 		<div class="board" data-region="board">
 			{@render board()}
-			{#if overlay}
-				<div class="overlay" data-region="overlay">{@render overlay({ wide: false })}</div>
-			{/if}
 		</div>
 		<div class="sheet" data-region="me">
 			<div class="tabs" role="tablist" aria-label="Your side of the table">
@@ -201,6 +213,22 @@
 		padding-top: 0.35rem;
 		padding-bottom: 0.35rem;
 	}
+	.roomy:not(.short) {
+		--frame-side: clamp(18rem, 28vw, 25rem);
+	}
+	.wide.column .main {
+		flex-direction: row-reverse;
+	}
+	.wide.column .opps {
+		width: 14.5rem;
+		grid-template-columns: minmax(0, 1fr);
+		align-content: start;
+		overflow-y: auto;
+		padding: 0.5rem 0.75rem 0.5rem 0;
+	}
+	.wide.column .board {
+		margin: 0.5rem 0.5rem 0 0.25rem;
+	}
 	.narrow {
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: auto minmax(0, 1fr) auto auto;
@@ -242,6 +270,12 @@
 		color: var(--ink);
 		font-variant-numeric: tabular-nums;
 	}
+	.note.warn {
+		border-radius: 0.3rem;
+		background: var(--danger);
+		padding: 0.05rem 0.4rem;
+		color: var(--danger-ink);
+	}
 	.sec-head {
 		display: flex;
 		align-items: baseline;
@@ -263,6 +297,10 @@
 		color: var(--accent-ink);
 		font-size: 0.68rem;
 		letter-spacing: 0;
+	}
+	.count.warn {
+		background: var(--danger);
+		color: var(--danger-ink);
 	}
 	.main {
 		display: flex;
@@ -292,15 +330,7 @@
 		margin: 0 0.75rem 0 0.25rem;
 		border-radius: 1rem;
 	}
-	.overlay {
-		pointer-events: none;
-		position: absolute;
-		inset: 0;
-		z-index: 20;
-	}
-	.overlay > :global(*) {
-		pointer-events: auto;
-	}
+
 	/* a container: what's in it can fit its own width (`@max-md:` in a game's answers) */
 	.bar {
 		grid-column: 1 / -1;

@@ -351,15 +351,15 @@
 	.pz-btn:hover:not(:disabled) {
 		background: var(--surface-2);
 	}
-	/* on a themed table the buttons are plates too */
-	:global(.plate-ink) .pz-btn {
+	/* on a table the buttons are plates */
+	:global(.zine-table) .pz-btn {
 		border-color: var(--plate-frame);
 		background: var(--plate-fill);
 		color: var(--on-plate);
 		box-shadow: var(--plate-shadow);
 		backdrop-filter: blur(var(--plate-blur));
 	}
-	:global(.plate-ink) .pz-btn:hover:not(:disabled) {
+	:global(.zine-table) .pz-btn:hover:not(:disabled) {
 		background: var(--plate-2);
 	}
 	.pz-btn:disabled {

@@ -5,8 +5,7 @@
  * committed; run `just sfx` (or `bun scripts/sfx/render.ts`) after changing a recipe.
  * Needs `ffmpeg`. Deterministic: the same recipes give the same samples.
  *
- * Packs in `recorded/` are built from recordings (`layers.ts`, `docs/audio.md`); the rest are
- * still synthesised (`recipes.ts`) until their game's refit.
+ * Every pack in `recorded/` is built from recordings (`layers.ts`, `docs/audio.md`).
  *
  *   bun scripts/sfx/render.ts [pack…]
  */
@@ -14,48 +13,46 @@ import { mkdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { FX_SOUNDS, UI_SOUNDS } from '../../src/lib/audio/ids.js';
+import { UI_SOUNDS } from '../../src/lib/audio/ids.js';
 import { BRIARWOOD_SOUNDS } from '../../src/lib/games/briarwood/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../../src/lib/games/driftwake/sound-ids.js';
 import type { Manifest } from '../../src/lib/audio/manifest.js';
 import { EMBERHOLM_SOUNDS } from '../../src/lib/games/emberholm/sound-ids.js';
 import { MARCHWALL_SOUNDS } from '../../src/lib/games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
+import { TAPROOM_SOUNDS } from '../../src/lib/games/taproom/sound-ids.js';
 import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js';
 import { BRIARWOOD } from './recorded/briarwood.js';
+import { DRIFTWAKE } from './recorded/driftwake.js';
 import { EMBERHOLM } from './recorded/emberholm.js';
-import { FX } from './recorded/fx.js';
 import { MARCHWALL } from './recorded/marchwall.js';
 import { QUAYSIDE } from './recorded/quayside.js';
+import { TAPROOM } from './recorded/taproom.js';
 import { UI } from './recorded/ui.js';
-import { DRIFTWAKE } from './recipes.js';
 import { RATE, type Samples } from './synth.js';
 
 /** Silence between sounds in the sprite, so encoder padding never bleeds into a neighbour. */
 const PAD = 0.12;
 
-/** Synthesised packs: one function per sound. */
-const PACKS: Record<string, Record<string, () => Samples>> = {
-	driftwake: DRIFTWAKE
-};
 /** Packs built from recordings: one recipe (maybe with variants) per sound. */
 const RECORDED: Record<string, Record<string, Recipe>> = {
 	ui: UI,
-	fx: FX,
 	briarwood: BRIARWOOD,
+	driftwake: DRIFTWAKE,
 	emberholm: EMBERHOLM,
 	marchwall: MARCHWALL,
-	quayside: QUAYSIDE
+	quayside: QUAYSIDE,
+	taproom: TAPROOM
 };
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {
 	ui: UI_SOUNDS,
-	fx: FX_SOUNDS,
 	emberholm: EMBERHOLM_SOUNDS,
 	quayside: QUAYSIDE_SOUNDS,
 	briarwood: BRIARWOOD_SOUNDS,
 	marchwall: MARCHWALL_SOUNDS,
-	driftwake: DRIFTWAKE_SOUNDS
+	driftwake: DRIFTWAKE_SOUNDS,
+	taproom: TAPROOM_SOUNDS
 };
 
 /** A 16-bit mono WAV. */
@@ -92,15 +89,9 @@ function encode(wavFile: string, out: string, args: string[]) {
 /** Every sound of a pack, in file order, as sprite ids (`id`, or `id#1`… for variants). */
 function sounds(pack: string): [string, Samples][] {
 	const ids = IDS[pack];
-	const synth = PACKS[pack];
 	const rec = RECORDED[pack];
-	if (!ids || (!synth && !rec)) throw new Error(`unknown pack ${pack}`);
+	if (!ids || !rec) throw new Error(`unknown pack ${pack}`);
 	return ids.flatMap((id): [string, Samples][] => {
-		if (synth) {
-			const make = synth[id];
-			if (!make) throw new Error(`pack ${pack} has no recipe for ${id}`);
-			return [[id, make()]];
-		}
 		const r = rec[id];
 		if (!r) throw new Error(`pack ${pack} has no recipe for ${id}`);
 		const ts = takes(r);
@@ -151,7 +142,5 @@ function render(pack: string) {
 	console.log(`${pack}: ${list.length} sprites, ${(all.length / RATE).toFixed(1)} s`);
 }
 
-for (const pack of process.argv.length > 2
-	? process.argv.slice(2)
-	: [...Object.keys(RECORDED), ...Object.keys(PACKS)])
+for (const pack of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(RECORDED))
 	render(pack);

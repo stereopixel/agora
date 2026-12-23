@@ -57,7 +57,7 @@
 	let confirmClear = $state(false);
 </script>
 
-<div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+<div class="grid grid-cols-1 items-start gap-6 xl:grid-cols-2">
 	<div class="grid min-w-0 gap-6">
 		<section class="panel grid gap-4 p-5" aria-label="Name, title and motto">
 			<label class="grid gap-1.5">
@@ -102,7 +102,7 @@
 		</section>
 
 		<section class="panel p-5" aria-labelledby="data-title">
-			<h2 id="data-title" class="font-semibold">Your data</h2>
+			<h2 id="data-title" class="font-brand text-xl font-extrabold">Your data</h2>
 			<p class="mt-1 text-sm text-ink-soft">
 				Your profile and games stay in this browser and are never sent to us. Export them to move to
 				another device.
@@ -146,7 +146,7 @@
 
 	<section class="panel min-w-0 p-5" aria-labelledby="build-title">
 		<div class="flex items-center justify-between gap-3">
-			<h2 id="build-title" class="text-lg font-semibold">Avatar</h2>
+			<h2 id="build-title" class="font-brand text-xl font-extrabold">Avatar</h2>
 			<button
 				class="btn-secondary btn-sm h-11"
 				onclick={() => onChange({ avatar: randomAvatar() })}
@@ -187,14 +187,16 @@
 		place-items: center;
 		width: 100%;
 		aspect-ratio: 1;
-		border-radius: 0.875rem;
+		border: 2px solid transparent;
+		border-radius: 0.5rem;
 		transition: background-color 0.15s;
 	}
 	.option:hover {
 		background: var(--surface-2);
 	}
 	.option[aria-pressed='true'] {
-		background: var(--accent-soft);
-		box-shadow: inset 0 0 0 2px var(--accent);
+		border-color: var(--rule);
+		background: var(--ochre-soft);
+		box-shadow: 2px 2px 0 var(--shadow-ink);
 	}
 </style>

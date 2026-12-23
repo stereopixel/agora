@@ -3,15 +3,13 @@
 @import '@fontsource-variable/bricolage-grotesque';
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/fraunces';
-/* the tables' body font until each table is refit to the zine style (`plate-ink`) */
-@import '@fontsource-variable/inter';
 
 /*
  * Design tokens ("zine"). The site is a printed tabletop zine: warm paper, cream cards and kraft
  * bands, everything ruled in 2px ink with hard offset shadows (`--rule`, `--shadow-hard`), one
  * vermilion accent, mono "stamp" labels, Bricolage Grotesque headings over Plus Jakarta Sans. At
  * night ("night zine") the paper turns warm black and the ink cream. Colour is kept for meaning:
- * players (seat colours), your turn and the main action (accent), danger, and item rarity. Dark
+ * players (seat colours), your turn and the main action (accent), and danger. Dark
  * "night" bands (the shop's showcase) stay dark in both modes so painted art reads the same.
  * Components use these through the Tailwind theme below (bg-surface, text-ink, border-rule,
  * bg-accent…), never raw hex. The frame's colours are `light-dark()` pairs, following the
@@ -45,10 +43,7 @@
 	/* A second, cooler accent (cobalt) for links and secondary actions. */
 	--link: light-dark(#1d4ed8, #8ab4ff);
 
-	/*
-	 * The shape of shared controls (buttons, panels, fields, chips). `plate-ink` and `paper-ink`
-	 * put back the old soft look inside the game tables until each table is refit to the zine.
-	 */
+	/* The shape of shared controls (buttons, panels, fields, chips); a table theme sets its own. */
 	--ui-w: 2px;
 	--ui-solid-w: 2px;
 	--ui-line: var(--rule);
@@ -72,23 +67,9 @@
 	--night-accent-ink: #06211d;
 	--on-night-danger: #ff9a85;
 
-	/* The shop: coins, rarity (each a light and a dark stop for the tile's glow), ribbons. */
+	/* The shop's coins. */
 	--coin: #ffc94a;
 	--coin-edge: #9a6400;
-	--rarity-common: #5d6b80;
-	--rarity-common-2: #232a36;
-	--rarity-common-ink: #cfd6e0;
-	--rarity-rare: #3a8dff;
-	--rarity-rare-2: #0f2f66;
-	--rarity-rare-ink: #9cc8ff;
-	--rarity-epic: #b06bff;
-	--rarity-epic-2: #33115f;
-	--rarity-epic-ink: #d9b6ff;
-	--rarity-legendary: #ffb84a;
-	--rarity-legendary-2: #6b3204;
-	--rarity-legendary-ink: #ffd28a;
-	--ribbon: #c8213f;
-	--ribbon-ink: #ffffff;
 
 	--danger: light-dark(#bb2d1b, #ff7a66);
 	--danger-soft: light-dark(#fbe7e4, #3a1b17);
@@ -97,6 +78,9 @@
 	--good-soft: light-dark(#e1f4ea, #12301f);
 	--warn: light-dark(#7f5200, #f0b440);
 	--warn-soft: light-dark(#fbf0d9, #33270f);
+
+	/* The headings' face (`font-brand`): a table theme may set its own. */
+	--face-head: 'Bricolage Grotesque Variable';
 
 	/* One colour and shape per seat, so a player is recognisable everywhere. */
 	--seat-0: #d55e00;
@@ -277,6 +261,7 @@
 	 */
 	--deco-bar: none;
 	--deco-bar-h: 0px;
+	--deco-bar-pad: 0px;
 	--deco-panel: none;
 	--deco-panel-size: 0px;
 	--deco-rule: none;
@@ -359,6 +344,11 @@
 	--eh-mountain: #6a6f77;
 	--eh-desert: #d9c18c;
 	--eh-glow: #f07a2f;
+	/* words painted over a card's picture: the same on every theme, like the picture */
+	--card-scrim: rgb(12 16 26 / 0.9);
+	--card-ink: #f6f3ec;
+	/* a card's edge and the ground of its plates: dark in every game and theme */
+	--card-ground: #0c101a;
 	--eh-token: #f7f0de;
 	--eh-token-ink: #2b2620;
 	--eh-hot: #b3261e;
@@ -378,6 +368,7 @@
 	--die-yellow-pip: #3a2a05;
 	--die-red: #c8352b;
 	--die-red-pip: #fff6ef;
+	--die-event: #f4ede2;
 	/* A rules expansion, wherever one is named (host sheet, lobby, header, history). */
 	--expansion: #9c3d24;
 	--expansion-soft: #f6e3dc;
@@ -389,6 +380,24 @@
 	--qs-shade: #1c120a;
 	--qs-kerb-lit: #eadfc4;
 	--qs-glint: #fbf6e6;
+	/* Shading painted in (the same in light and dark): the canal's depth, wall and ground shadow. */
+	--qs-canal-shade: #2c6672;
+	--qs-wall-shade: #3b3026;
+	--qs-ground-shade: #463a2f;
+	/* An unbuilt lot's dark ground, and an owned one's. */
+	--qs-lot-dark: #2b1e12;
+	--qs-lot-dark-owned: #3a2b1c;
+	/* A year's payout plaque over the town: dark ink with a paper glow. */
+	--qs-plaque: #1a1714;
+	--qs-plaque-shadow: #0d0a08;
+	--qs-plaque-ink: #fff7dc;
+	--qs-plaque-ink-soft: #f5ebd4;
+	--qs-glow: #fffef6;
+	/* A complete business's gold on the plaque, and its figure. */
+	--qs-gold: #f5cf64;
+	--qs-gold-ink: #ffe896;
+	/* The veil that steps the rest of the town back while a trade is lit. */
+	--qs-veil: #000000;
 	/* Its 12 trades: one distinct hue each, matching the painted shop tiles' symbols. */
 	--trade-0: #34323a;
 	--trade-1: #3e86bd;
@@ -490,9 +499,7 @@
 	/* Table headings, faction titles, and player names; numbers stay in the sans. */
 	--font-display: 'Fraunces Variable', Georgia, ui-serif, serif;
 	/* The site's own headings (landing, shop, profile): the zine's grotesque. */
-	--font-brand: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
-	/* The tables' body text until their refit (`plate-ink`). */
-	--font-legacy: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+	--font-brand: var(--face-head), ui-sans-serif, system-ui, sans-serif;
 	--color-rule: var(--rule);
 	--color-kraft: var(--kraft);
 	--color-ochre-soft: var(--ochre-soft);
@@ -509,8 +516,6 @@
 	--color-night-accent-ink: var(--night-accent-ink);
 	--color-on-night-danger: var(--on-night-danger);
 	--color-coin: var(--coin);
-	--color-ribbon: var(--ribbon);
-	--color-ribbon-ink: var(--ribbon-ink);
 	--color-plate: var(--plate);
 	--color-plate-2: var(--plate-2);
 	--color-plate-sunk: var(--plate-sunk);
@@ -712,11 +717,7 @@
  * A table plate: the panel every table uses for seat panels, mats and the prompt bar, drawn from
  * the table theme's tokens (`--plate-fill`, `--plate-frame`, `--plate-radius`...), its own ink.
  */
-/*
- * The plate's ink without the plate: for a whole table frame (`GameShell tone="plate"`), so
- * everything in it, sheets included, reads on dark wood in light and dark.
- */
-@utility plate-ink {
+@utility plate {
 	/* everything inside takes the plate's ink: shared buttons and chips read on it */
 	--bg: var(--plate);
 	--surface: var(--plate-2);
@@ -737,34 +738,16 @@
 	   pale plate ink cannot be read) */
 	--danger-soft: var(--plate-sunk);
 	--danger-ink: var(--plate);
-	/* the old soft controls, until this table is refit to the zine; a refit table (`zine-table`)
-	   hands its plates the zine's shapes through the `--zine-*` values */
-	--ui-w: var(--zine-w, 1px);
-	--ui-solid-w: var(--zine-w, 0px);
-	--ui-line: var(--zine-rule, var(--line-strong));
-	--ui-radius: var(--zine-radius, 0.75rem);
-	--ui-radius-lg: var(--zine-radius-lg, 1rem);
-	--ui-radius-panel: var(--zine-radius-panel, 1rem);
-	--ui-weight: var(--zine-weight, 600);
-	--ui-shadow: var(--zine-shadow, none);
-	--ui-shadow-press: var(--zine-shadow-press, none);
-	--ui-panel-line: var(--zine-rule, var(--line));
-	--ui-panel-shadow: var(--zine-panel-shadow, none);
-	--ui-tag-w: var(--zine-tag-w, 0px);
 	--accent-hover: color-mix(in srgb, var(--accent) 90%, transparent);
-	font-family: var(--zine-font, var(--font-legacy));
-}
-@utility plate {
-	@apply plate-ink;
 	background: var(--plate-fill);
 	color: var(--on-plate);
-	border: var(--zine-w, 1px) solid var(--plate-frame);
+	border: var(--ui-w) solid var(--plate-frame);
 	border-radius: var(--plate-radius);
 	box-shadow: var(--plate-shadow);
 	backdrop-filter: blur(var(--plate-blur));
 }
 /*
- * A table refit to the zine (`GameShell tone="zine"`): its plates are the site's own cards, paper
+ * A game table (`GameShell`): its plates are the site's own cards, paper
  * and ink in light, the night zine in dark, ruled in 2px ink on hard shadows, in the site's fonts.
  * The painted board is untouched. A table theme (`design/themes.ts`) still recolours the plates:
  * its values arrive inline on the same element and win over these.
@@ -787,19 +770,30 @@
 	--plate-shadow: var(--shadow-hard-sm);
 	--plate-blur: 0px;
 	--font-table: var(--font-brand);
-	--zine-w: 2px;
-	--zine-rule: var(--rule);
-	--zine-radius: 0.5rem;
-	--zine-radius-lg: 0.625rem;
-	--zine-radius-panel: 0.75rem;
-	--zine-weight: 700;
-	--zine-shadow: 2px 2px 0 var(--shadow-ink);
-	--zine-shadow-press: 0 0 0 var(--shadow-ink);
-	--zine-panel-shadow: 3px 3px 0 var(--shadow-ink);
-	--zine-tag-w: 1px;
-	--zine-font: var(--font-sans);
-	--zine-well-line: var(--line);
+	--ui-panel-shadow: 3px 3px 0 var(--shadow-ink);
 	font-family: var(--font-sans);
+}
+/*
+ * A table under a theme (`design/themes.ts`): the theme sets colour tokens inline on the same
+ * element, and everything `:root` worked out from the zine's is worked out again from them.
+ */
+@utility table-theme {
+	--ui-line: var(--rule);
+	--ui-shadow: 2px 2px 0 var(--shadow-ink);
+	--ui-panel-line: var(--rule);
+	--ui-panel-shadow: 4px 4px 0 var(--shadow-ink);
+	--shadow-hard: 4px 4px 0 var(--shadow-ink);
+	--shadow-hard-sm: 2px 2px 0 var(--shadow-ink);
+	--font-brand: var(--face-head), ui-sans-serif, system-ui, sans-serif;
+	--rule-bg: var(--surface);
+	--rule-card: var(--surface-2);
+	--rule-line: var(--line);
+	--rule-ink: var(--ink);
+	--rule-soft: var(--ink-soft);
+	--rule-accent: var(--accent);
+	--rule-accent-ink: var(--accent-ink);
+	--plate-radius: var(--ui-radius-panel);
+	--plate-radius-sm: var(--ui-radius);
 }
 /*
  * The paper's ink without the paper: every theme token inside remapped (the accent and the good,
@@ -821,22 +815,7 @@
 	--good: var(--on-paper-good);
 	--warn: var(--on-paper-hot);
 	--danger: var(--on-paper-danger);
-	/* the old soft controls, until this table is refit to the zine; a refit table (`zine-table`)
-	   hands its plates the zine's shapes through the `--zine-*` values */
-	--ui-w: var(--zine-w, 1px);
-	--ui-solid-w: var(--zine-w, 0px);
-	--ui-line: var(--zine-rule, var(--line-strong));
-	--ui-radius: var(--zine-radius, 0.75rem);
-	--ui-radius-lg: var(--zine-radius-lg, 1rem);
-	--ui-radius-panel: var(--zine-radius-panel, 1rem);
-	--ui-weight: var(--zine-weight, 600);
-	--ui-shadow: var(--zine-shadow, none);
-	--ui-shadow-press: var(--zine-shadow-press, none);
-	--ui-panel-line: var(--zine-rule, var(--line));
-	--ui-panel-shadow: var(--zine-panel-shadow, none);
-	--ui-tag-w: var(--zine-tag-w, 0px);
 	--accent-hover: color-mix(in srgb, var(--accent) 90%, transparent);
-	font-family: var(--zine-font, var(--font-legacy));
 }
 /* Parchment inset on a plate or card face, its own ink. */
 @utility paper {
@@ -851,7 +830,7 @@
 @utility well {
 	background: var(--plate-sunk);
 	color: var(--on-plate);
-	border: 1px solid var(--zine-well-line, rgb(255 255 255 / 0.07));
+	border: 1px solid var(--line);
 	border-radius: 4px;
 }
 /* A number on a table: big, bold, tabular, never the display serif. */
@@ -901,6 +880,31 @@
 @keyframes spot-breathe {
 	50% {
 		box-shadow: 0 0 0 9px color-mix(in srgb, var(--lit) 10%, transparent);
+	}
+}
+
+/*
+ * Where you can act (docs/ui-standard.md): a dashed edge that slowly marches round whatever a tap
+ * does something to now: a lot on the board, a tile in your hand. On an SVG shape with
+ * `pathLength="100"`, so the dashes are the same share of every edge whatever its size; set
+ * `--act-w` to the stroke width in the shape's own units. Still and a little bolder under reduced
+ * motion. `design/ActMark.svelte` puts one round an HTML element.
+ */
+@utility act-mark {
+	fill: none;
+	stroke: var(--act, var(--accent));
+	stroke-width: var(--act-w, 2);
+	stroke-dasharray: 5 3.2;
+	stroke-linecap: round;
+	animation: act-march 1.2s linear infinite;
+	@media (prefers-reduced-motion: reduce) {
+		animation: none;
+		stroke-width: calc(var(--act-w, 2) * 1.35);
+	}
+}
+@keyframes act-march {
+	to {
+		stroke-dashoffset: -16.4;
 	}
 }
 /* Text that reads over a painted board: a halo of the surface round each letter. */
@@ -1015,50 +1019,15 @@ dialog.sheet.bw-board-sheet {
 	max-height: 94dvh;
 }
 
-/*
- * A parchment panel on a faction board: the same paper in light and dark, and (M16) the paper's
- * ink for everything inside, so `ink-soft` and `surface-2` in it read in dark mode too.
- */
+/* A panel on a Briarwood faction board. */
 .bw-paper {
-	@apply paper-ink;
 	min-width: 0;
+	border: 1px solid var(--line-strong);
 	border-radius: 0.6rem;
-	background: var(--bw-card);
-	color: var(--bw-card-ink);
+	background: var(--surface);
 	padding: 0.6rem 0.75rem;
 }
 .bw-paper > h4 {
 	margin-bottom: 0.35rem;
-	text-align: center;
-	font-size: 0.95rem;
-	font-weight: 750;
-}
-
-/* A shop item's rarity: its glow, its deep colour, its text, and the tile background they make. */
-.rarity-common,
-.rarity-rare,
-.rarity-epic,
-.rarity-legendary {
-	--glow: var(--rarity-common);
-	--deep: var(--rarity-common-2);
-	--r-ink: var(--rarity-common-ink);
-	--rarity-bg: radial-gradient(90% 75% at 50% 38%, var(--glow), var(--deep) 72%);
-}
-.rarity-rare {
-	--glow: var(--rarity-rare);
-	--deep: var(--rarity-rare-2);
-	--r-ink: var(--rarity-rare-ink);
-}
-.rarity-epic {
-	--glow: var(--rarity-epic);
-	--deep: var(--rarity-epic-2);
-	--r-ink: var(--rarity-epic-ink);
-}
-.rarity-legendary {
-	--glow: var(--rarity-legendary);
-	--deep: var(--rarity-legendary-2);
-	--r-ink: var(--rarity-legendary-ink);
-}
-.text-r-ink {
-	color: var(--r-ink);
+	font: 750 0.95rem/1.2 var(--font-brand);
 }

@@ -1,9 +1,9 @@
 /**
- * A seat's panel (M16 `SeatPanel`) from its `Mat`: the score and goal, the cards in hand first, then
+ * What your card (`YourCard`) shows, from its `Mat`: the score and goal, the cards in hand first, then
  * the game's own counts in short words, and where the points come from. A game leaves out (`hide`)
  * the stats its tracks or reference card already show with their meaning.
  */
-import type { SeatStat } from './SeatPanel.svelte';
+import type { SeatStat } from './YourCard.svelte';
 import type { Glyph, Mat } from './mat.js';
 
 /** Default crisp 24×24 stroke glyphs for face-down hand and secondary piles. */
@@ -30,7 +30,6 @@ export function panelStats(
 					: `${p.label[0].toUpperCase()}${p.label.slice(1)}. Limit`;
 				return {
 					value: p.count,
-					of: p.limit,
 					label: isHand ? (p.count === 1 ? 'card' : 'cards') : p.id,
 					pic: pic?.(p.id) ?? p.pic,
 					glyph: PILE_GLYPHS[p.tone],
@@ -48,7 +47,6 @@ export function panelStats(
 			.filter((s) => !hide.has(s.id))
 			.map((s) => ({
 				value: s.value,
-				of: s.max,
 				label: s.id,
 				pic: pic?.(s.id) ?? s.pic,
 				glyph: s.glyph,
@@ -66,8 +64,10 @@ export function scoreTip(mat: Mat): string | undefined {
 	return parts.length ? parts.join(' · ') : undefined;
 }
 
-/** The `SeatPanel` props a `Mat` gives: spread them in (`<SeatPanel {...panelOf(mat)} … />`). */
-/** `pic` gives a stat the game's own picture (by the stat's id), drawn before its number. */
+/**
+ * The `YourCard` props a `Mat` gives: spread them in (`<YourCard {...panelOf(mat)} … />`).
+ * `pic` gives a stat the game's own picture (by the stat's id), drawn before its number.
+ */
 export function panelOf(
 	mat: Mat,
 	hide?: ReadonlySet<string>,
@@ -79,7 +79,6 @@ export function panelOf(
 		scoreLabel: mat.scoreLabel,
 		goal: mat.goal,
 		stats: panelStats(mat, hide, pic),
-		scoreTip: scoreTip(mat),
-		hidden: mat.hidden
+		scoreTip: scoreTip(mat)
 	};
 }
