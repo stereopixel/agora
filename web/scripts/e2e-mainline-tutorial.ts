@@ -1,11 +1,12 @@
-// End-to-end test for the Mainline tutorial (`/tutorial?game=mainline`), on a desktop and a phone at
-// once. Follows the card: Next on what it explains, and a real click on whatever it points at when it
+// End-to-end test for a tutorial (`/tutorial?game=<game>`; Mainline's unless another game is named), on
+// a desktop and a phone at once. Follows the card: Next on what it explains, and a real click on whatever it points at when it
 // asks for something. Fails if the card covers its target, if anything it points at can't be clicked,
 // or on any page error. `SHOTS=<dir>` photographs every step.
 import { launch, log, newPage, run, sleep, startWeb } from './e2e-lib.js';
 
 const PORT = 4205 + 10 * Number(process.env.E2E_SLOT ?? 0);
 const SHOTS = process.env.SHOTS;
+const GAME = process.argv[2] ?? 'mainline';
 const SIZES = [
 	{ width: 1280, height: 800 },
 	{ width: 390, height: 844 }
@@ -14,12 +15,12 @@ const SIZES = [
 async function play(origin: string, browser: Awaited<ReturnType<typeof launch>>, i: number) {
 	const size = SIZES[i];
 	const ctx = await browser.createBrowserContext();
-	const page = await newPage(ctx, { signaling: 'self', store: false }, `ml-tutorial-${i}`);
+	const page = await newPage(ctx, { signaling: 'self', store: false }, `tutorial-${i}`);
 	await page.setViewport({ ...size, hasTouch: size.width < 500 });
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(`page error: ${(e as Error).message}`));
 	page.on('console', (m) => m.type() === 'error' && errors.push(`console: ${m.text()}`));
-	await page.goto(`${origin}/tutorial?game=mainline`, { waitUntil: 'networkidle0' });
+	await page.goto(`${origin}/tutorial?game=${GAME}`, { waitUntil: 'networkidle0' });
 
 	const seen: string[] = [];
 	const until = Date.now() + 150_000;
