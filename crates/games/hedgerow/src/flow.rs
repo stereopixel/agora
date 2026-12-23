@@ -1,15 +1,14 @@
-//! The course of a game: setup, turns, rounds, the Twitcher's turns and the final count.
+//! The course of a game: setup, turns and rounds.
 
-use crate::cards::{STUDIES, SURVEYS, bird, survey};
+use crate::cards::{STUDIES, SURVEYS, bird};
 use crate::rules::{self, Face, Food, Habitat, TURNS};
-use crate::twitcher::{self, Act, PLANS};
+use crate::twitcher::{self, PLANS};
 use crate::{
-    Action, Cause, Config, Counting, Due, Event, Final, Hedgerow, Job, Paid, Perch, Phase, Player,
-    Scored, Spot, Step, StudyScore, Twitcher, Zone, alone, bird_id, deck, study_id,
+    Action, Cause, Config, Due, Event, Hedgerow, Job, Paid, Perch, Phase, Player, Spot, Step,
+    Twitcher, Zone, bird_id, deck, study_id,
 };
 use agora_core::{
-    CardRef, Ctx, PublicKnowledge, Resolved, RuleError, RuleResult, Seat, Standings, Zones,
-    rule_error as err,
+    CardRef, Ctx, PublicKnowledge, Resolved, RuleError, RuleResult, Seat, Zones, rule_error as err,
 };
 use std::collections::VecDeque;
 
@@ -368,195 +367,6 @@ impl Hedgerow {
         for p in self.pl(seat).rows.iter_mut().flatten() {
             p.watched = false;
         }
-    }
-
-    /// H9.1
-    fn survey(&mut self) {
-        let round = usize::from(self.round);
-        let ask = survey(self.surveys[round]);
-        let mut counts: Vec<u8> = self.players.iter().map(|p| ask.count(&p.rows)).collect();
-        if let Some(t) = &self.twitcher {
-            let most = if matches!(ask, crate::cards::Ask::BirdsIn(_)) { 5 } else { i32::MAX };
-            // H11.6
-            counts.push((twitcher::base(ask, round) + t.marks).clamp(0, most) as u8);
-        }
-        let points = match self.cfg.surveys {
-            Counting::Most => rules::most_points(&counts, round),
-            Counting::Each => rules::each_points(&counts),
-        };
-        self.events.push(Event::Surveyed {
-            round: self.round,
-            counts: counts.clone(),
-            points: points.clone(),
-        });
-        self.scored.push(Scored { counts, points });
-        let mut now: Vec<i32> = (0..self.seats).map(|s| self.tally(s)).collect();
-        now.extend(self.twitcher_points());
-        self.history.push(now);
-    }
-
-    /// Points on the table: all but the studies.
-    pub(crate) fn tally(&self, seat: Seat) -> i32 {
-        let f = self.score(seat, vec![]);
-        f.total
-    }
-
-    fn score(&self, seat: Seat, studies: Vec<StudyScore>) -> Final {
-        let p = self.player(seat);
-        let sum = |f: &dyn Fn(&Perch) -> i32| p.perches().map(|(_, b)| f(b)).sum::<i32>();
-        let birds = sum(&|b| bird(b.bird).points);
-        let eggs = sum(&|b| i32::from(b.eggs));
-        let stored = sum(&|b| i32::from(rules::total(&b.stored)));
-        let tucked = sum(&|b| i32::from(b.tucked));
-        let surveys = self.scored.iter().map(|s| s.points[usize::from(seat)]).sum::<i32>();
-        let total = birds
-            + eggs
-            + stored
-            + tucked
-            + surveys
-            + studies.iter().map(|s| s.points).sum::<i32>();
-        let food = i32::from(rules::total(&p.food));
-        Final { birds, studies, surveys, eggs, stored, tucked, total, food }
-    }
-
-    /// H11.8
-    pub fn twitcher_points(&self) -> Option<i32> {
-        let t = self.twitcher.as_ref()?;
-        let surveys: i32 = self.scored.iter().filter_map(|s| s.points.last()).sum();
-        let spotted: i32 = t.spotted.iter().map(|&b| bird(b).points).sum();
-        let unseen = i32::from(t.unseen) * self.cfg.twitcher.points();
-        Some(surveys + spotted + unseen + i32::from(t.eggs))
-    }
-
-    /// H10
-    fn count(&mut self, pk: &PublicKnowledge) -> RuleResult<()> {
-        for s in 0..self.seats {
-            let mut studies = vec![];
-            for &c in self.zones.cards(Zone::Held(s)) {
-                let study = pk.get(c).and_then(study_id);
-                let study = study.ok_or_else(|| err("hidden_card", "a study isn't shown"))?;
-                let def = &STUDIES[usize::from(study)];
-                let count = def.ask.count(&self.player(s).rows);
-                studies.push(StudyScore { study, count, points: def.points(count) });
-            }
-            self.finals.push(self.score(s, studies));
-        }
-        let ranks = self.finals.iter().enumerate();
-        self.outcome = Some(match self.twitcher_points() {
-            Some(theirs) => {
-                let mine = &self.finals[0];
-                // H11.9, H10.2: still level is a shared win.
-                let won = (mine.total, mine.food) >= (theirs, twitcher::FOOD as i32);
-                alone(mine.total, won)
-            }
-            None => Standings::ranked_by(
-                ranks.map(|(s, f)| (s as Seat, (f.total, f.food), i64::from(f.total))),
-            ),
-        });
-        self.phase = Phase::Over;
-        Ok(())
-    }
-
-    /// H11.2: the next of the Twitcher's plans.
-    pub(crate) fn plan(&mut self, ctx: &mut Ctx) {
-        if let Some(t) = &self.twitcher {
-            ctx.random(t.deck.len() as u32, 1);
-            self.due = Some(Due::Planned);
-        }
-    }
-
-    /// One thing on it. The queue is their whole turn.
-    pub(crate) fn act_plan(
-        &mut self,
-        job: Job,
-        pk: &PublicKnowledge,
-        ctx: &mut Ctx,
-    ) -> RuleResult<()> {
-        let Step::Act { plan, act } = job.step else { return Err(RuleError::wrong_phase()) };
-        let act = PLANS[usize::from(plan)].rounds[usize::from(self.round)][usize::from(act)];
-        let Some(t) = &mut self.twitcher else { return Err(RuleError::wrong_phase()) };
-        match act {
-            Act::Lay(count) => {
-                t.eggs += count;
-                self.events.push(Event::TwitcherLaid { count });
-                self.next(0, vec![Step::Stir { cause: Cause::Lay }]);
-            }
-            Act::Feed(order) => {
-                // All alike and more than one roll away: they always roll first.
-                if rules::alike(&self.tray) {
-                    self.roll(ctx);
-                    self.next(0, vec![job.step]);
-                    return Ok(());
-                }
-                if let Some(face) = order.into_iter().find(|f| self.tray.contains(f)) {
-                    let count = self.tray.iter().filter(|f| **f == face).count() as u8;
-                    self.tray.retain(|f| *f != face);
-                    self.taken = [0; 5];
-                    for f in face.foods() {
-                        self.taken[f.idx()] = count;
-                    }
-                    self.events.push(Event::TwitcherFed { face, count });
-                    self.next(0, vec![Step::Stir { cause: Cause::Feed }]);
-                }
-            }
-            Act::Draw => {
-                for c in self.path.iter_mut().filter_map(Option::take) {
-                    self.zones.move_card(c, Zone::Path, Zone::Discard)?;
-                }
-                if !self.need(1, &job, ctx)? {
-                    return Ok(());
-                }
-                self.unseen()?;
-            }
-            Act::Spot => {
-                let ask = STUDIES[usize::from(t.study)].ask;
-                let fit: Vec<(usize, u8)> = (0..rules::PATH)
-                    .filter_map(|i| self.path_bird(i, pk).map(|b| (i, b)))
-                    .filter(|&(_, b)| ask.meets(bird(b)) == Some(true))
-                    .collect();
-                let best = fit.iter().rev().max_by_key(|(_, b)| bird(*b).points).copied();
-                let Some((slot, id)) = best else {
-                    if !self.need(1, &job, ctx)? {
-                        return Ok(());
-                    }
-                    return self.unseen();
-                };
-                for (i, _) in fit {
-                    if let Some(c) = self.path[i].take() {
-                        let to = if i == slot { Zone::Twitcher } else { Zone::Discard };
-                        self.zones.move_card(c, Zone::Path, to)?;
-                    }
-                }
-                if let Some(t) = &mut self.twitcher {
-                    t.spotted.push(id);
-                }
-                self.events.push(Event::TwitcherSpotted { bird: id, slot: slot as u8 });
-                let home = Habitat::ALL[usize::from(bird(id).homes[0])];
-                self.next(0, vec![Step::Stir { cause: Cause::Play(home) }]);
-            }
-            Act::Mark | Act::Unmark => {
-                let by = if act == Act::Mark { 1 } else { -1 };
-                // Nothing to take away: nothing happens.
-                if t.marks + by >= 0 {
-                    t.marks += by;
-                    self.events.push(Event::TwitcherMarked { by });
-                }
-            }
-            Act::Stir => self.next(0, vec![Step::Stir { cause: Cause::All }]),
-        }
-        Ok(())
-    }
-
-    fn unseen(&mut self) -> RuleResult<()> {
-        if self.zones.is_empty(Zone::Deck) {
-            return Ok(());
-        }
-        self.zones.deal(Zone::Deck, Zone::Twitcher, 1)?;
-        if let Some(t) = &mut self.twitcher {
-            t.unseen += 1;
-        }
-        self.events.push(Event::TwitcherDrew);
-        Ok(())
     }
 
     /// Give up what was offered.
