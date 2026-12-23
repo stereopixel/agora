@@ -18,7 +18,7 @@
 
 <div class="rules">
 	<section>
-		<h3>Everyone picks one card at once, and does one thing with it</h3>
+		<h3>Your card: one of these</h3>
 		<StepCards {steps}>
 			{#snippet art(i)}<img src={pics[i]} alt="" />{/snippet}
 		</StepCards>
