@@ -76,6 +76,22 @@ describe('hedgerow stories', () => {
 		expect(scenes(s.steps[0])).toEqual([{ kind: 'reserve', seat: 1, lit: 'mere:0', hide: null }]);
 	});
 
+	test('a power that stops to ask is told when it is answered, and still named', () => {
+		const events = [{ type: 'used', seat: 1, habitat: 'mere' }, power];
+		const asked = {
+			...base,
+			events,
+			eventCount: 2,
+			ask: { seat: 1, step: { type: 'study' } }
+		} as unknown as PublicView;
+		expect(storyFor(base, asked, t)!.steps).toHaveLength(1);
+		const gave = { type: 'gave', seat: 1, paid: { type: 'food', of: 'fish' } };
+		const now = { ...asked, ask: null, events: [...events, gave], eventCount: 3 };
+		const [step] = storyFor(asked, now as unknown as PublicView, t)!.steps;
+		expect(step.sub).toContain('power');
+		expect(step.focus).toContain('[data-spot="mere:0"]');
+	});
+
 	test('what everyone gets is told once', () => {
 		const gains = [1, 2, 0].map((seat) => ({
 			type: 'gained',

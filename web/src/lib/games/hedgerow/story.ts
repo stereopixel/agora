@@ -18,17 +18,28 @@ export function eventsSince(was: PublicView | null, now: PublicView): Event[] {
 	return now.events.slice(-Math.min(now.events.length, now.eventCount - was.eventCount));
 }
 
-/** Whose power each event is, and one entry for what everyone got from the same power. */
-function grouped(events: Event[]): Told[] {
+/** These end whatever power was at work. */
+const FRESH: Event['type'][] = ['used', 'played', 'planned', 'surveyed', 'round'];
+
+/** The power still at work when `was` was seen: it had stopped to ask its owner something. */
+function pending(was: PublicView): Power | null {
+	const last = was.events.findLast((e) => e.type === 'power' || FRESH.includes(e.type));
+	return last?.type === 'power' ? last : null;
+}
+
+/** Whose power each event is, and one entry for what everyone got from the same power. `asking`: the
+ * last one stops here for an answer, so what it does is told when that comes. */
+function grouped(events: Event[], pending: Power | null, asking: boolean): Told[] {
 	const out: Told[] = [];
-	let by: Power | null = null;
+	let by = pending;
 	events.forEach((e, i) => {
 		if (e.type === 'power') {
 			by = e;
 			const next = events[i + 1];
 			// it does something: that step says whose power it is
+			if (!next && asking) return;
 			if (next && 'seat' in next && !['power', 'played', 'used'].includes(next.type)) return;
-		} else if (['used', 'played', 'planned', 'surveyed', 'round'].includes(e.type)) by = null;
+		} else if (FRESH.includes(e.type)) by = null;
 		const last = out.at(-1);
 		if (last && by && last.by === by && !last.seats.includes('seat' in e ? e.seat : -1)) {
 			const same =
@@ -50,7 +61,7 @@ function grouped(events: Event[]): Told[] {
 export function storyFor(was: PublicView | null, now: PublicView, t: Teller): Story | null {
 	if (!was || now.eventCount < was.eventCount) return null;
 	const events = eventsSince(was, now);
-	const steps = grouped(events).flatMap((told, i) => {
+	const steps = grouped(events, pending(was), now.ask !== null).flatMap((told, i) => {
 		const step = tell(told, now, t);
 		return step ? [{ id: `${was.eventCount + i}`, ...step }] : [];
 	});

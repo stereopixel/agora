@@ -133,7 +133,8 @@ export function tell(
 			seat,
 			title,
 			sub: o.sub ?? (power ? `${power}’s power` : undefined),
-			focus: o.focus ?? [],
+			// the bird at work stays lit with whatever it does
+			focus: [...(o.focus ?? []), ...(by && lit ? [spotAt(by.spot)] : [])],
 			parts: own ? parts : [reserve(0, ms, lit, null), ...parts],
 			ms
 		};
@@ -192,7 +193,8 @@ export function tell(
 					token(e.food, [FEEDER], e.spot ? [spotAt(e.spot)] : foodAt(e.seat, e.food)),
 					cue('hedgerow.food', FLIGHT - 100)
 				],
-				1000
+				1000,
+				{ focus: [FEEDER] }
 			);
 		case 'gained':
 			return step(
@@ -223,7 +225,8 @@ export function tell(
 			return step(
 				`${does('take')} the ${bird(e.bird).name}`,
 				[card(face(e.bird), [pathAt(e.slot)], handAt(e.seat), { hang: 500 }), cue('hedgerow.card')],
-				1450
+				1450,
+				{ focus: [pathAt(e.slot)] }
 			);
 		case 'drewDeck':
 			return step(
@@ -234,7 +237,8 @@ export function tell(
 					),
 					...count(e.count).map((i) => cue('hedgerow.card', i * NEXT))
 				],
-				1000 + e.count * NEXT
+				1000 + e.count * NEXT,
+				{ focus: [DECK] }
 			);
 		case 'power':
 			if (you) return null;
