@@ -9,11 +9,10 @@
 -->
 <script lang="ts">
 	import SeatTile from '#lib/design/table/SeatTile.svelte';
-	import type { DeltaPulse } from '#lib/design/table/Delta.svelte';
 	import type { Mat } from '#lib/design/table/mat.js';
 	import type { PublicView } from '#lib/engine/quayside.js';
 	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
-	import Icon from '#lib/design/Icon.svelte';
+	import OfferButton from '#lib/design/table/OfferButton.svelte';
 	import { tileCounts } from './tiles.js';
 	import TradeTile from './TradeTile.svelte';
 	import { useSpotlight } from '#lib/design/table/spotlight.svelte.js';
@@ -33,9 +32,10 @@
 		online: (seat: number) => boolean;
 		turn: (seat: number) => boolean;
 		status: (seat: number) => string | null;
+		/** A word from a player for a moment ("No thanks"), on their card. */
+		say?: (seat: number) => string | null;
 		/** Offers between you and them. */
 		notes: (seat: number) => number;
-		pulse: (seat: number) => DeltaPulse | null;
 		shown: number | null;
 		canOffer: (seat: number) => boolean;
 		onoffer: (seat: number) => void;
@@ -54,8 +54,8 @@
 		online,
 		turn,
 		status,
+		say = () => null,
 		notes,
-		pulse,
 		shown,
 		canOffer,
 		onoffer,
@@ -74,9 +74,9 @@
 		online={isBot(s) || online(s)}
 		turn={turn(s)}
 		status={status(s)}
+		say={say(s)}
 		over={pub.phase === 'finished'}
 		notes={notes(s)}
-		pulse={pulse(s)}
 		showing={shown === s}
 		compact={!detail}
 		tut={i === 0 ? 'opp-panel' : undefined}
@@ -90,28 +90,22 @@
 	>
 		{#snippet actions()}
 			{#if canOffer(s)}
-				<button
-					class="offer-btn"
-					class:edge={!detail}
-					data-tut="offer-to:{s}"
-					aria-label="Offer {name(s)} a trade"
-					onclick={() => onoffer(s)}
-				>
-					<Icon name="swap" size={detail ? 14 : 16} />{#if detail}Offer{/if}
-				</button>
+				<OfferButton name={name(s)} seat={s} edge={!detail} onclick={() => onoffer(s)} />
 			{/if}
 		{/snippet}
 		{#snippet contents()}
 			{#if pub.tiles[s]?.length}
 				<span class="fan" aria-label="{name(s)}'s tiles">
 					{#each tileCounts(pub.tiles[s], []) as t (t.trade)}
-						<span class="slot"><TradeTile
-							trade={t.trade}
-							size="sm"
-							count={t.total}
-							lit={pileLit(spot, pub.tiles[s] ?? [], t.trade, false)}
-							dim={!!spot?.active}
-						/></span>
+						<span class="slot">
+							<TradeTile
+								trade={t.trade}
+								size="sm"
+								count={t.total}
+								lit={pileLit(spot, pub.tiles[s] ?? [], t.trade, false)}
+								dim={!!spot?.active}
+							/>
+						</span>
 					{/each}
 				</span>
 			{/if}
@@ -139,30 +133,5 @@
 	}
 	.slot:last-child {
 		flex: none;
-	}
-	.offer-btn {
-		display: inline-flex;
-		min-height: 2rem;
-		align-items: center;
-		gap: 0.25rem;
-		border-radius: 0.5rem;
-		border: 1px solid var(--line-strong);
-		background: var(--surface-2);
-		padding: 0 0.5rem;
-		font-size: 0.75rem;
-		font-weight: 650;
-		color: var(--ink);
-	}
-	/* a compact card's: the card's right end, its full height */
-	.offer-btn.edge {
-		width: 2.75rem;
-		min-height: 2.75rem;
-		justify-content: center;
-		border-width: 0 0 0 1px;
-		border-radius: 0 0.75rem 0.75rem 0;
-		padding: 0;
-	}
-	.offer-btn:hover {
-		border-color: var(--accent);
 	}
 </style>

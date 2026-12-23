@@ -19,18 +19,22 @@
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
 	import SeatTile from '#lib/design/table/SeatTile.svelte';
-	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
-	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
+	import PlayerSheet from '#lib/design/table/PlayerSheet.svelte';
+	import YourCard from '#lib/design/table/YourCard.svelte';
 	import { panelOf } from '#lib/design/table/panel.js';
 	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
 	import PanZoom from '#lib/design/table/PanZoom.svelte';
 	import { IDENTITY, MAX_SCALE, type PanZoomState } from '#lib/design/table/pan-zoom.js';
 	import type { View } from '../fit.js';
-	import { useBed } from '#lib/audio/beds.svelte.js';
 	import { matFor } from './mat.js';
-	import { QS, qsPic } from './symbols.js';
+	import { qsPic } from './symbols.js';
 	import { HAS_PORTRAIT } from './px.js';
-	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
+	import { framing, TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
+	import { lotAct, type Can } from './marks.js';
+	import RefusedOffer from './RefusedOffer.svelte';
+	import OfferFold from './OfferFold.svelte';
+	import { readStored, writeStored } from '#lib/storage.js';
+	import { litStyle, seatColour } from '#lib/design/table/seats.js';
 	import { yearTrack } from './track.js';
 	import { watchChange } from '../changes.svelte.js';
 	import MyBusinesses from './MyBusinesses.svelte';
@@ -58,21 +62,32 @@
 	} from '#lib/engine/quayside.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results, { type BreakdownRow, type Trend } from '#lib/screens/Results.svelte';
-	import { moneyByYear } from './money.js';
+	import { moneyTrend, yearRows } from './money.js';
 	import Reference from './Reference.svelte';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import Board from './Board.svelte';
-	import Offer from './Offer.svelte';
 	import HowToPlay from './HowToPlay.svelte';
 	import YearCard from './YearCard.svelte';
 	import { newsBetween } from './news.js';
 	import { useDiffNewsFeed } from '../feeds.svelte.js';
-	import { Director } from '#lib/design/motion/director.svelte.js';
 	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
 	import StoryControls from '#lib/design/motion/StoryControls.svelte';
-	import { heldBusinesses, heldLots, heldYear, landedLots, storyFor, type Beat } from './story.js';
+	import OffersChip from '../OffersChip.svelte';
+	import { useStory } from '../story.svelte.js';
+	import {
+		heldBusinesses,
+		heldLots,
+		heldYear,
+		landedLots,
+		colourAside,
+		sceneFor,
+		storyFor,
+		type Beat
+	} from './story.js';
+	import { Offers } from '../offers.svelte.js';
 	import { sfx } from '#lib/audio/browser.svelte.js';
 	import { throttle } from '#lib/audio/cue.js';
 	import { useSounds } from '../sounds.svelte.js';
@@ -120,10 +135,8 @@
 		priv: PrivateView | null;
 		legal: Action[];
 	}
-	const director = new Director<Shown>({
-		motion: () => motion > 0,
-		cue: (cues) => void sfx().playAll(throttle(cues))
-	});
+	const story = useStory<Shown>({ game: 'quayside', motion: () => motion });
+	const director = story.director;
 	const live = $derived<Shown>({
 		pub: watch.pub,
 		priv: watch.priv ?? null,
@@ -165,29 +178,17 @@
 	/** An offer is being made, in the trade dock over the town. */
 	const composing = $derived(trade.offering && phase === 'trading' && !rs.busy);
 
-	// ---- the trade dock: the offer being made, or the offers waiting on you ------------------
-
-	/** The offers waiting on you (to answer, or yours to pick a taker for), one at a time. */
-	const queue = $derived(phase === 'trading' && !composing ? [...book.toMe, ...book.toPick] : []);
-	let queueAt = $state(0);
-	/** Offers put away with the dock's ×: it opens again for a new one. */
-	let putAway = $state<number[]>([]);
-	const reviewing = $derived(queue.some((o) => !putAway.includes(o.id)));
-	const dockOpen = $derived(composing || reviewing);
-	/** The Offers list: what the dock isn't already showing. */
-	const listed = $derived(
-		reviewing ? book.ordered.filter((o) => !queue.includes(o)) : book.ordered
-	);
-	const dockOffer = $derived(
-		reviewing ? (queue[Math.min(queueAt, queue.length - 1)] ?? null) : null
-	);
+	// ---- offers: one home each (offers.svelte.ts) ----
+	const offers = new Offers(trade, () => ({
+		wide,
+		trading: phase === 'trading',
+		busy: rs.busy,
+		composing,
+		motion
+	}));
 	let dockH = $state(0);
 	/** Whose side the offer form lists. */
 	let offerSide = $state<'give' | 'take'>('give');
-	function closeDock() {
-		if (composing) trade.cancel();
-		else putAway = [...putAway, ...queue.map((o) => o.id)];
-	}
 
 	/** What a trade touches, lit where it lives: the dock's trade, or an offer card you point at. */
 	const spot = setSpotlight(new Spotlight());
@@ -195,8 +196,8 @@
 		spot.show(
 			composing
 				? tradeLights({ from: me, ...trade.draft }, me)
-				: dockOffer
-					? offerLights(dockOffer, me)
+				: offers.open
+					? offerLights(offers.open, me)
 					: []
 		);
 	});
@@ -210,38 +211,50 @@
 			: null;
 	});
 	/**
-	 * On a phone the camera frames what matters: the lots a story's step is about (`director`), or
-	 * the trade's lots above the dock that covers the town's lower part.
+	 * On a phone the camera frames what matters: the lots a story's step is about (`director`), the
+	 * lot a tutorial step points at, or the trade's lots above the dock that covers the town's lower part.
 	 */
 	const focus = $derived.by(() => {
 		if (wide) return null;
 		const step = director.step;
+		// a tutorial step about one lot frames it (docs/tutorials.md)
+		const tutLot = /^lot:(\d+)$/.exec(tutorial?.target ?? '')?.[1];
 		const lots = step
 			? step.focus.flatMap((a) => /data-lot="(\d+)"/.exec(a)?.[1] ?? []).map(Number)
-			: dockOpen
-				? spot.all('lot').map((l) => l.id as number)
-				: [];
-		const at = lots.map((l) => activeTown.lotAt[l]).filter(Boolean);
-		if (!at.length) return null;
+			: tutLot !== undefined
+				? [Number(tutLot)]
+				: offers.dockOpen
+					? spot.all('lot').map((l) => l.id as number)
+					: [];
 		// a story's step keeps the town around it in view; a trade frames its lots closely
-		const pad = step ? 1.8 : 0.7;
-		return {
-			box: {
-				x0: Math.min(...at.map((o) => o.x)) - pad,
-				y0: Math.min(...at.map((o) => o.y)) - pad,
-				x1: Math.max(...at.map((o) => o.x)) + 1 + pad,
-				y1: Math.max(...at.map((o) => o.y)) + 1 + pad
-			},
-			bottom: step ? 8 : dockH + 8
-		};
+		return step ? framing(activeTown, lots, 1.8, 8) : framing(activeTown, lots, 0.7, dockH + 8);
 	});
-	// A new offer to answer brings the phone sheet to the offers.
+	/** An offer waiting on you (or one of yours turned down) is brought into view. */
+	function showOffers() {
+		tab = 'offers';
+		offers.show();
+	}
+	let sheetSet = false;
+	$effect(() => {
+		if (sheetSet || !pub) return;
+		sheetSet = true;
+		if (trade.waiting > 0) untrack(showOffers);
+	});
 	watchChange(
-		() => trade.waiting,
+		() => trade.waiting + trade.refused.length,
 		(before, now) => {
-			if (now > before) tab = 'offers';
+			if (now > before) showOffers();
 		}
 	);
+
+	/**
+	 * Someone turned your offer down: "No thanks" on their card for a few seconds and the refusal's
+	 * sound, besides the stamped card that stays in your Offers (a refusal is never only a toast).
+	 */
+	trade.onrefused = (s) => {
+		offers.say(s);
+		void sfx().playAll([{ id: 'quayside.refused' }]);
+	};
 
 	// ---- reading the board --------------------------------------------------------------------
 
@@ -259,9 +272,21 @@
 		return `Lot ${lot + 1}, ${quarterOf(lot)}, ${ownerText(s)}, ${shop}`;
 	}
 
-	$effect(() => () => director.stop());
-	// Harbour breeze & music under the table, dipping while a story plays.
-	useBed('quayside', () => director.playing);
+	/**
+	 * Seats change every game, so the game opens by naming yours: a short aside on your card ("You
+	 * are orange this game") the first time this browser sees this table's first year. Your card
+	 * keeps the colour's name and your lots wear your picture all game (`YourColour`, `Board`).
+	 */
+	let namedColour = false;
+	$effect(() => {
+		if (namedColour || !pub || pub.year !== 0 || pub.phase !== 'keeping') return;
+		if (pub.lots.some((l) => l.owner !== null)) return;
+		namedColour = true;
+		const key = `qs-colour:${rs.code}:${me}`;
+		if (readStored(key)) return;
+		writeStored(key, '1');
+		untrack(() => director.play(colourAside(me, seatColour(me))));
+	});
 	const tellAs = { name: (s: number) => (s === me ? 'You' : name(s)) };
 	/** If you keep updates: the same happenings, queued until you've read them. */
 	const news = useDiffNewsFeed({
@@ -278,7 +303,7 @@
 	const needsMe = $derived(
 		phase === 'keeping' ? keeping.can : phase === 'building' ? building.can : false
 	);
-	useSounds<never>({ packs: [PACK], myTurn: () => needsMe, view: () => null, map: () => [] });
+	useSounds({ packs: [PACK], myTurn: () => needsMe });
 	// the live view: each update is told, with the update itself for the table to show meanwhile
 	watchChange(
 		(): PublicView | null => watch.pub ?? null,
@@ -286,11 +311,15 @@
 			if (!now) return;
 			const cues = throttle(cuesFor(prev, now, me));
 			if (prev && now.year < prev.year) director.skip();
-			else
-				director.play(
-					storyFor(prev, now, { ...tellAs, me }),
+			else {
+				// an update that also deals next year tells the year that ended (`sceneFor`)
+				const scene = sceneFor(
+					prev,
+					now,
 					untrack(() => live)
 				);
+				director.play(storyFor(prev, now, { ...tellAs, me }), scene);
+			}
 			// the year's gong and the fanfare sound once the table shows it
 			if (cues.length) director.whenShown(() => void sfx().playAll(cues));
 		}
@@ -309,13 +338,34 @@
 
 	// ---- the board's taps ----------------------------------------------------------------------
 
-	function tappable(lot: number): boolean {
-		if (!pub || rs.busy) return false;
-		if (phase === 'keeping') return keeping.can && keeping.lots.includes(lot);
-		if (phase === 'trading') return pub.lots[lot].owner !== null;
-		if (phase === 'building') return building.can && building.empty.includes(lot);
-		return false;
-	}
+	/** Where you can act: one rule for taps and marks (`marks.ts`). */
+	const canAct = $derived<Can | null>(
+		pub
+			? {
+					phase,
+					me,
+					lots: pub.lots,
+					busy: rs.busy,
+					keeping: { can: keeping.can, lots: keeping.lots },
+					building: {
+						can: building.can,
+						empty: building.empty,
+						planned: building.planned,
+						tradePick: building.tradePick,
+						targets: building.targets
+					},
+					offer: composing
+						? {
+								side: offerSide,
+								to: trade.draft.to,
+								give: trade.draft.give.lots,
+								take: trade.draft.take.lots
+							}
+						: null
+				}
+			: null
+	);
+	const tappable = (lot: number): boolean => !!canAct && lotAct(lot, canAct) !== null;
 	function onlot(lot: number) {
 		if (!pub) return;
 		if (phase === 'keeping') keeping.tapLot(lot);
@@ -324,10 +374,16 @@
 		else if (phase === 'building') building.tapLot(lot);
 	}
 	const marked = $derived(
-		phase === 'keeping' && keeping.can ? keeping.lots : phase === 'building' ? building.targets : []
+		canAct ? (pub?.lots ?? []).flatMap((_, i) => (lotAct(i, canAct) === 'mark' ? [i] : [])) : []
 	);
 	const picked = $derived(
-		phase === 'keeping' ? keeping.keptLots : building.lotPick !== null ? [building.lotPick] : []
+		phase === 'keeping'
+			? keeping.keptLots
+			: composing
+				? [...trade.draft.give.lots, ...trade.draft.take.lots]
+				: building.lotPick !== null
+					? [building.lotPick]
+					: []
 	);
 
 	// ---- what the bar says ----------------------------------------------------------------------
@@ -362,7 +418,9 @@
 	});
 	const status = $derived(statusOf(moment));
 	const hint = $derived(hintOf(moment));
-	const phases = $derived(pub ? yearTrack(phase, director.playing && phase !== 'trading') : []);
+	/** The bar's track lights Build & earn only while shops are being built or the year pays. */
+	const paying = $derived(/^(build|pay)-/.test(director.step?.id ?? ''));
+	const phases = $derived(pub ? yearTrack(phase, paying) : []);
 
 	// ---- the players' mats ----------------------------------------------------------------------
 
@@ -410,8 +468,9 @@
 						note: `${tilesHeld} ${tilesHeld === 1 ? 'tile' : 'tiles'}`
 					}
 				]),
-		...(phase === 'trading' || book.ordered.length
-			? [{ id: 'offers', label: 'Offers', count: trade.waiting }]
+		// on a phone, for the whole of trading so the tabs never change; wide, they are in the panel
+		...(!wide && phase === 'trading'
+			? [{ id: 'offers', label: 'Offers', count: trade.waiting + trade.refused.length }]
 			: []),
 		// wide: your businesses are in your card (`head`), under a rule
 		...(hasBusinesses && !wide
@@ -448,30 +507,9 @@
 			(live.pub.phase === 'keeping' || live.pub.phase === 'building') &&
 			live.legal.length > 0
 	);
-	const breakdown = $derived<BreakdownRow[]>(
-		(pub?.history ?? []).map((paid, y) => ({ label: String(y + 1), points: paid }))
-	);
+	const breakdown = $derived<BreakdownRow[]>(pub ? yearRows(pub) : []);
 	/** Everyone's money year by year, drawn on the results (shown once the game is over). */
-	const trend = $derived<Trend | null>(
-		pub?.phase === 'finished'
-			? {
-					title: 'Money each year',
-					short: 'Money',
-					labels: ['Start', ...pub.history.map((_, y) => String(y + 1))],
-					values: moneyByYear(pub),
-					// the axis: 1M, not 1000k
-					format: (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : marksShort(n)),
-					more: [
-						{
-							title: 'Income each year',
-							short: 'Income',
-							labels: pub.history.map((_, y) => String(y + 1)),
-							values: pub.money.map((_, seat) => pub.history.map((paid) => paid[seat] ?? 0))
-						}
-					]
-				}
-			: null
-	);
+	const trend = $derived<Trend | null>(pub?.phase === 'finished' ? moneyTrend(pub) : null);
 	/** Shops of each trade on the board. */
 	const built = $derived(
 		TRADES.map((t) => (pub?.lots ?? []).filter((l) => l.shop === t.id).length)
@@ -499,8 +537,8 @@
 	});
 </script>
 
-{#snippet offerCard(o: OfferT)}
-	<!-- pointing at an offer lights what it moves -->
+<!-- pointing at an offer lights what it moves; its answers are the same wherever it shows -->
+{#snippet offer(o: OfferT, fold: { open: boolean; ontoggle: () => void } | null)}
 	<!-- svelte-ignore a11y_no_static_element_interactions -->
 	<div
 		class="contents"
@@ -509,32 +547,53 @@
 		onfocusin={() => hoverOffer(o)}
 		onfocusout={() => hoverOffer(null)}
 	>
-		{@render offerBody(o)}
+		<OfferFold
+			offer={o}
+			pub={pub!}
+			{me}
+			{who}
+			open={fold?.open ?? true}
+			ontoggle={fold?.ontoggle}
+			dense={wide}
+			waiting={offers.waitingOn.has(o.id)}
+			busy={rs.busy}
+			valid={trade.valid(o)}
+			cannot={trade.cannot(o)}
+			onaccept={() => trade.accept(o)}
+			ondecline={() => send({ type: 'decline', id: o.id })}
+			oncounter={() => trade.counter(o)}
+			onwithdraw={() => send({ type: 'withdraw', id: o.id })}
+			onchoose={(seat) => send({ type: 'choose', id: o.id, seat })}
+			onbackout={() => send({ type: 'decline', id: o.id })}
+		/>
 	</div>
 {/snippet}
 
-{#snippet dockCard(o: OfferT)}
-	{@render offerBody(o, !wide, true)}
-{/snippet}
-
-{#snippet offerBody(o: OfferT, compact = false, bare = false)}
-	<Offer
-		{compact}
-		{bare}
-		offer={o}
-		pub={pub!}
-		{me}
-		{who}
-		busy={rs.busy}
-		valid={trade.valid(o)}
-		cannot={trade.cannot(o)}
-		onaccept={() => trade.accept(o)}
-		ondecline={() => send({ type: 'decline', id: o.id })}
-		oncounter={() => trade.counter(o)}
-		onwithdraw={() => send({ type: 'withdraw', id: o.id })}
-		onchoose={(seat) => send({ type: 'choose', id: o.id, seat })}
-		onbackout={() => send({ type: 'decline', id: o.id })}
-	/>
+{#snippet offerList()}
+	<!-- every offer folded to what it moves; the open one shows its answers -->
+	<div class="flex flex-col gap-2">
+		{#each offers.listed as o (o.id)}
+			{@render offer(o, { open: o.id === offers.open?.id, ontoggle: () => offers.toggle(o) })}
+		{/each}
+		{#each trade.refused as r (r.offer.id)}
+			<RefusedOffer
+				offer={r.offer}
+				pub={pub!}
+				{me}
+				{who}
+				busy={rs.busy}
+				onagain={() => trade.again(r.offer)}
+				ondismiss={() => trade.dismiss(r.offer.id)}
+			/>
+		{/each}
+		{#if !offers.held}
+			<p class="text-sm text-ink-soft">
+				{phase === 'trading'
+					? 'No offers yet. Make one from the bar, with Offer by a player, or by tapping a lot.'
+					: 'Offers are made while trading.'}
+			</p>
+		{/if}
+	</div>
 {/snippet}
 
 {#snippet panel(_id: string)}
@@ -543,15 +602,12 @@
 		{me}
 		{seats}
 		{phase}
-		wide
 		busy={rs.busy}
 		{motion}
 		{watch}
-		{book}
 		turnedDown={trade.turnedDown}
 		{deals}
 		{who}
-		{offerCard}
 		onoffer={(o) => trade.again(o)}
 		onsay={(text) => send({ type: 'say', text })}
 	/>
@@ -579,22 +635,11 @@
 
 {#snippet promptAction()}
 	{#if director.playing}
-		<StoryControls
-			{director}
-			skipLabel={ending ? 'Show results' : yourTurnWaits ? 'Skip to your turn' : 'Skip'}
-			tut="skip-beats"
-		/>
+		<StoryControls {director} over={!!ending} yours={yourTurnWaits} />
 	{:else}
 		<div class="flex items-center gap-2">
 			{#if director.last && motion}
-				<button
-					class="btn-ghost h-11 min-w-11 justify-center px-2"
-					aria-label="Replay what just happened"
-					title="Replay what just happened"
-					onclick={() => director.replay()}
-				>
-					<Icon name="refresh" size={16} />
-				</button>
+				<ReplayButton {director} />
 			{/if}
 			{@render gameAction()}
 		</div>
@@ -662,25 +707,30 @@
 {#snippet head({ short }: { short: boolean })}
 	{#if mats[me]}
 		<div data-mat-seat={me} data-tut="me-panel">
-			<SeatPanel
+			<YourCard
 				{...panelOf(mats[me])}
-				name="You"
 				avatar={avatar(me)}
 				profile={watch.publicProfile(me)}
-				you
 				compact={short}
-				inline
 				portrait={qsPic('lot', me)}
 				turn={needsMe}
 				onshow={() => toggleShown(me)}
 				showing={shown === me}
-				scoreLit={purseLit}
-				nameNote="+{marksShort(pub?.income[me] ?? 0)}/yr"
 			>
+				{#snippet note()}
+					<span class="a-year num">+{marksShort(pub?.income[me] ?? 0)}/yr</span>
+				{/snippet}
+				{#snippet under()}
+					<!-- the line keeps its height, so a trade's tag moves nothing -->
+					<small aria-hidden="true">&nbsp;</small>
+					{#if purseLit}<span class="moves spot-tag" style={litStyle(purseLit.seat)}>
+							{purseLit.text}
+						</span>{/if}
+				{/snippet}
 				{#if hasBusinesses}
 					<div data-tut="my-businesses"><MyBusinesses {pub} {me} titled /></div>
 				{/if}
-			</SeatPanel>
+			</YourCard>
 		</div>
 	{/if}
 {/snippet}
@@ -719,8 +769,8 @@
 			{online}
 			turn={waitingOnlyOn}
 			status={seatStatus}
+			say={(s) => (offers.saying[s] ? 'No thanks' : null)}
 			notes={(s) => trade.between(s).length}
-			pulse={() => null}
 			{shown}
 			{canOffer}
 			onoffer={(s) => trade.start({ to: s })}
@@ -733,7 +783,7 @@
 {#snippet section(id: string)}
 	{#if id === 'hand'}
 		<Tray
-			showDeeds={phase === 'keeping' && keeping.dealt.length > 0 && keeping.can}
+			showDeeds={choosingDeeds}
 			showTiles={!!pub && phase !== 'finished'}
 			dealt={keeping.dealt}
 			isKept={(card) => keeping.staged.has(card)}
@@ -749,45 +799,35 @@
 			yours={(t) => biggest.get(t) ?? 0}
 		/>
 	{:else if id === 'offers'}
-		<div class="flex flex-col gap-2">
-			{#each listed as o (o.id)}{@render offerCard(o)}{/each}
-			{#if reviewing}
-				<p class="text-xs text-ink-soft">Waiting on you: open over the town.</p>
-			{:else if !book.ordered.length}
-				<p class="text-sm text-ink-soft">
-					{phase === 'trading'
-						? 'No offers yet. Use Offer by a player, or tap a lot, to make one.'
-						: 'Offers are made while trading.'}
-				</p>
-			{/if}
-			{#if trade.note && listed.length && !reviewing}<p class="text-xs text-ink-soft">
-					{trade.note}
-				</p>{/if}
-		</div>
+		{@render offerList()}
 	{:else if id === 'shops' && pub}
 		<div data-tut="my-businesses"><MyBusinesses {pub} {me} /></div>
 	{/if}
 {/snippet}
 
 {#snippet dock()}
-	{#if pub}
+	{#if pub && offers.chip}
+		<OffersChip
+			held={offers.held}
+			waiting={trade.waiting > 0}
+			onclick={() => (offers.folded = false)}
+		/>
+	{:else if pub}
 		<TradeDock
+			list={offers.listing ? offerList : null}
+			count={offers.held}
 			{pub}
 			{me}
 			{name}
 			{wide}
-			{composing}
 			bind:draft={trade.draft}
 			bind:side={offerSide}
-			{queue}
-			bind:at={queueAt}
-			offerCard={dockCard}
 			send={{
 				label: trade.draft.to === null ? 'Send to anyone' : `Send to ${name(trade.draft.to)}`,
 				disabled: rs.busy || !pub || !draftReady(trade.draft, pub.money[me]),
 				onclick: () => trade.send(trade.draft)
 			}}
-			onclose={closeDock}
+			onclose={() => offers.close()}
 			bind:height={dockH}
 		/>
 	{/if}
@@ -807,6 +847,9 @@
 			{onlot}
 			{describe}
 			highlightSeat={shown}
+			{me}
+			myAvatar={avatar(me)}
+			myName={name(me)}
 			beat={director.boardPart
 				? { id: director.boardPart.id, beat: director.boardPart.data as Beat }
 				: null}
@@ -820,7 +863,7 @@
 
 {#snippet board()}
 	<div class="qs-stage flex min-h-0 flex-1 flex-col">
-		<Stage {news} dock={dockOpen ? dock : undefined}>
+		<Stage {news} dock={offers.dockOpen || offers.chip ? dock : undefined}>
 			{#snippet children(room: StageRoom)}
 				<PanZoom
 					{room}
@@ -839,8 +882,6 @@
 {/snippet}
 
 <GameShell
-	tone="zine"
-	layout="frame"
 	title="Quayside"
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
@@ -859,16 +900,20 @@
 
 	{#if pub && peek !== null}
 		{@const s = peek}
-		<Sheet bind:open={() => peek !== null, (v) => (peek = v ? peek : null)} title={name(s)}>
-			<OpponentMat
+		<Sheet
+			bind:open={() => peek !== null, (v) => (peek = v ? peek : null)}
+			title={name(s)}
+			size="l"
+			glass
+		>
+			<PlayerSheet
 				mat={mats[s]}
 				name={name(s)}
 				avatar={avatar(s)}
 				bot={isBot(s)}
 				online={isBot(s) || online(s)}
-				over={phase === 'finished'}
 				status={seatStatus(s)}
-				notes={trade.between(s).length}
+				contentsLabel="Tiles"
 			>
 				{#snippet contents()}
 					{#if pub?.tiles[s]?.length}
@@ -879,8 +924,8 @@
 						</span>
 					{/if}
 				{/snippet}
-				{#each trade.between(s) as o (o.id)}{@render offerCard(o)}{/each}
-			</OpponentMat>
+				{#each trade.between(s) as o (o.id)}{@render offer(o, null)}{/each}
+			</PlayerSheet>
 			<div class="mt-3 flex gap-2">
 				<button
 					class="btn-ghost h-11 flex-1 justify-center"
@@ -927,6 +972,22 @@
 </GameShell>
 
 <style>
+	/* on your card: a year's income by your name, and what a trade moves under your money */
+	.a-year {
+		flex: none;
+		font-size: 0.85rem;
+		font-weight: 750;
+		color: var(--on-plate-good);
+	}
+	.moves {
+		position: absolute;
+		right: 0;
+		bottom: 0;
+		padding: 0.05rem 0.35rem;
+		font-size: 0.68rem;
+		line-height: 1.2;
+		white-space: nowrap;
+	}
 	/* the whole board region is town: the board draws it, and this carries its streets round it */
 	.qs-stage {
 		--table: var(--qs-street);

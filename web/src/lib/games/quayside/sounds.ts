@@ -1,13 +1,12 @@
 /**
  * What Quayside sounds like, from public information only, so every seat hears the same table.
  * Quayside's view has no event list, so the cues come from what changed between two views
- * (`cuesFor`), and each business's year-end income sounds with its beat (`beatCues`). Pure: the
+ * (`cuesFor`); everything a story step tells sounds with that step (`story.ts`). Pure: the
  * table plays what these return. Your own doings are full volume and centred; others' are quieter
  * and panned.
  */
 import { outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { PublicView } from '#lib/engine/quayside.js';
-import type { Beat } from './story.js';
 
 /** Quayside's own pack (besides the shared `ui` one). */
 export const PACK = 'quayside';
@@ -19,19 +18,6 @@ export type Heard = Pick<
 	PublicView,
 	'seats' | 'year' | 'lots' | 'shops' | 'offers' | 'deals' | 'outcome'
 >;
-
-/** Each scoring business or single-shop wave: a crisp coin cue (double chime for a completed business). */
-export function beatCues(beat: Beat, me: number, seats = 4): Cue[] {
-	const v = who(beat.owner, me, seats);
-	if (beat.kind === 'business') {
-		const complete = beat.lots.length >= beat.full;
-		return [
-			{ id: 'coin', ...v, delay: 0.08 },
-			...(complete ? [{ id: 'coin', ...v, rate: 1.22, delay: 0.22 }] : [])
-		];
-	}
-	return beat.items.length ? [{ id: 'coin', ...v, delay: 0.08 }] : [];
-}
 
 /**
  * Cues for what changed from `was` to `now` that no story step sounds: an offer arriving, a new

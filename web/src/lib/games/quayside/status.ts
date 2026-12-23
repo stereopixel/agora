@@ -2,7 +2,7 @@
  * What the prompt bar says at a Quayside table (`status`, the headline) and how to do it (`hint`),
  * from one plain snapshot of the table, so both read the same moment.
  */
-import { TRADES, marksShort, type Phase, type PublicView } from '#lib/engine/quayside.js';
+import { TRADES, type Phase, type PublicView } from '#lib/engine/quayside.js';
 import { turn, wait, work, type Status } from '../watch.svelte.js';
 
 export interface Moment {
@@ -34,7 +34,7 @@ export interface Moment {
 const phaseOf = (m: Moment): Phase => m.pub?.phase ?? 'dealing';
 
 export function statusOf(m: Moment): Status {
-	const { pub, me, name } = m;
+	const { pub, me } = m;
 	if (m.story) return wait(m.story.title);
 	if (m.note) return wait(m.note);
 	if (m.shared || !pub) return m.shared ?? work('Setting up the table');
@@ -78,7 +78,7 @@ export function hintOf(m: Moment): string {
 		if (m.composing) return 'Tap lots on the board, or pick them in the offer. Then Send.';
 		if (m.pub.done[m.me]) return 'Others can still offer you trades until everyone is done.';
 		return m.offersToMe
-			? 'Answer it, or use Offer by a player, or tap a lot, to make your own. Then Done.'
+			? 'Answer it in Offers, or make your own. Then Done.'
 			: 'Use Offer by a player, or tap a lot, to make an offer. Say Done when you’ve finished.';
 	}
 	if (phase === 'building') {

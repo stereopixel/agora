@@ -39,9 +39,9 @@
 	</pattern>
 	<!-- Soft seam blend from the painted harbour bottom into the tiled water extension -->
 	<linearGradient id="{uid}-water-seam" x1="0" y1="0" x2="0" y2="1">
-		<stop offset="0" stop-color="#2c6672" stop-opacity="0" />
-		<stop offset="0.55" stop-color="#2c6672" stop-opacity="0.35" />
-		<stop offset="1" stop-color="#2c6672" stop-opacity="0" />
+		<stop offset="0" stop-color="var(--qs-canal-shade)" stop-opacity="0" />
+		<stop offset="0.55" stop-color="var(--qs-canal-shade)" stop-opacity="0.35" />
+		<stop offset="1" stop-color="var(--qs-canal-shade)" stop-opacity="0" />
 	</linearGradient>
 	<!-- Soft top edge shade for narrow phone viewports where the year pill reaches slightly north -->
 	<linearGradient id="{uid}-north-edge" x1="0" y1="0" x2="0" y2="1">
@@ -50,12 +50,12 @@
 	</linearGradient>
 	<!-- Soft side edge feathers when zoomed all the way out (`Fit`) on portrait viewports -->
 	<linearGradient id="{uid}-west-edge" x1="0" y1="0" x2="1" y2="0">
-		<stop offset="0" stop-color="#3b3026" stop-opacity="0.92" />
-		<stop offset="1" stop-color="#3b3026" stop-opacity="0" />
+		<stop offset="0" stop-color="var(--qs-wall-shade)" stop-opacity="0.92" />
+		<stop offset="1" stop-color="var(--qs-wall-shade)" stop-opacity="0" />
 	</linearGradient>
 	<linearGradient id="{uid}-east-edge" x1="1" y1="0" x2="0" y2="0">
-		<stop offset="0" stop-color="#3b3026" stop-opacity="0.92" />
-		<stop offset="1" stop-color="#3b3026" stop-opacity="0" />
+		<stop offset="0" stop-color="var(--qs-wall-shade)" stop-opacity="0.92" />
+		<stop offset="1" stop-color="var(--qs-wall-shade)" stop-opacity="0" />
 	</linearGradient>
 	<radialGradient id="{uid}-vignette" cx="0.5" cy="0.46" r="0.78">
 		<stop offset="0.65" stop-color="var(--qs-shade)" stop-opacity="0" />
@@ -70,7 +70,7 @@
 		y={extY}
 		width={extW}
 		height={Math.max(0, town.waterY - extY + 0.5)}
-		fill="#463a2f"
+		fill="var(--qs-ground-shade)"
 	/>
 	<rect x={extX} y={town.waterY} width={extW} height={waterH} fill="url(#{uid}-water)" />
 

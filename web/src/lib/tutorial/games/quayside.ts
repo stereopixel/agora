@@ -154,7 +154,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 	seats: 3,
 	humanSeat: 0,
 	botNames: ['Ada', 'Ben'],
-	dock: { coach: 'bottom-right', goals: 'mid-right' },
+	goalsDock: 'mid-right',
 	config: { years: 2 },
 	script: {
 		shuffles: [TILE_SHUFFLE, Y1_DEED_SHUFFLE, Y2_DEED_SHUFFLE],
@@ -251,7 +251,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'hud-me',
 			kind: 'explain',
 			title: 'Your purse & holdings',
-			body: 'Everyone starts with 50,000 marks. Your panel tracks your purse, lots, shops, and tiles in hand — plus your deed and tile tray directly below.',
+			body: 'Everyone starts with 50,000 marks. Your card shows your money, your yearly income and your lots; your colour this game is on it too. Your hand sits below: the deeds you choose now, your shop tiles later.',
 			target: 'me-panel'
 		},
 		{
@@ -265,7 +265,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'hud-rivals',
 			kind: 'explain',
 			title: 'Your rivals',
-			body: 'Ada and Ben sit on the right. You can always see their lot counts and face-up shop tiles — handy for spotting deals that help both sides.',
+			body: 'Ada and Ben’s cards run along the top. You always see their lots, yearly income and face-up shop tiles — handy for spotting deals that help both sides.',
 			target: 'opp-panel'
 		},
 		{
@@ -285,7 +285,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'y1-keep-open',
 			kind: 'observe',
 			title: 'Opening everyone’s deeds',
-			body: 'Deed picks are sealed until everyone chooses. Watch all three players’ stakes appear on the harbour map and shop tiles get dealt.',
+			body: 'Deed picks are sealed until everyone chooses. Watch each player’s lots appear on the map, one player at a time, then the shop tiles being dealt.',
 			completeWhen: ({ pub }) => pub.phase === 'trading'
 		},
 		{
@@ -300,12 +300,12 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'y1-accept-ada',
 			kind: 'action',
 			title: 'Accept Ada’s deal',
-			body: 'Ada wants your Sailmaker tile and offers Lot 18 — right next to your Lots 16 & 17! Giving 10,000 marks + Sailmaker lets you finish a 3-shop Chandler this year. Click Accept.',
+			body: 'Ada wants your Sailmaker tile and 10,000 marks for Lot 18, right next to your Lots 16 & 17 (it’s lit on the map). That lets you finish a 3-shop Chandler this year. Click Accept.',
 			badge: 'Open trading',
 			target: ({ pub }) => (pub.offers.length > 0 ? 'offer-accept' : null),
 			guard: {
 				allowAction: (a) => a.type === 'accept' && a.id === 0,
-				nudge: 'Click Accept on Ada’s offer, in the panel over the town.'
+				nudge: 'Click Accept on Ada’s offer, in the offers panel.'
 			},
 			completeWhen: ({ ply }) => ply >= 5
 		},
@@ -350,7 +350,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'y1-trade-done',
 			kind: 'action',
 			title: 'Finish trading',
-			body: 'Trading ends as soon as every player says Done. Click Done in the bottom bar to move to Building.',
+			body: 'Trading ends as soon as every player says Done. Click Done in the bar to move to Building.',
 			target: 'trading-done',
 			guard: {
 				allowAction: (a) => a.type === 'done',
@@ -383,7 +383,7 @@ export const quaysideTutorial: TutorialDef<PublicView, PrivateView, Action, Quay
 			id: 'y1-build-open',
 			kind: 'observe',
 			title: 'Shops open & Year 1 pays out',
-			body: 'Everyone’s shops are revealed together and every business pays income!',
+			body: 'Everyone’s shops open, one player at a time, then each business pays its income. Watch the town; Skip in the bar jumps to the end.',
 			completeWhen: ({ pub }) => pub.year === 1 && pub.phase === 'keeping'
 		},
 		{

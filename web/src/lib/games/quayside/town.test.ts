@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MAP } from '#lib/engine/quayside.js';
 import { ART, rimOf, towardQuay, TRADE_SPRITES } from './px.js';
-import { TOWN_PORTRAIT, TOWN_WIDE, type Rect, type TownLayout } from './town.js';
+import { framing, TOWN_PORTRAIT, TOWN_WIDE, type Rect, type TownLayout } from './town.js';
 
 const overlap = (a: Rect, b: Rect) =>
 	a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
@@ -55,5 +55,16 @@ describe('the painted canal town', () => {
 		// Desktop with bottom TurnBar keeps its fitted y untouched
 		const desk = towardQuay(phoneView, TOWN_WIDE.height, 840, [{ x: 0, y: 740, w: 880, h: 100 }]);
 		expect(desk.y).toBe(phoneView.y);
+	});
+});
+
+describe('framing: what a phone camera shows', () => {
+	test('boxes the lots with a margin, above the covered foot', () => {
+		const a = TOWN_WIDE.lotAt[0];
+		const f = framing(TOWN_WIDE, [0], 1, 40);
+		expect(f).toEqual({ box: { x0: a.x - 1, y0: a.y - 1, x1: a.x + 2, y1: a.y + 2 }, bottom: 40 });
+	});
+	test('nothing to frame without lots', () => {
+		expect(framing(TOWN_WIDE, [], 1, 0)).toBeNull();
 	});
 });

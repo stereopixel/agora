@@ -12,7 +12,7 @@
 </script>
 
 <div class="year-pill plate" data-tut="year-pill" aria-label="Year {year + 1} of {years}">
-	<span class="label">Year</span>
+	<span class="word">Year</span>
 	<span class="short" aria-hidden="true">{year + 1}/{years}</span>
 	<ol class="years">
 		{#each { length: years }, i (i)}
@@ -35,7 +35,7 @@
 		padding: 0.3rem 0.65rem;
 		border-radius: 999px;
 	}
-	.label {
+	.word {
 		font-family: var(--font-mono);
 		font-size: 0.75rem;
 		font-weight: 700;

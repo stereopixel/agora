@@ -3,11 +3,13 @@ import type { Part } from '#lib/design/motion/story.js';
 import type { LotState, Offer } from '#lib/engine/quayside.js';
 import {
 	beats,
+	colourAside,
 	heldBusinesses,
 	heldLots,
 	heldYear,
 	isAside,
 	lotAt,
+	sceneFor,
 	storyFor,
 	type StoryView
 } from './story.js';
@@ -104,9 +106,9 @@ describe('storyFor', () => {
 			true
 		);
 		const mine = story.steps[3].parts.find(
-			(p) => p.kind === 'cue' && p.cues[0].id === 'piece.place'
+			(p) => p.kind === 'cue' && p.cues[0].id === 'quayside.build'
 		);
-		const theirs = basil.parts.find((p) => p.kind === 'cue' && p.cues[0].id === 'piece.place');
+		const theirs = basil.parts.find((p) => p.kind === 'cue' && p.cues[0].id === 'quayside.build');
 		expect(mine?.kind === 'cue' && mine.cues[0].gain).toBe(1);
 		expect(theirs?.kind === 'cue' && (theirs.cues[0].gain ?? 1)).toBeLessThan(1);
 	});
@@ -154,10 +156,13 @@ describe('storyFor', () => {
 			'Your Cooper +20k'
 		]);
 		const tags = (i: number) => steps[i].parts.flatMap((p) => (p.kind === 'tag' ? [p.text] : []));
-		expect(tags(0)).toEqual(['+40k']);
+		// the card's tag rolls up 20k a tick, in step with the sound climbing a scale
+		expect(tags(0)).toEqual(['+20k', '+40k']);
 		expect(tags(1)).toEqual(['+60k']);
-		// single shops: one coin and one tick each
-		expect(tags(2)).toEqual(['+70k', '+80k']);
+		expect(tags(2)).toEqual(['+80k']);
+		const ticks = steps[0].parts.flatMap((p) => (p.kind === 'cue' ? p.cues : []));
+		expect(ticks.map((c) => c.id)).toEqual(['quayside.tick', 'quayside.tick']);
+		expect(ticks[1].rate!).toBeGreaterThan(ticks[0].rate!);
 		expect(steps[2].parts.filter((p) => p.kind === 'fly')).toHaveLength(2);
 		expect(steps[1].sub).toBe('2 of 4 shops · Ada: +60k of +80k this year');
 		// each step's plaque is that business, drawn on the board
@@ -265,4 +270,27 @@ describe('what the board shows while a story plays', () => {
 		const reveal = end.parts.find((p) => p.kind === 'reveal' && p.keys.includes('year'))!;
 		expect(reveal.at).toBeLessThan(end.ms);
 	});
+});
+
+describe('sceneFor: the update a story tells', () => {
+	const live = {
+		pub: { phase: 'keeping' as 'keeping' | 'building', year: 2, kept: [false, false] },
+		priv: { deeds: [4, 5] },
+		legal: ['keep']
+	};
+	test('an update within a year shows as it is', () => {
+		expect(sceneFor({ year: 2, kept: [true, true] }, { year: 2 }, live)).toBe(live);
+	});
+	test('an update that deals next year shows the year that ended, with nothing to do', () => {
+		const s = sceneFor({ year: 1, kept: [true, true] }, { year: 2 }, live);
+		expect(s.pub).toEqual({ phase: 'building', year: 1, kept: [true, true] });
+		expect(s.priv).toEqual({ deeds: [] });
+		expect(s.legal).toEqual([]);
+	});
+});
+
+test('colourAside: the game names your colour on your card', () => {
+	const s = colourAside(2, 'green');
+	expect(s.aside).toBe(true);
+	expect(s.steps.map((x) => [x.seat, x.title])).toEqual([[2, 'You are green']]);
 });

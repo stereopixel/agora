@@ -31,7 +31,7 @@
 				<span class="note">{active} active</span>
 			</p>
 		{/if}
-		<ul class="grid" aria-label="Your businesses">
+		<ul class="chips" aria-label="Your businesses">
 			{#each multi as b (b.lots[0])}
 				{@const full = TRADES[b.trade].full}
 				{@const done = b.lots.length >= full}
@@ -88,7 +88,7 @@
 		text-transform: none;
 		color: var(--ink);
 	}
-	.grid {
+	.chips {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		gap: 0.35rem;

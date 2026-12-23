@@ -3,6 +3,7 @@
 	offers, and the reference panel; the board draws its own at board scale.
 -->
 <script lang="ts">
+	import { litStyle } from '#lib/design/table/seats.js';
 	import type { Lit } from '#lib/design/table/spotlight.svelte.js';
 	import { TRADES } from '#lib/engine/quayside.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
@@ -11,7 +12,7 @@
 	interface Props {
 		trade: number;
 		seat?: number | null;
-		size?: 'sm' | 'md' | 'lg';
+		size?: 'xs' | 'sm' | 'md' | 'lg';
 		/** Show the name under the icon. */
 		named?: boolean;
 		/** Show how many shops complete the business in screen-reader text. */
@@ -39,11 +40,16 @@
 		class: klass = ''
 	}: Props = $props();
 	const t = $derived(TRADES[trade]);
-	const dims = { sm: 'size-8 rounded-md', md: 'size-12 rounded-lg', lg: 'size-14 rounded-xl' };
+	const dims = {
+		xs: 'size-6 rounded',
+		sm: 'size-8 rounded-md',
+		md: 'size-12 rounded-lg',
+		lg: 'size-14 rounded-xl'
+	};
 	/** The count badge: [height, font size] in px. */
-	const badge = { sm: [14, 9], md: [18, 11], lg: [21, 13] };
+	const badge = { xs: [12, 8], sm: [14, 9], md: [18, 11], lg: [21, 13] };
 	/** The completion plate's side in px. */
-	const plate = { sm: 14, md: 18, lg: 21 };
+	const plate = { xs: 12, sm: 14, md: 18, lg: 21 };
 </script>
 
 <span class="inline-flex flex-col items-center gap-1 {klass}" data-tile={trade}>
@@ -52,9 +58,7 @@
 		class:stacked={count > 1}
 		class:spot-lit={!!lit}
 		class:spot-dim={dim && !lit}
-		style="--trade: var(--trade-{trade}){lit
-			? `; --lit: var(--seat-${lit.seat % 8}); --lit-ink: var(--on-seat-${lit.seat % 8}); --lit-tag: var(--seat-tag-${lit.seat % 8})`
-			: ''}"
+		style="--trade: var(--trade-{trade}){lit ? `; ${litStyle(lit.seat)}` : ''}"
 		title="{t.name} (complete at {t.full}){count > 1 ? `, ${count} of them` : ''}"
 	>
 		{#if count > 1}

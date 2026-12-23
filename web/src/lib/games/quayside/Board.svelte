@@ -7,10 +7,12 @@
 	more shops is framed by a luminous perimeter outline in a brighter tint of the owner's colour.
 -->
 <script lang="ts">
+	import { seatVar } from '#lib/design/table/seats.js';
 	import { useSpotlight } from '#lib/design/table/spotlight.svelte.js';
 	import { MAP, TRADES, marksShort, type Business, type LotState } from '#lib/engine/quayside.js';
 	import { setBoardPx } from '#lib/games/pixel.js';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
+	import Avatar from '#lib/design/Avatar.svelte';
 	import { nearest, SNAP_PX, unitsPerPixel, type Target } from '../board-hit.js';
 	import { fitView, type KeepOut, type View } from '../fit.js';
 	import {
@@ -53,6 +55,12 @@
 		transformView?: (base: View) => View;
 		/** Seat n's own skin (`--piece-rim`), as an inline style. */
 		seatSkin?: (seat: number) => string;
+		/** Your seat: your lots wear your picture as a badge, so your colour is never in doubt. */
+		me?: number | null;
+		/** Your picture (`Avatar` code) for that badge. */
+		myAvatar?: string | null;
+		/** Your name, for the badge's fallback initial. */
+		myName?: string;
 		/** Highlight one seat's lots (e.g. when tapping a player's panel). */
 		highlightSeat?: number | null;
 		/** Active year-end scoring beat to animate directly over the board. */
@@ -73,6 +81,9 @@
 		portrait = false,
 		transformView,
 		seatSkin = () => '',
+		me = null,
+		myAvatar = null,
+		myName = 'You',
 		highlightSeat = null,
 		beat = null,
 		class: klass = ''
@@ -199,9 +210,9 @@
 				width="0.94"
 				height="0.94"
 				rx="0.06"
-				fill="var(--seat-{highlightSeat % 8})"
+				fill={seatVar(highlightSeat)}
 				fill-opacity="0.16"
-				stroke="color-mix(in srgb, var(--seat-{highlightSeat % 8}) 65%, #fffef6)"
+				stroke="color-mix(in srgb, {seatVar(highlightSeat)} 65%, var(--qs-glow))"
 				stroke-width="0.055"
 			/>
 		{/if}
@@ -264,15 +275,32 @@
 				text-anchor={s.owner === null ? 'middle' : 'start'}
 				dominant-baseline="central"
 				class="lot-num lot-empty-num"
-				fill={s.owner === null ? '#2b1e12' : '#3a2b1c'}
+				fill={s.owner === null ? 'var(--qs-lot-dark)' : 'var(--qs-lot-dark-owned)'}
 				font-size={s.owner === null ? 0.34 : 0.24}
 				aria-hidden="true"
 			>
 				{index + 1}
 			</text>
 		{/if}
+		{#if me !== null && s.owner === me}
+			<!-- yours: your picture in a badge in your colour, bottom left, clear of the number and plate -->
+			<g class="mine" data-mine opacity={ghost ? 0.75 : 1}>
+				<circle
+					cx={o.x + 0.22}
+					cy={o.y + 0.78}
+					r="0.215"
+					fill="var(--surface)"
+					stroke={seatVar(me)}
+					stroke-width="0.05"
+				/>
+				<g transform="translate({o.x + 0.05} {o.y + 0.61})">
+					<Avatar code={myAvatar} name={myName} size={0.34} />
+				</g>
+			</g>
+		{/if}
 	</g>
 	{#if markedSet.has(index)}
+		<!-- where you can act: a light wash and the shared marching edge (act-mark) -->
 		<rect
 			x={o.x + 0.04}
 			y={o.y + 0.04}
@@ -280,10 +308,17 @@
 			height="0.92"
 			rx="0.06"
 			fill="var(--accent)"
-			fill-opacity="0.16"
-			stroke="var(--accent)"
-			stroke-width="0.06"
-			stroke-dasharray="0.16 0.1"
+			fill-opacity="0.14"
+		/>
+		<rect
+			class="act-mark"
+			pathLength="100"
+			x={o.x + 0.05}
+			y={o.y + 0.05}
+			width="0.9"
+			height="0.9"
+			rx="0.06"
+			style:--act-w="0.065"
 		/>
 	{/if}
 	{@const l = ghost ? undefined : spot?.of('lot', index)}
@@ -297,7 +332,7 @@
 			height="1.04"
 			rx="0.12"
 			fill="none"
-			stroke="var(--seat-{l.seat % 8})"
+			stroke={seatVar(l.seat)}
 		/>
 		<rect
 			x={o.x + 0.04}
@@ -305,7 +340,7 @@
 			width="0.92"
 			height="0.92"
 			rx="0.08"
-			fill="var(--seat-{l.seat % 8})"
+			fill={seatVar(l.seat)}
 			fill-opacity="0.18"
 			stroke="var(--surface)"
 			stroke-width="0.2"
@@ -317,7 +352,7 @@
 			height="0.92"
 			rx="0.08"
 			fill="none"
-			stroke="var(--seat-{l.seat % 8})"
+			stroke={seatVar(l.seat)}
 			stroke-width="0.13"
 		/>
 	{/if}
@@ -402,14 +437,14 @@
 	<!-- businesses: sleek luminous player-coloured perimeter outline (all multi-lot businesses, no 2/5 or checkmarks) -->
 	<g class="pointer-events-none" aria-hidden="true">
 		{#each outlines as o (o.key)}
-			{@const seat = `var(--seat-${o.owner % 8})`}
+			{@const seat = seatVar(o.owner)}
 			{@const dim = highlightSeat !== null && o.owner !== highlightSeat ? 0.35 : 1}
 			<g opacity={dim}>
 				<!-- Soft outer glow -->
 				<path
 					d={o.d}
 					fill="none"
-					stroke="color-mix(in srgb, {seat} 60%, #fffef6)"
+					stroke="color-mix(in srgb, {seat} 60%, var(--qs-glow))"
 					stroke-width="0.115"
 					stroke-opacity={o.complete ? 0.36 : 0.24}
 					stroke-linecap="round"
@@ -419,7 +454,7 @@
 				<path
 					d={o.d}
 					fill="none"
-					stroke="color-mix(in srgb, {seat} 24%, #0c0a10)"
+					stroke="color-mix(in srgb, {seat} 24%, var(--qs-plaque-shadow))"
 					stroke-width="0.084"
 					stroke-linecap="round"
 					stroke-linejoin="round"
@@ -428,7 +463,7 @@
 				<path
 					d={o.d}
 					fill="none"
-					stroke="color-mix(in srgb, {seat} {o.complete ? 48 : 60}%, #fffef6)"
+					stroke="color-mix(in srgb, {seat} {o.complete ? 48 : 60}%, var(--qs-glow))"
 					stroke-width="0.042"
 					stroke-linecap="round"
 					stroke-linejoin="round"
@@ -439,7 +474,7 @@
 
 	<!-- Focused player's end-of-year payout per business set (shown when clicking a player profile) -->
 	{#if focusPayouts.length > 0 && highlightSeat !== null}
-		{@const seat = `var(--seat-${highlightSeat % 8})`}
+		{@const seat = seatVar(highlightSeat)}
 		<g class="pointer-events-none" aria-hidden="true">
 			{#each focusPayouts as p (p.key)}
 				<rect
@@ -448,7 +483,7 @@
 					width={p.w}
 					height="0.46"
 					rx="0.14"
-					fill="#0c0907"
+					fill="var(--qs-plaque-shadow)"
 					opacity="0.45"
 				/>
 				<rect
@@ -457,12 +492,17 @@
 					width={p.w}
 					height="0.46"
 					rx="0.14"
-					fill="#1a1714"
+					fill="var(--qs-plaque)"
 					fill-opacity="0.93"
-					stroke={p.complete ? '#f5cf64' : `color-mix(in srgb, ${seat} 75%, #fff8e6)`}
+					stroke={p.complete ? 'var(--qs-gold)' : `color-mix(in srgb, ${seat} 75%, var(--qs-glow))`}
 					stroke-width={p.complete ? 0.055 : 0.045}
 				/>
-				<text class="focus-pay" x={p.x} y={p.y + 0.01} fill={p.complete ? '#ffe896' : '#fff7e0'}>
+				<text
+					class="focus-pay"
+					x={p.x}
+					y={p.y + 0.01}
+					fill={p.complete ? 'var(--qs-gold-ink)' : 'var(--qs-plaque-ink)'}
+				>
 					{p.label}
 				</text>
 			{/each}
@@ -475,7 +515,7 @@
 		<path
 			class="pointer-events-none"
 			aria-hidden="true"
-			fill="#000"
+			fill="var(--qs-veil)"
 			fill-opacity="0.45"
 			fill-rule="evenodd"
 			d="M-20 -20H{town.width + 20}V{town.height + 20}H-20Z{litLots
@@ -494,11 +534,11 @@
 						width="0.92"
 						height="0.44"
 						rx="0.08"
-						fill="var(--seat-tag-{l.seat % 8})"
+						fill={seatVar(l.seat, 'tag')}
 						stroke="var(--surface)"
 						stroke-width="0.05"
 					/>
-					<text class="lit-tag" x={o.x + 0.5} y={o.y - 0.08} fill="var(--on-seat-{l.seat % 8})">
+					<text class="lit-tag" x={o.x + 0.5} y={o.y - 0.08} fill={seatVar(l.seat, 'on')}>
 						{l.role === 'give' ? 'Give' : 'Get'}
 					</text>
 				{/if}

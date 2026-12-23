@@ -3,7 +3,14 @@ export const QUAYSIDE_SOUNDS = [
 	'quayside.offer',
 	'quayside.deal',
 	'quayside.reveal',
-	'quayside.year'
+	'quayside.year',
+	'quayside.deed',
+	'quayside.build',
+	'quayside.refused',
+	'quayside.grow',
+	'quayside.done',
+	'quayside.tick',
+	'quayside.till'
 ] as const;
 
 export type QuaysideSound = (typeof QUAYSIDE_SOUNDS)[number];

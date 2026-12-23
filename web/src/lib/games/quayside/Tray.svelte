@@ -5,10 +5,12 @@
 	it are ringed in the colour of whose they become, tagged Give/Get, and the rest step back.
 -->
 <script lang="ts">
+	import { litStyle } from '#lib/design/table/seats.js';
 	import type { Lit } from '#lib/design/table/spotlight.svelte.js';
 	import { MAP, TRADES } from '#lib/engine/quayside.js';
 	import type { PrivateView } from '#lib/engine/quayside.js';
 	import type { TileCount } from './tiles.js';
+	import ActMark from '#lib/design/ActMark.svelte';
 	import TradeTile from './TradeTile.svelte';
 
 	let {
@@ -108,6 +110,7 @@
 							{#if d.lot !== null}
 								{@render locator(d.lot)}
 							{/if}
+							{#if !on && !busy}<ActMark radius={8} />{/if}
 						</button>
 					</li>
 				{/each}
@@ -130,7 +133,7 @@
 							class:used={t.n < 1}
 							class:spot-dim={dim && !l}
 							class:lit={!!l}
-							style={l ? `--lit: var(--seat-${l.seat % 8})` : undefined}
+							style={l ? litStyle(l.seat) : undefined}
 							data-tut="tile:{t.trade}"
 							aria-pressed={canBuild ? tradePick === t.trade : undefined}
 							aria-label="{tr.name} tile, complete at {tr.full}{t.total > 1
@@ -139,20 +142,13 @@
 							disabled={!canBuild || busy || t.n < 1}
 							onclick={() => onpickTrade(t.trade)}
 						>
-							<TradeTile
-								trade={t.trade}
-								size="sm"
-								count={t.n < 1 ? t.total : t.n}
-							/>
+							{#if canBuild && !busy && t.n > 0 && tradePick === null}<ActMark />{/if}
+							<TradeTile trade={t.trade} size="sm" count={t.n < 1 ? t.total : t.n} />
 							<span class="what">
 								<b>{breakable(tr.name)}</b>
 								{#if t.planned && t.n < 1}<small>Planned</small>{/if}
 							</span>
-							{#if l}{@const n = l.seat % 8}<span
-									class="spot-tag tag"
-									style="--lit-tag: var(--seat-tag-{n}); --lit-ink: var(--on-seat-{n})"
-									aria-hidden="true"
-								>
+							{#if l}<span class="spot-tag tag" style={litStyle(l.seat)} aria-hidden="true">
 									{l.role === 'give' ? 'Give' : 'Get'}
 								</span>{/if}
 						</button>
@@ -192,6 +188,7 @@
 	}
 	/* every deed is the same card, whatever the shape of its block */
 	.deed {
+		position: relative;
 		display: flex;
 		width: 3.85rem;
 		height: 5.5rem;

@@ -5,37 +5,49 @@
 		"mp3": "quayside.mp3"
 	},
 	"sprites": {
-		"quayside.offer#1": {
+		"quayside.offer": {
 			"start": 0.12,
-			"dur": 0.6072
+			"dur": 0.7041
 		},
-		"quayside.offer#2": {
-			"start": 0.8472,
-			"dur": 0.593
-		},
-		"quayside.offer#3": {
-			"start": 1.5603,
-			"dur": 0.6052
-		},
-		"quayside.deal#1": {
-			"start": 2.2855,
-			"dur": 0.8482
-		},
-		"quayside.deal#2": {
-			"start": 3.2537,
-			"dur": 0.8036
-		},
-		"quayside.deal#3": {
-			"start": 4.1773,
-			"dur": 0.8719
+		"quayside.deal": {
+			"start": 0.9441,
+			"dur": 0.8606
 		},
 		"quayside.reveal": {
-			"start": 5.1692,
+			"start": 1.9247,
 			"dur": 0.815
 		},
 		"quayside.year": {
-			"start": 6.1041,
+			"start": 2.8597,
 			"dur": 2.3342
+		},
+		"quayside.deed": {
+			"start": 5.3139,
+			"dur": 0.6974
+		},
+		"quayside.build": {
+			"start": 6.1313,
+			"dur": 0.6737
+		},
+		"quayside.refused": {
+			"start": 6.925,
+			"dur": 1.3886
+		},
+		"quayside.grow": {
+			"start": 8.4336,
+			"dur": 1.0285
+		},
+		"quayside.done": {
+			"start": 9.5821,
+			"dur": 1.0311
+		},
+		"quayside.tick": {
+			"start": 10.7332,
+			"dur": 0.7608
+		},
+		"quayside.till": {
+			"start": 11.614,
+			"dur": 0.7267
 		}
 	}
 }
