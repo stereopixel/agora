@@ -29,7 +29,7 @@
 	const held = $derived(choice.held);
 	const b = $derived(held?.building != null ? building(held.building) : null);
 	const total = (w: Way) => w.pay.left + w.pay.right;
-	const paid = (w: Way | null, bank: number): string => {
+	const paid = (w: Way | null, bank: number, needs = true): string => {
 		if (!w) return '';
 		if (w.gift) return 'Free: your master builders';
 		if (held?.offer?.chained && bank === (b?.coins ?? 0)) return `Free with ${b?.after}`;
@@ -37,7 +37,7 @@
 			...(bank ? [`${coinsText(bank)} to the bank`] : []),
 			...(total(w) ? [payText(w.pay, names)] : [])
 		];
-		return from.join(', ') || 'From your own goods';
+		return from.join(', ') || (needs ? 'From your own goods' : 'Free');
 	};
 	const short = (w: Way) =>
 		w.gift
@@ -96,7 +96,11 @@
 <div class="turn" class:beside data-tut="turn">
 	{#if held && b}
 		{@const no = held.offer && whyNot(held.offer)}
-		{@render deed('build', `Build ${b.name}`, no ?? paid(choice.paying('build'), b.coins))}
+		{@render deed(
+			'build',
+			`Build ${b.name}`,
+			no ?? paid(choice.paying('build'), b.coins, b.cost.some(Boolean))
+		)}
 		<span class="or">or</span>
 		{#if stage}
 			{@render deed(

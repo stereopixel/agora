@@ -88,7 +88,7 @@ const PLAN = {
 	},
 	colossi: {
 		seats: 3,
-		code: 'E2ECO',
+		code: 'E2ECL',
 		query: '&game=colossi&seats=3',
 		midGame: (s: State) => (s.snapshot?.public?.history?.length ?? 0) >= 8,
 		what: 'two picks into the second age'
