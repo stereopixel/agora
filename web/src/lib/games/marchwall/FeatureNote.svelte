@@ -22,7 +22,7 @@
 </script>
 
 <div
-	class="about"
+	class="about pop-sheet"
 	role="status"
 	style:left="{left}px"
 	style:top="{top}px"
@@ -46,12 +46,8 @@
 		position: absolute;
 		z-index: 12;
 		max-width: 17rem;
-		border: var(--ui-w) solid var(--ui-panel-line);
-		border-radius: var(--ui-radius-panel);
-		background: var(--surface);
-		box-shadow: var(--ui-panel-shadow);
-		padding: 0.5rem 0.7rem;
-		font-size: 0.82rem;
+		padding: 0.6rem 0.85rem;
+		font-size: 0.85rem;
 		line-height: 1.35;
 		pointer-events: none;
 	}
@@ -59,8 +55,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-		font-size: 0.95rem;
-		font-weight: 750;
+		font: 800 1.1rem/1.2 var(--font-brand);
 	}
 	h4 b {
 		margin-left: auto;

@@ -4,6 +4,7 @@ import {
 	TRADES,
 	marks,
 	type Bundle,
+	type LotState,
 	type Offer,
 	type PublicView
 } from '#lib/engine/quayside.js';
@@ -100,4 +101,22 @@ export interface Moment {
 export function urgency(m: Moment): 'urgent' | 'open' | undefined {
 	if (m.tone !== 'turn' || m.busy) return undefined;
 	return m.phase === 'keeping' || m.offerWaiting || m.lastOne ? 'urgent' : 'open';
+}
+
+/** What a lot is, in words, for a screen reader. `planned`: the trade you plan there. */
+export function lotLabel(
+	lot: number,
+	s: LotState | undefined,
+	c: { me: number; name: (seat: number) => string; planned?: number; open: boolean }
+): string {
+	const owner = s?.owner ?? null;
+	const whose = owner === null ? 'unowned' : owner === c.me ? 'yours' : `${c.name(owner)}'s`;
+	const shop = s?.shop ?? null;
+	const what =
+		shop !== null
+			? `${TRADES[shop].name} shop`
+			: c.planned !== undefined
+				? `${TRADES[c.planned].name} planned${c.open ? ' (tap to take back)' : ', sealed'}`
+				: 'empty';
+	return `Lot ${lot + 1}, ${quarterOf(lot)}, ${whose}, ${what}`;
 }

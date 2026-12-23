@@ -17,6 +17,7 @@
 	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
 	import StoryControls from '#lib/design/motion/StoryControls.svelte';
 	import { useStory } from '../story.svelte.js';
+	import { lowSide } from '#lib/design/table/placement.svelte.js';
 	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
@@ -233,8 +234,13 @@
 			isWanderer(p.faction) && !p.choosing ? [{ id: 'items', label: 'Your items' }] : [];
 		return [
 			...(wide ? items : []),
-			// a discard needs the room: nothing can be done until it is made
-			...(settingUp || !wide || ((actions.length || !p.now) && !p.discardNeed)
+			// a discard needs the room: nothing can be done until it is made; and while your hand is
+			// asked for, the turn's plan is only in its way
+			...(settingUp ||
+			!wide ||
+			((actions.length || (!p.now && p.handMode === 'read')) &&
+				!p.discardNeed &&
+				!(p.itemMode && lowSide.current))
 				? [actionSection]
 				: []),
 			...(wide ? [] : items),
@@ -337,7 +343,7 @@
 			{pub}
 			seat={me}
 			{me}
-			pile={p.pile}
+			pile={wide && (over || handSection.label === 'Your supporters') ? [] : p.pile}
 			edictPlan={p.edictPlan}
 			oncolumn={wide && p.edicting && p.edictCard ? p.addToEdict : undefined}
 			onremove={p.edicting ? p.takeFromEdict : undefined}
@@ -359,7 +365,9 @@
 				onfaction={p.faction ? () => (visiting = me) : undefined}
 				portrait={p.faction ? ART.href(portraitOf(p.faction)) : null}
 			>
-				{#if p.faction}<div class="mine-board">{@render holdings()}</div>{/if}
+				{#if p.faction && !(isWanderer(p.faction) && p.choosing)}<div class="mine-board">
+						{@render holdings()}
+					</div>{/if}
 			</YourCard>
 		</div>
 	{/if}
@@ -507,9 +515,8 @@
 					<HeldCard
 						face={scene.face}
 						seat={scene.seat}
-						who={name(scene.seat)}
+						who={scene.seat === me ? 'You' : name(scene.seat)}
 						ms={scene.ms}
-						pace={director.pace}
 					/>
 				{/if}
 				{#if picking}
@@ -630,5 +637,12 @@
 		background: var(--surface);
 		padding: 0.75rem;
 		box-shadow: var(--ui-panel-shadow);
+	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.mine-board {
+			margin-top: 0.1rem;
+			padding-top: 0.35rem;
+		}
 	}
 </style>

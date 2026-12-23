@@ -95,7 +95,7 @@ export function headline(c: Say): string {
 		// a faction or character: the card below names it, so a phone's headline is just the question
 		if (!wide && (draft.type === 'pick' || draft.type === 'character')) return 'Play it?';
 		// a place on the woods: it is marked, and the button names the move
-		if (c.retap) return 'Here?';
+		if (c.retap) return `${move.confirm} here?`;
 		return move.title.length > (wide ? 44 : 22) ? `${move.confirm}?` : `${move.title}?`;
 	}
 	// an action pressed: its name leads, the hint says where to tap

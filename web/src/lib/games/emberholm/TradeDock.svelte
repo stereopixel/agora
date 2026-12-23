@@ -82,7 +82,9 @@
 			>
 				{word}
 			</span>
-			{#if trade.bank}<small>{which === 'give' ? 'a set of one kind' : 'any 1 card'}</small>{/if}
+			{#if trade.bank}<small class="dock-solid">
+					{which === 'give' ? 'a set of one kind' : 'any 1 card'}
+				</small>{/if}
 		</p>
 		<div class="picks" class:eight={goods > 5}>
 			{#each Array(goods) as _, r (r)}
@@ -224,6 +226,8 @@
 		color: var(--surface);
 	}
 	small {
+		border-radius: 0.3rem;
+		padding: 0.05rem 0.35rem;
 		font-size: 0.72rem;
 	}
 	.picks {

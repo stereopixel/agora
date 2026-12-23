@@ -35,7 +35,7 @@
 <Sheet
 	bind:open={() => seat !== null, (v) => (seat = v ? seat : null)}
 	title={seat === null ? '' : seat === me ? 'Your ship' : `${watch.name(seat)}'s ship`}
-	size={p && p.crew.length > 2 ? 'xl' : 'l'}
+	size="xl"
 	glass
 >
 	{#if p && seat !== null}
@@ -49,7 +49,7 @@
 			turn={watch.waiting.includes(seat) && pub.phase !== 'over'}
 			status={doing}
 		>
-			<div class="holds" class:many={p.crew.length > 2}>
+			<div class="holds">
 				<div class="col">
 					<section>
 						<h3>Ship parts</h3>
@@ -67,6 +67,16 @@
 							{/each}
 						</section>
 					{/if}
+				</div>
+				<div class="col">
+					{#if p.crew.length}
+						<section>
+							<h3>Crew</h3>
+							<ul class="cards">
+								{#each p.crew as id (id)}<li><CardFace face={CREW_BASE + id} /></li>{/each}
+							</ul>
+						</section>
+					{/if}
 					<section>
 						<h3>In the deck</h3>
 						<ul class="deck">
@@ -80,14 +90,6 @@
 						</div>
 					</section>
 				</div>
-				{#if p.crew.length}
-					<section>
-						<h3>Crew</h3>
-						<ul class="cards">
-							{#each p.crew as id (id)}<li><CardFace face={CREW_BASE + id} /></li>{/each}
-						</ul>
-					</section>
-				{/if}
 			</div>
 		</PlayerSheet>
 	{/if}
@@ -142,10 +144,10 @@
 	.soft {
 		font-size: 0.85rem;
 	}
-	/* a big crew stands beside the ship, so nothing scrolls */
+	/* the crew and the deck stand beside the ship, so nothing scrolls */
 	@media (min-width: 1024px) {
-		.many {
-			grid-template-columns: 24rem minmax(0, 1fr);
+		.holds {
+			grid-template-columns: 26rem minmax(0, 1fr);
 		}
 	}
 </style>

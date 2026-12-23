@@ -83,6 +83,70 @@ def tune(name: str, default: float) -> float:
     return SKIN_TUNING.get(skin(), {}).get(name, default)
 
 
+# Colours changed after painting, per skin: the part's id or its prefix (the longest match wins) to
+# steps applied in order. It moves a set away from the others at playing size without a repaint.
+# ("to", rgb, keep): the whole part takes this mean colour, keeping its light and shade and `keep`
+#   of its own colour variation (ground textures).
+# ("hue", lo, hi, to, sat, light): only paint whose hue lies in lo..hi degrees (it may wrap 360)
+#   turns to hue `to`, its saturation and lightness scaled (roofs, leaves).
+GRADE: dict[str, dict[str, list[tuple]]] = {
+    # harvest gold: wheat fields, brown roads, slate-blue roofs, oaks in autumn
+    "lowpoly": {
+        "tex-grass": [("to", (0.90, 0.78, 0.47), 0.5)],
+        "tex-road": [("to", (0.60, 0.44, 0.36), 0.6)],
+        "house": [("hue", 338, 16, 192, 0.85, 1.05)],
+        "priory-church": [("hue", 338, 16, 192, 0.85, 1.05)],
+        "tree-oak": [("hue", 55, 150, 24, 1.1, 1.2)],
+    },
+    # gaslit night: deep blue country under the ivory roads and warm towns
+    "steampunk": {
+        "tex-grass": [("to", (0.20, 0.285, 0.325), 0.5)],
+        "tree-": [("hue", 50, 170, 178, 0.7, 1.1)],
+        "bush": [("hue", 50, 170, 175, 0.6, 1.1)],
+    },
+}
+
+
+def grade(img: np.ndarray, id_: str) -> np.ndarray:
+    """`img` in this skin's colours (`GRADE`); unchanged if the skin names no part like it."""
+    table = GRADE.get(skin(), {})
+    hit = max((k for k in table if id_.startswith(k)), key=len, default=None)
+    if hit is None:
+        return img
+    out = img.copy()
+    rgb = out[..., :3]
+    for step in table[hit]:
+        if step[0] == "to":
+            _, target, keep = step
+            lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32)
+            shade = (lum / max(float(lum.mean()), 1e-3))[..., None]
+            tint = np.array(target, np.float32)
+            own = rgb - rgb.mean((0, 1)) * shade
+            rgb = np.clip(tint * shade + own * keep, 0, 1)
+        else:
+            _, lo, hi, to, sat, light = step
+            hsv = np.asarray(
+                Image.fromarray((rgb * 255 + 0.5).astype(np.uint8)).convert("HSV"), np.float32
+            ) / 255.0
+            h = hsv[..., 0] * 360
+            inside = (h - lo) % 360 / max((hi - lo) % 360, 1e-3)
+            # soft at both ends of the band and near grey, so no hard edge shows in the paint
+            w = np.clip(np.minimum(inside, 1 - inside) * 6, 0, 1) * (inside <= 1)
+            w = (w * np.clip((hsv[..., 1] - 0.22) / 0.18, 0, 1))[..., None]
+            new = np.stack(
+                [
+                    np.full_like(h, to / 360),
+                    np.clip(hsv[..., 1] * sat, 0, 1),
+                    np.clip(hsv[..., 2] * light, 0, 1),
+                ],
+                -1,
+            )
+            turned = Image.fromarray((new * 255 + 0.5).astype(np.uint8), "HSV").convert("RGB")
+            rgb = rgb * (1 - w) + np.asarray(turned, np.float32) / 255.0 * w
+    out[..., :3] = rgb
+    return out
+
+
 def key_args() -> dict[str, float]:
     """This skin's `key` thresholds, if it changes them."""
     return {k: v for k, v in SKIN_TUNING.get(skin(), {}).items() if k in ("lo", "hi")}

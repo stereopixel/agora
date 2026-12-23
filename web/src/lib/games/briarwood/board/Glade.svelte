@@ -188,11 +188,11 @@
 
 	{#if board.pass === index}
 		<!-- the Pass: its ruler scores at the end of their turn -->
-		<Piece id="tower" x={-R * 0.74} y={R * 0.5 + 26} />
+		<Piece id="tower" x={-R * 0.74} y={R * 0.5 + 26} seat={null} />
 	{/if}
 	{#if pub.ferry === index}
 		<!-- the Ferry: a move from here may cross the lake -->
-		<Piece id="ferry" x={-R * 0.74} y={R * 0.5 + 16} />
+		<Piece id="ferry" x={-R * 0.74} y={R * 0.5 + 16} seat={null} />
 	{/if}
 	{#if g.ruler && pub.players.some((p) => p.faction === g.ruler)}
 		{@const s = seatOf(g.ruler)}

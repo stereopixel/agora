@@ -77,14 +77,7 @@
 {:else if moves.robberHex !== null}
 	{@const hex = moves.robberHex}
 	{#each moves.victimsAt(hex) as v (v)}
-		<button
-			class="btn-secondary h-11"
-			disabled={busy}
-			onclick={() => {
-				moves.robberHex = null;
-				void send(moves.thief(hex, v));
-			}}
-		>
+		<button class="btn-secondary h-11" disabled={busy} onclick={() => moves.rob(hex, v)}>
 			<SeatMark seat={v} size={12} />{name(v)}
 			<span class="num text-ink-soft">{pub?.players[v].cards ?? 0}</span>
 		</button>

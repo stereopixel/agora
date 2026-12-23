@@ -67,7 +67,7 @@
 
 <style>
 	.mw-rules {
-		--rb-pic: var(--mw-land) center / 60% repeat;
+		--rb-pic: var(--mw-land) center / 600% repeat;
 		max-width: 58em;
 	}
 	.mw-rules :global(.pic) {

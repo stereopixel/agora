@@ -195,4 +195,13 @@
 		outline: 2px solid var(--accent);
 		outline-offset: 2px;
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.board {
+			gap: 0.3rem;
+		}
+		.boxes li {
+			min-height: 2.5rem;
+		}
+	}
 </style>

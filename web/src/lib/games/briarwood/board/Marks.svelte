@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/briarwood.js';
-	import { R, slotsOf } from '../board.logic.js';
+	import { OWNER, R, slotsOf } from '../board.logic.js';
 	import type { Board } from '../data.js';
 	import type { Marks } from '../draft.js';
 	import { seatVar } from '#lib/design/table/seats.js';
@@ -56,7 +56,8 @@
 			stroke="white"
 			stroke-width="4"
 		/>
-		<Piece id={marks.build.building} x={s.x} y={s.y} />
+		{@const owner = OWNER[marks.build.building]}
+		<Piece id={marks.build.building} x={s.x} y={s.y} seat={owner ? seatOf(owner) : null} />
 	{/if}
 	{#if marks.token}
 		{@const gl = at(marks.token.glade)}

@@ -3,10 +3,12 @@
 	the contract's result, or an objective claimed. Over the scene; it takes no taps.
 -->
 <script lang="ts">
+	import { paced } from '#lib/design/motion/paced.svelte.js';
 	import ThrownDice from '#lib/design/motion/ThrownDice.svelte';
-	import { seatVar } from '#lib/design/table/seats.js';
+	import { litStyle } from '#lib/design/table/seats.js';
 	import { useArt } from '#lib/skins/art.js';
-	import { RULES, contract, rewards } from '../data.js';
+	import { RULES, contract } from '../data.js';
+	import ContractCard from '../ContractCard.svelte';
 	import { paint } from '../paint.js';
 	import { LANDS, hazardOf, type Scene } from '../story.js';
 
@@ -45,23 +47,30 @@
 	/>
 {:else if scene.kind === 'result'}
 	{@const c = contract(scene.contract)}
-	<div class="moment" aria-hidden="true">
-		<div class="card" class:bad={!scene.success}>
-			<span class="pic" style:background-image="url({paint.contract(c.kind, art())})"></span>
-			<b>{scene.success ? 'Contract done' : 'Contract failed'}</b>
-			<span>{c.name}</span>
-			<small>{scene.success ? `Pays ${rewards(c)}` : 'No pay'}</small>
+	<div class="moment" aria-hidden="true" {@attach paced}>
+		<div class="flown" class:bad={!scene.success}>
+			<div class="contract"><ContractCard id={scene.contract} /></div>
+			<span class="stamp">{scene.success ? 'Done' : 'Failed'}</span>
+			{#if scene.success}
+				<span class="pay">
+					{#each [[c.prestige, paint.prestige(art())], [c.credits, paint.credits(art())], [c.bonus, paint.bonus(art())]] as [n, src], k (k)}
+						{#if n}<span style:--k={k}><img src={String(src)} alt="" />+{n}</span>{/if}
+					{/each}
+				</span>
+			{/if}
 		</div>
 	</div>
 {:else}
 	{@const o = RULES.objectives[scene.objective]}
-	<div class="moment" aria-hidden="true">
-		<div class="card goal" style:--edge={seatVar(scene.seat)} data-claimed>
-			<img src={paint.objective(art())} alt="" />
-			<span class="by">{who(scene.seat)}</span>
-			<b>{o.name}</b>
-			<small>{o.text}</small>
-			<span class="won"><img src={paint.prestige(art())} alt="" />+1 Prestige</span>
+	<div class="moment" aria-hidden="true" {@attach paced}>
+		<div class="goal" style={litStyle(scene.seat)} data-claimed>
+			<span class="by pop-tag">{who(scene.seat)}</span>
+			<img class="medal" src={paint.objective(art())} alt="" />
+			<div class="what pop-sheet">
+				<b>{o.name}</b>
+				<span>{o.text}</span>
+				<span class="won"><img src={paint.prestige(art())} alt="" />+1 Prestige</span>
+			</div>
 		</div>
 	</div>
 {/if}
@@ -71,87 +80,130 @@
 		position: absolute;
 		z-index: 9;
 		inset: 0;
+		container-type: size;
 		display: grid;
 		place-items: center;
-		background: rgb(8 12 22 / 0.55);
+		background: radial-gradient(
+			color-mix(in srgb, var(--dw-space) 82%, transparent),
+			color-mix(in srgb, var(--dw-space) 55%, transparent)
+		);
 		pointer-events: none;
 	}
-	.card {
-		--edge: var(--good);
-		display: grid;
-		width: min(20rem, 84%);
-		overflow: hidden;
-		justify-items: center;
-		border: 3px solid var(--edge);
-		border-radius: 0.8rem;
-		background: var(--surface);
-		padding-bottom: 0.9rem;
-		color: var(--ink);
-		text-align: center;
-		box-shadow: 7px 7px 0 var(--shadow-ink);
-		animation: land 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+	/* the contract itself, as large as the board lets it, stamped like a form */
+	.flown {
+		position: relative;
+		width: min(16rem, 62cqw, calc((100cqh - 4.5rem) * 0.7));
+		animation: lift 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both;
 	}
-	.bad {
-		--edge: var(--danger);
+	.contract {
+		aspect-ratio: 5 / 7;
 	}
-	.pic {
-		width: 100%;
-		height: 8rem;
-		margin-bottom: 0.7rem;
-		background-position: center;
-		background-size: cover;
+	.bad .contract {
+		animation: spoil 0.3s ease-out 0.5s both;
 	}
-	.bad .pic {
-		filter: grayscale(0.9);
+	.stamp {
+		--c: var(--good);
+		position: absolute;
+		top: 27%;
+		left: 50%;
+		border: 0.28rem solid var(--surface);
+		border-radius: 0.5rem;
+		background: var(--c);
+		padding: 0.1rem 1.1rem;
+		color: var(--surface);
+		font: 800 clamp(1.6rem, 7cqw, 2.3rem)/1.2 var(--font-brand);
+		letter-spacing: 0.02em;
+		text-transform: uppercase;
+		box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+		transform: translateX(-50%) rotate(-9deg);
+		animation: stamp 0.26s cubic-bezier(0.4, 0, 0.3, 1) 0.5s both;
 	}
-	b {
-		font-family: var(--font-brand);
-		font-weight: 800;
-		font-size: 1.6rem;
-		line-height: 1.15;
+	.bad .stamp {
+		--c: var(--danger);
 	}
-	small {
-		padding: 0 1rem;
-		color: var(--ink-soft);
-		font-size: 0.95rem;
+	.pay {
+		display: flex;
+		justify-content: center;
+		gap: 0.8rem;
+		margin: 0.6rem -2rem 0;
+		color: var(--dw-band-ink);
+		font: 800 clamp(1.15rem, 5cqw, 1.5rem)/1 var(--font-brand);
 	}
-	.goal {
-		gap: 0.25rem;
-		padding-top: 1rem;
+	.pay span {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		animation: lift 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) calc(0.8s + var(--k) * 0.14s) both;
 	}
-	.goal > img {
-		width: 5rem;
-		height: 5rem;
+	.pay img {
+		width: 2.4rem;
+		height: 2.4rem;
 		object-fit: contain;
 	}
+	.goal {
+		display: grid;
+		width: min(20rem, 84cqw);
+		justify-items: center;
+		animation: lift 0.42s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+	}
 	.by {
-		border-radius: 0.4rem;
-		background: var(--edge);
-		padding: 0.1rem 0.6rem;
-		color: var(--surface);
-		font-weight: 800;
+		padding: 0.15rem 1rem;
+		font-size: 1.05rem;
+	}
+	.medal {
+		z-index: 1;
+		width: min(8rem, 34cqh);
+		margin: 0.3rem 0 -1.6rem;
+		animation: turn 0.6s cubic-bezier(0.3, 1.4, 0.5, 1) 0.15s both;
+	}
+	.what {
+		display: grid;
+		width: 100%;
+		justify-items: center;
+		gap: 0.25rem;
+		padding: 1.9rem 1.2rem 0.9rem;
+		text-align: center;
+	}
+	.what b {
+		font: 800 1.6rem/1.15 var(--font-brand);
 	}
 	.won {
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
-		margin-top: 0.5rem;
-		font-weight: 800;
-		font-size: 1.15rem;
+		margin-top: 0.3rem;
+		font: 800 1.15rem/1 var(--font-brand);
 	}
 	.won img {
-		width: 1.8rem;
+		width: 1.9rem;
 	}
-	@keyframes land {
+	@keyframes lift {
 		from {
 			opacity: 0;
-			scale: 1.5;
-			rotate: -4deg;
+			transform: translateY(1.4rem) scale(0.75);
+		}
+	}
+	@keyframes stamp {
+		from {
+			opacity: 0;
+			transform: translateX(-50%) rotate(-9deg) scale(2.4);
+		}
+	}
+	@keyframes spoil {
+		to {
+			filter: grayscale(0.9) brightness(0.75);
+		}
+	}
+	@keyframes turn {
+		from {
+			opacity: 0;
+			transform: rotateY(180deg) scale(0.5);
 		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.card {
-			animation: none;
+		.moment :global(*) {
+			animation-duration: 1ms !important;
+			animation-delay: 0ms !important;
 		}
 	}
 </style>

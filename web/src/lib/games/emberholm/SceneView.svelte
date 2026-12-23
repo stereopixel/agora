@@ -36,7 +36,7 @@
 		{pace}
 	/>
 {:else if scene.kind === 'landing'}
-	<LandingOverlay landing={scene.landing} shield={scene.shield} ms={scene.ms} {pace} {me} {name} />
+	<LandingOverlay landing={scene.landing} shield={scene.shield} ms={scene.ms} {me} {name} />
 {:else if scene.kind === 'card'}
 	<PlayedCard
 		dev={scene.dev}
@@ -44,6 +44,5 @@
 		seat={scene.seat}
 		who="{who(scene.seat)} played"
 		ms={scene.ms}
-		{pace}
 	/>
 {/if}

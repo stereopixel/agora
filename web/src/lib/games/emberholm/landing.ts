@@ -7,6 +7,8 @@ export interface Landing {
 	held: boolean;
 	/** Every seat's guard strength when it landed: every guard is idle after it. */
 	defenders: { seat: number; strength: number }[];
+	/** The active guards that made it up, strongest first within a seat. */
+	guards: { seat: number; rank: number }[];
 	/** Held: the strongest (a Shield for one, a progress card each when tied). */
 	winners: number[];
 	/** Lost: the weakest with a city to lose; each loses one. */
@@ -25,7 +27,10 @@ export function landingOf(
 		if (b?.city && !a?.metropolises.includes(c)) cities[b.owner]++;
 	});
 	const { fleet, island, held } = e;
-	const base = { fleet, island, held, defenders, winners: [], losers: [] };
+	const guards = (a?.guards ?? [])
+		.flatMap((g) => (g?.active ? [{ seat: g.owner, rank: g.rank }] : []))
+		.sort((x, y) => x.seat - y.seat || y.rank - x.rank);
+	const base = { fleet, island, held, defenders, guards, winners: [], losers: [] };
 	if (held) {
 		const best = Math.max(0, ...defenders.map((d) => d.strength));
 		const winners = best ? defenders.filter((d) => d.strength === best).map((d) => d.seat) : [];

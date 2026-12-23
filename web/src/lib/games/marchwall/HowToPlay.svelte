@@ -115,7 +115,7 @@
 
 <style>
 	.mw-learn :global(.art .frame) {
-		background: var(--mw-land) center / 60% repeat;
+		background: var(--mw-land) center / 600% repeat;
 	}
 	.pair {
 		display: flex;

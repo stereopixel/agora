@@ -20,8 +20,8 @@
 		moving: boolean;
 	}
 	let { view, transform, glide, moving }: Props = $props();
-	/** Board units one copy covers: the composer's `GRASS_SPAN`, so it matches the tiles. */
-	const SIZE = 80;
+	/** Board units one copy covers: the composer's `LAND_SPAN`, so its grass matches the tiles'. */
+	const SIZE = 800;
 	/** The steps the area is rounded out to: a multiple of `SIZE`, so the grass never shifts. */
 	const STEP = 4000;
 	const art = useArt('marchwall');

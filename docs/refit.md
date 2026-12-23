@@ -10,7 +10,7 @@ lessons still hold; its table and effects rules are replaced by the M17 standard
 | Table and UI  | `ui-standard.md`   | `design/table/` (`TableFrame`, `YourCard`, `SeatTile`, `TurnBar`, `MarginDock`, `spotlight.svelte.ts`)      |
 | What happened | `motion.md`        | `design/motion/` (`Director`, `MotionLayer`, `StoryControls`, `story.ts`)                                   |
 | Art           | `art-direction.md` | `art/kit/` (generated sheets: `kit.py`, `<game>.py`, `compose_<game>.py`, `guides.py`, `prompts/<game>.md`) |
-| Sound         | `audio.md`         | `lib/audio/` (`sfx`, `cue.ts` `voiceOf`/`outcomeCue`, `beds`), `web/scripts/sfx/`                           |
+| Sound         | `audio.md`         | `lib/audio/` (`sfx`, `cue.ts` `voiceOf`/`outcomeCue`, `music`), `web/scripts/sfx/`                          |
 
 Every table is on it. Use this for the next game, or to remake one again.
 
@@ -138,9 +138,8 @@ Follow `docs/ui-standard.md`. From the M16 work, still true for every table:
   to the latest view (a year's gong, the fanfare) waits with `Director.whenShown`.
 - Use `voiceOf(seat, me, seats)` for another seat's gain and pan, and `outcomeCue(won)` for the end.
   Don't write local copies.
-- Give each game an ambience and 3–4 music tracks in `BEDS`, keyed by `GameId`, with stable track
-  ids, played by `useStory`. Settings
-  offers the track choice on its own.
+- Give each game six or more music tracks that fit its world in `MUSIC`, with stable track ids
+  (`docs/audio.md`). `useStory` plays them, and Settings names the one playing.
 - Credit every clip in `art/audio/LICENSES.md`. Renders must be byte-identical twice
   (`-fflags +bitexact`).
 
@@ -153,7 +152,6 @@ Follow `docs/ui-standard.md`. From the M16 work, still true for every table:
   doesn't rebuild the board and refit the view.
 - **One context per board** (`setBoardPx`) instead of props threaded through every piece.
 - **Build the expensive thing once:**
-  - decoded ambience is cached;
   - a pack's manifest and sprite file are fetched together;
   - the audio format is worked out once.
 

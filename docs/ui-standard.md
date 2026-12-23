@@ -150,7 +150,8 @@ until the next thing they must see (`games/marchwall/camera.ts`).
 
 ### 7. What just happened is told as a story
 
-Each update becomes one story, played one player at a time (the others first, you last): cause,
+Each update becomes one story, played one player at a time (the others first, you last; one cause
+that pays several players pays them all at once): cause,
 then result, said in words in the bar. The table shows what the story has reached, and the
 game never waits for it: while a story plays, the table draws the update it tells, so the next
 scene (a new hand, the next prompt, the results) waits its turn. An update that also starts the next round is
@@ -399,50 +400,76 @@ Every painted card in every game is `design/GameCard.svelte`. A game's `CardFace
 
 What the user corrected in Quayside and Emberholm, as rules, each held by a tenet above:
 
-| Lesson                                                                                                  | Why                                                                  | Tenet |
-| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ----- |
-| No zoom or pan on a board that fits a wide screen; only phones move the map.                            | A fixed board is easier to read; zoom buttons were noise.            | 6     |
-| A see-through panel is see-through all over; only its main answer is solid.                             | Opaque parts on a clear panel hid the board and looked off.          | 5     |
-| No glow behind text on a solid fill.                                                                    | The halo blurred "Your side" when that tab was selected.             | 5, 9  |
-| An outline sits outside what it frames, never over it.                                                  | A white outline over tiles made them look broken.                    | 3     |
-| No predictions ("After this trade: +10,000").                                                           | They depend on moves still to come and are easy to get wrong.        | 12    |
-| A thing has one home and never moves between two.                                                       | Offers jumping between the panel and your side confused.             | 5, 12 |
-| Your side never resizes for something that comes and goes.                                              | Offers growing your sidebar moved everything under them.             | 1     |
-| Name a control for what it does ("See board", not "Peek").                                              | "Peek" didn't say what it did.                                       | 9     |
-| Closing an overlay (rules, a sheet) never asks to leave the table.                                      | Clicking outside the rules asked "Leave the table?".                 | 12    |
-| A secondary action that matters is a boxed button, not bare text.                                       | "Look closer at the game" didn't stand out.                          | 10    |
-| One story at a time; the next scene waits for it.                                                       | Next year's deeds showed during the payout.                          | 7     |
-| No trails between places; each business pays as its own step.                                           | Trails cluttered the board; one total told nothing.                  | 7     |
-| Sounds belong to the game's world, and climb with the amount.                                           | Casino chips suited no action in a harbour town.                     | 16    |
-| Your colour is named, and your pieces wear your badge.                                                  | Colours change every game, and players forgot theirs.                | 14    |
-| A hand over its limit turns red, and every hand with a limit says it ("5 / 4 max").                     | A player over the limit wasn't warned.                               | 13    |
-| Several actions open at once: light the buttons, mark the board only once one is pressed.               | Every spot marked at once was overwhelming, in any colour.           | 13    |
-| The button that starts your turn (Roll) is the biggest in the bar.                                      | It was small and easy to miss.                                       | 5     |
-| Every place you can act is marked, and the mark moves.                                                  | Static dashes were hard to spot at a glance.                         | 13    |
-| A refusal shows on the offer, on their card and in sound.                                               | A toast saying an offer was turned down was easy to miss.            | 15    |
-| The tutorial card sits beside the action, never on it, and waits for stories.                           | A corner card was far from what it described.                        | 17    |
-| No redundant labels ("Yours 1/3"), no stat boxes for one number, no progress chips on opponents.        | They took space and attention from what mattered.                    | 3     |
-| A card says what it does on the card itself; opening it shows the same card, larger.                    | A panel of text beside the card split one thing in two.              | 4     |
-| A good is its painted card wherever there is room for one (hand, trade, costs), not a coin.             | The small coins wasted the square and hid the art.                   | 4     |
-| A cost shows the actual cards to pay, big enough to count; ones you lack are softly greyed.             | Tiny, very faint coins hid the cost from new players.                | 3     |
-| Mockups and sketches come before building, and every part ends in a review page.                        | Each part was agreed from a mock first.                              | —     |
-| A piece going up falls in, and a label says who built what.                                             | Without comparing boards, nobody saw what had changed.               | 7     |
-| What a player receives stays by their card (picture, amount, name) until all are paid.                  | Cards flew past; who got what, and how much, was lost.               | 7     |
-| A change that decides the game gets its own moment over the board.                                      | A city track going up was only a number changing.                    | 7     |
-| Cards share one frame across games, on the art to its edge: name and cost, type, a half-clear text box. | Each game had its own border, and none fitted its painting.          | 4, 8  |
-| A player's sheet is wide enough not to scroll on a desktop, and see-through like the trade panel.       | It scrolled on a screen with room to spare.                          | 1, 8  |
-| When anything in a group will do, one edge runs round the group.                                        | Eight marked contracts are noise; none marked is a riddle.           | 13    |
-| Every overlay is in the table's theme, a player's sheet too (`PlayerSheet`).                            | It still opened in the old look.                                     | 8     |
-| A second tap on anything picked puts it back, planned cards too.                                        | A card added to the Edict stayed picked however often it was tapped. | 2     |
-| Cards lie side by side where there is room; a fan is for phones (`GameCard`'s `alone`).                 | A clumped hand on a wide screen hid the cards for nothing.           | 3     |
-| Everything pressable now has the one moving mark; once one is chosen, the others hold still.            | Actions, cards and rows gave no sign that they could be pressed.     | 13    |
-| While a place is asked for, the rest of the board is veiled.                                            | Marks alone were lost on a busy painting.                            | 13    |
-| A place can be tapped first: it lists what can be done there.                                           | Players look at the board before the buttons.                        | 5     |
-| Only this step's actions show; later ones are not greyed among them.                                    | A wall of greyed buttons hid the two that worked.                    | 13    |
-| A player's own board is its controls: a track, a minister, a price is the button for itself.            | Boards and buttons said the same thing twice, and neither had room.  | 12    |
-| Something that can be used several ways is tapped first, then asks which.                               | Tapping a card again to cycle its uses was guesswork.                | 5     |
-| A map is laid out for the stage it is on, and nothing that grows covers a road.                         | One fixed shape left bare sides, and trees hid the paths.            | 6     |
-| What is on your card is its own button (an Edict row, a building track), never repeated beside it.      | The same thing stood in three places.                                | 12    |
+| Lesson                                                                                                  | Why                                                                                                                                                            | Tenet |
+| ------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| No zoom or pan on a board that fits a wide screen; only phones move the map.                            | A fixed board is easier to read; zoom buttons were noise.                                                                                                      | 6     |
+| A see-through panel is see-through all over; only its main answer is solid.                             | Opaque parts on a clear panel hid the board and looked off.                                                                                                    | 5     |
+| No glow behind text on a solid fill.                                                                    | The halo blurred "Your side" when that tab was selected, and "You get" when stylesheets loaded in another order: `MarginDock` leaves solid grounds out itself. | 5, 9  |
+| An outline sits outside what it frames, never over it.                                                  | A white outline over tiles made them look broken.                                                                                                              | 3     |
+| No predictions ("After this trade: +10,000").                                                           | They depend on moves still to come and are easy to get wrong.                                                                                                  | 12    |
+| A thing has one home and never moves between two.                                                       | Offers jumping between the panel and your side confused.                                                                                                       | 5, 12 |
+| Your side never resizes for something that comes and goes.                                              | Offers growing your sidebar moved everything under them.                                                                                                       | 1     |
+| Name a control for what it does ("See board", not "Peek").                                              | "Peek" didn't say what it did.                                                                                                                                 | 9     |
+| Closing an overlay (rules, a sheet) never asks to leave the table.                                      | Clicking outside the rules asked "Leave the table?".                                                                                                           | 12    |
+| A secondary action that matters is a boxed button, not bare text.                                       | "Look closer at the game" didn't stand out.                                                                                                                    | 10    |
+| One story at a time; the next scene waits for it.                                                       | Next year's deeds showed during the payout.                                                                                                                    | 7     |
+| No trails between places; each business pays as its own step.                                           | Trails cluttered the board; one total told nothing.                                                                                                            | 7     |
+| One roll pays everyone at once.                                                                         | A step for each player was over ten seconds a roll.                                                                                                            | 7     |
+| What pops up over the board has no ruled box: `pop-tag`, `pop-sheet`.                                   | Framed labels over the board were ugly.                                                                                                                        | 7     |
+| Your side fits a tablet on its side (1024×768) without a scroll; what can be pressed stays 44px.        | Half the cards were out of sight under the actions.                                                                                                            | 1, 9  |
+| Sounds belong to the game's world, and climb with the amount.                                           | Casino chips suited no action in a harbour town.                                                                                                               | 16    |
+| Your colour is named, and your pieces wear your badge.                                                  | Colours change every game, and players forgot theirs.                                                                                                          | 14    |
+| A hand over its limit turns red, and every hand with a limit says it ("5 / 4 max").                     | A player over the limit wasn't warned.                                                                                                                         | 13    |
+| Several actions open at once: light the buttons, mark the board only once one is pressed.               | Every spot marked at once was overwhelming, in any colour.                                                                                                     | 13    |
+| The button that starts your turn (Roll) is the biggest in the bar.                                      | It was small and easy to miss.                                                                                                                                 | 5     |
+| Every place you can act is marked, and the mark moves.                                                  | Static dashes were hard to spot at a glance.                                                                                                                   | 13    |
+| A refusal shows on the offer, on their card and in sound.                                               | A toast saying an offer was turned down was easy to miss.                                                                                                      | 15    |
+| The tutorial card sits beside the action, never on it, and waits for stories.                           | A corner card was far from what it described.                                                                                                                  | 17    |
+| No redundant labels ("Yours 1/3"), no stat boxes for one number, no progress chips on opponents.        | They took space and attention from what mattered.                                                                                                              | 3     |
+| A card says what it does on the card itself; opening it shows the same card, larger.                    | A panel of text beside the card split one thing in two.                                                                                                        | 4     |
+| A good is its painted card wherever there is room for one (hand, trade, costs), not a coin.             | The small coins wasted the square and hid the art.                                                                                                             | 4     |
+| A cost shows the actual cards to pay, big enough to count; ones you lack are softly greyed.             | Tiny, very faint coins hid the cost from new players.                                                                                                          | 3     |
+| Mockups and sketches come before building, and every part ends in a review page.                        | Each part was agreed from a mock first.                                                                                                                        | —     |
+| A piece going up falls in, and a label says who built what.                                             | Without comparing boards, nobody saw what had changed.                                                                                                         | 7     |
+| What a player receives stays by their card (picture, amount, name) until all are paid.                  | Cards flew past; who got what, and how much, was lost.                                                                                                         | 7     |
+| A change that decides the game gets its own moment over the board.                                      | A city track going up was only a number changing.                                                                                                              | 7     |
+| Cards share one frame across games, on the art to its edge: name and cost, type, a half-clear text box. | Each game had its own border, and none fitted its painting.                                                                                                    | 4, 8  |
+| A player's sheet is wide enough not to scroll on a desktop, and see-through like the trade panel.       | It scrolled on a screen with room to spare.                                                                                                                    | 1, 8  |
+| When anything in a group will do, one edge runs round the group.                                        | Eight marked contracts are noise; none marked is a riddle.                                                                                                     | 13    |
+| Every overlay is in the table's theme, a player's sheet too (`PlayerSheet`).                            | It still opened in the old look.                                                                                                                               | 8     |
+| A second tap on anything picked puts it back, planned cards too.                                        | A card added to the Edict stayed picked however often it was tapped.                                                                                           | 2     |
+| Cards lie side by side where there is room; a fan is for phones (`GameCard`'s `alone`).                 | A clumped hand on a wide screen hid the cards for nothing.                                                                                                     | 3     |
+| Everything pressable now has the one moving mark; once one is chosen, the others hold still.            | Actions, cards and rows gave no sign that they could be pressed.                                                                                               | 13    |
+| While a place is asked for, the rest of the board is veiled.                                            | Marks alone were lost on a busy painting.                                                                                                                      | 13    |
+| A place can be tapped first: it lists what can be done there.                                           | Players look at the board before the buttons.                                                                                                                  | 5     |
+| Only this step's actions show; later ones are not greyed among them.                                    | A wall of greyed buttons hid the two that worked.                                                                                                              | 13    |
+| A player's own board is its controls: a track, a minister, a price is the button for itself.            | Boards and buttons said the same thing twice, and neither had room.                                                                                            | 12    |
+| Something that can be used several ways is tapped first, then asks which.                               | Tapping a card again to cycle its uses was guesswork.                                                                                                          | 5     |
+| A map is laid out for the stage it is on, and nothing that grows covers a road.                         | One fixed shape left bare sides, and trees hid the paths.                                                                                                      | 6     |
+| What is on your card is its own button (an Edict row, a building track), never repeated beside it.      | The same thing stood in three places.                                                                                                                          | 12    |
+
+## Pop-ups: what opens over a table
+
+Every one of them, by what it is for. If a new one fits none of these, it is probably a line in the
+bar.
+
+| It is…                           | It looks like…                                                                                                                               | Example                                                       |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **An event** (a story step)      | The real card or piece, large, with a stamp or a `pop-tag` on it. No box round it, and nothing said twice: the bar has the words.            | Driftwake's contract stamped Done; Marchwall's "Fits nowhere" |
+| **An amount** landing on someone | A `pop-tag` pill in their colour, on the thing that earned it.                                                                               | Quayside's payouts                                            |
+| **A thing to read** by a spot    | `pop-sheet`: paper, a few words, beside the spot and never on it.                                                                            | Marchwall's note on a feature                                 |
+| **A choice between things**      | The things themselves, drawn as on the board, not a list of their names.                                                                     | Briarwood's losses; Taproom's bonus cards                     |
+| **A choice about a place**       | `MarginDock` with `beside` set to that place: the panel goes to the other side when it would cover it.                                       | Briarwood's losses in a glade                                 |
+| **Cards to look through**        | A centred `Sheet size="l"` with every card whole in a grid, so nothing opens a second time. Several piles share one sheet under `SheetTabs`. | Briarwood's and Driftwake's piles                             |
+| **A player's side**              | `PlayerSheet` in a glass `Sheet`, wide enough on a computer to need no scrolling (two columns if it must).                                   | Driftwake's ship                                              |
+| **A scene** (a rare, big moment) | A painted scene over the board, acted by the game's own pieces.                                                                              | Emberholm's fleet landing                                     |
+
+- **Handlers read before they clear.** A `{@const}` in the markup is worked out again when what it
+  reads changes, so `peek = null; trade.start(s)` sends nothing. Act first, then close.
+- **Pieces keep their size.** A row of painted pieces in a button needs `h-auto!`: the button's
+  fixed height lets them spill over the next one.
+- **Checked:** `tenets.test.ts` ("a handler never clears…"); the rest by looking, at 390, 1024 and
+  1280 (`/design?s=…`).
 
 ## Themes and tiles
 
@@ -489,7 +516,10 @@ turn it is, how a story plays, how a card reads. What a game shows inside them i
 | `design/table/Stage.svelte`                                                      | The board's stage: the setting to every edge, the board fitted once, the `dock` slot.                     |
 | `design/GameCard.svelte`                                                         | A painted card, the same in every game ("A card" above).                                                  |
 | `design/table/PlayerSheet.svelte`                                                | A player's side opened from their card: points by source, what they hold and its limits, what they built. |
-| `design/motion/Receipt.svelte`, `design/motion/Callout.svelte`                   | What a player got, pinned to their card; who did what, pointing at the place.                             |
+| `design/motion/Receipt.svelte`, `design/motion/Callout.svelte`                   | What a player got, hung under their card; who did what, pointing at the place.                            |
+| `design/SheetTabs.svelte`                                                        | One sheet with several piles or players: a tab each, with its count and colour.                           |
+| `pop-tag`, `pop-sheet` (`app.css`)                                               | Everything that pops up over a board: words in a player's colour; something to read.                      |
+| `lowSide` (`design/table/placement.svelte.ts`)                                   | A tablet on its side or a low window: your side sits closer together (`max-height: 820px` in the styles). |
 | `design/table/PanZoom.svelte`                                                    | The camera: still on wide screens, pan and pinch on phones, `focus` for a story or a trade.               |
 | `design/table/YourCard.svelte`                                                   | Your own card: the frame, your colour, turn and score; each game writes its own line under the score.     |
 | `games/story.svelte.ts`                                                          | `useStory`: one `Director`, with the bots, the tutorial and the music waiting for it.                     |

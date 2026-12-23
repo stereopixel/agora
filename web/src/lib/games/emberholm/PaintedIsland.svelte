@@ -16,6 +16,7 @@
 	import { type Building, type IslandMap, type Terrain } from '#lib/engine/emberholm.js';
 	import { TRACKS, type AshView } from '#lib/engine/ashfleet.js';
 	import type { TideView } from '#lib/engine/tidewild.js';
+	import PayGlow from './PayGlow.svelte';
 	import PaintedTide from './tidewild/PaintedTide.svelte';
 	import { useArt } from '#lib/skins/art.js';
 	import { isLand } from './board.logic.js';
@@ -44,6 +45,8 @@
 		/** What the SVG shows, so the open sea covers all of it. */
 		view: { x: number; y: number; w: number; h: number };
 		rolled: number | null;
+		/** The hexes paying now, while the story tells it. */
+		paying: number[] | null;
 		poly: (h: number, scale: number) => string;
 		/** Ashfleet's pieces, when it's on. */
 		ash?: AshView | null;
@@ -62,6 +65,7 @@
 		piers,
 		view,
 		rolled,
+		paying,
 		poly,
 		ash = null,
 		tide = null
@@ -223,6 +227,14 @@
 		{#if tok}<Token x={hex.x} y={hex.y} n={tok} />
 		{/if}
 	{/each}
+
+	{#if paying}
+		<PayGlow
+			land={map.hexes.map((h) => h.index).filter((h) => isLand(terrain, h))}
+			hexes={paying}
+			{poly}
+		/>
+	{/if}
 
 	<!-- roads, then buildings over the corners they meet -->
 	{#each roads as owner, s (s)}

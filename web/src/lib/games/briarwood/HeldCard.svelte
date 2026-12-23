@@ -1,20 +1,15 @@
 <!-- A card another player just played, held up over the woods so everyone can read it (`story.ts`). -->
 <script lang="ts">
-	import { seatVar } from '#lib/design/table/seats.js';
+	import { paced } from '#lib/design/motion/paced.svelte.js';
+	import { litStyle } from '#lib/design/table/seats.js';
 	import CardFace from './CardFace.svelte';
 
-	let {
-		face,
-		seat,
-		who,
-		ms,
-		pace
-	}: { face: number; seat: number; who: string; ms: number; pace: number } = $props();
+	let { face, seat, who, ms }: { face: number; seat: number; who: string; ms: number } = $props();
 </script>
 
-<div class="over" aria-hidden="true">
-	<div class="played" style:--c={seatVar(seat)} style:--out="{ms / pace - 260}ms">
-		<span class="who">{who}</span>
+<div class="over" aria-hidden="true" {@attach paced}>
+	<div class="played" style="{litStyle(seat)}; --out: {ms - 260}ms">
+		<span class="who pop-tag">{who} played</span>
 		<div class="face"><CardFace {face} /></div>
 	</div>
 </div>
@@ -43,14 +38,9 @@
 		width: 100%;
 	}
 	.who {
-		border: 2px solid var(--shadow-ink);
-		border-left: 0.6rem solid var(--c);
-		border-radius: 0.4rem;
-		background: var(--surface);
-		padding: 0.1rem 0.6rem;
-		color: var(--ink);
-		font: 800 0.95rem/1.5 var(--font-brand);
-		box-shadow: 3px 3px 0 var(--shadow-ink);
+		padding: 0.15rem 0.9rem;
+		font-size: 1rem;
+		line-height: 1.5;
 	}
 	@keyframes enter {
 		0% {

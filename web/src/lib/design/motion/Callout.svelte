@@ -4,7 +4,7 @@
 	and measured again every frame, so it stays put as the board moves.
 -->
 <script lang="ts">
-	import { seatVar } from '../table/seats.js';
+	import { litStyle } from '../table/seats.js';
 	import { boxOf } from './box.js';
 	import type { Part } from './story.js';
 
@@ -35,12 +35,11 @@
 
 <div
 	class="callout"
-	style:--c={seatVar(part.seat)}
-	style:--in="{260 / pace}ms"
-	style:--out="{Math.max(0, part.ms - 220) / pace}ms"
+	class:pictured={!!part.img}
+	style="{litStyle(part.seat)}; --in: {260 / pace}ms; --out: {Math.max(0, part.ms - 220) / pace}ms"
 	use:point
 >
-	<span class="words">
+	<span class="words pop-tag">
 		{#if part.img}<img src={part.img} alt="" />{/if}
 		{part.text}
 	</span>
@@ -60,46 +59,55 @@
 	.words {
 		display: flex;
 		align-items: center;
-		gap: 0.45rem;
-		border: 2px solid var(--shadow-ink);
-		border-left: 0.6rem solid var(--c);
-		border-radius: 0.5rem;
-		background: var(--surface);
-		padding: 0.25rem 0.7rem 0.25rem 0.5rem;
-		color: var(--ink);
-		font: 800 1.05rem/1.2 var(--font-brand);
-		box-shadow: 3px 3px 0 var(--shadow-ink);
+		padding: 0.3rem 0.95rem;
+		font-size: 1.05rem;
+		line-height: 1.4;
+	}
+	/* the piece, on a disc of paper at the tag's end */
+	.pictured .words {
+		padding-left: 2.8rem;
 	}
 	img {
-		width: 2.1rem;
-		height: 2.1rem;
+		position: absolute;
+		top: 50%;
+		left: -0.35rem;
+		translate: 0 -50%;
+		box-sizing: border-box;
+		width: 2.7rem;
+		height: 2.7rem;
+		border-radius: 999px;
+		background: var(--surface);
+		padding: 0.3rem;
+		box-shadow: 0 0 0 2px var(--lit-tag);
 		object-fit: contain;
 	}
-	/* the pointer, over the box's own edge */
+	/* the pointer, in the tag's colour */
 	.callout::after {
 		position: absolute;
 		left: var(--tip, 50%);
-		bottom: -7px;
-		width: 12px;
-		height: 12px;
-		border: solid var(--shadow-ink);
-		border-width: 0 2px 2px 0;
-		background: var(--surface);
+		bottom: -8px;
+		border: 8px solid transparent;
+		border-top-color: var(--lit-tag);
+		border-bottom-width: 0;
 		content: '';
-		transform: translateX(-50%) rotate(45deg);
+		transform: translateX(-50%);
 	}
 	.callout:global(.below)::after {
-		top: -7px;
+		top: -8px;
 		bottom: auto;
-		border-width: 2px 0 0 2px;
+		border-top-width: 0;
+		border-bottom: 8px solid var(--lit-tag);
 	}
 	@media (max-width: 639.98px) {
 		.words {
 			font-size: 0.9rem;
 		}
+		.pictured .words {
+			padding-left: 2.3rem;
+		}
 		img {
-			width: 1.6rem;
-			height: 1.6rem;
+			width: 2.2rem;
+			height: 2.2rem;
 		}
 	}
 	@keyframes enter {

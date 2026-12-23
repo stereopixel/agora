@@ -31,9 +31,37 @@
 		/** Its height in pixels, for a camera to frame what it touches above it. */
 		height?: number;
 		tut?: string;
+		/** What it is about on the board (a selector): on a wide table it goes to the other side of it. */
+		beside?: string | null;
 	}
-	let { label, head, children, foot, wide, onclose, height = $bindable(0), tut }: Props = $props();
+	let {
+		label,
+		head,
+		children,
+		foot,
+		wide,
+		onclose,
+		height = $bindable(0),
+		tut,
+		beside = null
+	}: Props = $props();
 
+	let el = $state<HTMLElement>();
+	let left = $state(false);
+	/** Whether what it is about lies under the right-hand panel. Measured, as each map is its own. */
+	$effect(() => {
+		const panel = el;
+		if (!beside || !wide || !panel) return void (left = false);
+		const place = () => {
+			const about = document.querySelector(beside)?.getBoundingClientRect();
+			const room = panel.offsetParent?.getBoundingClientRect();
+			left = !!about && !!room && about.right > room.right - panel.offsetWidth - 24;
+		};
+		place();
+		// again once a map just opened, or gliding to it, has come to rest
+		const again = [80, 600].map((ms) => setTimeout(place, ms));
+		return () => again.forEach(clearTimeout);
+	});
 	let peeking = $state(false);
 	const typing = (t: EventTarget | null) =>
 		t instanceof HTMLElement &&
@@ -64,6 +92,8 @@
 <section
 	class="margin-dock"
 	class:wide
+	class:left
+	bind:this={el}
 	class:peeking
 	class:still={prefersReducedMotion.current}
 	aria-label={label}
@@ -125,21 +155,23 @@
 		box-shadow: var(--ui-panel-shadow);
 		transition: opacity 0.12s;
 	}
-	.margin-dock :global(*) {
+	/* loose letters over the paint carry a halo of the paper; anything on a solid ground (a label, a
+	   pressed tab, a main button, a painted card) has none, as it smears them. `:where` keeps this
+	   weaker than any part's own rule, whichever stylesheet loads last */
+	:global(
+		:where(.margin-dock)
+			:where(
+				*:not(
+					:is(.spot-tag, .btn-primary, .btn-accent, .game-card, [aria-pressed='true']),
+					:is(.spot-tag, .btn-primary, .btn-accent, .game-card, [aria-pressed='true']) *
+				)
+			)
+	) {
 		text-shadow:
 			0 0 1px var(--surface),
 			0 0 2px var(--surface),
 			0 0 3px var(--surface),
 			0 0 6px var(--surface);
-	}
-	/* a painted card brings its own ground under its name */
-	.margin-dock :global(.game-card *) {
-		text-shadow: none;
-	}
-	/* the main answer is solid, and its letters need no halo */
-	.margin-dock :global(:is(.btn-primary, .btn-accent)),
-	.margin-dock :global(:is(.btn-primary, .btn-accent) *) {
-		text-shadow: none;
 	}
 	.margin-dock :global(:is(.btn-secondary, .btn-ghost)) {
 		background: var(--dock-fill);
@@ -159,6 +191,9 @@
 		inset: 0.5rem 0.5rem auto auto;
 		width: clamp(18rem, 26%, 20rem);
 		max-height: calc(100% - 1rem);
+	}
+	.margin-dock.wide.left {
+		inset: auto auto 0.5rem 0.5rem;
 	}
 	.margin-dock.peeking {
 		opacity: 0.06;

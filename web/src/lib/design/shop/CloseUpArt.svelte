@@ -19,16 +19,6 @@
 	aria-label={alt}
 	aria-hidden={alt ? undefined : 'true'}
 >
-	{#if scene.back}
-		<image
-			href={scene.back}
-			x={v[0]}
-			y={v[1]}
-			width={v[2]}
-			height={v[3]}
-			preserveAspectRatio="xMidYMid slice"
-		/>
-	{/if}
 	{#each scene.pics as p, i (i)}
 		<image
 			href={p.src}

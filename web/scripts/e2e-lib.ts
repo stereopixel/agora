@@ -115,6 +115,12 @@ export async function launch(): Promise<Browser> {
 }
 
 /** A new page in `ctx` whose `/config.js` is `config` (the runtime config the script picks). */
+const missing = new Set<string>();
+/** Throws if any page asked for a painted picture that isn't there. */
+function missingArt() {
+	if (missing.size) throw new Error(`pictures that don't exist: ${[...missing].join(', ')}`);
+}
+
 export async function newPage(ctx: BrowserContext, config: object, name = ''): Promise<Page> {
 	const page = await ctx.newPage();
 	const body = `window.__AGORA_CONFIG = ${JSON.stringify(config)};`;
@@ -127,7 +133,16 @@ export async function newPage(ctx: BrowserContext, config: object, name = ''): P
 	const who = name ? `${name}: ` : '';
 	page.on('pageerror', (e) => log(`${who}page error: ${(e as Error).message}`));
 	page.on('console', (m) => {
-		if (m.type() === 'error' || m.type() === 'warn') log(`${who}console ${m.type()}: ${m.text()}`);
+		if (m.type() === 'error' || m.type() === 'warn') {
+			// a failed load says only "404": name the file
+			const at = m.text().startsWith('Failed to load') ? ` ${m.location().url ?? ''}` : '';
+			log(`${who}console ${m.type()}: ${m.text()}${at}`);
+		}
+	});
+	// a picture that doesn't exist is a hole on the table: the run fails (`missingArt`)
+	page.on('response', (r) => {
+		const path = new URL(r.url()).pathname;
+		if (r.status() === 404 && /^\/art(-sets)?\//.test(path)) missing.add(path);
 	});
 	return page;
 }
@@ -155,6 +170,7 @@ export async function run(main: () => Promise<void>, onFail?: () => Promise<void
 	let failed = false;
 	try {
 		await main();
+		missingArt();
 		log('PASS');
 	} catch (e) {
 		failed = true;

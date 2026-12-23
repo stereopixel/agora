@@ -58,6 +58,12 @@ refit starts on the kit.
 - **Unused items:** an item painted but never used is named `None` in its sheet's list, so it isn't
   saved. A sheet with no used item is deleted, along with its prompt.
 
+## A set worth buying
+
+A paid set must be its own place at playing size and play as well as the free one. The gates, the order
+of work and what to change in each game are in **`docs/art-sets.md`**; `just art-judge <game>` measures the
+colours. A set's colours can be changed after painting, per part, in `kit.GRADE`.
+
 ## Skins: the same sheets in another style
 
 A skin is one whole art set and a table theme, for the room (everyone at the table sees it).

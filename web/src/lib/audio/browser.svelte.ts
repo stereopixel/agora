@@ -2,6 +2,7 @@
  * The browser's player: WebAudio, this browser's sound settings, unlocked by the first tap or key.
  */
 import { prefs } from '../prefs.svelte.js';
+import { UI_TRIM } from './levels.js';
 import { Sfx } from './sfx.js';
 import { webAudioBackend } from './webaudio.js';
 
@@ -9,8 +10,6 @@ let shared: Sfx | null = null;
 
 /** Whether a tap or key has let this page play audio yet. */
 export const audio = $state({ unlocked: false });
-
-/** The format this browser plays: Ogg Vorbis where it can, MP3 otherwise (Safari). */
 
 /** The browser's player (made on first use; the first tap or key unlocks it). */
 export function sfx(): Sfx {
@@ -25,8 +24,8 @@ export function sfx(): Sfx {
 			bytes: async (url) => (await fetch(url)).arrayBuffer()
 		},
 		enabled: () => prefs.sound,
-		volume: () => prefs.volume,
-		mix: (bus) => prefs.mix[bus]
+		volume: () => prefs.effects,
+		mix: (bus) => (bus === 'ui' ? UI_TRIM : 1)
 	});
 	if (typeof window !== 'undefined') {
 		const unlock = () => {

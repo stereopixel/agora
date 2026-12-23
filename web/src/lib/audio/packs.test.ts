@@ -42,12 +42,7 @@ for (const [pack, ids] of [
 		});
 	});
 
-test('the long loops are within their budgets', () => {
-	const size = (p: string) => Bun.file(join(dir, '..', p)).size;
-	for (const ext of ['ogg', 'mp3']) {
-		expect(size(`sfx/briarwood/amb.${ext}`)).toBeLessThan(1_000_000);
-		expect(size(`music/briarwood/glade.${ext}`)).toBeLessThan(3_000_000);
-	}
+test('packs are within their budget', () => {
 	for (const pack of ['ui', 'briarwood'])
-		expect(size(`sfx/${pack}/${pack}.ogg`)).toBeLessThan(600_000);
+		expect(Bun.file(join(dir, pack, `${pack}.ogg`)).size).toBeLessThan(600_000);
 });

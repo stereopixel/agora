@@ -86,6 +86,34 @@
 		height: 2rem;
 		align-items: center;
 		gap: 0.7rem;
+		container-type: inline-size;
+	}
+	/* four rivals on a tablet: smaller, so nothing runs out of the card */
+	@media (max-width: 1100px) {
+		.side {
+			gap: 0.3rem;
+		}
+	}
+	@container (max-width: 10.5rem) {
+		/* the Edict's four columns touch, to leave the suits their size */
+		.side > .column {
+			flex: 1 1 auto;
+			gap: 0.05rem;
+			margin-left: -0.15rem;
+			padding-left: 0.15rem;
+		}
+		.column > :global(:is(img, svg)) {
+			width: 14px;
+		}
+		.fact:not(.column) {
+			gap: 0.05rem;
+			font-size: 0.78rem;
+		}
+		.fact:not(.column) :global(:is(img, svg)) {
+			width: 15px;
+			height: 18px;
+			object-fit: contain;
+		}
 	}
 	.fact {
 		display: inline-flex;

@@ -49,6 +49,11 @@ export interface PromptCtx {
 	ashStatus: () => Status;
 }
 
+/** A2.4: Ashfleet's second placement is a city. */
+export const placesCity = (pub: PublicView) =>
+	!!pub.ashfleet && pub.phase === 'opening' && (pub.openingStep ?? 0) >= pub.seats;
+const placing = (pub: PublicView) => (placesCity(pub) ? 'city' : 'settlement');
+
 const phaseOf = (c: PromptCtx) => c.pub.phase;
 
 /** "You can afford: road or city"; past three, how many. */
@@ -72,10 +77,14 @@ export function hintOf(c: PromptCtx): string {
 	switch (phaseOf(c)) {
 		case 'opening':
 			if (!c.opening)
-				return 'Each player places a settlement and a road, then a second pair in reverse order.';
+				return c.isAsh
+					? 'Each player places a settlement and a road, then a city and a road in reverse order.'
+					: 'Each player places a settlement and a road, then a second pair in reverse order.';
 			return c.openingCorner === null
-				? 'Tap a marked corner. Settlements need at least two sides between them.'
-				: `Tap a marked side next to your settlement.${c.routeChoice ? ' Switch to a ship with the button.' : ''}`;
+				? placesCity(c.pub)
+					? 'Tap a marked corner. The hexes around it pay you a card each now.'
+					: 'Tap a marked corner. Settlements need at least two sides between them.'
+				: `Tap a marked side next to your ${placing(c.pub)}.${c.routeChoice ? ' Switch to a ship with the button.' : ''}`;
 		case 'roll':
 			if (c.myTurn)
 				return c.canClaim
@@ -120,7 +129,7 @@ export function stepsOf(c: PromptCtx): TrackPhase[] {
 	if (phase === 'opening') {
 		const v = c.openingCorner === null;
 		return [
-			{ label: 'Settlement', state: v ? 'now' : 'done' },
+			{ label: placesCity(c.pub) ? 'City' : 'Settlement', state: v ? 'now' : 'done' },
 			{ label: c.isTide ? 'Road or ship' : 'Road', state: v ? undefined : 'now' }
 		];
 	}
@@ -151,12 +160,14 @@ export function statusOf(c: PromptCtx): Status {
 			if (c.opening)
 				return turn(
 					c.openingCorner === null
-						? `Place your ${(pub.openingStep ?? 0) < pub.seats ? 'first' : 'second'} settlement`
+						? placesCity(pub)
+							? 'Place your city'
+							: `Place your ${(pub.openingStep ?? 0) < pub.seats ? 'first' : 'second'} settlement`
 						: c.isTide
 							? `Now its ${c.seaRoute ? 'ship' : 'road'}: pick a side`
 							: 'Now its road: pick a side'
 				);
-			return wait(`${cur} is placing a settlement`);
+			return wait(`${cur} is placing a ${placing(pub)}`);
 		case 'roll': {
 			if (myTurn) return turn(c.canClaim ? 'You can win: show your relics' : 'Your turn: roll');
 			const ash = pub.ashfleet;

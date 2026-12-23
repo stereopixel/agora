@@ -1,5 +1,6 @@
 <!-- A battle's roll over its glade (`story.ts`): the hits each side deals, in its colour, attacker first. -->
 <script lang="ts">
+	import { paced } from '#lib/design/motion/paced.svelte.js';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import { R } from '../board.logic.js';
 
@@ -17,7 +18,12 @@
 	} = $props();
 </script>
 
-<g transform="translate({x} {y - R * 0.15})" aria-hidden="true" pointer-events="none">
+<g
+	transform="translate({x} {y - R * 0.15})"
+	aria-hidden="true"
+	pointer-events="none"
+	{@attach paced}
+>
 	{#each hits as n, k (k)}
 		<g transform="translate({k ? 52 : -52} 0)">
 			<g class="die" class:second={k}>

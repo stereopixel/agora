@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-	import { seatVar } from '../table/seats.js';
+	import { litStyle } from '../table/seats.js';
 	import { boxOf } from './box.js';
 	import { LIFT, drawDie, drawShadow, mul, turn, type DieLook, type Rgb } from './dice3d.js';
 	import { leaveTo } from './leave.js';
@@ -139,8 +139,8 @@
 		use:leaveTo={{ to, at: (ms - 420) / pace, ms: 400 / pace }}
 	>
 		{#each throws as t (t.seat)}
-			<div class="throw" style:--c={seatVar(t.seat)}>
-				<span class="said" class:landed>
+			<div class="throw" style={litStyle(t.seat)}>
+				<span class="said pop-tag" class:landed>
 					<span class="who">{t.who}</span>
 					<b class="total" class:hot={t.hot}>{t.total}</b>
 				</span>
@@ -202,15 +202,7 @@
 		display: flex;
 		align-items: center;
 		gap: 0.7rem;
-		border: 2px solid var(--shadow-ink);
-		border-left: 0.7rem solid var(--c);
-		border-radius: 0.6rem;
-		background: var(--surface);
-		padding: 0.15rem 0.35rem 0.15rem 0.8rem;
-		color: var(--ink);
-		font-family: var(--font-brand);
-		font-weight: 800;
-		box-shadow: 4px 4px 0 var(--shadow-ink);
+		padding: 0.25rem 0.3rem 0.25rem 1.2rem;
 		visibility: hidden;
 	}
 	.said.landed {
@@ -222,10 +214,10 @@
 	}
 	.total {
 		min-width: 3.4rem;
-		border-radius: 0.4rem;
-		background: var(--ink);
-		padding: 0 0.6rem;
-		color: var(--surface);
+		border-radius: 999px;
+		background: var(--surface);
+		padding: 0 0.7rem;
+		color: var(--ink);
 		font-size: 2.6rem;
 		line-height: 1.15;
 		text-align: center;

@@ -41,16 +41,36 @@ const step = (id: string, seat: number, o: Partial<Step> = {}): Step => ({
 });
 const story = (...steps: Step[]): Story => ({ steps, summary: 'All of it' });
 
-function director(motion = true) {
+function director(motion = true, speed = 1) {
 	const c = fakeClock();
 	const cues: string[] = [];
 	const d = new Director({
 		motion: () => motion,
+		speed: () => speed,
 		clock: c.clock,
 		cue: (cs) => cues.push(...cs.map((x) => x.id))
 	});
 	return { d, ...c, cues };
 }
+
+describe("the player's own speed", () => {
+	test('slow and fast stretch every step, and 2× still doubles it', () => {
+		for (const [speed, ms] of [
+			[0.5, 2000],
+			[2, 500]
+		]) {
+			const { d, advance } = director(true, speed);
+			d.play(story(step('a', 0), step('b', 1)));
+			expect(d.pace).toBe(speed);
+			advance(ms - 1);
+			expect(d.step?.id).toBe('a');
+			advance(1);
+			expect(d.step?.id).toBe('b');
+			d.toggleFast();
+			expect(d.pace).toBe(speed * 2);
+		}
+	});
+});
 
 describe('story helpers', () => {
 	test('the others after you go first, you last', () => {

@@ -15,12 +15,8 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
-	import Icon from '#lib/design/Icon.svelte';
-	import PlayerSheet from '#lib/design/table/PlayerSheet.svelte';
-	import Sheet from '#lib/design/Sheet.svelte';
-	import PanZoom from '#lib/design/table/PanZoom.svelte';
-	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
 	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
+	import { lowSide } from '#lib/design/table/placement.svelte.js';
 	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import type { ActionItem } from '#lib/design/action.js';
@@ -31,11 +27,9 @@
 	import { prefs } from '#lib/prefs.svelte.js';
 	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import {
-		DEV_NAMES,
 		GOODS,
 		RESOURCES,
 		ZERO,
-		mapOf,
 		total,
 		type Action,
 		type Counts,
@@ -44,13 +38,12 @@
 		type PrivateView,
 		type PublicView
 	} from '#lib/engine/emberholm.js';
-	import { HELD_LIMIT, PROGRESS_NAMES, TRACK_NAMES } from '#lib/engine/ashfleet.js';
+	import { HELD_LIMIT } from '#lib/engine/ashfleet.js';
 	import { gameInfo } from '#lib/engine/index.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
 	import { sfx } from '#lib/audio/browser.svelte.js';
 	import { since } from '../events.js';
-	import type { KeepOut, View } from '../fit.js';
 	import { News } from '../news.svelte.js';
 	import { Offers } from '../offers.svelte.js';
 	import PlayersPanel from '../PlayersPanel.svelte';
@@ -58,16 +51,19 @@
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { watchChange } from '../changes.svelte.js';
-	import { list, wait, work, type Status } from '../watch.svelte.js';
-	import { actionItems as itemsOf, leftOf } from './actions.js';
+	import { leftOf } from './actions.js';
+	import { Asking } from './asking.svelte.js';
+	import { buildRows } from './builds.js';
+	import { cardsOf } from './cards.js';
+	import { tradeLit } from './lit.js';
+	import LogPanel from './LogPanel.svelte';
+	import Peek from './Peek.svelte';
+	import Sea from './Sea.svelte';
 	import Answers from './Answers.svelte';
 	import Chooser from './Chooser.svelte';
 	import Bank from './Bank.svelte';
-	import Board from './Board.svelte';
-	import type { Geometry } from './Board.types.js';
 	import BuildList from './BuildList.svelte';
-	import { guardName } from './explain.js';
-	import HandCards, { type HeldCard } from './Hand.svelte';
+	import HandCards from './Hand.svelte';
 	import { Hand } from './hand.svelte.js';
 	import { heldView, landedOf } from './held.js';
 	import HexThumb from './HexThumb.svelte';
@@ -76,43 +72,29 @@
 	import { Moves } from './moves.svelte.js';
 	import { newsOf } from './news.js';
 	import OfferList from './OfferList.svelte';
-	import { DEV_ART } from './panel.js';
-	import { hintOf, statusOf, stepsOf, type PromptCtx } from './prompt.js';
-	import { piecePicFor } from './panel.js';
 	import ReadCards from './ReadCards.svelte';
 	import Reference from './Reference.svelte';
-	import { gateOf, rollKeyOf, rollLabel } from './roll.js';
 	import Rules from './Rules.svelte';
-	import SceneView from './SceneView.svelte';
 	import PlayerTile from './PlayerTile.svelte';
 	import YourSeat from './YourSeat.svelte';
-	import SeaHud from './SeaHud.svelte';
 	import { PACK } from './sounds.js';
-	import { readyGuards } from './marks.js';
-	import StoryMarks from './StoryMarks.svelte';
 	import { isOwn, storyFor, type Scene, type Seen } from './story.js';
 	import {
-		ASK_WAITING,
-		askTurn,
 		breakdownRows,
 		eventText as eventTextOf,
 		lastDoneOf,
 		urgency,
 		type LogCtx
 	} from './table.logic.js';
-	import type { TableUi } from './table-ui.js';
 	import TradeDock from './TradeDock.svelte';
 	import { Trade } from './trade.svelte.js';
 	import { gameTrend } from './trend.js';
 	import { Tutor } from './tutor.svelte.js';
-	import YourBadges from './YourBadges.svelte';
 	import { AshUi } from './ashfleet/controller.svelte.js';
 	import Guards from './ashfleet/Guards.svelte';
-	import { ashNote } from './ashfleet/note.js';
-	import { cardWhy, palisadeWhy, raiseWhy, type AshCtx } from './ashfleet/reasons.js';
+	import { type AshCtx } from './ashfleet/reasons.js';
 	import Tracks from './ashfleet/Tracks.svelte';
 	import { TideUi } from './tidewild/controller.svelte.js';
-	import SeaLayer from './tidewild/SeaLayer.svelte';
 
 	interface Props extends TableProps<Action> {
 		/** Ashfleet, on a phone: open on the Cities tab (the design prototype). */
@@ -138,7 +120,7 @@
 		voteKick,
 		skins
 	}));
-	const { name, who, isBot, online, avatar } = watch;
+	const { name, who } = watch;
 
 	const snap = $derived(rs.snapshot);
 	const me = $derived(watch.me);
@@ -280,10 +262,7 @@
 		tideUi
 	);
 	const pending = moves.pending;
-	const main = $derived(moves.main);
 	const picking = $derived(moves.picking);
-	const opening = $derived(moves.opening);
-	const routeChoice = $derived(moves.routeChoice);
 	/** Your hand: discards, development cards, ember-vein picks. */
 	const held = new Hand({
 		pub: () => pub,
@@ -327,22 +306,14 @@
 	/** An offer card you point at. */
 	let pointed = $state<Offer | null>(null);
 	/** What a trade would take from your hand, lit on those cards. */
-	const lit = $derived.by(() => {
-		const out = new Map<number, { seat: number; text: string }>();
-		const mark = (counts: readonly number[], seat: number) =>
-			counts.forEach((n, r) => n && out.set(r, { seat, text: `Give ${n}` }));
-		if (trade.open) {
-			if (!trade.bank) mark(trade.give, trade.partner ?? me);
-			else if (trade.bankGive !== null)
-				out.set(trade.bankGive, { seat: me, text: `Give ${trade.ratios[trade.bankGive]}` });
-			return out;
-		}
-		const o = pointed ?? (wide ? offers.open : null);
-		if (o && o.from === me) mark(o.gives, o.to ?? me);
-		else if (o && (o.to === me || (o.to === null && offers.waitingOn.has(o.id))))
-			mark(o.want, o.from);
-		return out;
-	});
+	const lit = $derived(
+		tradeLit({
+			trade,
+			offer: pointed ?? (wide ? offers.open : null),
+			waitingOn: offers.waitingOn,
+			me
+		})
+	);
 
 	const tutor = new Tutor(() => ({
 		openingCorner: moves.openingCorner,
@@ -360,9 +331,7 @@
 		if (want) untrack(() => (tab = want));
 	});
 
-	const book = trade.book;
 	const second = $derived(trade.second);
-	const lastRoll = $derived(pub?.dice ? pub.dice[0] + pub.dice[1] : null);
 
 	// ---- the players' mats ----------------------------------------------------------------------
 
@@ -390,144 +359,48 @@
 	const ashCtx = $derived<AshCtx | null>(
 		pub?.ashfleet ? { pub, me, have: purse, busy: rs.busy, myTurn, moves: ashUi.moves } : null
 	);
-	const waitNames = $derived(watch.waiting.map(name));
-	/** A7: what the table waits on in Ashfleet, for you or for others. */
-	function ashStatus(others: string): Status {
-		const a = ashUi.ask;
-		if (a) return askTurn(a, name);
-		const what = ash?.ask?.type;
-		return wait(`Waiting for ${others} ${ASK_WAITING[what ?? ''] ?? ''}`.trim());
-	}
-	const promptCtx = $derived.by((): PromptCtx | null => {
-		if (!pub) return null;
-		const others = list(waitNames);
-		return {
-			pub,
-			me,
-			myTurn,
-			busy: rs.busy,
-			isAsh,
-			isTide,
-			second,
-			pending: pending.last?.label ?? null,
-			picking: picking?.prompt ?? null,
-			opening,
-			openingCorner: moves.openingCorner,
-			routeChoice,
-			seaRoute: moves.seaRoute,
-			mode: moves.mode,
-			guard: pickedGuard
-				? {
-						name: guardName(pickedGuard.rank, pickedGuard.active).toLowerCase(),
-						active: pickedGuard.active,
-						idle: !readyGuards(ashUi.moves).includes(ashUi.picked!)
-					}
-				: null,
-			composing: trade.open,
-			buildable: actionItems.filter((a) => !a.why).map((a) => a.label),
-			canClaim,
-			owe,
-			handLimit: handLimitOf(pub, me),
-			robberPicking: moves.robberHex !== null,
-			veinOwed,
-			toMe: book.toMe.length,
-			toMeByName: book.toMe.some((o) => o.to === me),
-			pickLine: book.pickLine,
-			heldProgress: priv?.ashfleet?.held.length ?? 0,
-			others,
-			name,
-			ashStatus: () => ashStatus(others)
-		};
-	});
-	const steps = $derived(promptCtx ? stepsOf(promptCtx) : []);
-	const prompt = $derived.by((): Status => {
-		const shared = watch.activityStatus(!!pub, {
-			shuffling: phase === 'laying' ? 'Shuffling the development cards' : 'Shuffling a hand',
-			revealing: phase === 'laying' ? 'Dealing' : 'Showing cards',
-			drawing: phase === 'laying' ? 'Laying out the island' : 'Rolling'
-		});
-		if (shared || !promptCtx) return shared ?? work('Setting up the table');
-		return statusOf(promptCtx);
-	});
-	/** The bar: the story's step while one is told, else what the table needs now. */
-	const status = $derived.by((): Status => {
-		if (telling && director.step) return wait(director.step.title);
-		return director.note && prompt.tone !== 'turn' ? wait(director.note) : prompt;
-	});
-	const hint = $derived.by(() => {
-		if (telling && director.step) return director.step.sub ?? '';
-		if (director.note) return prompt.tone === 'turn' ? director.note : '';
-		return promptCtx ? hintOf(promptCtx) : '';
-	});
+	const asking = new Asking(() => ({
+		watch,
+		director,
+		telling,
+		pub,
+		me,
+		myTurn,
+		moves,
+		ashUi,
+		trade,
+		held,
+		guard: pickedGuard,
+		buildable: actionItems.filter((a) => !a.why).map((a) => a.label),
+		heldProgress: priv?.ashfleet?.held.length ?? 0
+	}));
+	const status = $derived(asking.status);
+	const steps = $derived(asking.steps);
 
-	const actionItems = $derived.by((): ActionItem[] => {
-		if (!pub || !priv) return [];
-		const goal = tide?.goal;
-		const solo = (keep: TableUi | null, go: () => void) => () => (moves.solo(keep), go());
-		return itemsOf({
-			// while a scene is told, what you can build is what it was before the roll
-			phase: caughtUp ? phase : 'roll',
-			myTurn: pub.current === me && phase !== 'over',
-			main,
-			busy: rs.busy,
-			have: purse,
-			canBuy: can('buy'),
-			isAsh,
-			isTide,
-			mode: moves.mode,
-			targets: (m) => moves.targetsFor(m),
-			startMode: (m) => tutor.guard('mode', m, () => moves.startMode(m)),
-			buy: () => tutor.guard('buy', true, () => moves.buy(), true),
-			ash: ashCtx && {
-				raise: { why: raiseWhy(ashCtx), go: solo(ashUi, () => ashUi.raise()) },
-				palisade: { why: palisadeWhy(ashCtx), go: solo(ashUi, () => ashUi.palisade()) },
-				raising: ashUi.target?.kind === 'raise',
-				placing: ashUi.target?.kind === 'palisade'
-			},
-			tide: isTide
-				? {
-						canShip: tideUi.canShip,
-						canMove: tideUi.movable.length > 0,
-						canWork: tideUi.canWork,
-						raidable: tideUi.raidHexes.length > 0,
-						goal: goal?.goal === 'works' || goal?.goal === 'keeps' ? goal.goal : null,
-						raided: goal?.goal === 'keeps' ? !!goal.raided : false,
-						target: tideUi.target?.kind ?? null,
-						ship: solo(tideUi, () => tideUi.ship()),
-						move: solo(tideUi, () => tideUi.move()),
-						work: solo(null, () => tideUi.work()),
-						raid: solo(tideUi, () => tideUi.raid())
-					}
-				: null
-		});
-	});
+	/** Every row of the Build list. While a scene is told, what you can build is what it was before the roll. */
+	const actionItems = $derived.by((): ActionItem[] =>
+		pub && priv
+			? buildRows({
+					pub,
+					me,
+					phase: caughtUp ? phase : 'roll',
+					busy: rs.busy,
+					have: purse,
+					canBuy: can('buy'),
+					isTide,
+					ash: ashCtx,
+					moves,
+					ashUi,
+					tideUi,
+					tutor
+				})
+			: []
+	);
 
 	/** How many of each piece you have left to build. */
 	const left = $derived(pub ? leftOf(pub, me, ashCtx) : {});
 	/** Your development cards, or Ashfleet's progress cards. */
-	const cards = $derived.by((): HeldCard[] => {
-		if (!priv) return [];
-		if (ashCtx)
-			return (priv.ashfleet?.held ?? []).map((h) => {
-				const kind = h.kind;
-				return {
-					id: h.card,
-					art: kind ?? 'back-science',
-					name: kind ? PROGRESS_NAMES[kind] : '?',
-					play: !cardWhy(ashCtx, h.card, kind),
-					onopen: kind ? () => (ashUi.viewing = { card: h.card, kind }) : undefined
-				};
-			});
-		return priv.devs.map((d) => ({
-			id: d.card,
-			art: d.dev ? DEV_ART[d.dev] : 'back',
-			name: d.dev ? DEV_NAMES[d.dev] : '?',
-			play: held.playable(d),
-			fresh: d.fresh,
-			tut: d.dev ? `dev:${d.dev}` : undefined,
-			onopen: d.dev ? () => tutor.guard('dev', d.dev!, () => (held.viewingDev = d.card)) : undefined
-		}));
-	});
+	const cards = $derived(priv ? cardsOf({ priv, ash: ashCtx, ashUi, held, tutor }) : []);
 	const sections = $derived<FrameSection[]>([
 		{
 			id: 'hand',
@@ -561,13 +434,6 @@
 	});
 	const eventText = (e: Event) => eventTextOf(e, logCtx);
 	const lastDone = $derived(lastDoneOf(pub?.events ?? [], who, eventText));
-	const log = $derived(
-		(pub?.events ?? [])
-			.map((e, i) => ({ key: i, text: eventText(e) }))
-			.filter((x) => x.text)
-			.reverse()
-			.slice(0, 40)
-	);
 
 	// ---- the end -------------------------------------------------------------------------------
 
@@ -576,11 +442,6 @@
 	let looking = $state(false);
 	const breakdown = $derived(pub?.finalPoints ? breakdownRows(pub, seats) : []);
 
-	/** What floats in the sea's corners. */
-	let hud = $state<KeepOut[]>([]);
-	/** The dice are tumbling over the board: the ones beside it wait for them to land. */
-	const tumbling = $derived(scene?.kind === 'roll' && director.held.has('dice'));
-	const gate = $derived(gateOf(pub ?? null));
 	/** Ashfleet asks something that isn't answered on the board. */
 	const ashChooser = $derived(
 		!!ashUi.choice || (!!ashUi.ask && (!moves.boardAsk || ashUi.ask.type === 'recruit'))
@@ -624,7 +485,7 @@
 		slim
 		stacked={short}
 		headline={status.text}
-		{hint}
+		hint={asking.hint}
 		tone={status.tone}
 		seats={!telling && !director.note && status.tone === 'wait' && !pickedGuard
 			? watch.waiting
@@ -712,7 +573,13 @@
 				cardsMax={isAsh ? HELD_LIMIT : null}
 			/>
 		{:else if id === 'build'}
-			<BuildList items={actionItems} {left} have={purse} seat={me} compact={isAsh && wide} />
+			<BuildList
+				items={actionItems}
+				{left}
+				have={purse}
+				seat={me}
+				compact={wide && (isAsh || (lowSide.current && actionItems.length > 5))}
+			/>
 			{#if ashCtx && wide && !seaRoomy}
 				<div class="mt-2"><Tracks ui={ashUi} ctx={ashCtx} {name} list /></div>
 			{/if}
@@ -769,116 +636,34 @@
 	{/if}
 {/snippet}
 
-{#snippet overBoard()}
-	<span class="bank" data-bank></span>
-	{#if director.boardPart && scene}
-		{#key director.boardPart.id}
-			<SceneView {scene} {me} {who} {name} pace={director.pace} />
-		{/key}
-	{/if}
-{/snippet}
-
-{#snippet pieces(geo: Geometry)}
-	{#if pub}
-		<YourBadges {geo} buildings={pub.buildings} {me} avatar={avatar(me)} />
-		{#key director.boardPart?.id}<StoryMarks {geo} {scene} pace={director.pace} />{/key}
-		{#if tide}<SeaLayer {geo} ghost={pending.last?.ghost ?? null} />{/if}
-	{/if}
-{/snippet}
-
-{#snippet island(room: StageRoom, transformView?: (base: View) => View)}
-	{#if pub && pub.terrain.length}
-		<Board
-			map={mapOf(pub)}
-			terrain={pub.terrain}
-			tokens={pub.tokens}
-			landings={pub.landings}
-			robber={pub.robber}
-			buildings={pub.buildings}
-			roads={pub.roads}
-			{ash}
-			{tide}
-			corners={tutor.only('corner', moves.corners)}
-			sides={tutor.only('side', moves.sides)}
-			hexes={tutor.only('hex', moves.hexes)}
-			quiet={caughtUp ? moves.guards : []}
-			ready={caughtUp ? moves.ready : []}
-			picked={ashUi.picked ?? ashUi.spot ?? moves.openingCorner}
-			cornerNote={(c) => (ash ? ashNote(ash, pub.buildings, name, c) : '')}
-			hexLabel={picking?.hexLabel ??
-				(isTide ? 'Move the robber or corsair to' : 'Move the robber to')}
-			sideLabel={picking?.sideLabel ?? (isTide ? 'Route on' : 'Road on')}
-			ghost={pending.last?.ghost ?? null}
-			rolled={(phase === 'main' || phase === 'roll') && !tumbling ? lastRoll : null}
-			oncorner={(c) => tutor.guard('corner', c, () => moves.oncorner(c))}
-			onside={(x) => tutor.guard('side', x, () => moves.onside(x))}
-			onhex={(h) => tutor.guard('hex', h, () => moves.onhex(h))}
-			{name}
-			sea={{ w: room.w, h: room.h, keep: [...hud, ...room.keep] }}
-			over={pieces}
-			{transformView}
-			class="absolute inset-0 h-full w-full"
-		/>
-	{/if}
-{/snippet}
-
-{#snippet cities()}
-	{#if ashCtx}<Tracks ui={ashUi} ctx={ashCtx} {name} list />{/if}
-{/snippet}
-
 {#snippet board()}
-	<div class="eh-stage flex min-h-0 flex-1 flex-col">
-		<Stage
+	{#if pub}
+		<Sea
+			{pub}
+			{watch}
+			{director}
+			{scene}
+			{moves}
+			{ashUi}
+			{ashCtx}
+			{tutor}
 			{news}
-			over={overBoard}
+			{wide}
+			{caughtUp}
+			bind:roomy={seaRoomy}
 			tray={choosing && caughtUp ? tray : undefined}
 			dock={offers.dockOpen || offers.chip ? dock : undefined}
-		>
-			{#snippet children(room: StageRoom)}
-				<SeaHud
-					dice={{
-						dice: pub?.dice ?? null,
-						ash: isAsh,
-						face: ash?.event ?? null,
-						gate:
-							gate && pub?.dice
-								? {
-										ring: `var(--ash-${gate.track})`,
-										title: `Red ${pub.dice[1]}: ${TRACK_NAMES[gate.track]} level ${gate.level} or more draws a card`
-									}
-								: null,
-						tumbling,
-						rollKey: rollKeyOf(pub ?? null),
-						caption: phase === 'opening' ? 'Opening' : `Turn ${pub?.turn ?? 0}`,
-						label: rollLabel(pub ?? null)
-					}}
-					fleet={ash}
-					width={room.w}
-					under={wide}
-					bind:roomy={seaRoomy}
-					cities={seaRoomy && ashCtx ? cities : undefined}
-					bind:keep={hud}
-				/>
-				<PanZoom {room} of="the island" still={wide} buttons={false} children={island} />
-			{/snippet}
-		</Stage>
-	</div>
+		/>
+	{:else}
+		<div class="min-h-0 flex-1" style:background="var(--eh-sea-2)"></div>
+	{/if}
 {/snippet}
 
 {#snippet panel(id: string)}
 	{#if id === 'players'}
 		<PlayersPanel {watch} {seats} />
 	{:else}
-		<h3 class="text-sm font-semibold">What happened</h3>
-		{#if log.length}
-			<ol class="mt-2 space-y-0.5 text-sm">
-				{#each log as e (e.key)}
-					<li class="rounded-lg px-2 py-1.5 leading-snug odd:bg-surface-2">{e.text}</li>
-				{/each}
-			</ol>
-		{:else}
-			<p class="mt-1 text-sm text-ink-soft">Nothing yet.</p>
-		{/if}
+		<LogPanel events={pub?.events ?? []} text={eventText} />
 	{/if}
 {/snippet}
 
@@ -939,38 +724,17 @@
 	<ReadCards {pub} {me} have={purse} busy={rs.busy} {myTurn} {held} {ashUi} />
 
 	{#if pub && peek !== null}
-		{@const s = peek}
-		{#snippet offerTo()}
-			<button
-				class="btn-accent h-11 w-full"
-				onclick={() => {
-					peek = null;
-					trade.start(s);
-				}}
-			>
-				<Icon name="swap" size={16} /> Offer {name(s)} a trade
-			</button>
-		{/snippet}
-		<Sheet
-			bind:open={() => peek !== null, (v) => (peek = v ? peek : null)}
-			title={s === me ? 'You' : name(s)}
-			size="l"
-			glass
-			footer={trade.canOffer(s) ? offerTo : undefined}
-		>
-			<PlayerSheet
-				mat={mats[s]}
-				name={name(s)}
-				avatar={avatar(s)}
-				bot={isBot(s)}
-				online={s === me || isBot(s) || online(s)}
-				you={s === me}
-				turn={s === pub.current && phase !== 'over'}
-				status={seatStatus(s)}
-				last={lastDone.get(s) ?? null}
-				pic={piecePicFor(root, pub, s)}
-			/>
-		</Sheet>
+		<Peek
+			{watch}
+			{pub}
+			mat={mats[peek]}
+			seat={peek}
+			{root}
+			{trade}
+			status={seatStatus(peek)}
+			last={lastDone.get(peek) ?? null}
+			onclose={() => (peek = null)}
+		/>
 	{/if}
 
 	{#if ending && !director.playing && !tutor.active && !looking}
@@ -992,24 +756,8 @@
 </GameShell>
 
 <style>
-	/* the whole stage is sea: the board draws it, and this carries it round the rest */
-	.eh-stage {
-		--table: var(--eh-sea);
-		background: var(--eh-sea-2);
-		/* the sea is dark: the trade panel needs more of its paper to read, and still shows it */
-		--dock-wash: color-mix(in srgb, var(--surface) 58%, transparent);
-		color: var(--ink);
-	}
 	/* a phone's sheet: tall enough for the goods with your cards under them, and an offer's answers */
 	.eh-frame {
 		--frame-sheet: clamp(8rem, 20dvh, 11rem);
-	}
-	/* where the bank's cards come from and go: the foot of the sea */
-	.bank {
-		position: absolute;
-		bottom: 0.5rem;
-		left: 50%;
-		width: 2rem;
-		height: 1rem;
 	}
 </style>

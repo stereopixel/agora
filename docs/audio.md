@@ -2,8 +2,7 @@
 
 Every table sounds the same way: real recordings, cut and layered by a script, at one loudness
 per kind of sound, in one shared room. Effects carry their own sounds, so a claw is heard when the
-claw shows. Under the game there is an ambience loop, and music for players who turn it on. This is
-the standard. Code: `web/src/lib/audio/` (player), `web/scripts/sfx/` (build). Briarwood is the
+claw shows. Under the game there is quiet music that fits its world. This is the standard. Code: `web/src/lib/audio/` (player), `web/scripts/sfx/` (build). Briarwood is the
 worked example.
 
 Sound is **decoration**, like motion (`docs/motion.md`): it never carries anything the screen and the
@@ -58,8 +57,7 @@ pack's casino card and chip clips (`piece.place`, `card.flip`) stay for the olde
 
 Ids live in TypeScript lists (`audio/ids.ts`, `games/<g>/sound-ids.ts`) that the player, the
 build and `packs.test.ts` share. Every pack is recorded; nothing is synthesised. Driftwake's is a ship's own noises (switches,
-hatches, hammers on hull plate). Emberholm's comes from clips already in `art/audio/src`; it
-borrows Quayside's harbour breeze for its shore and the shared medieval tracks for music.
+hatches, hammers on hull plate). Emberholm's comes from clips already in `art/audio/src`.
 
 ## Playing
 
@@ -68,9 +66,10 @@ borrows Quayside's harbour breeze for its shore and the shared medieval tracks f
   gain, panned by seat (`panFor`).
 - `Sfx` picks a variant each time, never the same one twice running. It also nudges the pitch by
   up to ±3% unless the cue sets a rate. Both are seeded, so tests are repeatable.
-- **Channels:** each cue plays on `fx` (the game) or `ui` (anything starting `ui.`). Loops play on
-  `amb` and `music`. Settings has a master volume and a slider per channel. Defaults: master 80%,
-  game 100%, interface 70%, ambience 50%, music off. Everything ends in one gentle compressor
+- **Levels:** Settings has one switch and two sliders, so each says plainly what it does: Game
+  sounds (`prefs.effects`, 80%) and Music (`prefs.music`, 40%). A cue is `fx` (the game) or `ui`
+  (anything starting `ui.`); `ui` always sits a little under (`UI_TRIM`). Don't add a slider for a
+  kind of sound: fix its loudness here instead. Everything ends in one gentle compressor
   (`graph.ts`).
 - **Amounts climb:** money or points counted in play use `countUp(amount, count)` in
   `audio/cue.ts`. It gives one tick per `per` (at most 12), 75 ms apart and a little closer as
@@ -86,45 +85,44 @@ borrows Quayside's harbour breeze for its shore and the shared medieval tracks f
 A sound that belongs to a moment is a `cue` part of its story step (`docs/motion.md`), at the time the
 picture lands. What belongs to the latest view (an end fanfare) waits with `Director.whenShown`.
 
-## Ambience and music
+## Music
 
-- A game names its loops in `BEDS` (`audio/beds.ts`). `useStory` plays them for as
-  long as the table lives.
-- Loops are built by `bun scripts/sfx/loops.ts`. It mixes stretches of recordings in stereo and
-  crossfades the overhang into the start, so the seam can't be heard. Ambience is normalised to
-  −30 LUFS and music to −23 LUFS. Files go to `static/sfx/<pack>/amb.*` and `static/music/<game>/*`.
-- The ambience is decoded and looped without a gap. Music is streamed from an `<audio>` element.
-  Both fade in and out over 1.5 s, drop out while the page is hidden, and follow their sliders live.
-- Nothing downloads before the first tap or key, or while its channel is at 0. Music starts at 0,
-  so a player opts in.
-- Music drops to half (`DUCK`) while a beat card is up.
-- A game ships 3–4 tracks (`Track`: a stable `id`, a title, a file), so it doesn't wear thin. By
-  default they all play in turn, from a different one each table (`playlist`). Settings shows a
-  Track choice while a table's bed plays (`bedNow`); a player can keep to one track, stored per
-  game (`prefs.music`, `setMusic`). A new choice starts the music again on that track.
+There is no ambience: wind and birds on a loop added noise, not place. Music does that job.
+
+- A game names its tracks in `MUSIC` (`audio/music.ts`): **at least six, about 12 minutes in all**,
+  chosen for its world (Driftwake is space music, Quayside a harbour town, Taproom a tavern). Two
+  games may share a track that fits both.
+- `useStory` plays them for as long as the table lives, in a new order at each table, with a short
+  pause between (`GAP`). Settings names what is playing and has Next and Repeat; a repeat is stored
+  per game (`prefs.repeats`).
+- `audio/tracks.ts` lists every track with its title, author, page, file address and checksum.
+  `bun scripts/sfx/music.ts [id…]` fetches the original into `art/audio/music/` (not in git),
+  checks it, sets it to −20 LUFS with one gain, so its quiet parts stay quiet, and writes
+  `static/music/<id>.mp3` (96 kbps). A piece under about 75 seconds plays through two or three
+  times (`times`) and fades out.
+- It streams from an `<audio>` element, fades over 1.5 s, pauses while the page is hidden and dips
+  (`DUCK`) while a story is told. Nothing downloads before the first tap, or while Music is at 0.
 
 ## Budgets
 
 | What                   | Most             |
 | ---------------------- | ---------------- |
 | a sprite pack (Ogg)    | 600 KB           |
-| an ambience loop       | 1 MB             |
-| a music track          | 3 MB             |
+| a music track          | 5 MB             |
 | sounds ringing at once | 12 (`maxVoices`) |
 
-`packs.test.ts` checks the packs and Briarwood's loops.
+`packs.test.ts` and `music.test.ts` check them.
 
 ## Adopting it in a game
 
 Done: Briarwood, Marchwall (`recorded/marchwall.ts`: a tile set down and a follower stood up in
-three takes each, a bell for a town, steps for a road, a deep bell for a priory, sheep for a field;
-countryside wind and birds; four tracks, one shared with Briarwood).
+three takes each, a bell for a town, steps for a road, a deep bell for a priory, sheep for a field).
 
 1. Move the game's pack to `recorded/<game>.ts`. Keep only its own moments; shared things come
    from `ui`.
 2. Give every repeated sound (moves, placing, cards) 2–4 takes.
 3. Cue each moment from its story step.
 4. Throw dice with `ThrownDice`, and cue `dice.roll` from the story.
-5. Add an ambience loop and 3–4 music tracks (auditioned on a listening page) to `BEDS`.
+5. Add six or more music tracks to `tracks.ts` and `MUSIC`, chosen by ear on a listening page.
 6. Credit every clip in `art/audio/LICENSES.md`. Run `just sfx` and the tests. Listen at the
    table, at 390 px and on desktop.

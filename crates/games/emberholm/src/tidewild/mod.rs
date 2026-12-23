@@ -536,7 +536,7 @@ impl Emberholm {
     ) -> RuleResult<()> {
         match (self.phase.clone(), act) {
             (Phase::Opening { step }, TideAction::Settle { corner, side }) => {
-                self.place_settlement(seat, *corner);
+                self.place_opening(seat, *corner, step);
                 self.place_ship(seat, *side)?;
                 self.settled(seat, *corner, step)?;
             }

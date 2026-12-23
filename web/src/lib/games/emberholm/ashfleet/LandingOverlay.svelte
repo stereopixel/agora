@@ -1,36 +1,36 @@
 <!--
-	The fleet lands (A6), told over the middle of the board (`story.ts`): the fleet's strength and the
-	island's count up and face off; each seat's guard strength shows, the strongest ringed when the
-	island holds, the weakest with a city to lose ringed when it falls; then the result is stamped
-	and one line says what it means. Inside the board's box with `pointer-events: none`; decoration,
-	the bar and the log say it in words.
+	The fleet lands (A6), shown as it happens (`story.ts`), over the middle of the board: as many
+	longships as the fleet is strong sail in from the painted sea, and the guards who are up stand on
+	the shore, each the figure from the board in its owner's colour. The two strengths count up over
+	their side. Then it is decided: the ships are thrown back, or they run up the beach and the guards
+	fall; and under the picture, what it means, with who stood for how much. Inside the board's box
+	with `pointer-events: none`; decoration, the bar and the log say it in words.
 -->
 <script lang="ts">
-	import SeatChip from '#lib/design/SeatChip.svelte';
-	import Icon from '#lib/design/Icon.svelte';
+	import { paced } from '#lib/design/motion/paced.svelte.js';
+	import { litStyle } from '#lib/design/table/seats.js';
 	import { useArt } from '#lib/skins/art.js';
-	import { paint } from '../paint.js';
+	import { guardPiece, paint } from '../paint.js';
 	import type { Landing } from '../landing.js';
 
 	interface Props {
 		landing: Landing;
 		/** Who takes the Shield, once it says. */
 		shield: number | null;
-		/** How long it shows (ms), and the story's pace. */
+		/** How long it shows (ms at normal pace). */
 		ms: number;
-		pace: number;
 		me: number;
 		name: (seat: number) => string;
 	}
 	const art = useArt('emberholm');
-	let { landing: b, shield, ms, pace, me, name }: Props = $props();
+	let { landing: b, shield, ms, me, name }: Props = $props();
 
 	/** The numbers count up from 0. */
 	let shown = $state<[number, number]>([0, 0]);
 	$effect(() => {
 		const goal: [number, number] = [b.fleet, b.island];
 		const start = performance.now();
-		const count = 800;
+		const count = 1000;
 		let raf = 0;
 		const tick = (now: number) => {
 			const k = Math.min(1, (now - start) / count);
@@ -70,51 +70,103 @@
 				return b.held ? 'Nobody stood guard: no reward' : 'Nobody has a city to lose';
 		}
 	});
-	/** The seats worth showing: anyone with a guard up, and anyone the result names. */
+	/** The seats worth naming: anyone with a guard up, and anyone the result names. */
 	const rows = $derived(
 		b.defenders.filter(
 			(d) => d.strength > 0 || b.winners.includes(d.seat) || b.losers.includes(d.seat)
 		)
 	);
+
+	/** What is won or lost, as a picture. */
+	const prize = $derived.by(() => {
+		if (b.outcome === 'shield') return paint.part(art(), 'shield');
+		if (b.outcome === 'draw') return paint.card(art(), 'back-politics');
+		if (b.outcome === 'pillage' && b.losers.length)
+			return paint.piece(art(), 'city', b.losers.includes(me) ? me : b.losers[0]);
+		return null;
+	});
+
+	/** The ships in ranks, the front one nearest the shore; the guards in rows facing them. */
+	const MOST_SHIPS = 8;
+	const ships = $derived(
+		Array.from({ length: Math.min(b.fleet, MOST_SHIPS) }, (_, i) => ({
+			x: 74 - Math.floor(i / 2) * 21 - (i % 2) * 9,
+			y: i % 2 ? 40 : 4,
+			late: i * 70
+		}))
+	);
+	const rowsOf = $derived(b.guards.length > 5 ? 2 : 1);
+	const guards = $derived.by(() => {
+		const perRow = Math.ceil(b.guards.length / rowsOf);
+		const step = Math.min(25, 70 / Math.max(1, perRow - 1));
+		return b.guards.map((g, i) => {
+			const row = i % rowsOf;
+			return {
+				...g,
+				x: 2 + Math.floor(i / rowsOf) * step + row * (step / 2),
+				y: rowsOf === 1 ? 16 : row ? 2 : 34,
+				late: i * 45,
+				front: rowsOf - (rowsOf === 1 ? 0 : 1 - row)
+			};
+		});
+	});
 </script>
 
-<div class="over" aria-hidden="true">
-	<div class="landing" class:won={!b.held} style:--out="{ms / pace - 300}ms">
-		<span class="head">
-			<img class="ship" src={paint.part(art(), 'fleet')} alt="" />
-			The fleet lands
-		</span>
-
-		<span class="face">
-			<span class="side fleet" class:ahead={!b.held}>
-				<span class="n">{shown[0]}</span>
-				<span class="what">fleet</span>
-			</span>
-			<span class="vs">against</span>
-			<span class="side island" class:ahead={b.held}>
-				<span class="n">{shown[1]}</span>
-				<span class="what"><Icon name="shield" size={12} /> island</span>
-			</span>
-		</span>
-
-		{#if rows.length}
-			<ul class="guards">
-				{#each rows as d (d.seat)}
-					<li class:best={b.winners.includes(d.seat)} class:lost={b.losers.includes(d.seat)}>
-						<SeatChip seat={d.seat} name={name(d.seat)} size="xs" />
-						<span class="who">{d.seat === me ? 'You' : name(d.seat)}</span>
-						<span class="pips" aria-label="{d.strength} guard strength">
-							{#each { length: Math.min(d.strength, 9) } as _, i (i)}<i></i>{/each}
-							{#if !d.strength}<em>none</em>{/if}
-						</span>
-					</li>
+<div class="over" aria-hidden="true" {@attach paced}>
+	<div class="landing pop-sheet" class:lost={!b.held} style:--out="{ms - 300}ms">
+		<div
+			class="scene"
+			style:background-image="url({paint.ground(art(), 'standard')}), url({art()}/sea.webp)"
+		>
+			<div class="ships">
+				{#each ships as s, i (i)}
+					<img
+						src={paint.part(art(), 'fleet')}
+						alt=""
+						style:left="{s.x}%"
+						style:bottom="{s.y}%"
+						style:z-index={i % 2 ? 1 : 2}
+						style:--late="{s.late}ms"
+					/>
 				{/each}
-			</ul>
-		{/if}
+			</div>
+			<div class="guards" class:two={rowsOf === 2}>
+				{#each guards as g, i (i)}
+					<img
+						src={paint.piece(art(), guardPiece(g.rank, true), g.seat)}
+						alt=""
+						style:left="{g.x}%"
+						style:bottom="{g.y}%"
+						style:z-index={g.front}
+						style:--late="{g.late}ms"
+					/>
+				{/each}
+			</div>
+			<span class="count fleet"><b>{shown[0]}</b> Fleet</span>
+			<span class="count island">Island <b>{shown[1]}</b></span>
+		</div>
 
-		<span class="stamp">{b.held ? 'The island holds' : 'The fleet wins'}</span>
-		<span class="result">{result}</span>
-		<span class="after">Every guard stands down · the fleet sails back out</span>
+		<div class="told">
+			<strong class="before">The fleet lands</strong>
+			{#if prize}<img class="prize" class:card={b.outcome === 'draw'} src={prize} alt="" />{/if}
+			<div class="words">
+				<strong>{b.held ? 'The island holds' : 'The fleet breaks through'}</strong>
+				<span>{result}</span>
+			</div>
+			{#if rows.length}
+				<ul>
+					{#each rows as d (d.seat)}
+						<li
+							class:named={b.winners.includes(d.seat) || b.losers.includes(d.seat)}
+							style={litStyle(d.seat)}
+						>
+							<span class="who">{d.seat === me ? 'You' : name(d.seat)}</span>
+							<b>{d.strength}</b>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -128,160 +180,273 @@
 		padding: 0.75rem;
 		pointer-events: none;
 	}
+	/* sized by the board it sits in: a phone's is small */
 	.landing {
-		--tone: var(--good);
-		display: flex;
-		width: min(22rem, 100%);
-		border: 2px solid var(--shadow-ink);
-		border-radius: 0.8rem;
-		background: var(--surface);
-		padding: 0.8rem 1.1rem;
-		color: var(--ink);
-		box-shadow: 5px 5px 0 var(--shadow-ink);
+		--decided: 1.7s;
+		width: min(38rem, 100%);
+		container-type: inline-size;
 		animation:
-			rise 0.22s ease-out both,
+			rise 0.3s ease-out both,
 			leave 0.3s ease-in var(--out) forwards;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.55rem;
 	}
-	.landing.won {
-		--tone: var(--ash-danger);
+	/* the board's own sea and shore, cropped to where the island begins */
+	.scene {
+		position: relative;
+		aspect-ratio: 2.7;
+		overflow: hidden;
+		background-position:
+			0 50%,
+			0 0;
+		background-size:
+			250% auto,
+			16rem;
 	}
-	.head {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		font-size: 0.8rem;
-		font-weight: 650;
-		letter-spacing: 0.02em;
-		color: var(--ink-soft);
-		text-transform: uppercase;
+	.ships,
+	.guards {
+		position: absolute;
+		top: 0;
+		bottom: 0;
 	}
-	.ship {
-		height: 2.2rem;
-		width: auto;
-		animation: bob 1.2s ease-in-out 2 alternate;
-	}
-	.face {
-		display: flex;
-		align-items: center;
-		gap: 0.9rem;
-	}
-	.side {
-		display: flex;
-		min-width: 4.5rem;
-		flex-direction: column;
-		align-items: center;
-		border-radius: 0.9rem;
-		padding: 0.35rem 0.6rem;
-		transition:
-			transform 0.3s,
-			background-color 0.3s;
-	}
-	.n {
-		font-size: 2.4rem;
-		font-weight: 800;
-		line-height: 1;
-		font-variant-numeric: tabular-nums;
-	}
-	.what {
-		display: flex;
-		align-items: center;
-		gap: 0.2rem;
-		font-size: 0.75rem;
-		font-weight: 600;
-		color: var(--ink-soft);
-	}
-	.fleet .n {
-		color: var(--ash-fleet);
-	}
-	.side.ahead {
-		background: color-mix(in srgb, var(--tone) 14%, transparent);
-		animation: ahead 0.4s cubic-bezier(0.3, 1.6, 0.5, 1) 0.9s both;
-	}
-	.vs {
-		font-size: 0.75rem;
-		color: var(--ink-soft);
+	.ships {
+		left: 0;
+		width: 50%;
+		animation: sail 1.5s cubic-bezier(0.2, 0.6, 0.3, 1) both;
 	}
 	.guards {
-		display: flex;
-		max-width: 100%;
-		flex-wrap: wrap;
-		justify-content: center;
-		gap: 0.3rem;
-		animation: rise 0.35s ease-out 1.1s both;
+		left: 54%;
+		width: 44%;
 	}
-	.guards li {
+	.scene img {
+		position: absolute;
+		filter: drop-shadow(0 5px 4px color-mix(in srgb, var(--shadow-ink) 45%, transparent));
+	}
+	.ships img {
+		width: 40%;
+		margin-left: -14%;
+		/* painted sailing left; the shore is to the right */
+		scale: -1 1;
+		animation:
+			bob 1.1s ease-in-out var(--late) infinite alternate,
+			repelled 1.6s cubic-bezier(0.3, 0, 0.6, 1) calc(var(--decided) + var(--late)) forwards;
+	}
+	.lost .ships img {
+		animation:
+			bob 1.1s ease-in-out var(--late) infinite alternate,
+			beach 0.7s cubic-bezier(0.5, 0, 0.3, 1.3) calc(var(--decided) - 0.2s + var(--late)) forwards;
+	}
+	.guards img {
+		height: 62%;
+		width: auto;
+		transform-origin: 50% 100%;
+		animation:
+			stand 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.35s + var(--late)) both,
+			cheer 0.4s ease-in-out calc(var(--decided) + var(--late)) 2;
+	}
+	.guards.two img {
+		height: 50%;
+	}
+	.lost .guards img {
+		animation:
+			stand 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) calc(0.35s + var(--late)) both,
+			fall 0.55s ease-in calc(var(--decided) + 0.2s + var(--late)) forwards;
+	}
+	.count {
+		position: absolute;
+		z-index: 4;
+		top: 0.6rem;
 		display: flex;
 		align-items: center;
-		gap: 0.3rem;
+		gap: 0.45rem;
 		border-radius: 999px;
-		background: var(--surface-2);
-		padding: 0.15rem 0.5rem 0.15rem 0.2rem;
-		font-size: 0.75rem;
+		background: var(--surface);
+		padding: 0.1rem 0.8rem;
+		font: 700 0.85rem/1.3 var(--font-brand);
+		box-shadow: 0 4px 12px color-mix(in srgb, var(--shadow-ink) 40%, transparent);
+	}
+	.count b {
+		font-size: 1.6rem;
+		font-weight: 800;
+		font-variant-numeric: tabular-nums;
+	}
+	.count.fleet {
+		left: 0.6rem;
+	}
+	.count.fleet b {
+		color: var(--ash-fleet);
+	}
+	.count.island {
+		right: 0.6rem;
+	}
+	.told {
+		position: relative;
+		display: flex;
+		min-height: 4.6rem;
+		align-items: center;
+		gap: 0.8rem;
+		padding: 0.7rem 1rem;
+	}
+	/* what it means waits for the fight; until then its place says what is going on */
+	.words,
+	.prize {
+		animation: rise 0.35s ease-out calc(var(--decided) + 0.4s) both;
+	}
+	.before {
+		position: absolute;
+		left: 1rem;
+		font: 800 1.45rem/1.15 var(--font-brand);
+		animation: gone 0.2s ease-in calc(var(--decided) + 0.25s) forwards;
+	}
+	.prize {
+		width: auto;
+		height: 3.4rem;
+		flex: none;
+	}
+	.prize.card {
+		border-radius: 0.35rem;
+	}
+	.lost .prize {
+		filter: grayscale(0.75);
+		rotate: -9deg;
+	}
+	.words {
+		display: flex;
+		min-width: 0;
+		flex: 1;
+		flex-direction: column;
+		font-size: 0.95rem;
+		font-weight: 600;
+		line-height: 1.3;
+	}
+	.words strong {
+		font-family: var(--font-brand);
+		font-size: 1.45rem;
+		font-weight: 800;
+		line-height: 1.15;
+	}
+	.lost .words strong {
+		color: var(--ash-danger);
+	}
+	ul {
+		display: grid;
+		flex: none;
+		grid-auto-flow: column;
+		grid-template-rows: repeat(3, auto);
+		gap: 0.2rem 0.6rem;
+	}
+	li {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem;
+		border-radius: 999px;
+		padding: 0.05rem 0.6rem;
+		font-size: 0.8rem;
 		font-weight: 600;
 	}
-	.guards li.best {
-		box-shadow: 0 0 0 2px var(--good);
+	li b {
+		font-variant-numeric: tabular-nums;
 	}
-	.guards li.lost {
-		box-shadow: 0 0 0 2px var(--ash-danger);
+	li {
+		background: var(--surface-2);
+	}
+	/* who it is about, once it is decided */
+	li.named {
+		animation: named 0.3s ease-out calc(var(--decided) + 0.4s) forwards;
+	}
+	@keyframes named {
+		to {
+			background: var(--lit-tag);
+			color: var(--lit-ink);
+		}
 	}
 	.who {
-		max-width: 5.5rem;
+		max-width: 6rem;
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
-	.pips {
-		display: flex;
-		gap: 2px;
+	/* a phone */
+	@container (max-width: 26rem) {
+		.scene {
+			aspect-ratio: 2.1;
+		}
+		.count {
+			top: 0.35rem;
+			padding: 0 0.6rem;
+			font-size: 0.75rem;
+		}
+		.count b {
+			font-size: 1.2rem;
+		}
+		.told {
+			flex-wrap: wrap;
+			gap: 0.4rem 0.6rem;
+			padding: 0.5rem 0.7rem 0.6rem;
+		}
+		.prize {
+			height: 2.6rem;
+		}
+		.words {
+			font-size: 0.85rem;
+		}
+		.before {
+			top: 0.9rem;
+			left: 0.7rem;
+			font-size: 1.15rem;
+		}
+		.words strong {
+			font-size: 1.15rem;
+		}
+		ul {
+			display: flex;
+			width: 100%;
+			flex-wrap: wrap;
+			gap: 0.2rem 0.3rem;
+		}
+		li {
+			gap: 0.35rem;
+			font-size: 0.75rem;
+		}
 	}
-	.pips i {
-		width: 0.4rem;
-		height: 0.75rem;
-		border-radius: 2px;
-		background: var(--ink-soft);
-	}
-	.pips em {
-		font-style: normal;
-		font-weight: 500;
-		color: var(--ink-soft);
-	}
-	.stamp {
-		border: 2px solid var(--tone);
-		border-radius: 0.6rem;
-		padding: 0.2rem 0.7rem;
-		color: var(--tone);
-		font-size: 1.15rem;
-		font-weight: 800;
-		letter-spacing: 0.01em;
-		animation: stamp 0.45s cubic-bezier(0.3, 1.6, 0.5, 1) 1.7s both;
-	}
-	.result {
-		text-align: center;
-		font-size: 0.95rem;
-		font-weight: 650;
-		animation: rise 0.35s ease-out 2.2s both;
-	}
-	.after {
-		text-align: center;
-		font-size: 0.75rem;
-		color: var(--ink-soft);
-		animation: rise 0.35s ease-out 2.6s both;
+	@keyframes sail {
+		0% {
+			transform: translateX(-85%);
+		}
 	}
 	@keyframes bob {
 		to {
-			transform: translateY(-2px) rotate(-6deg);
+			rotate: 2.5deg;
+			translate: 0 3px;
 		}
 	}
-	@keyframes ahead {
-		0% {
-			transform: none;
+	@keyframes repelled {
+		15% {
+			transform: translateX(-12%) rotate(5deg);
 		}
 		100% {
-			transform: scale(1.12);
+			transform: translateX(330%) rotate(-4deg);
+		}
+	}
+	@keyframes beach {
+		to {
+			transform: translateX(-62%) rotate(7deg);
+		}
+	}
+	@keyframes stand {
+		0% {
+			opacity: 0;
+			transform: translateY(-1.4rem);
+		}
+	}
+	@keyframes cheer {
+		50% {
+			transform: translateY(-0.6rem);
+		}
+	}
+	@keyframes fall {
+		to {
+			filter: brightness(0.72) saturate(0.7);
+			transform: translateX(-12%) rotate(80deg);
 		}
 	}
 	@keyframes rise {
@@ -289,25 +454,16 @@
 			opacity: 0;
 			transform: translateY(0.4rem);
 		}
-		100% {
-			opacity: 1;
-			transform: none;
-		}
 	}
-	@keyframes stamp {
-		0% {
+	@keyframes gone {
+		to {
 			opacity: 0;
-			transform: scale(1.8) rotate(-8deg);
-		}
-		100% {
-			opacity: 1;
-			transform: rotate(-3deg);
 		}
 	}
 	@keyframes leave {
 		100% {
 			opacity: 0;
-			transform: scale(0.95);
+			transform: scale(0.96);
 		}
 	}
 </style>

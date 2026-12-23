@@ -589,23 +589,31 @@ export async function emberholmLanding(
 		ashfleet: {
 			fleet: number;
 			fleetSteps: number;
-			guards: ({ active: boolean } | null)[];
+			guards: ({ active: boolean; owner: number; rank: number } | null)[];
+			island: number;
+			fleetStrength: number;
 			players: { strength: number }[];
 		};
 	};
 	const pub = before.snapshot!.public as Pub;
 	const held = state === 'ashHeld';
 	const strength = held ? [2, 0, 0, 1] : [1, 0, 0, 0];
+	const island = strength.reduce((a, b) => a + b, 0);
 	const cities = pub.buildings.flatMap((b, c) => (b?.city ? [{ c, owner: b.owner }] : []));
 	const was: Pub = {
 		...pub,
 		ashfleet: {
 			...pub.ashfleet,
 			fleet: pub.ashfleet.fleetSteps - 1,
+			fleetStrength: cities.length,
+			island,
+			// who stands on the board is who the strengths count
+			guards: pub.ashfleet.guards.map((g) =>
+				g ? { ...g, active: strength[g.owner] > 0, rank: strength[g.owner] || g.rank } : g
+			),
 			players: pub.ashfleet.players.map((p, i) => ({ ...p, strength: strength[i] }))
 		}
 	};
-	const island = strength.reduce((a, b) => a + b, 0);
 	const ash = (event: unknown) => ({ type: 'ash', event });
 	const events = [
 		{ type: 'rolled', seat: pub.current, dice: [2, 4] },

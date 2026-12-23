@@ -4,7 +4,7 @@
  * Where buildings, warriors, tokens, and plaques stand in a glade comes from `px-layout.json`.
  * Pure.
  */
-import type { Token } from '#lib/engine/briarwood.js';
+import type { Building, Token } from '#lib/engine/briarwood.js';
 import { R } from '../board.logic.js';
 import { tokenKind, type Board, type TokenKind } from '../data.js';
 import LAYOUT from './px-layout.json';
@@ -66,6 +66,10 @@ const PIECE_PX: Record<string, string> = {
 
 /** The sprite id for a board piece (`mill` → `sawmill`); a sprite's own id is kept. */
 export const pxIdOf = (piece: string) => PIECE_PX[piece] ?? piece;
+
+/** The sprite of a building or token as the engine names it (a garden or stall has its suit in it). */
+export const pieceArt = (p: Building | Token) =>
+	pxIdOf(typeof p === 'string' ? p : 'garden' in p ? 'garden' : 'trade');
 
 /** The middle of the curved path from glade `a` to `b` (where Mountain rubble lies). */
 export function pathMid(

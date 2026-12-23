@@ -26,8 +26,6 @@ export interface CloseUp {
 	says: string;
 	/** The part of the scene in view: x, y, width, height, always 8:5. */
 	view: readonly [number, number, number, number];
-	/** A picture under it all, cropped to fill. */
-	back?: string;
 	pics: Pic[];
 }
 

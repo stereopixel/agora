@@ -163,7 +163,38 @@ describe('shared code', () => {
 	test('a see-through dock: everything on it half-clear, and no halo on a solid fill', () => {
 		const dock = read(join(LIB, 'design', 'table', 'MarginDock.svelte'));
 		expect(dock).toMatch(/\.btn-secondary, \.btn-ghost\)\)\s*\{\s*background: var\(--dock-fill\)/);
-		expect(dock).toMatch(/\.btn-primary, \.btn-accent\)[\s\S]*?text-shadow: none/);
+		// the halo's own rule leaves out every solid ground (and what is in it), at no weight, so no
+		// stylesheet order can bring it back
+		const halo = dock.slice(dock.indexOf(':where(.margin-dock)'), dock.indexOf('text-shadow:'));
+		for (const solid of [
+			'.spot-tag',
+			'.btn-primary',
+			'.btn-accent',
+			'.game-card',
+			"[aria-pressed='true']"
+		])
+			expect(halo.split(solid)).toHaveLength(3);
+	});
+
+	test('a handler never clears what its {@const} is read from before using it', () => {
+		// `{@const s = peek}` is read afresh: after `peek = null` it is null too (an offer to nobody)
+		const hits = files(LIB)
+			.filter((f) => f.endsWith('.svelte'))
+			.flatMap((f) => {
+				const src = read(f);
+				return [...src.matchAll(/\{@const (\w+) = ([\w.]+)\}/g)].flatMap(([all, name, from]) =>
+					src
+						.slice(src.indexOf(all))
+						.split(`${from} = null;`)
+						.slice(1)
+						// what is left of the handler
+						.filter((rest) =>
+							new RegExp(`\\b${name}\\b`).test(rest.slice(0, rest.search(/^\s*\}\}/m)))
+						)
+						.map(() => `${rel(f)}: ${name}`)
+				);
+			});
+		expect(hits).toEqual([]);
 	});
 
 	test('seat colours come from seats.ts in the shared table parts', () => {

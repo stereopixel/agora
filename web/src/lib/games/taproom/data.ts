@@ -130,33 +130,27 @@ export const TURN_TRACK: Evening[] = [
 		turn: 2,
 		text: 'A cheap guest or a Barback',
 		options: ['A 3-Beer guest', 'A Barback card'],
-		why: [
-			'On top of your deck: they visit this evening.',
-			'On top of your deck: 1 Beer when you serve.'
-		]
+		why: ['They visit this evening.', 'Comes with this evening’s guests.']
 	},
 	{
 		turn: 3,
 		text: 'An extra die or a Dishwasher',
 		options: ['An extra die', 'A Dishwasher card'],
-		why: ['This evening only.', 'On top of your deck: lifts a die by 1.']
+		why: ['This evening only.', 'Comes with this evening’s guests.']
 	},
 	{ turn: 4, text: 'A Counter Guest each' },
 	{
 		turn: 5,
 		text: 'A Table or a Brewer',
 		options: ['A Table card', 'A Brewer card'],
-		why: [
-			'On top of your deck: one more guest.',
-			'On top of your deck: 1 more Beer for each die on the Brewer.'
-		]
+		why: ['Comes with this evening’s guests.', 'Comes with this evening’s guests.']
 	},
 	{ turn: 6, text: 'A Counter Guest each' },
 	{
 		turn: 7,
 		text: 'An extra die or a Barback',
 		options: ['An extra die', 'A Barback card'],
-		why: ['This evening only.', 'On top of your deck: 1 Beer when you serve.']
+		why: ['This evening only.', 'Comes with this evening’s guests.']
 	},
 	{ turn: 8, text: 'Improve any tile for free' }
 ];

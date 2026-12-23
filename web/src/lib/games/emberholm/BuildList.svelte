@@ -201,4 +201,25 @@
 		line-height: 1.15;
 		text-align: center;
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.row {
+			min-height: 2.75rem;
+			padding-block: 0.15rem;
+		}
+		.rows.compact {
+			gap: 0.25rem;
+		}
+		.compact .row {
+			padding-block: 0.1rem 0.2rem;
+		}
+		.rows:not(.compact) .row {
+			--pay-w: 1.2rem;
+			--pay-h: 1.55rem;
+			gap: 0.4rem;
+		}
+		.rows:not(.compact) img {
+			max-width: 1.5rem;
+		}
+	}
 </style>

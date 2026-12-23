@@ -4,6 +4,7 @@
 -->
 <script lang="ts">
 	import Sheet from '#lib/design/Sheet.svelte';
+	import SheetTabs from '#lib/design/SheetTabs.svelte';
 	import type { PublicView } from '#lib/engine/driftwake.js';
 	import CardFace from '../CardFace.svelte';
 	import { supplyRows } from '../explain.js';
@@ -25,51 +26,55 @@
 
 <Sheet
 	bind:open={() => tab !== null, (v) => (tab = v ? tab : null)}
-	variant="side"
+	size="l"
 	title="Card piles"
 	lead="Anyone may look through any discard pile."
 >
 	<div class="flex flex-col gap-3">
-		<div class="flex flex-wrap gap-1" role="tablist">
-			{#each seats as s (s)}
-				<button
-					type="button"
-					role="tab"
-					aria-selected={tab === s}
-					class="btn-secondary h-11 px-3 text-sm aria-selected:border-accent aria-selected:bg-accent/15"
-					onclick={() => (tab = s)}
-				>
-					{s === me ? 'Yours' : name(s)} ({pub.players[s].discard.length})
-				</button>
-			{/each}
-			<button
-				type="button"
-				role="tab"
-				aria-selected={tab === 'supply'}
-				class="btn-secondary h-11 px-3 text-sm aria-selected:border-accent aria-selected:bg-accent/15"
-				onclick={() => (tab = 'supply')}
-			>
-				Supply
-			</button>
-		</div>
+		<SheetTabs
+			label="Whose discards"
+			value={tab}
+			onpick={(id) => (tab = id)}
+			tabs={[
+				...seats.map((s) => ({
+					id: s as PileTab,
+					label: s === me ? 'Yours' : name(s),
+					count: pub.players[s].discard.length,
+					seat: s
+				})),
+				{ id: 'supply' as PileTab, label: 'Supply' }
+			]}
+		/>
 		{#if tab === 'supply'}
 			<p class="text-sm text-ink-soft">
 				Ship Parts and some crew add cards from here. When a kind runs out, nothing is added.
 			</p>
-			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="The supply">
+			<ul class="cards" aria-label="The supply">
 				{#each supplyRows(pub.supply) as r (r.face)}
 					<li class="flex flex-col items-center gap-1">
-						<div class="h-40 w-full"><CardFace face={r.face} /></div>
+						<div class="face"><CardFace face={r.face} /></div>
 						<span class="text-sm tabular-nums"><b>{r.left}</b> of {r.of}</span>
 					</li>
 				{/each}
 			</ul>
 		{:else}
-			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Discards, newest first">
-				{#each cards as face, i (i)}<li class="h-40"><CardFace {face} /></li>{:else}
-					<li class="col-span-full text-sm text-ink-soft">Nothing discarded.</li>
+			<ul class="cards" aria-label="Discards, newest first">
+				{#each cards as face, i (i)}<li class="face"><CardFace {face} /></li>{:else}
+					<li class="col-span-full text-sm text-ink-soft">Nothing discarded yet.</li>
 				{/each}
 			</ul>
 		{/if}
 	</div>
 </Sheet>
+
+<style>
+	.cards {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(8.4rem, 46%), 1fr));
+		gap: 0.6rem;
+	}
+	.face {
+		width: 100%;
+		aspect-ratio: 5 / 7;
+	}
+</style>

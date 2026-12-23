@@ -142,14 +142,14 @@ export const SKINS: Skin[] = [
 		'lowpoly',
 		'Low poly',
 		false,
-		'Clean, bright country and stone, with cool, rounded panels like cut glass.'
+		'Harvest country: gold fields and blue-roofed towns, with cool, rounded panels like cut glass.'
 	),
 	style(
 		'marchwall',
 		'steampunk',
 		'Steampunk',
 		false,
-		'Iron and brass by lamplight, with riveted panels and a bookish serif.'
+		'Deep blue country by gaslight, crossed by ivory roads, with riveted brass panels and a bookish serif.'
 	),
 	theme('marchwall', 'storybook', 'Storybook'),
 	theme('marchwall', 'lowpoly', 'Facet', { item: 'marchwall-lowpoly', theme: 'facet' }),

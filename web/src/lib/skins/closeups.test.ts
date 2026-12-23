@@ -19,8 +19,8 @@ describe.each(looks.map((s) => [s.id, s] as const))('close-ups of %s', (_, s) =>
 	test.if(existsSync(`${staticDir}/art/${s.game}/${s.art}`))('every picture exists', () => {
 		for (const hd of [false, true])
 			for (const c of closeUpsOf(s.game, s.art, hd))
-				for (const src of [c.back, ...c.pics.map((p) => p.src)])
-					if (src) expect(existsSync(staticDir + src.split('?')[0]), src).toBe(true);
+				for (const { src } of c.pics)
+					expect(existsSync(staticDir + src.split('?')[0]), src).toBe(true);
 	});
 });
 

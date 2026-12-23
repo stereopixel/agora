@@ -59,6 +59,8 @@
 		ghost?: Ghost | null;
 		/** The number just rolled: its hexes glow. */
 		rolled?: number | null;
+		/** The hexes paying now, while the story tells it. */
+		paying?: number[] | null;
 		oncorner?: (c: number) => void;
 		onside?: (s: number) => void;
 		onhex?: (h: number) => void;
@@ -105,6 +107,7 @@
 		picked = null,
 		ghost = null,
 		rolled = null,
+		paying = null,
 		oncorner,
 		onside,
 		onhex,
@@ -216,6 +219,7 @@
 		{piers}
 		{view}
 		{rolled}
+		{paying}
 		{poly}
 		{ash}
 		{tide}

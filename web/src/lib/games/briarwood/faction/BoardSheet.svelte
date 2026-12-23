@@ -1,7 +1,7 @@
 <!-- The faction cards (two-sided), one at a time over the table, with a button for each player's. -->
 <script lang="ts">
-	import { seatVar } from '#lib/design/table/seats.js';
 	import Sheet from '#lib/design/Sheet.svelte';
+	import SheetTabs from '#lib/design/SheetTabs.svelte';
 	import type { CardView, EdictAdd, PublicView } from '#lib/engine/briarwood.js';
 	import { FACTION_SHORT } from '../data.js';
 	import FactionBoard from './FactionBoard.svelte';
@@ -33,36 +33,18 @@
 		title="Factions"
 		class="bw-board-sheet"
 	>
-		<nav class="mb-2.5 flex flex-wrap gap-1.5" aria-label="Whose board">
-			{#each seated as o (o.s)}
-				<button
-					type="button"
-					class="who"
-					style:--c={seatVar(o.s)}
-					aria-pressed={o.s === seat}
-					onclick={() => (seat = o.s)}
-				>
-					{o.s === me ? 'You' : name(o.s)} · {FACTION_SHORT[o.f]}
-				</button>
-			{/each}
-		</nav>
+		<div class="mb-3">
+			<SheetTabs
+				label="Whose board"
+				value={seat}
+				onpick={(s) => (seat = s)}
+				tabs={seated.map((o) => ({
+					id: o.s,
+					label: `${o.s === me ? 'You' : name(o.s)} · ${FACTION_SHORT[o.f]}`,
+					seat: o.s
+				}))}
+			/>
+		</div>
 		<FactionBoard {pub} {seat} {me} {name} {pile} {edictPlan} />
 	</Sheet>
 {/if}
-
-<style>
-	.who {
-		min-height: 44px;
-		border-radius: 999px;
-		border: 1px solid var(--line-strong);
-		padding: 0 0.85rem;
-		font-size: 0.8rem;
-		font-weight: 600;
-		box-shadow: inset 4px 0 0 var(--c);
-	}
-	.who[aria-pressed='true'] {
-		border-color: var(--accent);
-		background: var(--accent);
-		color: var(--accent-ink);
-	}
-</style>

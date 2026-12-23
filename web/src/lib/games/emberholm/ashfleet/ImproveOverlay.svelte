@@ -4,7 +4,8 @@
 	decide the game, so a level is never only a number changing.
 -->
 <script lang="ts">
-	import { seatVar } from '#lib/design/table/seats.js';
+	import { paced } from '#lib/design/motion/paced.svelte.js';
+	import { litStyle } from '#lib/design/table/seats.js';
 	import { MAX_LEVEL, TRACK_NAMES, type Track } from '#lib/engine/ashfleet.js';
 	import { useArt } from '#lib/skins/art.js';
 	import { levelGives } from '../explain.js';
@@ -23,7 +24,7 @@
 	const art = useArt('emberholm');
 </script>
 
-<div class="over" aria-hidden="true">
+<div class="over" aria-hidden="true" {@attach paced}>
 	<div
 		class="leaving"
 		use:leaveTo={{
@@ -32,7 +33,7 @@
 			ms: 380 / pace
 		}}
 	>
-		<div class="card" style:--c="var(--ash-{track})" style:--seat={seatVar(seat)}>
+		<div class="card pop-sheet" style="{litStyle(seat)}; --c: var(--ash-{track})">
 			<span class="who">{who}</span>
 			<div class="top">
 				<img src={paint.part(art(), `event-${track}`)} alt="" />
@@ -67,19 +68,15 @@
 	.card {
 		display: grid;
 		gap: 0.6rem;
-		border: 2px solid var(--shadow-ink);
-		border-top: 0.7rem solid var(--c);
-		border-radius: 0.8rem;
-		background: var(--surface);
-		padding: 0.7rem 1rem 0.9rem;
-		color: var(--ink);
-		box-shadow: 5px 5px 0 var(--shadow-ink);
+		padding: 0 1.1rem 1rem;
 		animation: enter 0.34s cubic-bezier(0.3, 1.5, 0.5, 1) both;
 	}
 	.who {
-		border-left: 0.5rem solid var(--seat);
-		padding-left: 0.45rem;
-		font: 800 1rem/1.2 var(--font-brand);
+		margin: 0 -1.1rem;
+		background: var(--lit-tag);
+		padding: 0.4rem 1.1rem;
+		color: var(--lit-ink);
+		font: 800 1rem/1.3 var(--font-brand);
 	}
 	.top {
 		display: flex;
@@ -115,13 +112,12 @@
 		height: 2rem;
 		overflow: hidden;
 		place-items: center;
-		border: 2px solid var(--line-strong);
-		border-radius: 0.35rem;
+		border-radius: 0.5rem;
+		background: var(--surface-2);
 		color: var(--ink-soft);
 		font: 800 1rem/1 var(--font-brand);
 	}
 	.steps :is(.on, .new) {
-		border-color: var(--shadow-ink);
 		color: var(--ash-ink, var(--night));
 	}
 	.steps .on {
@@ -129,7 +125,7 @@
 	}
 	.steps .new {
 		z-index: 1;
-		background: linear-gradient(var(--c) 0 0) no-repeat left / 0% 100%;
+		background: linear-gradient(var(--c) 0 0) no-repeat left / 0% 100% var(--surface-2);
 		animation:
 			fill 0.45s ease-out 0.5s forwards,
 			pop 0.4s cubic-bezier(0.3, 1.8, 0.5, 1) 0.9s;

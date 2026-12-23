@@ -1,10 +1,8 @@
 <!--
 	What the story marks on the island, in the board's own units so it stays put as the board pans
-	and zooms: while a player is paid, the hexes that pay them filled and edged in their colour
-	(`pay`); pieces falling into place (`land`); and a city the fleet burns (`burn`).
+	and zooms: pieces falling into place (`land`); and a city the fleet burns (`burn`).
 -->
 <script lang="ts">
-	import { seatVar } from '#lib/design/table/seats.js';
 	import type { Geometry } from './Board.types.js';
 	import PieceDrop from './PieceDrop.svelte';
 	import type { Scene } from './story.js';
@@ -14,12 +12,7 @@
 </script>
 
 <g class="marks" aria-hidden="true">
-	{#if scene?.kind === 'pay'}
-		{#each scene.hexes as h (h)}
-			<polygon points={geo.poly(h, 0.95)} class="edge ink" />
-			<polygon points={geo.poly(h, 0.95)} class="edge paid" style:--c={seatVar(scene.seat)} />
-		{/each}
-	{:else if scene?.kind === 'land'}
+	{#if scene?.kind === 'land'}
 		{#each scene.drops as d (d)}<PieceDrop {geo} drop={d} seat={scene.seat} {pace} />{/each}
 	{:else if scene?.kind === 'burn'}
 		{@const p = geo.map.corners[scene.corner]}
@@ -42,17 +35,6 @@
 		stroke-width: 0.06;
 		stroke-linejoin: round;
 		animation: beat 0.7s ease-in-out infinite alternate;
-	}
-	.ink {
-		stroke: var(--shadow-ink);
-		stroke-width: 0.1;
-		stroke-opacity: 0.8;
-		animation: none;
-	}
-	.paid {
-		fill: color-mix(in srgb, var(--c) 26%, transparent);
-		stroke: var(--c);
-		stroke-width: 0.09;
 	}
 	.burn {
 		stroke: var(--ash-danger);

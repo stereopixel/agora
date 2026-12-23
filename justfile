@@ -19,10 +19,10 @@ setup:
 wasm profile="release":
     WASM_BINDGEN={{wasm_bindgen}} scripts/wasm.sh {{profile}}
 
-# Render the sound packs (web/static/sfx) and loops (ambience, music) from their recipes; needs
+# Render the sound packs (web/static/sfx) and music (web/static/music) from their recipes; needs
 # ffmpeg. Commit the result. See docs/audio.md.
 sfx:
-    cd web && bun scripts/sfx/render.ts && bun scripts/sfx/loops.ts
+    cd web && bun scripts/sfx/render.ts && bun scripts/sfx/music.ts
 
 # Web dev server on localhost:5180 (rebuild wasm with `just wasm` after Rust changes). /api goes
 # to `just api-dev`, which also hands out the relay credentials for `just turn`.
@@ -144,6 +144,10 @@ art-taproom skin="storybook":
 art-driftwake skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c sh -c 'python3 art/kit/driftwake.py clean --skin {{skin}} && python3 art/kit/compose_driftwake.py --skin {{skin}} --pilot'
     @echo 'now publish it: just art-publish driftwake/{{skin}}'
+
+# Measure a game's art sets against the free one: its own place, traced lines, seat colours (docs/art-sets.md).
+art-judge game *sets:
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/judge.py {{game}} {{sets}}
 
 # Publish painted art sets (`<game>/<set>`; none: every set built here) to the deployment's art
 # bucket and pin them in web/src/lib/skins/art-sets.json; commit that file. Keys and endpoint

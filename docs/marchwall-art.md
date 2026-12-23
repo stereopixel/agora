@@ -1,7 +1,7 @@
 # Marchwall's art: what to improve
 
 Written 2026-12-22 while remaking the table, from every tile of each set side by side and from games
-played on them. Sections 1, 2, 3 and 5 are built; the rest isn't. The sets are Storybook (free), Low poly and Steampunk. How
+played on them. Sections 1, 2, 3, 5, 6 and 8 are built; the rest isn't. The sets are Storybook (free), Low poly and Steampunk. How
 art is made is in `art-direction.md`; the prompts live in `art/kit/prompts/marchwall.md` and the
 per-skin words in `art/kit/brief.py`.
 
@@ -49,18 +49,13 @@ sheet 15 with "a clean straight edge, no soft fade".
 cottages, the church and its garden (`keep_clear`). What stands on a tile fades its shadow out before
 the tile's edge, where it used to stop in a straight line.
 
-## 6. The countryside round the map repeats (all sets, one texture each)
+## 6. The countryside round the map (built 2026-12-23, all sets)
 
-`countryside.webp` is one small square, and on a wide screen its grid shows (Steampunk most). Paint
-one 2048 px square per set that is calm and has no feature the eye can find twice:
-
-> Seamless-looking ground texture seen straight from above (orthographic), hand-painted storybook
-> style, even lighting, no shadows, no objects, fills the whole square edge to edge, 2048x2048. Quiet
-> meadow, a little darker and greyer than a game tile, broad soft patches of slightly different green
-> with no edges, no flowers, no stones, nothing that stands out.
-
-(Low poly: "large flat-shaded triangular facets in three close greens". Steampunk: "short sooty moss,
-broad soft patches".)
+It was one grass texture, smaller than a tile, repeated: its grid showed on a wide screen. No painting
+was needed. `countryside()` in `art/kit/compose_marchwall.py` lays the set's own grass in patches, each
+from a random offset, with soft light and dark over it; one 2048 px picture covers 800 board units (`LAND_SPAN`,
+`SIZE` in `Surroundings.svelte`: change both). Only this picture:
+`compose_marchwall.py --web --land --skin <set>`.
 
 ## 7. Later, if a set is repainted anyway
 
@@ -75,8 +70,16 @@ broad soft patches".)
 - **Night versions:** the tiles are one brightness in light and dark. A set of lit windows as an
   overlay would let a dark theme feel like evening without repainting a tile.
 
+## 8. The paid sets' own country (built 2026-12-23)
+
+From playing distance both paid sets were green fields with brown towns, like the free one. `kit.GRADE` now
+gives Low poly harvest gold (wheat fields, brown roads, slate-blue roofs, autumn oaks) and Steampunk a
+gaslit night (deep blue country, blue-grey trees), with no new sheets. The user picked them over mint and
+umber on a played board. Paint a new sheet for either set in its original colours: the grade is applied
+when the tiles are composed. `just art-judge marchwall` must stay green.
+
 ## Order I would do it in
 
-6 next, and 4 last: it is the most work, and worth it only if Low poly is meant to sell. Build one set at a time (`kit.workers`
+Only 4 is left: it is the most work, and worth it only if Low poly is meant to sell. Build one set at a time (`kit.workers`
 uses as many processes as free memory holds). Every rebuild ends with your approval of how it looks, then an upload to the art
 bucket.

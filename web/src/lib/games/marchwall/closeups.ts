@@ -61,35 +61,38 @@ function tiles(root: string, laid: readonly Laid[], hd: boolean): Pic[] {
 	];
 }
 
+/** The countryside under a scene, at the size the board shows it. */
+const land = (root: string) => ({ src: landHref(root), x: -200, y: -200, w: 800, h: 800 });
+
 export const marchwallCloseUps: CloseUps = (root, hd) => [
 	{
 		id: 'town',
 		label: 'Town',
 		says: 'Walls, towers, gates and roofs, where six tiles close a town.',
 		view: [-38, -36, 376, 235],
-		back: landHref(root),
-		pics: tiles(root, TOWN, hd)
+		pics: [land(root), ...tiles(root, TOWN, hd)]
 	},
 	{
 		id: 'crossroads',
 		label: 'Crossroads',
 		says: 'A village where four roads meet, with its trees and cottages.',
 		view: [-70, -30, 240, 150],
-		back: landHref(root),
-		pics: tiles(root, CROSSROADS, hd)
+		pics: [land(root), ...tiles(root, CROSSROADS, hd)]
 	},
 	{
 		id: 'followers',
 		label: 'Followers',
 		says: 'A figure for each job: road, field, priory and town.',
 		view: [0, 0, 160, 100],
-		back: landHref(root),
-		pics: (['road', 'field', 'priory', 'town'] as const).map((job, seat) => ({
-			src: followerHref(root, seat, job),
-			x: 8 + seat * 37,
-			y: 14,
-			w: 33,
-			h: 72
-		}))
+		pics: [
+			land(root),
+			...(['road', 'field', 'priory', 'town'] as const).map((job, seat) => ({
+				src: followerHref(root, seat, job),
+				x: 8 + seat * 37,
+				y: 14,
+				w: 33,
+				h: 72
+			}))
+		]
 	}
 ];

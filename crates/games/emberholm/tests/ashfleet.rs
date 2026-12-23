@@ -11,7 +11,7 @@ use game_emberholm::ashfleet::rules::{
 };
 use game_emberholm::bot::pick;
 use game_emberholm::rules::{Counts, Terrain, resource_of};
-use game_emberholm::{Action, Config, Emberholm, Event, Phase, Zone};
+use game_emberholm::{Action, Config, Emberholm, Event, Phase, Piece, Zone};
 
 fn play(seats: u8, seed: u64, bots: &mut [Box<dyn Bot<Emberholm>>], cap: usize) -> Sim<Emberholm> {
     let mut sim = Sim::<Emberholm>::new(&Config::ashfleet(), seats, seed).expect("setup");
@@ -208,6 +208,18 @@ fn a1_components_and_a2_4_the_second_placement_is_a_city() {
         let g = sim.game();
         for s in 0..seats {
             assert_eq!((g.settlements(s), g.cities(s)), (1, 1), "A2.4");
+            // The log says what was placed: a settlement, then a city.
+            let put: Vec<Piece> = g
+                .events()
+                .iter()
+                .filter_map(|e| match e {
+                    Event::Built { seat, piece, .. } if *seat == s && *piece != Piece::Road => {
+                        Some(*piece)
+                    }
+                    _ => None,
+                })
+                .collect();
+            assert_eq!(put, [Piece::Settlement, Piece::City], "A2.4");
             assert_eq!(g.points(s, sim.public()), 3);
         }
     }

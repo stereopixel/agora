@@ -402,4 +402,30 @@
 		overflow-y: auto;
 		padding: 0.1rem 0.1rem 0.25rem;
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.roomy:not(.short) {
+			--frame-side: clamp(20rem, 28vw, 25rem);
+		}
+		/* four rivals still share one row, so the board keeps its height */
+		.wide:not(.short, .column) .opps {
+			grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+		}
+		.wide:not(.short) .me,
+		.wide:not(.short) .scroll {
+			gap: 0.4rem;
+		}
+		.wide:not(.short) .me {
+			padding-block: 0.35rem 0.25rem;
+		}
+		.wide:not(.short) .scroll {
+			padding-bottom: 0.3rem;
+		}
+		.wide:not(.short) .sec-head {
+			padding: 0.2rem 0.6rem 0.15rem;
+		}
+		.wide:not(.short) .card-body {
+			padding: 0.3rem 0.4rem;
+		}
+	}
 </style>

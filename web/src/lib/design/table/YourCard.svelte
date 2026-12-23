@@ -450,4 +450,21 @@
 	.compact .bar {
 		height: 5px;
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.mine:not(.compact) {
+			gap: 0.35rem;
+			padding: 0.45rem 0.7rem 0.45rem 0.95rem;
+		}
+		.mine:not(.compact) .portrait-wrap {
+			width: 2.75rem;
+			height: 2.75rem;
+		}
+		.mine:not(.compact) .faction {
+			padding-block: 0.05rem;
+		}
+		.mine:not(.compact) .score b {
+			font-size: 1.7rem;
+		}
+	}
 </style>

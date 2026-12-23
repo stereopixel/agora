@@ -8,6 +8,7 @@
 	import Hand from '#lib/design/Hand.svelte';
 	import { tooltip } from '#lib/design/tooltip.js';
 	import type { CardView } from '#lib/engine/briarwood.js';
+	import { lowSide } from '#lib/design/table/placement.svelte.js';
 	import CardFace from '../CardFace.svelte';
 	import { SUIT_NAME, cardOf } from '../data.js';
 	import { cardsIn } from '../draft.js';
@@ -19,7 +20,7 @@
 	const shown = $derived(paying ? p.pile : p.hand);
 	const asking = $derived(p.myTurn && p.handMode !== 'read');
 	/** Three across, so what each does is never cut; four only when that saves a third row. */
-	const across = $derived(shown.length > 6 ? 4 : 3);
+	const across = $derived(shown.length > 6 || (lowSide.current && shown.length === 4) ? 4 : 3);
 
 	/** A second row: squarer cards, so both rows fit beside the board. */
 	const rows = $derived(shown.length > across);
@@ -149,5 +150,14 @@
 		color: var(--accent-ink);
 		font-size: 0.85rem;
 		font-weight: 800;
+	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.spread {
+			padding-top: 0.2rem;
+		}
+		.one {
+			aspect-ratio: 1 / 0.84;
+		}
 	}
 </style>

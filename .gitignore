@@ -23,6 +23,9 @@ __pycache__/
 art/kit/clean/
 art/kit/guides/
 
+# Music originals: fetched and checked by `web/scripts/sfx/music.ts`, only the built tracks are committed
+/art/audio/music/
+
 # Painted art sets: built by `just art-<game> <set>`, served from the art bucket and pinned by
 # web/src/lib/skins/art-sets.json (`just art-publish`), never committed. Their kit.json stays.
 /web/static/art/briarwood/*/**

@@ -127,8 +127,8 @@ describe('Sfx', () => {
 		expect(r.played.at(-1)?.rate).toBe(1.2);
 	});
 
-	test('each channel scales its sounds under the master volume', async () => {
-		const levels: Record<Bus, number> = { fx: 0.5, ui: 0, amb: 1, music: 1 };
+	test('each kind of sound is scaled under the overall level', async () => {
+		const levels: Record<Bus, number> = { fx: 0.5, ui: 0 };
 		const r = rig({
 			volume: 0.8,
 			mix: (b) => levels[b],

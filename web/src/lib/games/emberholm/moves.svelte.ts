@@ -20,6 +20,7 @@ import type { Ghost } from './Board.types.js';
 import { readyGuards } from './marks.js';
 import type { TableUi } from './table-ui.js';
 import type { TideUi } from './tidewild/controller.svelte.js';
+import { placesCity } from './prompt.js';
 
 export type Mode = 'road' | 'settlement' | 'city';
 export type Pending = { action: Action; label: string; ghost: Ghost };
@@ -239,6 +240,11 @@ export class Moves {
 					.filter((a) => a.hex === h && a.victim !== null)
 					.map((a) => a.victim as number);
 	}
+	/** Sends the robber (or corsair) to `hex`, taking a card from `victim`. */
+	rob(hex: number, victim: number) {
+		this.robberHex = null;
+		this.commit(this.thief(hex, victim));
+	}
 	thief(hex: number, victim: number | null): Action {
 		return this.atSea(hex)
 			? { type: 'tide', act: { type: 'corsair', hex, victim } }
@@ -286,13 +292,16 @@ export class Moves {
 	}
 	private settleOn(corner: number, side: number) {
 		const r = this.openingRoutes(corner);
+		const pub = this.g.pub();
+		const city = !!pub && placesCity(pub);
 		if (this.byShip(side, r.roads, r.ships))
 			this.propose({ type: 'tide', act: { type: 'settle', corner, side } }, 'Settle here', {
 				corner,
 				side,
+				city,
 				piece: 'ship'
 			});
-		else this.propose({ type: 'settle', corner, side }, 'Settle here', { corner, side });
+		else this.propose({ type: 'settle', corner, side }, 'Settle here', { corner, side, city });
 	}
 	oncorner(c: number) {
 		if (this.boardAsk) return this.ash.oncorner(c);

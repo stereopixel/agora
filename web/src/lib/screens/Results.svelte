@@ -371,16 +371,17 @@
 			{/if}
 		{/if}
 
-		{#if look}
-			<button class="btn-secondary mt-4 w-full" onclick={look.onclick}>{look.label}</button>
-		{/if}
-
 		<div class="mt-6 flex flex-col gap-2 sm:flex-row-reverse">
 			{#if again}
 				<button class="btn-primary sm:flex-1" onclick={again.onclick}>{again.label}</button>
-				<a href={home} class="btn-secondary sm:flex-1">Back to the start</a>
 			{:else}
 				<a href={home} class="btn-primary sm:flex-1">Back to the start</a>
+			{/if}
+			{#if look}
+				<button class="btn-secondary sm:flex-1" onclick={look.onclick}>{look.label}</button>
+			{/if}
+			{#if again}
+				<a href={home} class="btn-secondary sm:flex-1">Back to the start</a>
 			{/if}
 		</div>
 	</div>

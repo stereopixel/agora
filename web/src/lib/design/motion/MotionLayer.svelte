@@ -109,8 +109,46 @@
 		return { destroy: stop };
 	}
 
-	function fly(el: HTMLElement, a: { from: string[]; to: string[]; pace: number }) {
-		const ms = 900 / a.pace;
+	const FLY_MS = 900;
+	const HANG = 0.36;
+	interface Flight {
+		from: string[];
+		to: string[];
+		pace: number;
+		card: boolean;
+		ms?: number;
+		hang?: number;
+		slot?: number;
+	}
+
+	/**
+	 * A card lifts off its place face up, hangs so it can be read, then glides to its owner and
+	 * settles at the size of what it lands on. `t` is 0..1, `hang` the share of it spent hanging;
+	 * `s` its size, `u` how far along, `turn` its tilt.
+	 */
+	function glide(t: number, hang: number, lift: number, dx: number, size: number) {
+		if (t < hang) {
+			const k = 1 - (1 - Math.min(1, t / lift)) ** 3;
+			// it breathes while it waits, so it never looks stuck
+			const sway = Math.sin(((t - lift) / hang) * Math.PI * 2) * (t > lift ? 1 : 0);
+			return { u: 0, rise: k, s: 0.3 + k * 0.75, turn: (1 - k) * -14 + sway };
+		}
+		const k = (t - hang) / (1 - hang);
+		const u = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
+		const swell = Math.sin(Math.PI * k) * 0.12;
+		return {
+			u,
+			rise: 1 - u,
+			s: 1.05 + (size - 1.05) * u + swell,
+			turn: Math.sin(k * Math.PI) * Math.sign(dx) * 9
+		};
+	}
+
+	function fly(el: HTMLElement, a: Flight) {
+		const full = a.ms ?? FLY_MS;
+		const ms = full / a.pace;
+		const hang = a.hang === undefined ? HANG : a.hang / full;
+		const lift = Math.min(hang, 320 / full) || 0.001;
 		let raf = 0;
 		let A = boxOf(a.from, true);
 		let B = boxOf(a.to, true);
@@ -125,13 +163,25 @@
 			}
 			const p = Math.min(1, (now - start) / ms);
 			const u = ease(p);
-			const ax = A.x + A.w / 2;
+			const w = el.offsetWidth;
+			const ax = A.x + A.w / 2 + (a.card ? (a.slot ?? 0) * w : 0);
 			const ay = A.y + A.h / 2;
 			const bx = B.x + B.w / 2;
 			const by = B.y + B.h / 2;
-			const lift = -Math.min(110, 36 + Math.hypot(bx - ax, by - ay) * 0.15);
+			if (a.card) {
+				const size = Math.max(0.5, Math.min(1.05, B.w / w));
+				const f = glide(p, hang, lift, bx - ax, size);
+				const arc = -4 * f.u * (1 - f.u) * Math.min(80, Math.hypot(bx - ax, by - ay) * 0.16);
+				const cx = ax + (bx - ax) * f.u;
+				const cy = ay + (by - ay) * f.u - f.rise * 26 + arc;
+				el.style.transform = `translate3d(${cx}px, ${cy}px, 0) translate(-50%, -50%) rotate(${f.turn}deg) scale(${f.s})`;
+				el.style.opacity = p >= 1 ? '0' : String(Math.min(1, (p * full) / 110));
+				if (p < 1) raf = requestAnimationFrame(tick);
+				return;
+			}
+			const rise = -Math.min(110, 36 + Math.hypot(bx - ax, by - ay) * 0.15);
 			const x = ax + (bx - ax) * u;
-			const y = ay + (by - ay) * u + 4 * u * (1 - u) * lift;
+			const y = ay + (by - ay) * u + 4 * u * (1 - u) * rise;
 			// lifts off, flies a little bigger, lands with a squash
 			const s = p < 0.15 ? 0.7 + p * 3 : p > 0.88 ? 1 - (p - 0.88) * 1.6 : 1.15;
 			const squash = p > 0.88 ? `scale(${1 + (p - 0.88) * 2}, ${1 - (p - 0.88) * 2.4})` : '';
@@ -225,7 +275,15 @@
 				class:bare={p.bare}
 				style:--c={seatVar(p.seat)}
 				style:--on-seat="var(--on-seat-{p.seat % 8})"
-				use:fly={{ from: p.from, to: p.to, pace: director.pace }}
+				use:fly={{
+					from: p.from,
+					to: p.to,
+					pace: director.pace,
+					card: !!p.card,
+					ms: p.ms,
+					hang: p.hang,
+					slot: p.slot
+				}}
 			>
 				{#if p.img}
 					<img src={p.img} alt="" />
@@ -327,9 +385,21 @@
 		height: 2.7rem;
 		border-radius: 0.35rem;
 	}
+	/* the card itself, edged in its owner's colour */
 	.thing.card.pic {
-		width: 2.5rem;
-		height: 3.4rem;
+		width: 3.4rem;
+		height: 4.6rem;
+		border: 3px solid var(--c);
+		border-radius: 0.55rem;
+		box-shadow:
+			0 0 0 1.5px var(--surface),
+			0 10px 20px 2px color-mix(in srgb, var(--shadow-ink) 50%, transparent);
+	}
+	@media (max-width: 639.98px) {
+		.thing.card.pic {
+			width: 2.6rem;
+			height: 3.5rem;
+		}
 	}
 	.thing img {
 		width: 100%;

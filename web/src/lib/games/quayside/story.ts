@@ -17,7 +17,14 @@
  */
 import { countUp, voiceOf, type Count, type Cue } from '#lib/audio/cue.js';
 import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
-import { TRADES, marksShort, type LotState, type PublicView } from '#lib/engine/quayside.js';
+import {
+	TRADES,
+	marksShort,
+	type Action,
+	type LotState,
+	type PrivateView,
+	type PublicView
+} from '#lib/engine/quayside.js';
 import { ART, tradeSprite } from './px.js';
 import { QS, qsPic } from './symbols.js';
 
@@ -548,4 +555,11 @@ export function colourAside(me: number, colour: string): Story {
 			}
 		]
 	};
+}
+
+/** What the table shows: the latest update, or the one being told. */
+export interface Shown {
+	pub: PublicView | null;
+	priv: PrivateView | null;
+	legal: Action[];
 }

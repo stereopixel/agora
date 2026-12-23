@@ -39,12 +39,18 @@ export type Part = At &
 				card?: boolean;
 				/** `img` is a figure cut out of its background: it flies as itself, unframed. */
 				bare?: boolean;
+				/** How long it is in the air, landing included (900), and of that how long it hangs where it
+				 * lifted off, face up, before it leaves (cards; about a third). */
+				ms?: number;
+				hang?: number;
+				/** Its place in a fan of cards that lift off together, in card widths from the middle. */
+				slot?: number;
 		  }
 		/** The seat's tag over its score (the first of `anchor` on screen), replacing the one before. */
 		| { kind: 'tag'; seat: number; anchor: string[]; text: string }
 		/**
-		 * What a player got (or, negative, lost) so far, in pictures with amounts, pinned beside the
-		 * first of `anchor` on screen. It replaces that player's one before and stays while
+		 * What a player got (or, negative, lost) so far: the things themselves with how many, hung by
+		 * the first of `anchor` on screen. It replaces that player's one before and stays while
 		 * the steps after it have receipts too, so everyone's can be compared.
 		 */
 		| { kind: 'receipt'; seat: number; anchor: string[]; who: string; items: ReceiptItem[] }
@@ -61,6 +67,11 @@ export interface ReceiptItem {
 	/** What it is, in a word ("ore"). */
 	name: string;
 	n: number;
+	/**
+	 * The thing itself at the table (your own card for it), which shows the change where it lands:
+	 * nothing hangs by the player's card for it while that is on screen.
+	 */
+	on?: string;
 }
 
 export interface Step {

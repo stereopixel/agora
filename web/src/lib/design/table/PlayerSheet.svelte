@@ -237,7 +237,7 @@
 	}
 	.things {
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.4rem), 1fr));
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.2rem), 1fr));
 		gap: 0.4rem;
 	}
 	.things li {
@@ -255,6 +255,10 @@
 	.things b {
 		font: 800 1.35rem/1 var(--font-brand);
 		font-variant-numeric: tabular-nums;
+	}
+	.things li > span {
+		min-width: 0;
+		overflow-wrap: break-word;
 	}
 	.things span small {
 		display: block;

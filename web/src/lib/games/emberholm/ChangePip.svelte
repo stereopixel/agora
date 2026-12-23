@@ -41,20 +41,21 @@
 		position: absolute;
 		/* above the next tile in a tight row */
 		z-index: 1;
-		right: -0.35rem;
-		bottom: -0.35rem;
+		right: -0.4rem;
+		bottom: -0.4rem;
 		display: grid;
-		min-width: 1.25rem;
-		height: 1.25rem;
+		min-width: 2rem;
+		height: 2rem;
 		place-items: center;
 		border-radius: 999px;
 		/* a gain is green and a loss red: the accent is a red of its own */
 		background: var(--good);
-		box-shadow: 0 0 0 1.5px var(--surface);
+		box-shadow: 0 0 0 2px var(--surface);
 		padding: 0 0.3rem;
 		color: var(--surface);
-		font-size: 0.75rem;
-		font-weight: 750;
+		font-family: var(--font-brand);
+		font-size: 1.15rem;
+		font-weight: 800;
 		font-variant-numeric: tabular-nums;
 		pointer-events: none;
 		animation: change var(--hold) ease-out var(--delay) both;
@@ -63,6 +64,15 @@
 		background: var(--danger);
 		color: var(--danger-ink);
 	}
+	/* a phone's cards reach its edge */
+	@media (max-width: 639.98px) {
+		.change {
+			right: -0.1rem;
+			min-width: 1.7rem;
+			height: 1.7rem;
+			font-size: 1rem;
+		}
+	}
 	@keyframes change {
 		0% {
 			opacity: 0;
@@ -70,7 +80,7 @@
 		}
 		5% {
 			opacity: 1;
-			transform: scale(1.2);
+			transform: scale(1.35);
 		}
 		10% {
 			transform: none;

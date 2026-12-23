@@ -4,7 +4,8 @@
 //   bun scripts/behaviour.ts record <game> <out.json> [state...]
 //   bun scripts/behaviour.ts compare <before.json> <after.json>     (exits 1 if anything differs)
 // Steps (see behaviour-walks.ts): `c:<text>` clicks a button by words or label; `<list><n>` clicks
-// the n-th live element of a named list. Env: CHROME, ORIGIN, IGNORE (a regex of button lines to
+// the n-th live element of a named list. Env: CHROME, ORIGIN, JOBS (browsers at
+// once, default 6), IGNORE (a regex of button lines to
 // leave out of a comparison, for additions you meant).
 import { readFileSync, writeFileSync } from 'node:fs';
 import puppeteer, { type Browser, type Page } from 'puppeteer-core';
@@ -15,6 +16,8 @@ const SIZES = [
 	[1440, 900],
 	[390, 844]
 ];
+/** Browsers at once. */
+const JOBS = Number(process.env.JOBS ?? 6);
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 interface Seen {
@@ -71,7 +74,7 @@ async function attempt(
 			await page.goto(url, { waitUntil: 'load' });
 			// a dev server's socket may keep the network from ever going quiet
 			// a busy machine can take seconds to start the page
-			await page.waitForSelector('main button', { timeout: 15_000 }).catch(() => {});
+			await page.waitForSelector('[data-mat-seat]', { timeout: 15_000 }).catch(() => {});
 			await page.waitForNetworkIdle({ concurrency: 2, timeout: 5000 }).catch(() => {});
 			await sleep(900);
 			const trail: (string | null)[] = [];
@@ -93,28 +96,35 @@ async function record(game: string, out: string, only: string[]) {
 	const walks = WALKS[game];
 	if (!walks) throw new Error(`no walks for ${game}: ${Object.keys(WALKS).join(', ')}`);
 	const states = Object.keys(walks.states).filter((s) => !only.length || only.includes(s));
-	const browser = await puppeteer.launch({
-		executablePath: process.env.CHROME ?? 'google-chrome-stable',
-		headless: true,
-		args: ['--no-sandbox']
-	});
 	const result: Record<string, Seen> = {};
 	const errors: string[] = [];
-	try {
-		for (const [w, h] of SIZES) {
-			for (const [i, s] of states.entries()) {
-				console.log(`[${w} ${i + 1}/${states.length}] ${s}`);
-				for (const walk of [[], ...walks.states[s]]) {
-					const url = `${ORIGIN}/design?s=${walks.prefix}-${s}`;
-					const { seen, failures } = await attempt(browser, url, [w, h], walk, walks.lists);
-					result[`${w} ${s} ${walk.join(' > ')}`] = seen;
-					errors.push(...failures);
-				}
+	const todo = SIZES.flatMap(([w, h]) =>
+		states.flatMap((s) => [[], ...walks.states[s]].map((walk) => ({ w, h, s, walk })))
+	);
+	const keyOf = (t: (typeof todo)[number]) => `${t.w} ${t.s} ${t.walk.join(' > ')}`;
+	const found = new Map<string, Seen>();
+	const queue = [...todo];
+	const worker = async () => {
+		// a browser each: pages behind another tab hardly draw
+		const browser = await puppeteer.launch({
+			executablePath: process.env.CHROME ?? 'google-chrome-stable',
+			headless: true,
+			args: ['--no-sandbox']
+		});
+		try {
+			for (let t = queue.shift(); t; t = queue.shift()) {
+				const url = `${ORIGIN}/design?s=${walks.prefix}-${t.s}`;
+				const { seen, failures } = await attempt(browser, url, [t.w, t.h], t.walk, walks.lists);
+				found.set(keyOf(t), seen);
+				errors.push(...failures);
 			}
+		} finally {
+			await browser.close();
 		}
-	} finally {
-		await browser.close();
-	}
+	};
+	await Promise.all(Array.from({ length: JOBS }, worker));
+	// in the walks' order, whichever page finished first
+	for (const t of todo) result[keyOf(t)] = found.get(keyOf(t))!;
 	writeFileSync(out, JSON.stringify({ records: result, errors }, null, 1));
 	console.log(`${Object.keys(result).length} records, ${errors.length} page errors`);
 	for (const e of errors.slice(0, 5)) console.log(e);
@@ -137,8 +147,11 @@ function compare(a: string, b: string) {
 		}
 		const out: string[] = [];
 		for (const field of ['trail', 'buttons', 'marks'] as const) {
+			// an offer's countdown differs every run
 			const clean = (l: (string | null)[]) =>
-				l.map(String).filter((s) => field !== 'buttons' || !ignore?.test(s));
+				l
+					.map((s) => String(s).replace(/\b\d+s\b/g, '…s'))
+					.filter((s) => field !== 'buttons' || !ignore?.test(s));
 			const [p, q] = [clean(x[key][field]), clean(y[key][field])];
 			if (JSON.stringify(p) === JSON.stringify(q)) continue;
 			const less = (from: string[], other: string[]) => {

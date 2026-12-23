@@ -98,4 +98,14 @@
 		border-color: var(--ink);
 		border-width: 2px;
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.take {
+			min-height: 2.75rem;
+			padding-block: 0.1rem;
+		}
+		.space {
+			height: 2.1rem;
+		}
+	}
 </style>

@@ -64,10 +64,10 @@ export const voiceOf = (seat: number, me: number, seats: number): Pick<Cue, 'gai
 export const outcomeCue = (won: boolean): Cue => ({ id: won ? 'ui.win' : 'ui.lose' });
 
 /**
- * The volume channels: `fx` for what happens in the game, `ui` for the interface, `amb` for the
- * ambience bed and `music`. Each has its own slider under the master volume.
+ * What kind of sound it is: `fx` for what happens in the game, `ui` for the interface (always a
+ * little under it, `UI_TRIM`). Both follow the one Game sounds level.
  */
-export type Bus = 'fx' | 'ui' | 'amb' | 'music';
+export type Bus = 'fx' | 'ui';
 
 /** A one-shot's channel from its id: `ui.*` is the interface, everything else the game. */
 export const busOf = (id: string): Bus => (id.startsWith('ui.') ? 'ui' : 'fx');

@@ -70,8 +70,17 @@ off all of them at once, and no one could follow it. Now each update is one **st
    `StoryControls` shows the step count, 2× and Skip, at one fixed size so the bar never moves.
 6. **Nobody should have to compare the board with memory.** A piece that goes up falls in large
    from above, lands with dust, and wears a `callout` ("Ada builds a city") long enough to read.
-   What a player receives stays on a `receipt` at their card, picture, amount and name, until
-   everyone has been paid. A change that decides the game (Ashfleet's city tracks) gets a card of
+   What a player receives stays on a `receipt` at their card, picture and amount, until
+   everyone has been paid; your own is told on the thing itself (`on`: the good in your hand), so
+   nothing hangs by your card as well.
+   Everyone at once must still be slow enough to follow: every card lifts off its hex into a fan,
+   edged in its owner's colour, and hangs until the last one up has been read; only then do they
+   glide home, landing on the very place where the "+1" stays (`data-got`). Speed comes from paying
+   people together, never from faster cards.
+   **When one cause pays several players, pay them all in one step** (Emberholm's roll): the
+   places that pay stay bright and the rest of the land steps back, everyone's cards leave a beat
+   apart, and the caption says yours first with the others under it. One step a player was over ten
+   seconds a roll. A change that decides the game (Ashfleet's city tracks) gets a card of
    its own over the board, then shrinks into the place that keeps it (Emberholm's `leave.ts`).
    Dice are thrown by the player who rolled, stop, say the total, and go to their corner. They are
    solid (`ThrownDice.svelte`, `dice3d.ts`: rounded, one light, no seams), the number that counts
@@ -96,14 +105,35 @@ off all of them at once, and no one could follow it. Now each update is one **st
 | `StoryControls.svelte` | The bar's controls while a story plays.                                                                                                                                                        |
 
 Parts: `reveal` (held keys arrive), `stamp` (an ink-ruled square on a lot), `ring` (a business
-that grew), `confetti` (something completed), `fly` (a picture or symbol between anchors), `tag`
+that grew), `confetti` (something completed), `fly` (a picture or symbol between anchors; a card can hang where it lifted off, `hang`, in a
+fan with others, `slot`, and take its time, `ms`), `tag`
 (a seat's running "+60k"; a step puts one on each tick of a count, and the last one stays), `receipt`
-(what a player got, in pictures with names and amounts, pinned to their card), `callout` (who did
+(what a player got: small pictures, each with a round +n, hung under their card), `callout` (who did
 what, pointing at the place it happened), `board` (something the game draws in board coordinates, such as
 Quayside's payout plaque) and `cue` (sounds).
 
+**What pops up is part of the picture, not a box on it.** Words that say who did what are a
+`pop-tag` (a rounded tag in that player's colour, a hairline of paper round it, a soft shadow);
+something to read is a `pop-sheet` (a sheet of paper, no ink frame). Both are in `app.css`. No
+ruled boxes and no hard shadows over the board.
+
 Colours come from the seat tokens (`--seat-N`, `--seat-tag-N`, `--on-seat-N`) and the zine
 tokens only.
+
+## Speed
+
+Players choose Slow, Normal or Fast in Settings (`prefs.speed`, `SPEEDS`), on top of the bar's 2×.
+The `Director` stretches every step by it. An overlay's own CSS animations follow with one
+attachment:
+
+```svelte
+<div {@attach paced}>…</div>
+```
+
+- Write every duration and delay in ms at normal speed. Never multiply by the pace in the styles or
+  pass it down for them: `paced` (`design/motion/paced.svelte.ts`) sets it on everything inside.
+- Judge a new animation at Normal, then at Slow and Fast. If Normal feels long, let players' parts
+  overlap; don't make each piece faster (payouts got unreadable that way).
 
 ## Adopting it in a table
 

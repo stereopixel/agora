@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { CEILING, limit, loudness, peak, room } from './layers.js';
-import { mixLoop } from './loops.js';
 import { RATE } from './synth.js';
 
 const tone = (sec: number, amp: number, f = 1000) =>
@@ -30,17 +29,5 @@ describe('layers', () => {
 		expect(a.length).toBeGreaterThan(x.length);
 		expect(room(x, 0.2)).toEqual(a);
 		expect(room(x, 0)).toBe(x);
-	});
-
-	test('a loop crossfades its overhang into its start, so the end meets the top', () => {
-		// a ramp in stereo: 2 s of loop and 0.5 s of overhang
-		const n = Math.round(2.5 * 48000) * 2;
-		const ramp = Float32Array.from({ length: n }, (_, i) => Math.floor(i / 2) / (n / 2));
-		const out = mixLoop([ramp], 2, 0.5);
-		expect(out.length).toBe(Math.round(2 * 48000) * 2);
-		// the top starts where the overhang started (the loop's end runs straight into it)
-		expect(out[0]).toBeCloseTo(ramp[out.length], 3);
-		// past the crossfade it is the recording untouched
-		expect(out[out.length - 2]).toBeCloseTo(ramp[out.length - 2], 6);
 	});
 });

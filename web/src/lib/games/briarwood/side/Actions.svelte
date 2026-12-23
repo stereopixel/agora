@@ -152,4 +152,35 @@
 		line-height: 1.15;
 		color: var(--ink);
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.act {
+			height: 2.75rem;
+		}
+		.pic,
+		.pic img {
+			height: 1.8rem;
+		}
+		/* five or more: three across */
+		.actions:has(li:nth-child(5)) {
+			grid-template-columns: repeat(3, minmax(0, 1fr));
+			gap: 0.3rem;
+		}
+		.actions:has(li:nth-child(5)) .act {
+			gap: 0.2rem;
+			padding: 0 0.1rem 0 0.25rem;
+		}
+		.actions:has(li:nth-child(5)) :is(.pic, .pic img) {
+			width: 1.05rem;
+		}
+		.actions:has(li:nth-child(5)) .what {
+			font-size: 0.7rem;
+			letter-spacing: -0.03em;
+			line-height: 1.05;
+		}
+		.actions:has(li:nth-child(5)) .cost {
+			font-size: 0.64rem;
+			letter-spacing: -0.02em;
+		}
+	}
 </style>

@@ -1320,6 +1320,18 @@ impl Emberholm {
         self.tell_built(seat, Piece::Settlement, corner);
     }
 
+    /// R2.5, A2.4: an opening placement: a settlement, or (Ashfleet's second) a city at once.
+    pub(crate) fn place_opening(&mut self, seat: Seat, corner: u8, step: u8) {
+        if step < self.seats || !self.rules().opening_city {
+            return self.place_settlement(seat, corner);
+        }
+        self.buildings[corner as usize] = Some(Building { owner: seat, city: true });
+        self.log(Event::Built { seat, piece: Piece::City, at: corner });
+        self.update_longest();
+        // It is a new place on the map, which is what the modules ask about.
+        self.tell_built(seat, Piece::Settlement, corner);
+    }
+
     pub(crate) fn tell_built(&mut self, seat: Seat, piece: Piece, at: u8) {
         for m in self.modules() {
             m.built(self, seat, piece, at);
@@ -1327,17 +1339,13 @@ impl Emberholm {
     }
 
     fn apply_settle(&mut self, seat: Seat, corner: u8, side: u8, step: u8) -> RuleResult<()> {
-        self.place_settlement(seat, corner);
+        self.place_opening(seat, corner, step);
         self.place_road(seat, side);
         self.settled(seat, corner, step)
     }
 
     /// R2.5, R2.6: an opening settlement and its route are down; the rest of the placement.
     pub(crate) fn settled(&mut self, seat: Seat, corner: u8, step: u8) -> RuleResult<()> {
-        if step >= self.seats && self.rules().opening_city {
-            // A2.4: the second placement is a city.
-            self.buildings[corner as usize] = Some(Building { owner: seat, city: true });
-        }
         if step >= self.seats {
             // R2.6
             let m = self.map();

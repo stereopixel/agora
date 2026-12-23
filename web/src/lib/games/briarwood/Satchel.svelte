@@ -172,7 +172,7 @@
 						{doneIn(s)}
 					</span>
 				{/each}
-				<span class="text-ink-soft">{w.questDeck} left in the deck</span>
+				<span class="text-ink-soft">{w.questDeck} left to draw</span>
 			</p>
 		{/if}
 	</div>
@@ -269,5 +269,34 @@
 	button:not(:disabled) .tile {
 		outline: 2px solid var(--accent);
 		outline-offset: -1px;
+	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.use,
+		.items li > :global(*) {
+			width: 100%;
+			min-width: 0;
+		}
+		.tile {
+			width: 100%;
+			height: 2.9rem;
+			gap: 0;
+		}
+		.tile :global(img) {
+			width: 1.35rem;
+			height: 1.35rem;
+		}
+		.quest {
+			min-height: 1.25rem;
+		}
+		.name {
+			letter-spacing: -0.03em;
+		}
+		/* six across: what a Vagabond starts with and finds, in one row */
+		.items {
+			display: grid;
+			grid-template-columns: repeat(6, minmax(0, 1fr));
+			gap: 0.2rem;
+		}
 	}
 </style>

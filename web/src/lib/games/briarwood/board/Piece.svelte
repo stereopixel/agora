@@ -11,9 +11,16 @@
 		id,
 		x,
 		y,
-		seat = null,
+		seat,
 		opacity = 1
-	}: { id: string; x: number; y: number; seat?: number | null; opacity?: number } = $props();
+	}: {
+		id: string;
+		x: number;
+		y: number;
+		/** Whose piece it is; null only for one nobody owns (a building without its seat has no picture). */
+		seat: number | null;
+		opacity?: number;
+	} = $props();
 </script>
 
 <PixelSprite art={ART} id={pxIdOf(id)} {seat} at={{ x, y }} shadow {opacity} />

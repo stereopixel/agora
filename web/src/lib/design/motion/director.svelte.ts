@@ -42,6 +42,8 @@ const LANDED_MS = 900;
 const NOTE_MS = 4500;
 /** How long the tags stay once a story ends. */
 const TAGS_MS = 2200;
+/** And what everyone got: gone before it is in the way of the next move. */
+const RECEIPTS_MS = 500;
 
 export type DrawnPart = Extract<Part, { kind: 'stamp' | 'ring' | 'confetti' | 'fly' | 'callout' }>;
 export type Receipt = Extract<Part, { kind: 'receipt' }>;
@@ -60,6 +62,8 @@ export interface Tag {
 export interface DirectorOptions {
 	/** Whether things may move (reduced motion and the motion setting). */
 	motion: () => boolean;
+	/** The player's own base pace (1 when not given); 2× and catching up multiply it. */
+	speed?: () => number;
 	/** Plays a step's sounds. */
 	cue?: (cues: Cue[]) => unknown;
 	clock?: Clock;
@@ -88,7 +92,7 @@ export class Director<S = unknown> {
 	boardPart = $state.raw<{ id: number; data: unknown } | null>(null);
 	/** The update in one line, shown instead of motion. */
 	note = $state<string | null>(null);
-	/** The current pace: 1 normal, 2 fast or catching up, 4 both. */
+	/** The current pace: the player's own (`speed`), doubled by 2× and again when catching up. */
 	pace = $state(1);
 	/** The last story played, for Replay. */
 	last = $state.raw<Story | null>(null);
@@ -185,7 +189,7 @@ export class Director<S = unknown> {
 	// ---- playing ---------------------------------------------------------------------------------
 
 	#paceNow(): number {
-		return (this.fast ? 2 : 1) * (this.#queue.length > 0 ? 2 : 1);
+		return (this.#o.speed?.() ?? 1) * (this.fast ? 2 : 1) * (this.#queue.length > 0 ? 2 : 1);
 	}
 
 	#nextStory() {
@@ -197,6 +201,9 @@ export class Director<S = unknown> {
 			// what no step revealed was waiting for the story's end
 			this.#steps = [];
 			this.held = this.#heldNow();
+			this.#after(RECEIPTS_MS, () => {
+				if (this.step === null) this.receipts = {};
+			});
 			this.#after(TAGS_MS, () => {
 				if (this.step === null) this.#untag();
 			});
@@ -262,7 +269,9 @@ export class Director<S = unknown> {
 						? PART_MS.ring + part.anchors.length * 110
 						: part.kind === 'callout'
 							? part.ms
-							: PART_MS[part.kind];
+							: part.kind === 'fly'
+								? (part.ms ?? PART_MS.fly)
+								: PART_MS[part.kind];
 				this.#after(ms / pace, () => (this.live = this.live.filter((l) => l.id !== id)));
 			}
 		}

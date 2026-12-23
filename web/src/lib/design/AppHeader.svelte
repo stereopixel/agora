@@ -33,7 +33,11 @@
 
 <header class="sticky top-0 z-30 border-b-2 border-rule bg-bg/95 backdrop-blur">
 	<div class="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 md:px-6">
-		<a href={home} class="group flex h-11 items-center gap-2.5 rounded-lg" aria-label="Agora home">
+		<a
+			href={home}
+			class="group flex h-11 min-w-11 items-center gap-2.5 rounded-lg"
+			aria-label="Agora home"
+		>
 			<span
 				class="grid size-9 place-items-center rounded-md border-2 border-rule bg-accent text-accent-ink shadow-hard-sm transition-transform group-hover:-rotate-6 motion-reduce:transition-none"
 			>

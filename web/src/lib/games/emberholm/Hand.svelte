@@ -192,4 +192,17 @@
 			transform: translateY(-0.5rem) scale(0.7);
 		}
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		li {
+			aspect-ratio: 4 / 5;
+		}
+		.eight li {
+			aspect-ratio: 3 / 2;
+		}
+		.sub {
+			margin: 0.35rem 0 0.2rem;
+			padding-top: 0.25rem;
+		}
+	}
 </style>

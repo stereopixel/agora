@@ -78,14 +78,65 @@ describe('a roll and what it pays', () => {
 	const now = after(was, events, { cards, counts: c(2, 1), pub: { dice: [3, 5] } });
 	const story = storyFor(was, now, t)!;
 
-	test('the dice first, then one step per player paid, the others first and you last', () => {
-		expect(story.steps.map((s) => s.title)).toEqual([
-			`P${a} rolled 8`,
-			`P${b} gets a brick`,
-			'You get 3 cards'
-		]);
-		expect(story.steps.map((s) => s.seat)).toEqual([null, b, me]);
+	test('the dice first, then everyone paid at once: yours in the title, the others under it', () => {
+		expect(story.steps.map((s) => s.title)).toEqual([`P${a} rolled 8`, 'You get 3 cards']);
+		expect(story.steps[1].sub).toContain(`P${b}: a brick`);
+		// nobody is singled out, so no card is dimmed
+		expect(story.steps.map((s) => s.seat)).toEqual([null, null]);
 		expect(story.aside).toBe(false);
+		const [, pay] = kinds(story, 'board').flatMap((p) => (p.kind === 'board' ? [p.data] : []));
+		expect(pay).toEqual({ kind: 'pay', hexes: expect.arrayContaining([4, 9]) });
+	});
+
+	test('a big roll pays everyone at once: every card is up to be read before the first leaves', () => {
+		const every = [0, 1, 2, 3].map((s) => ({ hex: s, seat: s, counts: c(2, 1) }));
+		const big: Event[] = [
+			events[0],
+			{ type: 'produced', gains: every.map((x) => [x.seat, x.counts]), from: every }
+		];
+		const full = after(was, big, { cards: [3, 3, 3, 3], counts: c(2, 1) });
+		const told = storyFor(was, full, t)!;
+		expect(told.steps).toHaveLength(2);
+		const flights = told.steps[1].parts.flatMap((p) => (p.kind === 'fly' ? [p] : []));
+		expect(flights).toHaveLength(12);
+		const up = Math.max(...flights.map((f) => f.at));
+		const leave = flights.map((f) => f.at + f.hang!);
+		// the last one still hangs long enough to be read, and no card rushes home
+		expect(Math.min(...leave) - up).toBeGreaterThanOrEqual(800);
+		for (const f of flights) expect(f.ms! - f.hang!).toBeGreaterThanOrEqual(1000);
+		// one player's cards don't wait for another's: the whole roll stays short
+		expect(told.steps.reduce((n, s) => n + s.ms, 0)).toBeLessThan(7500);
+	});
+
+	test('cards off one hex fan out, and each lands on the place kept for it', () => {
+		const pay = story.steps[1];
+		const flights = pay.parts.flatMap((p) => (p.kind === 'fly' ? [p] : []));
+		const nine = flights.filter((f) => f.from.includes(hexAt(9)));
+		expect(nine.map((f) => f.slot)).toEqual([-0.4, 0.4]);
+		const theirs = flights.find((f) => f.seat === b)!;
+		const [first] = pay.parts.flatMap((p) => (p.kind === 'receipt' && p.seat === b ? [p] : []));
+		expect(first).toMatchObject({ at: 0, items: [{ n: 0 }] });
+		expect(theirs.to[0]).toBe(`[data-got="${b}-${first.items[0].name}"]`);
+	});
+
+	test('a roll that pays only others says how many', () => {
+		const theirs: Event[] = [
+			events[0],
+			{
+				type: 'produced',
+				gains: [
+					[a, c(1)],
+					[b, c(0, 1)]
+				],
+				from: [
+					{ hex: 4, seat: a, counts: c(1) },
+					{ hex: 9, seat: b, counts: c(0, 1) }
+				]
+			}
+		];
+		const cards = [0, 1, 2, 3].map((s) => (s === a || s === b ? 1 : 0));
+		const told = storyFor(was, after(was, theirs, { cards }), t)!;
+		expect(told.steps[1].title).toBe('The roll pays 2 players');
 	});
 
 	test('every card flies from the hex that paid it', () => {
@@ -112,11 +163,12 @@ describe('a roll and what it pays', () => {
 		]);
 	});
 
-	test('each card of a payout sounds a step higher', () => {
-		const rates = story.steps[2].parts.flatMap((p) =>
+	test('each card of yours sounds a step higher', () => {
+		const rates = story.steps[1].parts.flatMap((p) =>
 			p.kind === 'cue' ? p.cues.flatMap((q) => (q.id === 'emberholm.goods' ? [q.rate!] : [])) : []
 		);
-		expect(rates).toHaveLength(3);
+		// a rival's single card, then your three
+		expect(rates).toHaveLength(4);
 		expect(rates).toEqual(rates.toSorted((x, y) => x - y));
 		expect(new Set(rates).size).toBe(3);
 	});
@@ -274,4 +326,20 @@ test('every hold is revealed by its own story', () => {
 			expect(Math.max(0, ...s.parts.map((p) => p.at))).toBeLessThanOrEqual(s.ms);
 		}
 	}
+});
+
+describe("Ashfleet's opening", () => {
+	test('the second placement is told as the city it is', () => {
+		const was = base('ashSecond');
+		const seat = was.pub.current;
+		const told = storyFor(
+			{ ...was, pub: { ...was.pub, phase: 'opening' } },
+			after(was, [
+				{ type: 'built', seat, piece: 'city', at: 5 },
+				{ type: 'built', seat, piece: 'road', at: 5 }
+			]),
+			t
+		)!;
+		expect(told.steps[0].title).toContain('a city and a road');
+	});
 });

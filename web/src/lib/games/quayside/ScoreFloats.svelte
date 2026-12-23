@@ -5,6 +5,7 @@
 	effortless to read.
 -->
 <script lang="ts">
+	import { paced } from '#lib/design/motion/paced.svelte.js';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import { TRADES, marksShort } from '#lib/engine/quayside.js';
 	import type { Beat } from './story.js';
@@ -19,10 +20,29 @@
 	}
 	let { beat, lotAt, cellIndex }: Props = $props();
 
-	const seatColor = $derived(seatVar(beat.owner));
+	/** The shared pop tag (`pop-tag`), in board units: the owner's colour, a paper edge, a soft shadow. */
+	const seatColor = $derived(seatVar(beat.owner, 'tag'));
+	const ink = $derived(seatVar(beat.owner, 'on'));
 </script>
 
-<g class="pointer-events-none" aria-hidden="true">
+{#snippet tag(x: number, y: number, w: number, h: number, label: string, sub?: string)}
+	<rect class="shade" x={x - w / 2} y={y - h / 2 + 0.07} width={w} height={h} rx={h / 2} />
+	<rect
+		class="plate"
+		x={x - w / 2}
+		y={y - h / 2}
+		width={w}
+		height={h}
+		rx={h / 2}
+		fill={seatColor}
+	/>
+	<text class="amount" class:single={!sub} {x} y={sub ? y - 0.1 : y + 0.01} fill={ink}>
+		{label}
+	</text>
+	{#if sub}<text class="sub" {x} y={y + 0.19} fill={ink}>{sub}</text>{/if}
+{/snippet}
+
+<g class="pointer-events-none" aria-hidden="true" {@attach paced}>
 	{#if beat.kind === 'business'}
 		{@const path = lotPerimeter(beat.lots, lotAt, cellIndex)}
 		{@const at = lotAnchor(beat.lots, lotAt)}
@@ -49,39 +69,7 @@
 			stroke-linejoin="round"
 		/>
 		<g class="plaque-rise">
-			<!-- Drop shadow -->
-			<rect
-				x={at.x - pillW * 0.5 + 0.03}
-				y={at.y - 0.38 + 0.05}
-				width={pillW}
-				height="0.74"
-				rx="0.18"
-				fill="var(--qs-plaque-shadow)"
-				opacity="0.45"
-			/>
-			<!-- Refined dark-slate ledger plaque with player-colour rim -->
-			<rect
-				x={at.x - pillW * 0.5}
-				y={at.y - 0.38}
-				width={pillW}
-				height="0.74"
-				rx="0.18"
-				fill="var(--qs-plaque)"
-				fill-opacity="0.95"
-				stroke="color-mix(in srgb, {seatColor} 72%, var(--qs-glow))"
-				stroke-width="0.055"
-			/>
-			<text class="amount" x={at.x} y={at.y - 0.09} fill="var(--qs-plaque-ink)">
-				{label}
-			</text>
-			<text
-				class="sub"
-				x={at.x}
-				y={at.y + 0.2}
-				fill="color-mix(in srgb, {seatColor} 45%, var(--qs-plaque-ink-soft))"
-			>
-				{sub}
-			</text>
+			{@render tag(at.x, at.y, pillW, 0.74, label, sub)}
 		</g>
 	{:else}
 		{#each beat.items as item, idx (item.lot)}
@@ -104,29 +92,7 @@
 					style="animation-delay: {idx * 90}ms"
 				/>
 				<g class="plaque-rise single" style="animation-delay: {idx * 90}ms">
-					<rect
-						x={cx - pillW * 0.5 + 0.02}
-						y={cy - 0.24 + 0.04}
-						width={pillW}
-						height="0.48"
-						rx="0.14"
-						fill="var(--qs-plaque-shadow)"
-						opacity="0.42"
-					/>
-					<rect
-						x={cx - pillW * 0.5}
-						y={cy - 0.24}
-						width={pillW}
-						height="0.48"
-						rx="0.14"
-						fill="var(--qs-plaque)"
-						fill-opacity="0.94"
-						stroke="color-mix(in srgb, {seatColor} 72%, var(--qs-glow))"
-						stroke-width="0.048"
-					/>
-					<text class="amount single" x={cx} y={cy + 0.02} fill="var(--qs-plaque-ink)">
-						{label}
-					</text>
+					{@render tag(cx, cy, pillW, 0.5, label)}
 				</g>
 			{/if}
 		{/each}
@@ -148,13 +114,16 @@
 	.plaque-rise.single {
 		animation-duration: 1.55s;
 	}
+	.shade {
+		fill: var(--shadow-ink);
+		opacity: 0.4;
+	}
+	.plate {
+		stroke: var(--surface);
+		stroke-width: 0.055;
+	}
 	.amount {
-		font-family:
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			Roboto,
-			sans-serif;
+		font-family: var(--font-brand);
 		font-size: 0.36px;
 		font-weight: 800;
 		letter-spacing: -0.01em;
@@ -166,12 +135,7 @@
 		font-size: 0.29px;
 	}
 	.sub {
-		font-family:
-			system-ui,
-			-apple-system,
-			'Segoe UI',
-			Roboto,
-			sans-serif;
+		font-family: var(--font-brand);
 		font-size: 0.175px;
 		font-weight: 600;
 		letter-spacing: 0.02em;

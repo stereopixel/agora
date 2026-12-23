@@ -7,6 +7,9 @@ import { MediaQuery } from 'svelte/reactivity';
  */
 export const compactLandscape = new MediaQuery('(max-height: 540px) and (min-aspect-ratio: 4/3)');
 
+/** A tablet on its side or a low window: the side column stays, closer together (see the styles). */
+export const lowSide = new MediaQuery('(min-width: 768px) and (max-height: 820px)');
+
 /**
  * Combined side-column mat trigger: landscape tablets/desktops (`≥ 768px`, aspect ≥ 5/4) OR
  * compact landscape (`≤ 540px` tall, aspect ≥ 4/3). Eliminates resize cliffs and makes phone

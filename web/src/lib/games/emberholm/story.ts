@@ -3,10 +3,10 @@
  * from two views, the steps the `Director` plays one at a time, in the order they happened.
  *
  * - **The roll**: the dice tumble over the island and land; Ashfleet's event die with them.
- * - **What it pays**: one step per player, the others first and you last. The hexes that pay them
- *   light up in their colour and each card flies from its hex to their hand, the count climbing
- *   (and a note up the scale) as each one lands. A receipt pinned to their card says what and how
- *   many, and every receipt stays up until the story ends.
+ * - **What it pays**: everyone at once. The hexes that pay stay bright while the island dims, and
+ *   the cards lift off them, edged in their owner's colour, for each owner's hand: the counts climb
+ *   (and yours a note up the scale) as they land. They stay by a rival's card, as cards with how
+ *   many; yours show on the goods in your hand.
  * - **Cards changing hands**: discards, the robber's theft, trades, the bank, cards bought: the
  *   real cards fly from who gives to who gets, face down where the table can't see them.
  * - **The board**: the robber walks to its hex, pieces fall into place with a callout saying who
@@ -19,11 +19,16 @@
  * on the board, the hand and the players' cards.
  */
 import { CLIMB, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
-import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
+import {
+	othersFirst,
+	type Part,
+	type ReceiptItem,
+	type Step,
+	type Story
+} from '#lib/design/motion/story.js';
 import { TRACKS, type Progress, type Track } from '#lib/engine/ashfleet.js';
 import {
 	GOODS,
-	TERRAIN_NAMES,
 	countsText,
 	type Counts,
 	type Dev,
@@ -65,7 +70,7 @@ export interface Drop {
 /** What the table draws itself while a step plays (`boardPart`). */
 export type Scene =
 	| { kind: 'roll'; seat: number; dice: [number, number]; face: number | null; ms: number }
-	| { kind: 'pay'; seat: number; hexes: number[] }
+	| { kind: 'pay'; hexes: number[] }
 	| { kind: 'land'; seat: number; drops: Drop[] }
 	| { kind: 'improve'; seat: number; track: Track; level: number; ms: number }
 	| { kind: 'landing'; landing: Landing; shield: number | null; ms: number }
@@ -89,20 +94,29 @@ const BANK = ['[data-bank]', '[data-region="board"]'];
 // ---- timing (ms at normal pace) -----------------------------------------------------------------
 
 /** The dice are thrown, stop, and stay readable before they go to their corner. */
-export const ROLL = { lands: 1250, ms: 2700 };
-/** A card in the air, to the moment its count changes. */
-const FLIGHT = 860;
-/** Between two cards of one player's payout: yours are slower to follow. */
-const GAP = { you: 170, others: 120 };
-/** After the last card has landed: long enough to read the receipt. */
-const REST = { you: 900, others: 600 };
+export const ROLL = { lands: 1250, ms: 2400 };
+/** A figure (the robber, a guard) crossing the board. */
+const CROSS = 860;
+/** Cards changing hands: how long each hangs to be read, its glide, and between two of them. */
+const FLIGHT: Pace = { hang: 380, glide: 820, gap: 170 };
+/**
+ * A payout: every card lifts off its hex a beat after the last (`deal`) and all of them hang there
+ * together, face up, until the last has been read (`hang`); then each player's go home, the
+ * next player's a `lane` behind, two of one player's a `gap` apart. Who got what stays `rest`.
+ */
+const PAY = { starts: 250, deal: 50, hang: 850, glide: 1050, lane: 160, gap: 190, rest: 1200 };
+interface Pace {
+	hang: number;
+	glide: number;
+	gap: number;
+}
 /** A piece falling onto the island, to the moment it lands. */
 const FALL = 420;
 /** Between two pieces built together. */
 const NEXT = 320;
 /** A city track's level filling in, and how long its card is up. */
 const IMPROVE = { fills: 950, ms: 2900 };
-const LANDING_MS = 4600;
+const LANDING_MS = 5600;
 const CARD_MS = 1900;
 /** The most cards one transfer sends into the air; the last one carries the rest. */
 const MOST = 6;
@@ -212,6 +226,9 @@ const receiptName = (item: Item): string =>
 			: item.card === 'hidden'
 				? 'card'
 				: item.card;
+
+/** One line of a receipt being added up. */
+type Got = Omit<ReceiptItem, 'img'>;
 
 interface Told {
 	pub: PublicView;
@@ -387,36 +404,44 @@ class Telling {
 
 	/**
 	 * Flies every card of `transfers` from `at`, one after another, each off its giver's count as
-	 * it leaves and onto its taker's as it lands, with a note a step up the scale. Returns when the
-	 * last one lands.
+	 * it lifts off and onto its taker's as it lands, with a note a step up the scale. With `lifts`,
+	 * each lifts off when that says and in its place there, and waits for its turn to leave.
+	 * Returns when the last one lands.
 	 */
 	#fly(
 		parts: Part[],
 		hold: Record<string, unknown>,
 		transfers: Transfer[],
 		at: number,
-		gap: number
+		{ hang, glide, gap }: Pace,
+		lifts?: (hex: number) => { at: number; slot: number }
 	) {
 		let t = at;
 		let end = at;
 		const got = new Map<number, number>();
-		const receipts = new Map<number, Map<string, { name: string; n: number }>>();
+		const receipts = new Map<number, Map<string, Got>>();
 		/** `seat`'s receipt with `n` more (or fewer) of `item`. */
 		const receipt = (seat: number, item: Item, n: number, when: number) => {
-			const mine = receipts.get(seat) ?? new Map<string, { name: string; n: number }>();
+			const mine = receipts.get(seat) ?? new Map<string, Got>();
 			receipts.set(seat, mine);
 			const img = this.#picture(item).img;
 			if (!img) return;
-			mine.set(img, { name: receiptName(item), n: (mine.get(img)?.n ?? 0) + n });
+			// your own goods say it themselves, in your hand (`ChangePip`)
+			const on = seat === this.t.me && 'good' in item ? `[data-good="${item.good}"]` : undefined;
+			mine.set(img, { name: receiptName(item), n: (mine.get(img)?.n ?? 0) + n, on });
 			parts.push({
 				at: when,
 				kind: 'receipt',
 				seat,
 				who: this.t.who(seat),
-				anchor: seat === this.t.me ? ['[data-goods]', matAt(seat)] : [matAt(seat)],
+				anchor: [matAt(seat)],
 				items: [...mine].map(([img, x]) => ({ img, ...x }))
 			});
 		};
+		// a payout keeps a place by a player's card for each thing on its way, and lands on it
+		if (lifts)
+			for (const tr of transfers)
+				for (const item of tr.parts) if (tr.to !== null) receipt(tr.to, item, 0, 0);
 		for (const tr of transfers)
 			for (const item of tr.parts) {
 				const flights = Math.min(item.n, MOST);
@@ -425,16 +450,25 @@ class Telling {
 					const n = k === flights - 1 ? item.n - k : 1;
 					if (tr.from !== null)
 						parts.push({ at: t, kind: 'reveal', keys: [this.#holdFlow(hold, tr.from, item, -n)] });
+					const lift = lifts?.(tr.hex!) ?? { at: t, slot: 0 };
+					end = t + hang + glide;
 					parts.push({
-						at: t,
+						at: lift.at,
+						ms: end - lift.at,
+						hang: t + hang - lift.at,
+						slot: lift.slot,
 						kind: 'fly',
 						from: tr.hex !== undefined ? [hexAt(tr.hex)] : this.#place(tr.from, item),
-						to: this.#place(tr.to, item),
+						to: [
+							...(lifts && tr.to !== this.t.me
+								? [`[data-got="${tr.to}-${receiptName(item)}"]`]
+								: []),
+							...this.#place(tr.to, item)
+						],
 						seat: tr.to ?? tr.from ?? 0,
 						card: true,
 						...this.#picture(item)
 					});
-					end = t + FLIGHT;
 					if (tr.to !== null) {
 						const so = got.get(tr.to) ?? 0;
 						got.set(tr.to, so + n);
@@ -486,53 +520,78 @@ class Telling {
 		});
 	}
 
-	/** One step per player paid: their hexes lit, their cards flying in from each. */
+	/**
+	 * Everyone the roll pays, at once: the hexes that pay stay bright while the island dims, every
+	 * card lifts off its hex into a fan there to be read, then they glide home, each player's in a
+	 * row, onto the place kept for them by their owner's card (or yours in your hand).
+	 */
 	#payout(e: Extract<Event, { type: 'produced' }>) {
 		const all = transfersOf(e, this.#hands());
-		for (const seat of othersFirst(this.now.pub.seats, this.t.me)) {
+		const seats = othersFirst(this.now.pub.seats, this.t.me).filter((s) =>
+			all.some((tr) => tr.to === s)
+		);
+		if (!seats.length) return;
+		const hold: Record<string, unknown> = {};
+		const parts: Part[] = [];
+		// the fan over each hex: how many cards lift off it, and how many have
+		const cards = (tr: Transfer) => tr.parts.reduce((n, p) => n + Math.min(p.n, MOST), 0);
+		const fan = new Map<number, { n: number; up: number }>();
+		for (const tr of all) fan.set(tr.hex!, { n: (fan.get(tr.hex!)?.n ?? 0) + cards(tr), up: 0 });
+		let dealt = 0;
+		const lifts = (hex: number) => {
+			const f = fan.get(hex)!;
+			const step = Math.min(0.8, 2.4 / Math.max(1, f.n - 1));
+			return {
+				at: PAY.starts + dealt++ * PAY.deal,
+				slot: (f.up++ - (f.n - 1) / 2) * step
+			};
+		};
+		const up = PAY.starts + (all.reduce((n, tr) => n + cards(tr), 0) - 1) * PAY.deal;
+		const paid = seats.map((seat, k) => {
 			const mine = all.filter((tr) => tr.to === seat);
-			if (!mine.length) continue;
-			const you = seat === this.t.me ? 'you' : 'others';
-			const hexes = [...new Set(mine.map((tr) => tr.hex!))];
-			const hold: Record<string, unknown> = {};
-			const parts: Part[] = [];
-			const end = this.#fly(parts, hold, mine, 250, GAP[you]);
+			const end = this.#fly(parts, hold, mine, up + k * PAY.lane, PAY, lifts);
 			const count = mine.reduce((n, tr) => n + howMany(tr.parts), 0);
-			// a good haul ends on a bell
-			if (count >= 4)
+			// a good haul of yours ends on a bell
+			if (count >= 4 && seat === this.t.me)
 				parts.push({
 					at: end + 80,
 					kind: 'cue',
 					cues: [{ id: 'emberholm.haul', ...this.#voice(seat) }]
 				});
-			const ms = end + REST[you];
-			const data: Scene = { kind: 'pay', seat, hexes };
-			parts.unshift({ at: 0, kind: 'board', ms, data });
 			const got = GOODS.map((_, g) =>
 				mine.reduce(
 					(n, tr) => n + tr.parts.reduce((m, p) => m + ('good' in p && p.good === g ? p.n : 0), 0),
 					0
 				)
 			);
-			const lands = hexes.map((h) => TERRAIN_NAMES[this.now.pub.terrain[h]].toLowerCase());
-			this.#push({
-				seat,
-				...this.#paid(seat, got, count, lands),
-				focus: [...hexes.map(hexAt), ...this.#handOf(seat)],
-				hold,
-				parts,
-				ms
-			});
-		}
+			return { seat, end, count, got };
+		});
+		const hexes = [...new Set(all.map((tr) => tr.hex!))];
+		const ms = Math.max(...paid.map((p) => p.end)) + PAY.rest;
+		parts.unshift({ at: 0, kind: 'board', ms, data: { kind: 'pay', hexes } satisfies Scene });
+		this.#push({ seat: null, ...this.#paid(paid), hold, parts, ms });
 	}
 
-	/** "Ada gets 2 ore, from the mountain"; a long haul is counted, and listed under it. */
-	#paid(seat: number, got: Counts, count: number, lands: string[]): Caption {
-		const gets = `${this.t.who(seat)} ${seat === this.t.me ? 'get' : 'gets'}`;
-		const goods = countsText(got);
-		return goods.length <= 18
-			? { title: `${gets} ${goods}`, sub: `From the ${[...new Set(lands)].join(' and the ')}` }
-			: { title: `${gets} ${count} cards`, sub: goods };
+	/** Yours first: "You get 2 ore", and under it what everyone else got. */
+	#paid(paid: { seat: number; count: number; got: Counts }[]): Caption {
+		const { me, who } = this.t;
+		const mine = paid.find((p) => p.seat === me);
+		const rest = paid.filter((p) => p !== mine);
+		const others = rest.map((p) => `${who(p.seat)}: ${countsText(p.got)}`).join(' · ');
+		const says = (p: (typeof paid)[number]): Caption => {
+			const gets = `${who(p.seat)} ${p.seat === me ? 'get' : 'gets'}`;
+			const goods = countsText(p.got);
+			return goods.length <= 18
+				? { title: `${gets} ${goods}` }
+				: { title: `${gets} ${p.count} cards`, sub: goods };
+		};
+		if (mine) {
+			const { title, sub } = says(mine);
+			const under = [sub, others].filter(Boolean).join(' · ');
+			return { title, ...(under && { sub: under }) };
+		}
+		if (rest.length === 1) return says(rest[0]);
+		return { title: `The roll pays ${rest.length} players`, sub: others };
 	}
 
 	/** Your hand is lit with your card. */
@@ -553,7 +612,7 @@ class Telling {
 				: { id: 'card.move' };
 		const actor = this.#actor(e);
 		const parts: Part[] = [{ at: 0, kind: 'cue', cues: [{ ...cue, ...this.#voice(actor) }] }];
-		const end = this.#fly(parts, hold, transfers, 150, 110);
+		const end = this.#fly(parts, hold, transfers, 150, FLIGHT);
 		const seats = [...new Set(transfers.flatMap((tr) => [tr.from, tr.to]))];
 		this.#push({
 			seat: events.length > 1 ? null : actor,
@@ -638,7 +697,7 @@ class Telling {
 		piece: PieceId
 	) {
 		const at = this.own ? 0 : 150;
-		const land = at + FLIGHT;
+		const land = at + CROSS;
 		const ms = land + (this.own ? 1000 : 1500);
 		const say = this.#say(e);
 		const img = this.#pieceImg(piece, seat);
@@ -704,10 +763,10 @@ class Telling {
 					img: paint.part(this.t.root, id),
 					bare: true
 				},
-				{ at: 250 + FLIGHT, kind: 'reveal', keys: [`${id}:1`] },
-				{ at: 250 + FLIGHT, kind: 'cue', cues: this.#cues(e) }
+				{ at: 250 + CROSS, kind: 'reveal', keys: [`${id}:1`] },
+				{ at: 250 + CROSS, kind: 'cue', cues: this.#cues(e) }
 			],
-			ms: FLIGHT + 950
+			ms: CROSS + 950
 		});
 	}
 
@@ -755,8 +814,7 @@ class Telling {
 					hold: { [key]: a.step - 1 },
 					parts: [
 						{ at: 200, kind: 'reveal', keys: [key] },
-						{ at: 200, kind: 'cue', cues: this.#cues(e) },
-						{ at: 200, kind: 'stamp', anchor: '[data-fleet]', seat: this.now.pub.current }
+						{ at: 200, kind: 'cue', cues: this.#cues(e) }
 					],
 					ms: 1300
 				});

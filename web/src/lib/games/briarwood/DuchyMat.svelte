@@ -179,4 +179,28 @@
 			letter-spacing: -0.02em;
 		}
 	}
+	/* a tablet on its side, or a low window: closer together, so your side fits without a scroll */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.board {
+			gap: 0.25rem;
+		}
+		h4 {
+			margin-bottom: 0.1rem;
+		}
+		.minister {
+			height: 2.75rem;
+		}
+		.in b {
+			font-size: 0.68rem;
+			letter-spacing: -0.045em;
+		}
+		.in span {
+			font-size: 0.64rem;
+			letter-spacing: -0.02em;
+			line-height: 1.02;
+		}
+		.in {
+			padding: 0 0.2rem;
+		}
+	}
 </style>

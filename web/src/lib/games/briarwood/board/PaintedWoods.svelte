@@ -152,7 +152,7 @@
 	<!-- Closed Mountain passes: fallen stone and log rubble -->
 	{#each closed as [a, b] (`${a}-${b}`)}
 		{@const m = pathMid(woods.pathMids, board, a, b)}
-		<Piece id="rubble" x={m.x} y={m.y + 8 * PX_UNIT} />
+		<Piece id="rubble" x={m.x} y={m.y + 8 * PX_UNIT} seat={null} />
 	{/each}
 
 	<!-- The Duchy's tunnels, linking glades to the Burrow -->

@@ -131,7 +131,7 @@ class Kit:
 
     def img(self, id_):
         if id_ not in self.cache:
-            img = kit.load(CLEAN / f"{id_}.png")
+            img = kit.grade(kit.load(CLEAN / f"{id_}.png"), id_)
             if id_ in POLES:
                 img = thicken_pole(img, *POLES[id_])
             self.cache[id_] = img
@@ -730,6 +730,51 @@ def build(job):
     return name
 
 
+LAND_SPAN = 800  # tile units one countryside picture covers (`Surroundings.svelte`'s SIZE)
+
+
+def countryside(px: int = 2048, patches: int = 13) -> np.ndarray:
+    """The land round the board: the tiles' grass, a little duller so placed tiles stand out.
+
+    One grass texture is smaller than a tile, so repeating it alone shows a grid. Here every patch
+    of a loose, wrapping lattice shows the grass from its own random offset, and broad soft light
+    and dark lies over it. The whole wraps, and repeats only every `LAND_SPAN`."""
+    rng = np.random.default_rng(7)
+    n = round(px * GRASS_SPAN / LAND_SPAN)
+    grass = kit.resize(Kit().img("tex-grass"), n, n)[..., :3]
+    yy, xx = np.mgrid[0:px, 0:px]
+
+    def waves(cycles: int, count: int) -> np.ndarray:
+        """Smooth wrapping noise, about -1..1."""
+        out = np.zeros((px, px), np.float32)
+        for _ in range(count):
+            fx, fy = rng.integers(-cycles, cycles + 1, 2)
+            out += np.sin(2 * np.pi * (fx * xx + fy * yy) / px + rng.uniform(0, 2 * np.pi))
+        return out / np.sqrt(count)
+
+    # patch borders wander, so no straight edge shows
+    step = px / patches
+    wx, wy = xx + waves(24, 14) * step * 0.14, yy + waves(24, 14) * step * 0.14
+    total = np.zeros((px, px), np.float32)
+    land = np.zeros((px, px, 3), np.float32)
+    for i in range(patches):
+        for j in range(patches):
+            cx, cy = (np.array([i, j]) + rng.uniform(0.15, 0.85, 2)) * step
+            dx = (wx - cx + px / 2) % px - px / 2
+            dy = (wy - cy + px / 2) % px - px / 2
+            w = np.exp(-(dx * dx + dy * dy) / (0.16 * step * step)).astype(np.float32)
+            near = w > 1e-6
+            ox, oy = rng.integers(0, n, 2)
+            # sharp weights: where two patches meet, one soon wins, so the blades stay crisp
+            w3 = w[near] ** 3
+            land[near] += grass[(yy[near] + oy) % n, (xx[near] + ox) % n] * w3[:, None]
+            total[near] += w3
+    land /= np.maximum(total, 1e-20)[..., None]
+    grey = land.mean(-1, keepdims=True)
+    shade = 1 + 0.028 * waves(4, 9)
+    return np.clip((land * 0.78 + grey * 0.22) * 0.8 * shade[..., None], 0, 1)
+
+
 def main():
     """`<out> [ids] [--px N] [--skin S]` writes PNGs for review; `--web` writes the game's WebP set
     (1x at 512 and 2x at 1024 per layout and turn) into web/static/art/marchwall/<skin>/tiles."""
@@ -740,13 +785,9 @@ def main():
     out = PATHS.web / "tiles" if web else pathlib.Path(args.pop(0))
     ids = args or list(SHAPES)
     if web:
-        # the land round the board: the tiles' grass, a little duller so placed tiles stand out
-        grass = kit.load(CLEAN / "tex-grass.png")
-        g = kit.resize(grass, 512, 512)[..., :3]
-        grey = g.mean(-1, keepdims=True)
-        kit.save(
-            (g * 0.78 + grey * 0.22) * 0.8, out.parent / "countryside.webp", quality=80
-        )
+        kit.save(countryside(), out.parent / "countryside.webp", quality=72)
+        if "--land" in argv:  # only the land round the board
+            return
     jobs = [(id_, rot, T, out, web) for id_ in ids for rot in range(4)]
     with Pool(kit.workers(len(jobs))) as pool:
         for name in pool.imap_unordered(build, jobs):

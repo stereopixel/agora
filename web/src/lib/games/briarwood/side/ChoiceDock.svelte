@@ -6,11 +6,15 @@
 <script lang="ts">
 	import Choice from '#lib/design/Choice.svelte';
 	import MarginDock from '#lib/design/table/MarginDock.svelte';
+	import type { ActionOf } from '#lib/engine/briarwood.js';
+	import { pieceArt } from '../board/px.js';
+	import { gladeAt } from '../story.js';
 	import AidPicks from '../choose/AidPicks.svelte';
 	import AllyPicks from '../choose/AllyPicks.svelte';
 	import Sharing from '../choose/Sharing.svelte';
 	import { COLUMNS, COLUMN_NAME, FACTION_SHORT, cardOf, cardText, pieceName } from '../data.js';
 	import { ofType, targetOf } from '../plan.js';
+	import { ART } from '../px.js';
 	import type { Mode } from '../table.types.js';
 	import type { Planner } from '../turn/planner.svelte.js';
 	import { questPoints } from '../turn/walk.js';
@@ -21,7 +25,14 @@
 		wide,
 		height = $bindable(0)
 	}: { p: Planner; name: (seat: number) => string; wide: boolean; height?: number } = $props();
+	/** The glade a question is about: the panel stands where it covers none of it. */
+	const beside = $derived(
+		p.myPrompt && 'glade' in p.myPrompt && typeof p.myPrompt.glade === 'number'
+			? gladeAt(p.myPrompt.glade)
+			: null
+	);
 	const draft = $derived(p.draft);
+	const lossOf = (a: ActionOf<'losses'>) => [...a.buildings, ...a.tokens];
 	const area = $derived(p.pub?.players[p.me].area ?? []);
 	const toggle = (c: number) =>
 		(p.picks = p.picks.includes(c) ? p.picks.filter((x) => x !== c) : [...p.picks, c]);
@@ -32,9 +43,9 @@
 	};
 </script>
 
-<MarginDock label={p.dockTitle} {wide} bind:height tut="choices">
+<MarginDock label={p.dockTitle} {wide} bind:height tut="choices" {beside}>
 	{#snippet head()}<b class="title">{p.dockTitle}</b>{/snippet}
-	<div class="list" class:pairs={p.question === 'column'}>
+	<div class="list" class:pairs={p.question === 'column' || (p.question === 'losses' && !wide)}>
 		{#if p.question === 'glade'}
 			{#each p.here as a (a.id)}
 				<Choice tut="here:{a.id}" disabled={p.busy} onclick={() => p.doHere(a.id as Mode)}>
@@ -87,8 +98,12 @@
 			{/each}
 		{:else if p.question === 'losses'}
 			{#each ofType(p.legal, 'losses') as a, i (i)}
-				<Choice disabled={p.busy} onclick={() => (p.draft = a)}>
-					{[...a.buildings, ...a.tokens].map(pieceName).join(', ')}
+				<Choice class="h-auto! px-2 py-1.5" disabled={p.busy} onclick={() => (p.draft = a)}>
+					<span class="lost" title={lossOf(a).map(pieceName).join(', ')}>
+						{#each lossOf(a) as piece, k (k)}
+							<span><img src={ART.href(pieceArt(piece), p.me)} alt="" />{pieceName(piece)}</span>
+						{/each}
+					</span>
 				</Choice>
 			{/each}
 		{:else if p.question === 'loot'}
@@ -174,6 +189,23 @@
 	.here .cost {
 		width: 1.1rem;
 		height: 1.1rem;
+	}
+	.lost {
+		display: flex;
+		width: 100%;
+		justify-content: space-evenly;
+		gap: 0.3rem;
+	}
+	.lost span {
+		display: grid;
+		justify-items: center;
+		font-size: 0.78rem;
+		line-height: 1.2;
+	}
+	.lost img {
+		width: 2.6rem;
+		height: 2.6rem;
+		object-fit: contain;
 	}
 	.pairs {
 		grid-template-columns: 1fr 1fr;

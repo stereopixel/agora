@@ -760,6 +760,31 @@
 	text-transform: uppercase;
 	white-space: nowrap;
 }
+/*
+ * What pops up while a story is told (docs/motion.md). `pop-tag`: a few words in the colour of who
+ * did it (`litStyle`), a dice total, "Ada builds a city". `pop-sheet`: something to read, a
+ * city level, the fleet landing. Both soft-edged and lifted off the board, never boxed in ink.
+ */
+@utility pop-tag {
+	border-radius: 999px;
+	background: var(--lit-tag, var(--lit));
+	color: var(--lit-ink, var(--surface));
+	box-shadow:
+		0 0 0 2px var(--surface),
+		0 6px 16px 2px color-mix(in srgb, var(--shadow-ink) 45%, transparent);
+	font-family: var(--font-brand);
+	font-weight: 800;
+	white-space: nowrap;
+}
+@utility pop-sheet {
+	overflow: hidden;
+	border-radius: 1.1rem;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent),
+		0 18px 44px 4px color-mix(in srgb, var(--shadow-ink) 55%, transparent);
+}
 @utility spot-dim {
 	opacity: 0.32;
 	filter: saturate(0.35);
