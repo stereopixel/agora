@@ -463,6 +463,9 @@
 	.news :global(.news-slot .news) {
 		height: 100%;
 	}
+	.news :global(.news-slot li) {
+		width: 100%;
+	}
 	@container news (max-width: 18.5rem) {
 		.news :global(.news-slot .news) {
 			flex-direction: column;
