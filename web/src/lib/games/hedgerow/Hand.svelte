@@ -59,12 +59,16 @@
 		flex: none;
 	}
 	.wide {
-		min-height: 11rem;
+		min-height: 9rem;
 		container-type: size;
 	}
+	/* as tall as the panel allows, up to a card's own shape; never too low for its words, so many
+	   of them overlap */
 	.wide .cards {
 		--gap: 0.35rem;
-		--whole: max(var(--least, 7.2rem), calc((100cqh - 2 * var(--gap)) / 3));
+		--n: calc(var(--rows) + 1);
+		--share: calc((100cqh - var(--rows) * var(--gap)) / var(--n));
+		--whole: clamp(var(--least, 6.9rem), var(--share), 66cqw);
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 		grid-template-rows: repeat(var(--rows), minmax(0, var(--whole))) var(--whole);
@@ -74,8 +78,8 @@
 	}
 	/* a tablet: narrow cards, so taller ones */
 	@container (max-width: 17rem) {
-		.cards {
-			--least: 8.6rem;
+		.wide .cards {
+			--least: 8.5rem;
 		}
 	}
 	.wide .held {
@@ -83,7 +87,7 @@
 		height: var(--whole);
 	}
 	.wide .held:is(:hover, :focus-within, .up) {
-		z-index: 2;
+		z-index: 3;
 	}
 	p {
 		grid-column: 1 / -1;

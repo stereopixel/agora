@@ -141,7 +141,7 @@
 							aria-label="{HABITAT_NAME[h]}, space {col + 1}, {RULES.eggCost[col]} eggs"
 						>
 							{#if RULES.eggCost[col]}
-								<span class="num">{RULES.eggCost[col]}<Sign of="egg" /></span>
+								<span class="num price">{RULES.eggCost[col]}<Sign of="egg" /></span>
 							{/if}
 							{#if open}<ActMark radius={9} inset={0} />{/if}
 						</button>
@@ -237,6 +237,11 @@
 		color: var(--hg-ink);
 		font-size: 0.95rem;
 		font-weight: 750;
+	}
+	.price {
+		border-radius: 0.45rem;
+		background: color-mix(in srgb, var(--hg-paper) 88%, transparent);
+		padding: 0.1rem 0.35rem;
 	}
 	.space.open {
 		border-color: transparent;

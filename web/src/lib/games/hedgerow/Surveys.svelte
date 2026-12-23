@@ -46,7 +46,7 @@
 		min-width: 0;
 		min-height: 0;
 		container-type: inline-size;
-		grid-auto-rows: minmax(0, 1fr);
+		grid-auto-rows: minmax(min-content, 1fr);
 		overflow: hidden;
 		border: 2px solid var(--hg-ink);
 		border-radius: 0.7rem;
@@ -82,6 +82,17 @@
 		display: grid;
 		justify-items: end;
 		line-height: 1.05;
+	}
+	/* a tablet: one line for the figures, so three for the words still fit */
+	@container (max-width: 7.6rem) {
+		.line {
+			gap: 0.2rem;
+			padding-inline: 0.2rem;
+		}
+		.asks {
+			font-size: 0.6875rem;
+			line-height: 1;
+		}
 	}
 	@container (min-width: 8.6rem) {
 		.mine {

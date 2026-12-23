@@ -23,6 +23,7 @@ import kit  # noqa: E402
 
 PATHS = kit.paths("hedgerow")
 CARD = (440, 616)  # 5 : 7, twice its size on screen
+BIRD_SIZE = (560, 560)  # the card places it itself, clear of its name and words
 BANDS = ["reserve-copse", "reserve-meadow", "reserve-mere"]
 BAND = (1800, 300)
 TOKENS = ["grub", "seed", "berry", "fish", "vole", "egg"]
@@ -56,6 +57,7 @@ STUDIES = [
     ("A Bit of Everything", "a naturalist's table with feathers of many kinds laid in rows"),
     ("Favourite Corner", "a worn wooden bench under a hedge with a flask and field glasses"),
 ]
+COVER = kit.ROOT / "web/static/art/covers/hedgerow.webp"  # the home page's
 WARN = 0.12  # how far a picture's shape may be from what was asked
 
 
@@ -81,7 +83,7 @@ def sheets() -> dict[str, tuple[list[str], int]]:
     s = {"01-reserve": (BANDS, 1), "02-birds-pilot": ([f"bird-{slug(n)}" for n, _ in pilot[1]], 2)}
     s["04-backs"] = (BACKS, 2)
     for i, (_, some) in enumerate(rest):
-        s[f"{6 + i:02}-birds"] = ([f"bird-{slug(n)}" for n, _ in some], 6)
+        s[f"{6 + i:02}-birds"] = ([f"bird-{slug(n)}" for n, _ in some], 4)
     ids = [f"study-{slug(n)}" for n, _ in STUDIES]
     s["20-studies"] = (ids[:12], 6)
     s["21-studies"] = (ids[12:], 7)
@@ -150,7 +152,8 @@ def build() -> None:
         old.unlink()
     for name, (ids, _) in sheets().items():
         for id_, pic in zip(ids, pictures(source(name), len(ids), name)):
-            both(cover(pic, *(BAND if id_ in BANDS else CARD)), id_)
+            size = BAND if id_ in BANDS else BIRD_SIZE if id_.startswith("bird-") else CARD
+            both(cover(pic, *size), id_)
     for name, ids in {"03-tokens": TOKENS, "22-nests": NESTS}.items():
         for id_, piece in zip(ids, kit.cut(kit.key(source(name)), len(ids))):
             h, w = piece["img"].shape[:2]
@@ -159,14 +162,15 @@ def build() -> None:
     ground = kit.seamless(source("05-table"), 1024)
     both(np.dstack([ground, np.ones(ground.shape[:2], np.float32)]), "ground")
     both(cover(source("02-birds-pilot"), 480, 320), "preview")
+    kit.save(cover(source("24-cover"), 1600, 900), COVER, 82)
     print("hedgerow:", len(list(PATHS.web.glob("*@2x.webp"))), "pictures")
 
 
 SQUARE = "an exact square"
 UPRIGHT = "an upright rectangle 2 units wide and 3 units tall"
 PICTURES = (
-    "<<plate>>. {n} separate pictures in {rows}, each {shape} with square corners, all exactly the same size, in straight rows and columns with an even gap "
-    "between them, not touching. Each is painted edge to edge, with no frame, no border and no rounded "
+    "<<plate>>. {n} separate pictures in {rows}, each {shape} with square corners, all exactly "
+    "the same size, in straight rows and columns with an even gap between them, not touching. Each is painted edge to edge, with no frame, no border and no rounded "
     "corners. Perfectly flat solid magenta #FF00FF between and around them. No text, no letters, no "
     "numbers, no labels."
 )

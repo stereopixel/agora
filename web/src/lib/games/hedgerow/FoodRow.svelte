@@ -55,8 +55,8 @@
 		gap: 0.15rem;
 		border: 1.5px solid var(--line);
 		border-radius: 0.6rem;
-		background: var(--surface-2);
-		color: var(--ink);
+		background: color-mix(in srgb, var(--hg-paper) 86%, var(--hg-ink));
+		color: var(--hg-ink);
 		font-size: 1rem;
 	}
 	@media (min-width: 768px) and (max-width: 1199px) {
@@ -69,16 +69,16 @@
 		font-weight: 800;
 	}
 	.none :global(.sign) {
-		opacity: 0.45;
+		opacity: 0.6;
 		filter: grayscale(0.7);
 	}
 	.food:enabled {
 		border-color: transparent;
-		background: var(--surface);
+		background: var(--hg-paper);
 		cursor: pointer;
 	}
 	.food.on {
-		background: var(--accent-soft);
+		background: var(--hg-now);
 	}
 	.out {
 		border-color: var(--accent);

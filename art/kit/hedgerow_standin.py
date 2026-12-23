@@ -89,14 +89,14 @@ def bird(w: int, h: int, name: str, marks: str, r: random.Random) -> Image.Image
     pic = ground(w, h, home, r)
     c = colours(marks)
     d = ImageDraw.Draw(pic)
-    u = w / 10
+    u = w / 11.5
     swims = "swimming" in marks or (family == "wildfowl" and "Goose" not in name)
     tall = family == "waterbird" and not swims
     neck = 1.7 if re.search(r"Swan|Goose|Heron|Egret|Crane|Stork|Spoonbill|Bittern", name) else 0.6 if tall else 0.0
     leg = {"wader": 2.0, "waterbird": 2.6}.get(family, 0.9) if not swims else 0
     bill = {"wader": 2.0, "waterbird": 1.8, "wildfowl": 1.0, "seabird": 1.1}.get(family, 0.6)
     small = {"warbler": 0.8, "finch": 0.84, "thrush": 0.9}.get(family, 1.0)
-    cx, cy = w * 0.47, h * (0.44 if leg < 2 else 0.4)
+    cx, cy = w * 0.47, h * (0.42 if leg < 2 else 0.38)
     bw, bh = 2.7 * u * small, 1.6 * u * small
     line = max(2, round(u / 9))
     if leg:
@@ -203,6 +203,18 @@ def nests() -> Image.Image:
     return img
 
 
+def front(r: random.Random) -> Image.Image:
+    """The home page's cover: three birds over a hedge."""
+    pic = ground(1920, 1080, "M", r)
+    marks = {n: m for _, some in kit_of.birds() for n, m in some}
+    for i, name in enumerate(("Robin", "Wren", "Goldfinch")):
+        one = bird(600, 600, name, marks[name], r)
+        soft = Image.new("L", one.size, 0)
+        ImageDraw.Draw(soft).ellipse([60, 60, 540, 480], fill=255)
+        pic.paste(one, (60 + i * 600, 220 + (i % 2) * 120), soft.filter(ImageFilter.GaussianBlur(24)))
+    return pic
+
+
 def rough(img: Image.Image) -> np.ndarray:
     """As a generator hands it over: soft edges and JPEG noise."""
     a = np.asarray(img.filter(ImageFilter.GaussianBlur(0.9)), np.float32) / 255
@@ -219,11 +231,14 @@ def sheet(name: str) -> np.ndarray:
     if name == "05-table":
         img = np.random.default_rng(5).normal(0, 0.012, (1024, 1024, 1)) + np.array([0.80, 0.83, 0.77])
         return np.clip(img, 0, 1).astype(np.float32)
+    if name == "24-cover":
+        return rough(front(r))
     ids, per_row = kit_of.sheets()[name]
     marks = {f"bird-{kit_of.slug(n)}": (n, m) for _, some in kit_of.birds() for n, m in some}
     rows = -(-len(ids) // per_row)
-    ratio = 6.0 if name == "01-reserve" else 2 / 3
-    W, H = 2720, 1530
+    square = ids[0].startswith("bird-")
+    ratio = 6.0 if name == "01-reserve" else 1.0 if square else 2 / 3
+    W, H = (2720, 2040) if square else (2720, 1530)
     cw = min((W - 40) / per_row - 30, ((H - 40) / rows - 30) * ratio)
     ch = cw / ratio
     out = Image.new("RGB", (W, H), MAGENTA)

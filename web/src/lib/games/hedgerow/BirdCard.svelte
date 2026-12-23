@@ -7,10 +7,10 @@
 	import type { Perch } from '#lib/engine/hedgerow.js';
 	import { FOODS } from '#lib/engine/hedgerow.js';
 	import GameCard from '#lib/design/GameCard.svelte';
-	import { useArt } from '#lib/skins/art.js';
+	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import Cost from './Cost.svelte';
 	import { bird } from './data.js';
-	import { fitWords } from './fit-words.js';
+	import { fitCard } from './fit-card.js';
 	import { paint } from './paint.js';
 	import Says from './Says.svelte';
 	import Sign from './Sign.svelte';
@@ -52,8 +52,10 @@
 		FOODS.flatMap((f, i) => (perch?.stored[i] ? [[f, perch.stored[i]] as const] : []))
 	);
 	const eggs = $derived((perch?.eggs ?? 0) + more);
-	/** Its longest word, which a phone's tiny card must fit. */
-	const longest = $derived(Math.max(...b.name.split(/[\s-]/).map((w) => w.length)));
+	/** Its longest line, which a phone's tiny card must fit: a word, or half of a long name. */
+	const longest = $derived(
+		Math.max(Math.ceil(b.name.length * 0.62), ...b.name.split(/[\s-]/).map((w) => w.length))
+	);
 	const kind = $derived(b.power.type);
 </script>
 
@@ -64,37 +66,33 @@
 {#snippet worth()}<span class="pts" title="Points">{b.points}<Sign of="point" /></span>{/snippet}
 
 {#snippet facts()}
-	<span class="facts num" class:perched={!!perch}>
-		{#if !perch}{@render worth()}{/if}
-		{#if nest}
-			<span
-				class="eggs"
-				class:some={eggs > 0}
-				class:more={more !== 0}
-				title="{NEST_NAME[b.nest]}, room for {b.room}"
-				data-eggs={perch ? '' : undefined}
-			>
-				<Sign of={nest} size={1.6} />
-				{#if perch}<b>{eggs}</b>/{b.room}{:else}{b.room}{/if}<span class="egg">
-					<Sign of="egg" size={1.1} />
+	<span class="facts num">
+		<span class="pill">
+			{#if !perch}{@render worth()}{/if}
+			{#if nest}
+				<span class="eggs" class:more={more !== 0} title="{NEST_NAME[b.nest]}, room for {b.room}">
+					<Sign of={nest} size={1.5} />{#if perch}<b>{eggs}</b>/{/if}{b.room}<span class="egg">
+						<Sign of="egg" size={1.05} />
+					</span>
 				</span>
-			</span>
-		{/if}
-		{#if perch}
-			{#each stored as [f, n] (f)}
-				<span class="on-it" title="Stored: a point each">{n}<Sign of={f} /></span>
-			{/each}
-			{#if perch.tucked}
-				<span class="on-it" title="Tucked: a point each">{perch.tucked}<Sign of="tuck" /></span>
 			{/if}
-		{:else}
-			<span class="span" title="Wingspan">{b.span} cm</span>
+		</span>
+		{#if !perch}
+			<span class="pill" title="Wingspan"><span>{b.span}<small>cm</small></span></span>
+		{:else if stored.length || perch.tucked}
+			<span class="pill">
+				{#each stored as [f, n] (f)}
+					<span title="Stored: a point each">{n}<Sign of={f} /></span>
+				{/each}
+				{#if perch.tucked}
+					<span title="Tucked: a point each">{perch.tucked}<Sign of="tuck" /></span>
+				{/if}
+			</span>
 		{/if}
 	</span>
 {/snippet}
 
 {#snippet rules()}
-	{@render facts()}
 	{#if does}
 		<span class="says">
 			<b class="when {kind}">{does.when}</b>
@@ -104,7 +102,7 @@
 {/snippet}
 
 {#snippet onIt()}
-	{#if tiny}<span class="tiny num">
+	{#if !tiny}{@render facts()}{:else}<span class="tiny num">
 			{@render worth()}
 			{#if perch}
 				{#if b.room}<span class:some={eggs > 0} class:more={more !== 0}>
@@ -121,15 +119,16 @@
 	class:tiny-card={tiny}
 	style:--longest={longest}
 	data-bird={id}
-	{@attach fitWords(whole || tiny ? null : `${id}:${JSON.stringify(perch ?? 0)}`)}
+	style:--picture={cssUrl(paint.bird(id, art()))}
+	{@attach fitCard(`${id}:${JSON.stringify(perch ?? 0)}`)}
 >
 	<GameCard
 		art={paint.bird(id, art())}
-		pos="50% 24%"
+		pos="50% 0"
 		name={b.name}
 		lead={perch || tiny ? undefined : homes}
 		cost={perch ? worth : cost}
-		rules={tiny ? undefined : rules}
+		rules={tiny || !does ? undefined : rules}
 		tone={hue(b.homes[0])}
 		fill={!whole}
 		alone={tiny}
@@ -151,31 +150,56 @@
 		height: 100%;
 		min-width: 0;
 		min-height: 0;
-		--card-window: 0px;
+		--card-window: 1.2rem;
 		--card-rim: 2px;
 	}
-	/* `fitWords`: a small card's words are set smaller, down to a size still read */
+	/* `fitCard`: small cards set their words smaller, and move the bird out from under its name */
 	.bird-card :global(.box) {
 		font-size: calc(clamp(0.74rem, 6.6cqw, 1.1rem) * var(--fit, 1));
 	}
 	.bird-card:not(.tiny-card) :global(.top .name) {
-		font-size: calc(clamp(0.75rem, 8.4cqw, 1.45rem) * var(--fit, 1));
+		font-size: calc(clamp(0.75rem, 8.4cqw, 1.45rem) * var(--name-fit, 1));
 	}
+	/* the painting whole, its quiet edge drawn out to the card's sides behind it */
+	.bird-card :global(.face) {
+		background: var(--card-ground) var(--picture) 0 var(--art-top, 0) / 2000% var(--art-side, 100%);
+	}
+	.bird-card :global(.art) {
+		inset: var(--art-top, 0) auto auto 50%;
+		width: var(--art-side, 100%);
+		height: var(--art-side, 100%);
+		translate: -50% 0;
+		mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+	}
+	/* on the picture's foot, over the words' box: what it is worth, its nest, its wingspan */
 	.facts {
+		position: absolute;
+		inset: auto clamp(0.15rem, 2.5cqw, 0.45rem) 0.1rem;
 		display: flex;
-		align-items: center;
-		gap: 0.15rem 0.5rem;
-		font-weight: 700;
+		align-items: end;
+		justify-content: space-between;
+		font-size: calc(clamp(0.74rem, 6.6cqw, 1.1rem) * var(--fit, 1));
+		font-weight: 750;
+		line-height: 1.3;
 		white-space: nowrap;
 	}
-	.facts > span,
+	.pill,
+	.pill > span,
 	.pts {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.12em;
 	}
-	.span {
-		margin-left: auto;
+	.pill {
+		flex-direction: var(--facts, column);
+		align-items: start;
+		gap: 0 0.3em;
+		border-radius: 0.4rem;
+		background: color-mix(in srgb, var(--card-ground) 82%, transparent);
+		padding: 0 0.35em;
+	}
+	small {
+		font-size: 0.85em;
 		font-weight: 600;
 	}
 	.eggs b {
@@ -192,15 +216,15 @@
 		text-wrap: pretty;
 	}
 	@container card (max-width: 8.25rem) {
-		.facts {
-			gap: 0.25rem;
+		.pill {
+			padding-inline: 0.2em;
 		}
-		.facts:not(.perched) .egg {
+		.egg {
 			display: none;
 		}
 	}
 	.tiny-card :global(.top .name) {
-		font-size: clamp(0.5rem, calc(150cqw / var(--longest)), 0.75rem);
+		font-size: clamp(0.46rem, calc(132cqw / var(--longest)), 0.72rem);
 	}
 	.when {
 		border-radius: 0.25rem;

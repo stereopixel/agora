@@ -95,6 +95,15 @@
 		align-items: center;
 		font-size: 1.15rem;
 	}
+	/* a low window: name, ask and pay run on, so the hand gets the height */
+	@media (min-width: 768px) and (max-height: 820px) {
+		.what > * {
+			display: inline;
+		}
+		.asks::after {
+			content: ':';
+		}
+	}
 	small {
 		font-size: 0.8125rem;
 	}

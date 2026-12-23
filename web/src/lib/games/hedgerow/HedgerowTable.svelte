@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { innerWidth } from 'svelte/reactivity/window';
+	import { innerHeight, innerWidth } from 'svelte/reactivity/window';
 	import type { TableProps } from '../registry.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
@@ -165,15 +165,18 @@
 			tab = 'hand';
 	});
 
+	/** A low window: no headings, the cards say what they are. */
+	const low = $derived(wide && (innerHeight.current ?? 900) <= 820);
 	const mat = $derived(pub ? matFor(pub, me, root, told.totals?.[me]) : null);
 	const sections = $derived<FrameSection[]>([
 		{ id: 'food', label: 'Your food', bare: true },
 		{
 			id: 'hand',
 			label: 'Your birds',
+			bare: low,
 			note: pub ? `${pub.players[me].hand} in hand` : undefined
 		},
-		{ id: 'studies', label: 'Field studies', note: 'secret' }
+		{ id: 'studies', label: 'Field studies', note: 'secret', bare: low }
 	]);
 
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'reported a card they did not hold'));
@@ -290,7 +293,7 @@
 			{watch}
 			{pub}
 			{me}
-			detail={w && !short && (innerWidth.current ?? 1440) >= 1200}
+			detail={w && !short && !low && (innerWidth.current ?? 1440) >= 1200}
 			live={!telling}
 			totals={told.totals}
 			shown={seen}
@@ -513,7 +516,7 @@
 	.hg-table :global(.wide:not(.short) .scroll) {
 		overflow: visible;
 	}
-	.hg-table :global(.wide:not(.short) .card:has(> .card-body > .hand)) {
+	.hg-table :global(.wide:not(.short) .scroll > section:has(.hand)) {
 		display: flex;
 		min-height: 0;
 		flex: 1;
