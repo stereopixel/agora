@@ -7,7 +7,7 @@ Peer-to-peer board game site. The plan and milestones are in `docs/plan.md`; kee
 - **Game logic is written test-first from a `RULES.md` spec per game.** greenway (`../greenway`) is architecture reference only. Never copy its game logic: it has known bugs.
 - **No UI is ported** from greenway or racing-game.
   - The design system lives in `web/src/lib/design`.
-  - Colours are tokens in `web/src/app.css` (`bg-surface`, `text-ink`, `bg-accent`, `table-surface`, `--seat-N`…). Never use raw hex in components.
+  - Colours are tokens in `web/src/app.css` (`bg-surface`, `text-ink`, `bg-accent`, `--seat-N`…). Never use raw hex in components.
   - **Tables follow `docs/ui-standard.md`** (the table standard: `TableFrame` regions, one bar, one card per player, one symbol per thing, the spotlight, stories). Its tenets are checked by `tenets.test.ts`, `symbols.test.ts`, `scripts/stability.ts` and the `shots.ts` audit.
   - Check new screens at phone width (390px), at 1024×768 (a tablet on its side: the narrowest side column) and on desktop.
   - Respect `prefers-reduced-motion`.

@@ -987,7 +987,6 @@
 	/* the whole stage is sea: the board draws it, and this carries it round the rest */
 	.eh-stage {
 		--table: var(--eh-sea);
-		--table-2: var(--eh-sea-2);
 		background: var(--eh-sea-2);
 		/* the sea is dark: the trade panel needs more of its paper to read, and still shows it */
 		--dock-wash: color-mix(in srgb, var(--surface) 58%, transparent);

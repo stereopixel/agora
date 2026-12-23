@@ -126,12 +126,6 @@ export const SCENARIO_RULES = Object.fromEntries(
 	}
 >;
 
-/** Points to win `id`, taking Ashfleet into account. */
-export function scenarioWinPoints(id: Scenario, withAshfleet: boolean): number {
-	const r = SCENARIO_RULES[id];
-	return withAshfleet ? r.winWithAshfleet : r.winPoints;
-}
-
 /** Compact goal tag for a scenario (`"14 pts"` or `"16 pts"` with Ashfleet). */
 export function scenarioTag(id: Scenario, on: readonly string[]): string {
 	const r = SCENARIO_RULES[id];

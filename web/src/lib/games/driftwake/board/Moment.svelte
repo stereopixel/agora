@@ -92,7 +92,7 @@
 		animation: land 420ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
 	}
 	.bad {
-		--edge: var(--bad);
+		--edge: var(--danger);
 	}
 	.pic {
 		width: 100%;

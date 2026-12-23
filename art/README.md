@@ -12,7 +12,6 @@ are committed, so any set can be built again.
 art/
   kit/          the generated kit: prompts, briefs, guides, cleaning and composing scripts
   marchwall/    geometry.py, the one source of every Marchwall tile's shapes
-  taproom/      Taproom's code-drawn art
   site/         the landing page's hero
   audio/        CC0 sound recordings and their licences (docs/audio.md)
   LICENSES.md   where every outside source came from

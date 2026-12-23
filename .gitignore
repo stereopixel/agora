@@ -19,10 +19,6 @@ crates/games/*/reference/
 __pycache__/
 *.pyc
 
-# Taproom art: the sprites are rebuilt by art/taproom/build.py; only web/static/art/taproom/board.png ships
-art/taproom/out/
-art/taproom/preview.html
-
 # art kit: rebuilt by `just art-marchwall` (cleaned sheets, guides and depth maps)
 art/kit/clean/
 art/kit/guides/

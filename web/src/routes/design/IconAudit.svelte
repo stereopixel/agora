@@ -42,7 +42,7 @@
 							label: 'grain',
 							need: 2,
 							have: 2,
-							tone: 'var(--eh-grain)'
+							tone: 'var(--eh-fields)'
 						},
 						{
 							id: 'ore',
@@ -50,7 +50,7 @@
 							label: 'ore',
 							need: 3,
 							have: 1,
-							tone: 'var(--eh-ore)'
+							tone: 'var(--eh-mountain)'
 						}
 					],
 					why: 'Need 2 ore',
@@ -67,7 +67,7 @@
 							label: 'wool',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-wool)'
+							tone: 'var(--eh-pasture)'
 						},
 						{
 							id: 'grain',
@@ -75,7 +75,7 @@
 							label: 'grain',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-grain)'
+							tone: 'var(--eh-fields)'
 						},
 						{
 							id: 'ore',
@@ -83,7 +83,7 @@
 							label: 'ore',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-ore)'
+							tone: 'var(--eh-mountain)'
 						}
 					],
 					why: null,
@@ -97,7 +97,7 @@
 					label: 'brick',
 					need: 1,
 					have: 1,
-					tone: 'var(--eh-brick)'
+					tone: 'var(--eh-hills)'
 				},
 				{
 					id: 'lumber',
@@ -105,7 +105,7 @@
 					label: 'lumber',
 					need: 1,
 					have: 0,
-					tone: 'var(--eh-lumber)'
+					tone: 'var(--eh-forest)'
 				}
 			],
 			stats: [

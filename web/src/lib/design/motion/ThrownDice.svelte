@@ -232,7 +232,7 @@
 	}
 	.total.hot {
 		background: var(--accent);
-		color: var(--on-accent);
+		color: var(--accent-ink);
 	}
 	@keyframes stamp {
 		0% {

@@ -9,8 +9,7 @@
  * bands, everything ruled in 2px ink with hard offset shadows (`--rule`, `--shadow-hard`), one
  * vermilion accent, mono "stamp" labels, Bricolage Grotesque headings over Plus Jakarta Sans. At
  * night ("night zine") the paper turns warm black and the ink cream. Colour is kept for meaning:
- * players (seat colours), your turn and the main action (accent), and danger. Dark
- * "night" bands (the shop's showcase) stay dark in both modes so painted art reads the same.
+ * players (seat colours), your turn and the main action (accent), and danger.
  * Components use these through the Tailwind theme below (bg-surface, text-ink, border-rule,
  * bg-accent…), never raw hex. The frame's colours are `light-dark()` pairs, following the
  * `color-scheme` set for Auto, Light and Dark.
@@ -57,15 +56,9 @@
 	--ui-panel-shadow: 4px 4px 0 var(--shadow-ink);
 	--ui-tag-w: 1px;
 
-	/* Night bands: the hero, the shop's showcase and item tiles stay dark in both modes. */
+	/* Dark in both modes: what lies over art. */
 	--night: #0b0e14;
-	--night-2: #121722;
-	--night-line: #2a3342;
 	--on-night: #f2f5f9;
-	--on-night-soft: #a4afc0;
-	--night-accent: #38d6c2;
-	--night-accent-ink: #06211d;
-	--on-night-danger: #ff9a85;
 
 	/* The shop's coins. */
 	--coin: #ffc94a;
@@ -111,8 +104,6 @@
 
 	/* The game table (skins override these). */
 	--table: #2b3138;
-	--table-2: #20252b;
-	--table-line: rgb(255 255 255 / 0.08);
 	--on-table: #eef0f2;
 	--on-table-soft: #b9bfc7;
 	/* Penalty points on the table. */
@@ -133,36 +124,17 @@
 	--game-taproom-2: #2e1b0f;
 
 	/* Taproom's tavern: walnut boards, stone cellar, paper cards, gold Thalers, amber Beer. */
-	--tp-wall: #24150c;
-	--tp-wall-2: #3a2412;
-	--tp-floor: #5a3a22;
-	--tp-floor-2: #4a2f1b;
-	--tp-wood: #8a6234;
 	--tp-wood-2: #6b4a26;
-	--tp-wood-edge: #3b2812;
-	--tp-stone: #6d6a68;
-	--tp-stone-2: #55524f;
-	--tp-cell: #5a4126;
-	--tp-cell-2: #3f2c18;
 	--tp-water: #3b5a74;
-	--tp-water-2: #243a4e;
 	--tp-paper: #f6ecd6;
 	--tp-ink: #2e1d12;
 	--tp-gold: #e0b43a;
 	--tp-gold-edge: #b8901f;
-	--tp-beer: #d98a1e;
-	--tp-beer-edge: #a8680f;
-	--tp-vp: #5a3a22;
-	--tp-go: #4f9a2a;
 	--tp-die: #fbf6ea;
 	--tp-pip: #1b130d;
-	--tp-brewer: #8fa6b8;
 	--tp-noble: #6b3fa0;
-	--tp-noble-2: #e6d9f2;
 	--tp-guest: #6b7f4a;
-	--tp-guest-2: #dfe5c9;
 	--tp-regular: #8a7a5a;
-	--tp-regular-2: #e7dcc0;
 
 	/* Briarwood's woods: glades on a forest floor, paths, a river; suits on the glades and cards. */
 	--bw-ground: #6f8a4e;
@@ -293,56 +265,30 @@
 	--dw-prestige: #e8c35a;
 
 	/* Marchwall's board: landscape tiles on open ground, drawn in these colours only. */
-	--mw-meadow: light-dark(#abc06e, #5c6e3c);
-	--mw-meadow-2: light-dark(#9fb564, #526336);
-	--mw-town: light-dark(#e0cfae, #a89a7c);
-	--mw-town-2: light-dark(#d6c4a1, #988a6c);
-	--mw-road: light-dark(#f1e1b4, #bfae86);
-	--mw-road-edge: light-dark(#c4bf92, #8a8462);
-	--mw-priory: light-dark(#d8ccb8, #a89e8a);
-	--mw-priory-ink: light-dark(#3a342e, #1f1c19);
 	/* the flat board colours (the cover, skins) are muted earth tones, never a seat colour: the
 	   banner is violet (no seat is), the highlight ivory-white (`palette.test.ts`) */
 	--mw-banner: #7b45c9;
 	/* the scoring card's header: town roof red, under `--on-plate` */
-	--mw-cloth: #7a2e1e;
 	--mw-edge: light-dark(#4a463d, #15140f);
 	--mw-legal: #fffaf0;
-	--mw-ghost: light-dark(rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.25));
-	--mw-ground: light-dark(#a6ba6a, #44502f);
 	/* the uncharted countryside round the board, and the mist over it */
 	--mw-wild: light-dark(#98ad60, #4d5a38);
-	--mw-mist: light-dark(rgb(232 238 190 / 0.3), rgb(20 28 12 / 0.4));
-	--mw-wall: light-dark(#cdbda3, #a09378);
-	--mw-roof: light-dark(#f2ad8c, #c98a6c);
 
 	/* Quayside's board: a stone-and-paper harbour town on the sea, like a printed board. */
 	--qs-street: #a9a397;
 	--qs-street-ink: #26241f;
 	--qs-pavement: #d6cebd;
-	--qs-kerb: #7d7566;
-	--qs-plaza: #e4dccb;
-	--qs-garden: #a9c08f;
-	--qs-garden-2: #6d8e57;
-	--qs-water: #2c6672;
-	--qs-water-2: #5d939b;
 	--qs-lot: #f8f4ea;
 	/* Emberholm: a volcanic island in a cold sea. Terrains double as resource colours. */
 	--eh-sea: #2d6b7d;
 	--eh-sea-2: #1c4a59;
-	--eh-sea-grid: rgb(255 255 255 / 0.1);
-	--eh-vein: #c99a2e;
 	--eh-vein-glint: #fff1b8;
-	--eh-mist: #b9c3c6;
 	--eh-mist-2: #e4e9ea;
-	--eh-surf: #cfe3e2;
-	--eh-shore: #e2d3ae;
 	--eh-forest: #2f6b35;
 	--eh-hills: #a9492a;
 	--eh-pasture: #7a9a3c;
 	--eh-fields: #b8861c;
 	--eh-mountain: #6a6f77;
-	--eh-desert: #d9c18c;
 	--eh-glow: #f07a2f;
 	/* words painted over a card's picture: the same on every theme, like the picture */
 	--card-scrim: rgb(12 16 26 / 0.9);
@@ -352,8 +298,6 @@
 	--eh-token: #f7f0de;
 	--eh-token-ink: #2b2620;
 	--eh-hot: #b3261e;
-	--eh-robber: #2a2422;
-	--eh-robber-2: #6b625e;
 	/* Ashfleet (Emberholm's expansion): commodities, the three tracks, the raiders. */
 	--eh-paper: #8a6a32;
 	--eh-cloth: #7b4a86;
@@ -370,7 +314,6 @@
 	--die-red-pip: #fff6ef;
 	--die-event: #f4ede2;
 	/* A rules expansion, wherever one is named (host sheet, lobby, header, history). */
-	--expansion: #9c3d24;
 	--expansion-soft: #f6e3dc;
 	--expansion-ink: #7a2b17;
 	--qs-lot-edge: #a99e88;
@@ -378,7 +321,6 @@
 	--qs-ink-soft: #5c5548;
 	/* The painted canal town's light: shadows and joints, lit stone kerbs, glints on water and stone. */
 	--qs-shade: #1c120a;
-	--qs-kerb-lit: #eadfc4;
 	--qs-glint: #fbf6e6;
 	/* Shading painted in (the same in light and dark): the canal's depth, wall and ground shadow. */
 	--qs-canal-shade: #2c6672;
@@ -414,11 +356,7 @@
 
 	/* Cards. */
 	--card: #ffffff;
-	--card-edge: #d9d9d4;
-	--card-red: #d12f2f;
 	--card-black: #15171c;
-	--card-blue: #1f63c6;
-	--card-green: #138a4a;
 	--back-a: #4f46e5;
 	--back-b: #2e2899;
 
@@ -435,29 +373,19 @@
 @media (prefers-color-scheme: dark) {
 	:root:not([data-theme='light']) {
 		--table: #252a31;
-		--table-2: #181c21;
 		--qs-street: #8e897e;
 		--qs-pavement: #bdb5a4;
-		--qs-plaza: #cbc3b1;
-		--qs-water: #1f4b54;
-		--qs-water-2: #3f747c;
 		--qs-lot: #ebe5d8;
 		--eh-sea: #173f4b;
 		--eh-sea-2: #0e2a33;
-		--eh-sea-grid: rgb(255 255 255 / 0.07);
-		--eh-vein: #a77d1f;
 		--eh-vein-glint: #ffe28a;
-		--eh-mist: #56616a;
 		--eh-mist-2: #7b868d;
-		--eh-surf: #6c9ea2;
-		--eh-shore: #b9a985;
 		--ash-fleet: #d9cfc8;
 		--ash-danger: #f2857a;
 		--die-yellow: #e5b93a;
 		--die-yellow-pip: #2a1e03;
 		--die-red: #d9473c;
 		--die-red-pip: #fff6ef;
-		--expansion: #e0835f;
 		--expansion-soft: #3a2019;
 		--expansion-ink: #f2b39a;
 		color-scheme: dark;
@@ -465,29 +393,19 @@
 }
 :root[data-theme='dark'] {
 	--table: #252a31;
-	--table-2: #181c21;
 	--qs-street: #8e897e;
 	--qs-pavement: #bdb5a4;
-	--qs-plaza: #cbc3b1;
-	--qs-water: #1f4b54;
-	--qs-water-2: #3f747c;
 	--qs-lot: #ebe5d8;
 	--eh-sea: #173f4b;
 	--eh-sea-2: #0e2a33;
-	--eh-sea-grid: rgb(255 255 255 / 0.07);
-	--eh-vein: #a77d1f;
 	--eh-vein-glint: #ffe28a;
-	--eh-mist: #56616a;
 	--eh-mist-2: #7b868d;
-	--eh-surf: #6c9ea2;
-	--eh-shore: #b9a985;
 	--ash-fleet: #d9cfc8;
 	--ash-danger: #f2857a;
 	--die-yellow: #e5b93a;
 	--die-yellow-pip: #2a1e03;
 	--die-red: #d9473c;
 	--die-red-pip: #fff6ef;
-	--expansion: #e0835f;
 	--expansion-soft: #3a2019;
 	--expansion-ink: #f2b39a;
 	color-scheme: dark;
@@ -507,28 +425,9 @@
 	--shadow-hard: var(--shadow-hard);
 	--shadow-hard-sm: var(--shadow-hard-sm);
 	--color-link: var(--link);
-	--color-night: var(--night);
-	--color-night-2: var(--night-2);
-	--color-night-line: var(--night-line);
-	--color-on-night: var(--on-night);
-	--color-on-night-soft: var(--on-night-soft);
-	--color-night-accent: var(--night-accent);
-	--color-night-accent-ink: var(--night-accent-ink);
-	--color-on-night-danger: var(--on-night-danger);
 	--color-coin: var(--coin);
 	--color-plate: var(--plate);
-	--color-plate-2: var(--plate-2);
-	--color-plate-sunk: var(--plate-sunk);
-	--color-plate-line: var(--plate-line);
-	--color-on-plate: var(--on-plate);
-	--color-on-plate-soft: var(--on-plate-soft);
-	--color-on-plate-hot: var(--on-plate-hot);
-	--color-on-plate-good: var(--on-plate-good);
 	--color-paper: var(--paper);
-	--color-paper-2: var(--paper-2);
-	--color-paper-line: var(--paper-line);
-	--color-on-paper: var(--on-paper);
-	--color-on-paper-soft: var(--on-paper-soft);
 	--color-bg: var(--bg);
 	--color-surface: var(--surface);
 	--color-surface-2: var(--surface-2);
@@ -549,10 +448,8 @@
 	--color-warn: var(--warn);
 	--color-warn-soft: var(--warn-soft);
 	--color-table: var(--table);
-	--color-table-2: var(--table-2);
 	--color-on-table: var(--on-table);
 	--color-on-table-soft: var(--on-table-soft);
-	--color-on-table-hot: var(--on-table-hot);
 	--color-card: var(--card);
 	--shadow-card: var(--shadow-card);
 	--ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -584,14 +481,6 @@
 		letter-spacing: -0.02em;
 		text-wrap: balance;
 	}
-}
-
-/* The game table: a flat surface with a soft light from above. */
-@utility table-surface {
-	background:
-		radial-gradient(120% 80% at 50% 0%, rgb(255 255 255 / 0.06), transparent 60%),
-		linear-gradient(var(--table), var(--table-2));
-	color: var(--on-table);
 }
 
 /*

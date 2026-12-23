@@ -765,13 +765,6 @@ export function withExpansions(
 	return rest;
 }
 
-/** A host's settings as URL parameters (`&targetScore=50&ashfleet=true`), for {@link configFromParams}. */
-export function configQuery(config: Record<string, number | string | boolean>): string {
-	return Object.entries(config)
-		.map(([k, v]) => `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
-		.join('');
-}
-
 /**
  * The config a link asks for: the game's options (`?targetScore=50`: any positive whole number
  * for a numeric one, else one of its choices: `?board=frost`)

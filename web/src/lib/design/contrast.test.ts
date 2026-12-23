@@ -55,12 +55,8 @@ const PAIRS: [string, string][] = [
 	['surface', 'accent'],
 	['surface', 'good'],
 	['bg', 'danger'],
-	// the site's night bands and shop tiles (both modes)
+	// over art, in both modes
 	['night', 'on-night'],
-	['night', 'on-night-soft'],
-	['night-2', 'on-night-soft'],
-	['night', 'on-night-danger'],
-	['night-accent', 'night-accent-ink'],
 	// table surfaces (M16)
 	['plate', 'on-plate'],
 	['plate', 'on-plate-soft'],
@@ -89,7 +85,6 @@ const PAIRS: [string, string][] = [
 		(c) => [`bw-${c}`, 'bw-on-cloth'] as [string, string]
 	),
 	// Marchwall
-	['mw-cloth', 'on-plate'],
 	// the spotlight's small words on a seat's colour ("Give", "Get")
 	...[0, 1, 2, 3, 4, 5, 6, 7].map((i): [string, string] => [`seat-tag-${i}`, `on-seat-${i}`])
 ];

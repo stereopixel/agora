@@ -991,7 +991,6 @@
 	/* the whole board region is town: the board draws it, and this carries its streets round it */
 	.qs-stage {
 		--table: var(--qs-street);
-		--table-2: var(--qs-street);
 		--on-table: var(--qs-street-ink);
 		--on-table-soft: var(--qs-street-ink);
 		background: var(--qs-street);
