@@ -240,6 +240,29 @@ export const WALKS: Record<string, Walks> = {
 			finished: []
 		}
 	},
+	colossi: {
+		prefix: 'co',
+		lists: {
+			h: '[data-tut="hand"] button',
+			d: '[data-tut^="deed:"]:not(:disabled)',
+			w: '[data-tut^="way:"]',
+			b: '[data-building]',
+			s: '[data-tut="sides"] button'
+		},
+		states: {
+			sides: [['s0'], ['s1']],
+			first: [['h0'], ['h0', 'd0'], ['h0', 'h0'], ['h1', 'h2']],
+			lastPick: [['h0'], ['h1', 'd0']],
+			war: [['h0'], ['h4'], ['b0']],
+			ways: [['h0'], ['h0', 'w1'], ['h0', 'w1', 'd0'], ['h3']],
+			chosen: [['b0']],
+			three: [['h0'], ['b0']],
+			sevenEarly: [['h6']],
+			seven: [['h0'], ['b1']],
+			finished: [],
+			finishedSeven: []
+		}
+	},
 	mainline: {
 		prefix: 'ml',
 		lists: {

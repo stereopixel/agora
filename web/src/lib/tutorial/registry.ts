@@ -77,6 +77,19 @@ const REGISTRY: Partial<Record<GameId, RegistryEntry[]>> = {
 			load: () => import('./games/taproom.js').then((m) => m.taproomTutorial)
 		}
 	],
+	colossi: [
+		{
+			meta: {
+				id: 'colossi-basics',
+				game: 'colossi',
+				title: 'Learn Colossi',
+				summary:
+					'Play a whole first age: goods, buying from neighbours, a stage and two conflicts.',
+				duration: '4 min'
+			},
+			load: () => import('./games/colossi.js').then((m) => m.colossiTutorial)
+		}
+	],
 	mainline: [
 		{
 			meta: {

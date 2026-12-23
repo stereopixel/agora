@@ -17,14 +17,15 @@ export class Choice {
 	card = $state<number | null>(null);
 	/** Which of its ways each deed pays. */
 	way = $state<Record<Deed, number>>({ build: 0, raise: 0, sell: 0 });
-	/** What you sent, until everyone's picks are shown. */
-	sent = $state.raw<{ card: number; deed: Deed } | null>(null);
+	#sent = $state.raw<{ card: number; deed: Deed } | null>(null);
 
 	constructor(o: ChoiceOptions) {
 		this.#o = o;
 	}
 
 	readonly legal = $derived.by(() => this.#o.legal());
+	/** What you sent, until everyone's picks are shown; nothing while you may still choose. */
+	readonly sent = $derived.by(() => (this.legal.length ? null : this.#sent));
 	readonly held = $derived.by(() => this.#o.priv()?.hand.find((h) => h.card === this.card) ?? null);
 	readonly marks = $derived.by(() => marksFor(this.legal, this.card));
 
@@ -36,7 +37,7 @@ export class Choice {
 	reset() {
 		this.card = null;
 		this.way = { build: 0, raise: 0, sell: 0 };
-		this.sent = null;
+		this.#sent = null;
 	}
 	/** A tap on a card: pick it, or put it back. */
 	tap(card: number) {
@@ -49,7 +50,7 @@ export class Choice {
 		const { card, held } = this;
 		const way = this.paying(deed);
 		if (card === null || !way) return;
-		this.sent = { card, deed };
+		this.#sent = { card, deed };
 		if (deed === 'sell') void this.#o.play({ type: 'sell', card });
 		else if (deed === 'raise') void this.#o.play({ type: 'raise', card, pay: way.pay });
 		else if (held?.building != null)

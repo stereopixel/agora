@@ -229,6 +229,34 @@ export const ACHIEVEMENTS: Achievement[] = [
 		icon: 'crown'
 	},
 	{
+		id: 'colossi.win',
+		game: 'colossi',
+		name: 'City Founder',
+		how: 'Win a game of Colossi.',
+		icon: 'trophy'
+	},
+	{
+		id: 'colossi.crowned',
+		game: 'colossi',
+		name: 'To the Top',
+		how: 'Win a game of Colossi with every stage of your monument raised.',
+		icon: 'crown'
+	},
+	{
+		id: 'colossi.scholar',
+		game: 'colossi',
+		name: 'Great Library',
+		how: 'Score 30 points or more from learning in a game of Colossi.',
+		icon: 'spark'
+	},
+	{
+		id: 'colossi.conqueror',
+		game: 'colossi',
+		name: 'Six for Six',
+		how: 'Win all six conflicts in a game of Colossi.',
+		icon: 'shield'
+	},
+	{
 		id: 'any.ten',
 		game: null,
 		name: 'Regular',

@@ -53,6 +53,16 @@ def ground(img: np.ndarray) -> None:
     kit.save(np.array([0.115, 0.10, 0.085], np.float32) * lum**2, OUT / "ground-dark.webp", quality=80)
 
 
+def cover(day: np.ndarray, night: np.ndarray) -> None:
+    """The game's box art: the Tidegate, half by day and half by night."""
+    h, w = min(day.shape[:2], night.shape[:2])
+    day, night = kit.resize(day, w, h), kit.resize(night, w, h)
+    top = round(h * 0.045)
+    both = np.concatenate([day[:, : w // 2], night[:, w // 2 :]], axis=1)
+    out = C.HERE.parents[1] / "web/static/art/covers/colossi.webp"
+    kit.save(kit.resize(both[top : top + round(w * 10 / 16)], 1000, 625)[..., :3], out, quality=84)
+
+
 def build(sheet: C.Sheet) -> bool:
     img, painted = source(sheet)
     if sheet.kind == "ground":
@@ -65,8 +75,11 @@ def build(sheet: C.Sheet) -> bool:
             save(C.picture(cell, 5 / 7, f"back {name}"), f"back-{name}", *BACK, twice=True)
     elif sheet.kind == "monument":
         name = sheet.items[0]
-        for side, cell in zip(("day", "night"), C.cells(img, 2, 2)):
-            art = kit.resize(C.picture(cell, 3 / 4, f"{name} {side}"), *MONUMENT)[..., :3]
+        sides = [C.picture(c, 3 / 4, f"{name} {s}") for s, c in zip(("day", "night"), C.cells(img, 2, 2))]
+        if name == "tidegate":
+            cover(*sides)
+        for side, whole in zip(("day", "night"), sides):
+            art = kit.resize(whole, *MONUMENT)[..., :3]
             save(art, f"monument-{name}-{side}", *MONUMENT)
             if side == "day":
                 save(C.sketch(art, PAPER, INK), f"monument-{name}-sketch", *MONUMENT)

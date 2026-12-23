@@ -10,6 +10,7 @@
 	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
 	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
 	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import NewsSlot from '#lib/design/table/NewsSlot.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import GameShell from '#lib/screens/GameShell.svelte';
@@ -18,6 +19,7 @@
 	import { artRoot, cssUrl, provideArt } from '#lib/skins/art.js';
 	import { sfx } from '#lib/audio/browser.svelte.js';
 	import { watchChange } from '../changes.svelte.js';
+	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import { useSounds } from '../sounds.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { useStory } from '../story.svelte.js';
@@ -38,6 +40,7 @@
 	import MyCity from './MyCity.svelte';
 	import Neighbour from './Neighbour.svelte';
 	import Others from './Others.svelte';
+	import { newsBetween } from './news.js';
 	import { paint } from './paint.js';
 	import Reference from './Reference.svelte';
 	import SidePanel from './SidePanel.svelte';
@@ -148,6 +151,11 @@
 		if (!tutorial?.active) return;
 		const { card, way } = choice;
 		untrack(() => tutorial.reportDraft({ card, way: { ...way } }));
+	});
+	const news = useDiffNewsFeed({
+		view: () => watch.pub,
+		resetWhen: (prev, next) => next.events.length < prev.events.length,
+		diff: (prev, next) => newsBetween(prev, next, { me, who })
 	});
 	useSounds({ packs: ['colossi'], myTurn: () => mine });
 
@@ -296,7 +304,7 @@
 {/snippet}
 
 {#snippet turn({ wide: beside }: { wide: boolean })}
-	{#if priv && mine && pub?.phase === 'pick'}
+	{#if priv && mine && pub?.phase === 'pick' && choice.card !== null}
 		<div class="act" class:dock={!beside}>
 			{#if !beside && choice.held?.building != null}
 				<div class="big"><BuildingCard id={choice.held.building} offer={choice.held.offer} /></div>
@@ -312,7 +320,7 @@
 				{beside}
 			/>
 		</div>
-	{/if}
+	{:else if beside}<div class="news"><NewsSlot {news} /></div>{/if}
 {/snippet}
 
 {#snippet over()}
@@ -320,6 +328,8 @@
 		<Clashes clashes={scene.clashes} {me} seats={pub.seats} {who} {wide} />
 	{:else if scene?.kind === 'age'}
 		<NewAge age={scene.age} to={who(scene.to)} />
+	{:else if !wide && choice.card === null}
+		<NewsSlot {news} />
 	{/if}
 {/snippet}
 {#snippet count()}
@@ -439,6 +449,9 @@
 	.act {
 		height: 100%;
 		min-width: 0;
+	}
+	.news {
+		position: relative;
 	}
 	.act.dock {
 		display: grid;

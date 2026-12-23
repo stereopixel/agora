@@ -46,6 +46,8 @@
 		"e2e:mainline-tutorial": "vite build && bun scripts/e2e-mainline-tutorial.ts",
 		"e2e:briarwood-tutorial": "vite build && bun scripts/e2e-briarwood-tutorial.ts",
 		"e2e:taproom": "vite build && bun scripts/e2e.ts taproom",
+		"e2e:colossi-tutorial": "vite build && bun scripts/e2e-mainline-tutorial.ts colossi",
+		"e2e:colossi": "vite build && bun scripts/e2e.ts colossi",
 		"e2e:mainline": "vite build && bun scripts/e2e.ts mainline",
 		"e2e:briarwood": "vite build && bun scripts/e2e.ts briarwood",
 		"e2e:riverfolk": "vite build && bun scripts/e2e.ts riverfolk",
