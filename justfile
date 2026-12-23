@@ -150,6 +150,11 @@ art-mainline skin="storybook":
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/compose_mainline.py --skin {{skin}}
     @echo 'now publish it: just art-publish mainline/{{skin}}'
 
+# Hedgerow: 170 birds, twelve to a sheet. Sheets not painted yet are drawn as stand-ins.
+art-hedgerow skin="storybook":
+    nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/hedgerow.py build --skin {{skin}}
+    @echo 'now publish it: just art-publish hedgerow/{{skin}}'
+
 # Measure a game's art sets against the free one: its own place, traced lines, seat colours (docs/art-sets.md).
 art-judge game *sets:
     nix shell --impure --expr 'with import <nixpkgs> {}; python3.withPackages (p: [p.numpy p.scipy p.pillow])' -c python3 art/kit/judge.py {{game}} {{sets}}
