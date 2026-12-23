@@ -3,9 +3,10 @@
 <script lang="ts">
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
-	import type { PublicView } from '#lib/engine/colossi.js';
+	import type { Play, PublicView } from '#lib/engine/colossi.js';
 	import Figures from './Figures.svelte';
 	import Mark from './Mark.svelte';
+	import Played from './Played.svelte';
 	import type { People } from './view.js';
 
 	interface Props {
@@ -15,9 +16,10 @@
 		scores?: readonly number[] | null;
 		/** A phone: name over score. */
 		tight?: boolean;
+		picks?: { plays: readonly Play[]; age: number } | null;
 		onopen: (seat: number) => void;
 	}
-	let { pub, seats, people, scores = null, tight = false, onopen }: Props = $props();
+	let { pub, seats, people, scores = null, tight = false, picks = null, onopen }: Props = $props();
 	let w = $state(0);
 	/** No room for every figure: strength and points. */
 	const brief = $derived(tight || (w > 0 && w / seats.length < 330));
@@ -26,6 +28,7 @@
 <div class="others" bind:clientWidth={w} class:tight style:--n={seats.length}>
 	{#each seats as s (s)}
 		{@const c = pub.cities[s]}
+		{@const play = picks?.plays.find((p) => p.seat === s)}
 		<button
 			class="other"
 			style:--c={seatVar(s)}
@@ -49,6 +52,7 @@
 			{:else}
 				<Figures city={c} score={scores?.[s]} size={18} stages />
 			{/if}
+			{#if play && picks}<Played {play} age={picks.age} shape="strip" />{/if}
 		</button>
 	{/each}
 </div>
@@ -61,6 +65,7 @@
 		gap: 0.4rem;
 	}
 	.other {
+		position: relative;
 		display: flex;
 		min-width: 0;
 		min-height: 2.75rem;

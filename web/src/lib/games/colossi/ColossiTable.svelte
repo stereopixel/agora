@@ -14,8 +14,9 @@
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
-	import type { Action, PrivateView, PublicView } from '#lib/engine/colossi.js';
+	import type { Action, Held, PrivateView, PublicView } from '#lib/engine/colossi.js';
 	import { artRoot, cssUrl, provideArt } from '#lib/skins/art.js';
+	import { sfx } from '#lib/audio/browser.svelte.js';
 	import { watchChange } from '../changes.svelte.js';
 	import { useSounds } from '../sounds.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
@@ -23,9 +24,12 @@
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn as yourTurn, wait, work, type Status } from '../watch.svelte.js';
+	import AgeCard from './AgeCard.svelte';
 	import BuildingCard from './BuildingCard.svelte';
 	import { Choice } from './choice.svelte.js';
 	import CitySheet from './CitySheet.svelte';
+	import Clashes from './Clashes.svelte';
+	import Count from './Count.svelte';
 	import { beyond, board, cheapFrom, leftOf, passesLeft, rightOf, RULES } from './data.js';
 	import Frame from './Frame.svelte';
 	import Hand from './Hand.svelte';
@@ -39,7 +43,7 @@
 	import SidePanel from './SidePanel.svelte';
 	import Sides from './Sides.svelte';
 	import { headline, hint as hintFor, phaseText, type Ctx } from './status.js';
-	import { storyFor } from './story.js';
+	import { endCue, linesFor, storyFor, type HeldCities, type Scene } from './story.js';
 	import { breakdownOf, trendOf } from './trend.js';
 	import Turn from './Turn.svelte';
 	import type { People } from './view.js';
@@ -67,6 +71,7 @@
 	provideArt(() => root);
 	const tutorial = useTutorial();
 	const me = $derived(watch.snap?.me ?? rs.seat ?? 0);
+	const who = (s: number) => (s === me ? 'You' : watch.name(s));
 	let wide = $state(false);
 
 	// ---- what just happened: the table shows what the story has reached --------------------------
@@ -75,26 +80,56 @@
 		pub: PublicView | null;
 		priv: PrivateView | null;
 		legal: Action[];
+		/** Your hand before this update: it stays till everyone's cards have been seen. */
+		before: Held[];
 	}
 	const story = useStory<Shown>({ game: 'colossi', motion: () => watch.motion });
 	const director = story.director;
-	const live = $derived<Shown>({ pub: watch.pub, priv: watch.priv, legal: watch.legal });
+	const live = $derived<Shown>({
+		pub: watch.pub,
+		priv: watch.priv,
+		legal: watch.legal,
+		before: []
+	});
 	const told = $derived(director.scene ?? live);
 	const telling = $derived(story.telling);
+	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
+	let held: Held[] = [];
 	watchChange(
 		() => watch.pub,
 		(prev, now) => {
 			if (!now) return;
 			if (prev && now.events.length < prev.events.length) return director.skip();
+			const teller = { me, who };
+			const before = held;
 			director.play(
-				storyFor(prev, now),
-				untrack(() => live)
+				storyFor(prev, now, teller),
+				untrack(() => ({ ...live, before }))
 			);
+			note(linesFor(prev, now, teller));
+			if (prev && !prev.outcome && now.outcome) {
+				const won = now.outcome.find((o) => o.seat === me)?.rank === 1;
+				director.whenShown(() => void sfx().playAll([endCue(won)]));
+			}
 		}
 	);
-	const pub = $derived(told.pub);
+	$effect(() => {
+		held = watch.priv?.hand ?? [];
+	});
+	/** The table as the story has it: a pick's cities, then a conflict's, wait for their step. */
+	const pub = $derived.by(() => {
+		const cities = (director.held.get('picks') ?? director.held.get('war')) as
+			HeldCities | undefined;
+		return cities && told.pub ? { ...told.pub, cities } : told.pub;
+	});
 	const priv = $derived(told.priv);
-	const over = $derived(pub?.phase === 'over');
+	const shownHand = $derived(director.held.has('picks') ? told.before : (priv?.hand ?? []));
+	const picks = $derived(scene?.kind === 'picks' ? scene : null);
+	const playOf = (s: number) => {
+		const play = picks?.plays.find((p) => p.seat === s);
+		return play && picks ? { play, age: picks.age } : null;
+	};
+	const ended = $derived(pub?.phase === 'over');
 
 	// ---- your pick -------------------------------------------------------------------------------
 
@@ -124,7 +159,7 @@
 		profile: watch.publicProfile,
 		bot: watch.isBot,
 		online: watch.online,
-		thinking: (s) => !telling && !over && watch.waiting.includes(s)
+		thinking: (s) => !telling && !ended && watch.waiting.includes(s)
 	};
 	const near = $derived(
 		pub &&
@@ -175,7 +210,7 @@
 			drawing: 'Dealing the hands'
 		});
 		if (shared || !pub || !ctx) return shared ?? work('Setting up the table');
-		if (over) return wait('Game over');
+		if (ended) return wait('Game over');
 		if (mine) return yourTurn(headline(ctx));
 		const waiting = watch.waiting.filter((s) => s !== me);
 		if (!waiting.length) return wait(headline(ctx));
@@ -188,26 +223,16 @@
 	const hint = $derived.by(() => {
 		if (telling && director.step) return director.step.sub ?? '';
 		if (director.note) return director.note;
-		return ctx && !over ? hintFor(ctx) : '';
+		return ctx && !ended ? hintFor(ctx) : '';
 	});
 
 	// ---- what this browser saw -------------------------------------------------------------------
 
 	let log = $state.raw<{ id: number; text: string }[]>([]);
-	let lastStory: unknown = null;
-	$effect(() => {
-		const latest = director.last;
-		if (!latest || latest === lastStory) return;
-		lastStory = latest;
-		untrack(() => {
-			const lines = latest.steps.map((s) => (s.sub ? `${s.title}. ${s.sub}` : s.title));
-			const from = log[0]?.id ?? 0;
-			log = [...lines.map((text, i) => ({ id: from + i + 1, text })).reverse(), ...log].slice(
-				0,
-				160
-			);
-		});
-	});
+	function note(lines: string[]) {
+		const from = (log[0]?.id ?? 0) + 1;
+		log = [...lines.map((text, i) => ({ id: from + i, text })).reverse(), ...log].slice(0, 200);
+	}
 </script>
 
 {#snippet panel(_id: string)}<SidePanel {log} />{/snippet}
@@ -228,6 +253,7 @@
 			{people}
 			{tight}
 			city={pub.cities[seat]}
+			play={playOf(seat)}
 			cheap={cheapFrom(city, side)}
 			flow={toLeft === (side === 'left') ? 'to' : 'from'}
 			onopen={(s) => (looking = s)}
@@ -239,7 +265,7 @@
 {#snippet right({ tight }: { tight: boolean })}{@render neighbour(1, tight)}{/snippet}
 
 {#snippet others({ tight }: { tight: boolean })}
-	{#if pub}<Others {pub} seats={far} {people} {tight} onopen={(s) => (looking = s)} />{/if}
+	{#if pub}<Others {pub} seats={far} {people} {tight} {picks} onopen={(s) => (looking = s)} />{/if}
 {/snippet}
 
 {#snippet mineCity({ tight }: { tight: boolean })}
@@ -251,6 +277,7 @@
 			{city}
 			avatar={watch.avatar(me)}
 			{tight}
+			play={playOf(me)}
 			oncard={(id) => (card = id)}
 			onopen={() => (looking = me)}
 		/>
@@ -259,7 +286,7 @@
 
 {#snippet hand({ tight }: { tight: boolean })}
 	<Hand
-		hand={priv?.hand ?? []}
+		hand={shownHand}
 		picked={choice.card}
 		sent={choice.sent?.card ?? null}
 		lit={choice.marks.hand}
@@ -286,6 +313,17 @@
 			/>
 		</div>
 	{/if}
+{/snippet}
+
+{#snippet over()}
+	{#if scene?.kind === 'war' && pub}
+		<Clashes clashes={scene.clashes} {me} seats={pub.seats} {who} {wide} />
+	{:else if scene?.kind === 'age'}
+		<AgeCard age={scene.age} to={who(scene.to)} />
+	{/if}
+{/snippet}
+{#snippet count()}
+	{#if scene?.kind === 'count' && pub}<Count {scene} {pub} {me} {who} />{/if}
 {/snippet}
 
 {#snippet answers()}
@@ -341,6 +379,8 @@
 			{turn}
 			sides={pub?.phase === 'sides'}
 			docked={mine && choice.card !== null}
+			full={scene?.kind === 'count' ? count : undefined}
+			{over}
 			{bar}
 		/>
 	</div>

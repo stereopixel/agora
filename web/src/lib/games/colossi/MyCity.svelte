@@ -4,12 +4,14 @@
 	import Avatar from '#lib/design/Avatar.svelte';
 	import YourColour from '#lib/design/table/YourColour.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
-	import type { CityView } from '#lib/engine/colossi.js';
+	import type { CityView, Play } from '#lib/engine/colossi.js';
 	import { monument, ownOnly } from './data.js';
 	import Figures from './Figures.svelte';
 	import Goods from './Goods.svelte';
 	import MonumentView from './MonumentView.svelte';
 	import Buildings from './Buildings.svelte';
+
+	import Played from './Played.svelte';
 
 	interface Props {
 		seat: number;
@@ -18,11 +20,12 @@
 		score?: number;
 		/** A phone: closer together, and slabs without names. */
 		tight?: boolean;
+		play?: { play: Play; age: number } | null;
 		oncard: (id: number) => void;
 		/** The city whole, with every stage in full. */
 		onopen: () => void;
 	}
-	let { seat, city, avatar, score, tight = false, oncard, onopen }: Props = $props();
+	let { seat, city, avatar, score, tight = false, play = null, oncard, onopen }: Props = $props();
 	let h = $state(0);
 	/** The monument's width: its painting is 3 by 4, and never cropped. */
 	const wide = $derived(h ? Math.max(tight ? 134 : 150, Math.round(h * 0.75)) : 150);
@@ -60,10 +63,12 @@
 			<Buildings {city} from={tight ? 'names' : 'pictures'} {oncard} />
 		</div>
 	</div>
+	{#if play}<Played {...play} shape="card" />{/if}
 </section>
 
 <style>
 	.mine {
+		position: relative;
 		display: flex;
 		min-width: 0;
 		min-height: 0;

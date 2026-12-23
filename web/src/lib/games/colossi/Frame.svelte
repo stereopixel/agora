@@ -22,6 +22,8 @@
 		sides?: boolean;
 		/** Over the cities: a story's scene. */
 		over?: Snippet;
+		/** Instead of everything but the bar: the final count. */
+		full?: Snippet;
 		bar: Snippet<[{ wide: boolean; short: boolean }]>;
 		wide?: boolean;
 	}
@@ -35,6 +37,7 @@
 		docked,
 		sides = false,
 		over,
+		full,
 		bar,
 		wide = $bindable(false)
 	}: Props = $props();
@@ -51,7 +54,8 @@
 </script>
 
 <div class="layout" class:wide={tableSideMat.current} class:short class:sides>
-	{#if tableSideMat.current}
+	{#if full}<div class="full" data-region="board">{@render full()}</div>
+	{:else if tableSideMat.current}
 		{#if others}<div class="others" data-region="opponents">
 				{@render others({ tight: short })}
 			</div>{/if}
@@ -142,6 +146,10 @@
 	}
 	.layout:not(.wide) .yours {
 		height: 17rem;
+	}
+	.full {
+		min-height: 0;
+		grid-row: 1 / -2;
 	}
 	.bar {
 		min-width: 0;

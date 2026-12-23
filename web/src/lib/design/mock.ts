@@ -1030,6 +1030,21 @@ export async function colossiRoom(state: ColossiState): Promise<RoomState> {
 	};
 }
 
+/** `rs` with its last pick still to be told, so the design page can play its story. */
+export async function beforeTelling(rs: RoomState): Promise<RoomState> {
+	const { beforeLastPick } = await import('#lib/games/colossi/before.js');
+	return {
+		...rs,
+		snapshot: {
+			...rs.snapshot!,
+			stage: { kind: 'playing' },
+			activity: 'playing',
+			legal: [],
+			public: beforeLastPick(rs.snapshot!.public as Parameters<typeof beforeLastPick>[0])
+		}
+	};
+}
+
 /** The same table just before its scores are counted, so the design page can play the count. */
 export const beforeScoring = (rs: RoomState): RoomState => ({
 	...rs,

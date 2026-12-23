@@ -3,12 +3,13 @@
 <script lang="ts">
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
-	import type { CityView, GoodSet } from '#lib/engine/colossi.js';
+	import type { CityView, GoodSet, Play } from '#lib/engine/colossi.js';
 	import Figures from './Figures.svelte';
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
 	import MonumentView from './MonumentView.svelte';
 	import Buildings from './Buildings.svelte';
+	import Played from './Played.svelte';
 	import type { People } from './view.js';
 
 	interface Props {
@@ -22,6 +23,8 @@
 		flow: 'to' | 'from';
 		score?: number;
 		tight?: boolean;
+		/** What they just did, while everyone's cards are up. */
+		play?: { play: Play; age: number } | null;
 		onopen: (seat: number) => void;
 		oncard: (id: number) => void;
 	}
@@ -34,6 +37,7 @@
 		flow,
 		score,
 		tight = false,
+		play = null,
 		onopen,
 		oncard
 	}: Props = $props();
@@ -112,10 +116,12 @@
 			<Buildings {city} from="names" {oncard} />
 		</div>
 	{/if}
+	{#if play}<Played {...play} shape={tight ? 'cell' : 'card'} />{/if}
 </section>
 
 <style>
 	.near {
+		position: relative;
 		display: flex;
 		min-width: 0;
 		min-height: 0;

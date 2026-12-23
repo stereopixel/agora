@@ -21,9 +21,18 @@ INK = np.array([0.35, 0.24, 0.16], np.float32)
 CARD, BACK, MONUMENT = (300, 400), (300, 420), (720, 960)
 
 
+def paintings(sheet: C.Sheet) -> list:
+    return sorted(PATHS.src.glob(f"sheet-{sheet.name.split('-')[1]}-*"))
+
+
+def home(name: str) -> C.Sheet:
+    """The sheet a building is cut from. One painted again is on two: the later wins once it is painted."""
+    on = [s for s in C.SHEETS if s.kind == "buildings" and name in s.items]
+    return ([s for s in on if paintings(s)] or on)[-1]
+
+
 def source(sheet: C.Sheet) -> tuple[np.ndarray, bool]:
-    number = sheet.name.split("-")[1]
-    found = sorted(PATHS.src.glob(f"sheet-{number}-*"))
+    found = paintings(sheet)
     path = found[0] if found else C.HERE / "standin" / "colossi" / f"{sheet.name}.png"
     if not path.exists():
         raise SystemExit(f"{sheet.name}: neither painted nor drawn (standins_colossi.py)")
@@ -62,8 +71,9 @@ def build(sheet: C.Sheet) -> bool:
             if side == "day":
                 save(C.sketch(art, PAPER, INK), f"monument-{name}-sketch", *MONUMENT)
     else:
-        for name, cell in zip(sheet.items, C.cells(img, len(sheet.items), 4)):
-            save(C.picture(cell, 3 / 4, name), f"card-{C.slug(name)}", *CARD, twice=True)
+        for name, cell in zip(sheet.items, C.cells(img, len(sheet.items), 4), strict=True):
+            if home(name) == sheet:
+                save(C.picture(cell, 3 / 4, name), f"card-{C.slug(name)}", *CARD, twice=True)
     return painted
 
 

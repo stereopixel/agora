@@ -31,6 +31,7 @@
 		taproomRoom,
 		type TaproomState,
 		beforeScoring,
+		beforeTelling,
 		colossiRoom,
 		type ColossiState,
 		mainlineRoom,
@@ -160,6 +161,9 @@
 		{ id: 'co-three', group: 'Colossi', name: 'Three players, third age' },
 		{ id: 'co-sevenEarly', group: 'Colossi', name: 'Seven players, first age' },
 		{ id: 'co-seven', group: 'Colossi', name: 'Seven players, third age' },
+		{ id: 'co-reveal', group: 'Colossi', name: 'Everyone’s cards shown' },
+		{ id: 'co-conflicts', group: 'Colossi', name: 'An age ends: conflicts' },
+		{ id: 'co-ending', group: 'Colossi', name: 'The end, counted' },
 		{ id: 'co-finished', group: 'Colossi', name: 'Results' },
 		{ id: 'co-finishedSeven', group: 'Colossi', name: 'Results, seven players' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
@@ -328,11 +332,22 @@
 	};
 	const index = $derived(SCREENS.findIndex((s) => s.id === current));
 	const screen = $derived(SCREENS[index]);
-	/** `ml-ending`: the scores arrive a moment after the table, so their count plays. */
+	/** What just happened arrives a moment after the table, so its story plays. */
+	const TOLD = ['ml-ending', 'co-reveal', 'co-conflicts', 'co-ending'];
+	const CO_TOLD: Record<string, ColossiState> = {
+		reveal: 'seven',
+		conflicts: 'war',
+		ending: 'finishedSeven'
+	};
+	async function colossiScreen(id: string) {
+		const done = await colossiRoom(CO_TOLD[id] ?? (id as ColossiState));
+		if (!(id in CO_TOLD)) return { done, before: done };
+		return { done, before: id === 'ending' ? beforeScoring(done) : await beforeTelling(done) };
+	}
 	let counted = $state(false);
 	$effect(() => {
 		counted = false;
-		if (screen.id !== 'ml-ending') return;
+		if (!TOLD.includes(screen.id)) return;
 		const t = setTimeout(() => (counted = true), 1200);
 		return () => clearTimeout(t);
 	});
@@ -777,9 +792,9 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('co-')}
-			{#await colossiRoom(screen.id.slice(3) as ColossiState) then rs}
+			{#await colossiScreen(screen.id.slice(3)) then { done, before }}
 				<ColossiTable
-					{rs}
+					rs={TOLD.includes(screen.id) && !counted ? before : done}
 					act={async () => toast('In the prototype, moves go nowhere')}
 					leave={() => goto('/design')}
 					voteStall={async () => toast('Vote cast (prototype)', 'good')}
