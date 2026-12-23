@@ -23,7 +23,7 @@
 	import FeatureNote from './FeatureNote.svelte';
 	import { featureAt, hasMember, middleOf } from './features.js';
 	import Follower from './Follower.svelte';
-	import { boardSpot } from './geometry.js';
+	import { boardSpot, jobOf } from './geometry.js';
 	import { gestures } from './gestures.js';
 	import Highlight from './Highlight.svelte';
 	import type { Marks } from './marks.js';
@@ -216,7 +216,6 @@
 		const [x, y] = middleOf(p.board, p.asked.members);
 		return toScreen(cam, box, x, y);
 	});
-	const lies = (f: Placement) => typeof f.piece === 'object' && 'meadow' in f.piece;
 	const called = (f: Placement) =>
 		!!scoring && hasMember({ members: scoring.members } as Feature, f);
 </script>
@@ -289,7 +288,7 @@
 							seat={f.seat}
 							x={at[0]}
 							y={at[1] + 4}
-							lying={lies(f)}
+							job={jobOf(f.piece)}
 							scale={boost(cam.z) * (p.spotlit === f.seat ? 1.25 : 1)}
 							landing={p.landed.includes(KEY.out(f))}
 							called={called(f)}

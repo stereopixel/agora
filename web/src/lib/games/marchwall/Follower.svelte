@@ -1,12 +1,14 @@
 <!--
 	A follower on the board with its feet at (x, y), in its seat's colours, on a ring of that colour
-	so it is found at a glance; a herder is the same figure laid on its side in its field. `scale` grows it when the board is small.
+	so it is found at a glance. Its figure shows its job (a farmer rests in a field, a monk stands at a
+	priory). `scale` grows it when the board is small.
 -->
 <script lang="ts">
 	import { prefs } from '#lib/prefs.svelte.js';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import Avatar from '#lib/design/Avatar.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
+	import type { FeatureKind } from '#lib/engine/marchwall.js';
 	import { followerHref } from './px.js';
 	import { useArt } from '#lib/skins/art.js';
 
@@ -14,7 +16,8 @@
 		seat: number;
 		x: number;
 		y: number;
-		lying?: boolean;
+		/** What it stands on. */
+		job?: FeatureKind;
 		opacity?: number;
 		scale?: number;
 		/** Just arrived: it hops down onto its spot. */
@@ -28,18 +31,22 @@
 		seat,
 		x,
 		y,
-		lying = false,
+		job = 'road',
 		opacity = 1,
 		scale = 1,
 		landing = false,
 		called = false,
 		badge
 	}: Props = $props();
-	// the kit sprite's proportions: a standing figure 544 x 862; a herder is it turned on its side
+	// the kit sprite's proportions: a standing figure 544 x 862
 	const w = 19.5;
 	const h = 30.9;
 	const art = useArt('marchwall');
-	const href = $derived(followerHref(art(), seat));
+	const href = $derived(followerHref(art(), seat, job));
+	/** On the ground, wider than tall: its ring and your badge follow. */
+	const lying = $derived(job === 'field');
+	// the farmer is painted lying down, on a wider base
+	const box = $derived(lying ? { w: 31, h: 24, foot: 5 } : { w, h, foot: 2 });
 </script>
 
 <g transform="translate({x} {y}) scale({scale})" {opacity} pointer-events="none">
@@ -47,20 +54,15 @@
 	<ellipse rx={lying ? 17 : 12} ry={lying ? 7 : 5} class="edge" />
 	<ellipse rx={lying ? 17 : 12} ry={lying ? 7 : 5} class="halo" style:stroke={seatVar(seat)} />
 	<g class:landing class:called>
-		{#if lying}
-			<!-- on its side, head to the left, its back on the ground -->
-			<image
-				{href}
-				x={-w / 2}
-				y={-h / 2}
-				width={w}
-				height={h}
-				transform="translate(0 {-w / 2 + 2}) rotate(-90)"
-				aria-hidden="true"
-			/>
-		{:else}
-			<image {href} x={-w / 2} y={2 - h} width={w} height={h} aria-hidden="true" />
-		{/if}
+		<image
+			{href}
+			x={-box.w / 2}
+			y={box.foot - box.h}
+			width={box.w}
+			height={box.h}
+			preserveAspectRatio="xMidYMax meet"
+			aria-hidden="true"
+		/>
 	</g>
 	{#if badge !== undefined}
 		<g data-mine transform="translate({lying ? 13 : 9} {lying ? -9 : -4})">

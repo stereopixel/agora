@@ -324,20 +324,23 @@
 						{onRemove}
 						{onPlayer}
 					/>
-					{#if info}
-						<LobbySettings
-							{info}
-							{seats}
-							{config}
-							{isHost}
-							{practice}
-							{humanCount}
-							onConfigure={(patch) => onConfigure?.(patch)}
-						/>
-					{/if}
-					{#if isHost && !practice && (onPassword || onLock)}
-						<Access {isPrivate} {password} {locked} {onPassword} {onLock} />
-					{/if}
+					<!-- One quiet sheet, no shadow: the players above it are what to look at. -->
+					<div class="settings">
+						{#if info}
+							<LobbySettings
+								{info}
+								{seats}
+								{config}
+								{isHost}
+								{practice}
+								{humanCount}
+								onConfigure={(patch) => onConfigure?.(patch)}
+							/>
+						{/if}
+						{#if isHost && !practice && (onPassword || onLock)}
+							<Access {isPrivate} {password} {locked} {onPassword} {onLock} />
+						{/if}
+					</div>
 					{@render look?.()}
 				</div>
 			</div>
@@ -363,6 +366,17 @@
 </div>
 
 <style>
+	.settings {
+		border: 2px solid var(--line-strong);
+		border-radius: 0.75rem;
+		background: var(--surface);
+	}
+	.settings:empty {
+		display: none;
+	}
+	.settings > :global(section + section) {
+		border-top: 2px dashed var(--line-strong);
+	}
 	.lobby {
 		display: grid;
 		align-items: start;

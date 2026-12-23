@@ -4,7 +4,7 @@
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import LookShot from '#lib/design/shop/LookShot.svelte';
+	import LookStage from '#lib/design/shop/LookStage.svelte';
 	import Price from '#lib/design/shop/Price.svelte';
 	import { gameInfo } from '#lib/engine/index.js';
 	import { SLOTS } from '#lib/skins/catalog.js';
@@ -37,10 +37,8 @@
 
 <Sheet open={!!item} title={item?.name ?? ''} variant="center" {onclose} class="item-sheet">
 	{#if item}
-		<div class="overflow-hidden rounded-lg border-2 border-rule">
-			<LookShot {item} eager class="max-h-64" />
-		</div>
-		<p class="stamp mt-4 text-link">For {gameInfo(item.game)?.name ?? item.game}</p>
+		{#key item.id}<LookStage {item} eager />{/key}
+		<p class="stamp mt-2 text-link">For {gameInfo(item.game)?.name ?? item.game}</p>
 		<p class="mt-1 leading-relaxed text-ink-soft">{item.blurb} {about}</p>
 		{#if !item.pack && item.skins.length > 1}
 			<ul class="mt-3 grid gap-2">

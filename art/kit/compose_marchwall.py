@@ -84,6 +84,8 @@ HOUSE_GAP = kit.tune("house_gap", 1.0)
 SHOWPIECE_TREE = kit.tune("apple_tree_share", 1.0)
 TOWER_R = 5.5  # wall towers, and gatehouses' towers (6.5), as the guides draw them
 GATE_R = 6.5
+# What a tree or bush never covers, besides roads and squares.
+BUILDINGS = {"cottage-a", "cottage-b", "cottage-c", "inn", "well", "priory-church", "priory-garden"}
 TOWN_PROPS = ["market-stall", "cart", "well"]
 MEADOW_EXTRAS = [
     "bush-a",
@@ -265,7 +267,7 @@ def road_layer(lines, tex, T, rng):
     best_d = best_d.reshape(T, T)
     noise = (
         ndimage.gaussian_filter(rng.standard_normal((T, T)).astype(np.float32), T / 90)
-        * 18
+        * kit.tune("road_rag", 18)
     )
     edge = ROAD_HALF + noise
     alpha = np.clip((edge - best_d) / ROAD_FEATHER + 0.5, 0, 1)
@@ -368,10 +370,12 @@ def place_masks(towns, roads, village):
         c, r = FRAME / 2 * PLACE_K, 15 * PLACE_K
         d.ellipse([c - r, c - r, c + r, c + r], fill=255)
     road = np.asarray(im) > 0
+    # what a tree's crown may not hang over, nor a bush lie on: the road or square and its verge
+    keep_clear = ndimage.binary_dilation(road, iterations=PLACE_K)
     inner = ndimage.binary_erosion(town, iterations=3 * PLACE_K, border_value=1)
     inner &= ~ndimage.binary_dilation(road, iterations=4 * PLACE_K)
     open_ground = ~town & ~ndimage.binary_dilation(road, iterations=5 * PLACE_K)
-    return inner, open_ground
+    return inner, open_ground, keep_clear
 
 
 def compose(id_, rot, T, K):
@@ -392,7 +396,7 @@ def compose(id_, rot, T, K):
     town = poly_mask(towns, T) if towns else np.zeros((T, T), np.float32)
     if towns:
         # town ground: worn paving slabs, a little darker than the sheet so houses stand out
-        paving = tile_tex(K.img("tex-paving"), T, 34) * 0.92
+        paving = tile_tex(K.img("tex-paving"), T, kit.tune("paving_span", 34)) * 0.92
         ground = ground * (1 - town[..., None]) + paving * town[..., None]
     if roads:
         rgb, road_a, verge = road_layer(roads, K.img("tex-road"), T, ground_rng)
@@ -461,6 +465,9 @@ def compose(id_, rot, T, K):
         np.concatenate([densify(w, 0.5) for w in walls]) if walls else np.zeros((0, 2))
     )
 
+    # where houses, the church and the well are drawn, so no tree hides one
+    buildings = np.zeros((int(FRAME * PLACE_K),) * 2, bool)
+
     def fits(asset, x, y, width):
         """The rules every standing thing keeps: wholly inside the tile (no part over the next
         tile, above or to the side), and clear of every wall by the wall's half thickness plus
@@ -481,11 +488,26 @@ def compose(id_, rot, T, K):
                 return False
         return True
 
-    def place(asset, x, y, width, flip=None):
+    def drawn(asset, x, y, width, flip):
+        """Where a picture's solid pixels fall on the placement grid."""
+        img, (fx, fy) = K.sprite(asset, width * PLACE_K, flip)
+        ys, xs = np.nonzero(img[..., 3] > 0.4)
+        xs = np.round(xs + x * PLACE_K - fx).astype(int)
+        ys = np.round(ys + y * PLACE_K - fy).astype(int)
+        ok = (xs >= 0) & (ys >= 0) & (xs < buildings.shape[1]) & (ys < buildings.shape[0])
+        return ys[ok], xs[ok]
+
+    def place(asset, x, y, width, flip=None, clear=None):
+        """Stands `asset` at (x, y) if it fits; with `clear`, only if no part of its picture (not
+        just its foot) falls on that mask."""
         if not fits(asset, x, y, width):
             return False
         if flip is None:
             flip = bool(rng.random() < 0.5)
+        if clear is not None and clear[drawn(asset, x, y, width, flip)].any():
+            return False
+        if asset in BUILDINGS:
+            buildings[drawn(asset, x, y, width, flip)] = True
         img, (fx, fy) = K.sprite(asset, width * k, flip)
         items.append((y, img, x * k - fx + left, y * k - fy + top))
         taken.append((x, y, width * 0.45))
@@ -522,7 +544,7 @@ def compose(id_, rot, T, K):
         else:
             print(f"  no room for the banner tower on {id_} {rot}")
 
-    inner, open_ground = place_masks(towns, roads, shape["village"])
+    inner, open_ground, keep_clear = place_masks(towns, roads, shape["village"])
 
     def on(mask, x, y):
         return mask[
@@ -588,10 +610,12 @@ def compose(id_, rot, T, K):
             place(c, x, y, WIDTH["inn" if c == "inn" else "cottage"])
         place("well", 50, 52, WIDTH["well"])
 
-    # trees in the meadow, clear of roads, towns and what already stands
+    # trees in the meadow, clear of roads, towns and what already stands: the whole picture, crown
+    # and all, since a tree south of a road would otherwise hide it
+    keep_clear = keep_clear | buildings
     trees = ["tree-oak", "tree-birch", "tree-pine-pair", "tree-apple", "tree-willow"]
     want = int(rng.integers(2, 5))
-    for _ in range(300):
+    for _ in range(900):
         if want == 0:
             break
         x, y = rng.uniform(10, 90), rng.uniform(14, 96)
@@ -600,7 +624,7 @@ def compose(id_, rot, T, K):
         tr = trees[rng.integers(len(trees))]
         if tr == "tree-apple" and SHOWPIECE_TREE < 1 and rng.random() > SHOWPIECE_TREE:
             tr = "tree-oak"
-        if place(tr, x, y, WIDTH[tr] * rng.uniform(0.85, 1.1)):
+        if place(tr, x, y, WIDTH[tr] * rng.uniform(0.85, 1.1), clear=keep_clear):
             want -= 1
 
     # a few low things about the meadow: bushes, flowers, stones, a haystack, sheep
@@ -612,7 +636,7 @@ def compose(id_, rot, T, K):
         if not on(open_ground, x, y) or not free(x, y, 6):
             continue
         ex = MEADOW_EXTRAS[rng.integers(len(MEADOW_EXTRAS))]
-        if place(ex, x, y, WIDTH[ex] * rng.uniform(0.9, 1.1)):
+        if place(ex, x, y, WIDTH[ex] * rng.uniform(0.9, 1.1), clear=keep_clear):
             want -= 1
 
     # back to front by where each stands down the tile (so a pennant flying right stays over the
@@ -622,6 +646,10 @@ def compose(id_, rot, T, K):
     for d, img, x, y in items:
         paste(up, img, x, y, zbuf, d)
         cast(shade, img, x - left, y - top, d * k)
+    # the next tile knows nothing of these shadows: fade them out before the edge, where they would
+    # stop in a straight line
+    away = np.minimum(np.arange(T), np.arange(T)[::-1]) / k
+    shade *= np.clip(np.minimum(away[:, None], away[None, :]) / 9, 0, 1).astype(np.float32)
     # the corner towers, last and over everything: a wall never paints its end towers, and the
     # same tower picture stands on each corner where a wall ends, so where tiles meet, every
     # tile draws the same pixels in the same place and the corner reads as one tower

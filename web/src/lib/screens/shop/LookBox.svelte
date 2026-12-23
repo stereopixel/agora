@@ -1,12 +1,12 @@
 <!--
-	One look on the counter, sold by showing it: a big picture of the real table wearing it, with
-	switches to see each part alone and the night side, and beside it what you get, the price and
+	One look on the counter, sold by showing it: a big picture of the real table wearing it, close-ups
+	of its own pieces, switches to see each part alone and the night side, and beside it what you get, the price and
 	the two ways on: buy it, or play a practice game in it first.
 -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 	import Segmented from '#lib/design/Segmented.svelte';
-	import LookShot from '#lib/design/shop/LookShot.svelte';
+	import LookStage from '#lib/design/shop/LookStage.svelte';
 	import Price from '#lib/design/shop/Price.svelte';
 	import { gameInfo } from '#lib/engine/index.js';
 	import { SLOTS } from '#lib/skins/catalog.js';
@@ -26,6 +26,7 @@
 	}
 	let { item, owned, saving = 0, flip = false, first = false, onOpen, onTry }: Props = $props();
 
+	let view = $state('table');
 	let worn = $state<Worn>('both');
 	/** The side shown: the visitor's own until they switch. */
 	let picked = $state<boolean | null>(null);
@@ -38,11 +39,10 @@
 
 <article class="box" class:flip aria-labelledby="look-{item.id}">
 	<div class="shot">
-		<div class="overflow-hidden rounded-lg border-2 border-rule">
-			<LookShot {item} {worn} {night} eager={first} />
-		</div>
+		<LookStage {item} {worn} {night} eager={first} bind:view />
 		{#if pictured}
-			<div class="mt-3 flex flex-wrap items-center justify-between gap-2">
+			<!-- These dress the whole table, so using one from a close-up goes back to it. -->
+			<div class="mt-1 flex flex-wrap items-center justify-between gap-2">
 				{#if parts}
 					<Segmented
 						class="w-full sm:w-auto sm:min-w-80"
@@ -52,6 +52,7 @@
 							{ value: 'theme', label: 'Theme only' }
 						]}
 						bind:value={worn}
+						onchange={() => (view = 'table')}
 						label="What {item.name} dresses in the picture"
 					/>
 				{/if}
@@ -59,7 +60,10 @@
 					type="button"
 					class="btn-secondary max-sm:w-full"
 					aria-pressed={night}
-					onclick={() => (picked = !night)}
+					onclick={() => {
+						picked = !night;
+						view = 'table';
+					}}
 				>
 					<Icon name={night ? 'spark' : 'moon'} size={17} />
 					{night ? 'See it by day' : 'See it at night'}

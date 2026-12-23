@@ -14,7 +14,7 @@ import { countUp, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
 import type { Event, Follower, Member, Place, PublicView } from '#lib/engine/marchwall.js';
 import { capital, count, heldLine, KIND_NAME, names, plural } from './features.js';
-import { pieceName } from './geometry.js';
+import { jobOf, pieceName } from './geometry.js';
 import { followerHref } from './px.js';
 import { followerKey, KEY } from './told.js';
 
@@ -147,7 +147,7 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 					from: [matAt(seat)],
 					to: [spotAt(sent)],
 					seat,
-					img: t.root && followerHref(t.root, seat),
+					img: t.root && followerHref(t.root, seat, jobOf(sent.piece)),
 					bare: true
 				});
 			parts.push(
@@ -224,7 +224,7 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 					from: [spotAt(f)],
 					to: [matAt(f.seat)],
 					seat: f.seat,
-					img: t.root && followerHref(t.root, f.seat),
+					img: t.root && followerHref(t.root, f.seat, jobOf(f.piece)),
 					bare: true
 				})),
 				{ kind: 'reveal', at: paid + 40, keys: [KEY.home(i)] },

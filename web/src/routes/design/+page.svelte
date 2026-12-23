@@ -57,6 +57,9 @@
 	import { resolveLooks } from '#lib/skins/resolve.js';
 	import { expansionLabel, expansionsOf, gameInfo, type GameId } from '#lib/engine/index.js';
 	import LookPicker from '#lib/design/LookPicker.svelte';
+	import CloseUpArt from '#lib/design/shop/CloseUpArt.svelte';
+	import { SKINS } from '#lib/skins/catalog.js';
+	import { closeUpsOf } from '#lib/skins/closeups.js';
 	import RoomCode from '#lib/design/RoomCode.svelte';
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { SHAPE_NAMES } from '#lib/design/SeatMark.svelte';
@@ -266,6 +269,7 @@
 		{ id: 'store-item', group: 'Store', name: 'Shop, an item up close' },
 		{ id: 'store-short', group: 'Store', name: 'Shop, not enough coins' },
 		{ id: 'store-pack', group: 'Store', name: 'Shop, a pack you own' },
+		{ id: 'store-closeups', group: 'Store', name: 'Every look up close' },
 		{ id: 'account-signin', group: 'Account', name: 'Sign in' },
 		{ id: 'account-code', group: 'Account', name: 'Entering the code' },
 		{ id: 'account-owned', group: 'Account', name: 'Signed in, with purchases' },
@@ -728,7 +732,7 @@
 		{:else if screen.id === 'art-quayside'}
 			<QuaysideLookBoard />
 		{:else if screen.id === 'art-marchwall'}
-			<MarchwallLookBoard />
+			<MarchwallLookBoard skins={wornBy('marchwall', 3)} />
 		{:else if screen.id === 'kit-table'}
 			<KitPreview />
 		{:else if ['eh-produce', 'eh-news', 'eh-theft', 'eh-turn'].includes(screen.id)}
@@ -797,6 +801,24 @@
 					{/await}
 				{/if}
 			</div>
+		{:else if screen.id === 'store-closeups'}
+			<main class="mx-auto grid w-full max-w-7xl gap-8 p-4">
+				{#each SKINS.filter((s) => s.art) as s (s.id)}
+					<section>
+						<h2 class="mb-2 font-brand text-xl font-extrabold">
+							{gameInfo(s.game)?.name} · {s.name}
+						</h2>
+						<div class="grid gap-3 md:grid-cols-3">
+							{#each closeUpsOf(s.game, s.art, true) as c (c.id)}
+								<figure class="overflow-hidden rounded-lg border-2 border-rule bg-surface">
+									<CloseUpArt scene={c} alt={c.says} />
+									<figcaption class="p-2 text-sm"><b>{c.label}.</b> {c.says}</figcaption>
+								</figure>
+							{/each}
+						</div>
+					</section>
+				{/each}
+			</main>
 		{:else if screen.id.startsWith('store')}
 			<AppHeader home="/design" />
 			<Store

@@ -126,7 +126,7 @@
 	);
 </script>
 
-<section class="panel p-5" aria-labelledby="setup-title">
+<section class="p-5" aria-labelledby="setup-title">
 	<div class="flex items-center justify-between gap-2">
 		<h2 id="setup-title" class="font-brand text-xl font-extrabold">
 			{isHost ? 'Table setup' : 'Table rules'}

@@ -27,7 +27,7 @@
 	const fresh = () => onPassword?.((draft = makePassword()));
 </script>
 
-<section class="panel p-5" aria-labelledby="access-title">
+<section class="p-5" aria-labelledby="access-title">
 	<h2 id="access-title" class="font-brand text-xl font-extrabold">Who can join</h2>
 	<div class="mt-3 grid gap-3">
 		{#if onPassword}

@@ -1,5 +1,6 @@
 <!--
-	Who's at the table before the deal: a place card per seat, in its colour. Yours renames in
+	Who's at the table before the deal: a framed table top, set apart from the settings under it, with
+	a place card per seat in its colour. Yours renames in
 	place; the host seats a bot in the next empty chair and can take anyone out (a second tap
 	confirms).
 -->
@@ -47,11 +48,22 @@
 	}
 </script>
 
-<section aria-labelledby="seats-title">
-	<h2 id="seats-title" class="flex items-baseline gap-3 font-brand text-2xl font-extrabold">
-		At the table <span class="stamp">{players.length} of {seats}</span>
-	</h2>
-	<ol class="mt-3 grid gap-3 sm:grid-cols-2">
+<section class="tabletop" aria-labelledby="seats-title">
+	<header class="flex items-center justify-between gap-3 border-b-2 border-rule px-4 py-3 sm:px-5">
+		<h2 id="seats-title" class="font-brand text-2xl font-extrabold">At the table</h2>
+		<span class="flex items-center gap-2.5">
+			<span class="flex gap-1" aria-hidden="true">
+				{#each rows as r (r.seat)}
+					<span
+						class="size-3 rounded-full border-2 border-rule"
+						style:background={r.p ? seatVar(r.seat) : undefined}
+					></span>
+				{/each}
+			</span>
+			<span class="stamp text-ink">{players.length} of {seats}</span>
+		</span>
+	</header>
+	<ol class="grid gap-3 p-4 sm:grid-cols-2 sm:p-5">
 		{#each rows as r (r.seat)}
 			<li class="place" class:taken={r.p} style="--seat: {seatVar(r.seat)}">
 				{#if r.p}
@@ -158,6 +170,13 @@
 </section>
 
 <style>
+	.tabletop {
+		overflow: hidden;
+		border: 2px solid var(--rule);
+		border-radius: 0.75rem;
+		background: var(--kraft);
+		box-shadow: 5px 5px 0 var(--shadow-ink);
+	}
 	.place {
 		display: flex;
 		min-height: 4.5rem;

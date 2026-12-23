@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { LAYOUTS, type Piece } from '#lib/engine/marchwall.js';
 import {
 	boardSpot,
+	jobOf,
 	piecesOf,
 	pieceName,
 	shapeOf,
@@ -11,6 +12,15 @@ import {
 } from './geometry.js';
 
 const all = LAYOUTS.map((t, layout) => ({ t, layout }));
+
+test('a follower is there for the feature it stands on', () => {
+	expect(([{ town: 0 }, { road: 1 }, 'priory', { meadow: 2 }] as Piece[]).map(jobOf)).toEqual([
+		'town',
+		'road',
+		'priory',
+		'field'
+	]);
+});
 
 describe('tile frame', () => {
 	test('every layout has a shape for each segment the engine knows', () => {

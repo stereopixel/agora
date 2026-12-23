@@ -52,7 +52,7 @@
 		}}
 	>
 		{#if picked}
-			<Follower seat={me} x={0} y={5} lying={c.feature.kind === 'field'} badge={avatar} landing />
+			<Follower seat={me} x={0} y={5} job={c.feature.kind} badge={avatar} landing />
 		{:else if c.open}
 			<circle r={R} class="face" />
 			<path d={signOf(c.feature.kind).d} transform="scale(0.62) translate(-12 -12)" />

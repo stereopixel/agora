@@ -1,55 +1,30 @@
 # Marchwall's art: what to improve
 
 Written 2026-12-22 while remaking the table, from every tile of each set side by side and from games
-played on them. Nothing here is built. The sets are Storybook (free), Low poly and Steampunk. How
+played on them. Sections 1, 2, 3 and 5 are built; the rest isn't. The sets are Storybook (free), Low poly and Steampunk. How
 art is made is in `art-direction.md`; the prompts live in `art/kit/prompts/marchwall.md` and the
 per-skin words in `art/kit/brief.py`.
 
 Ordered by what a player gains for the work it takes.
 
-## 1. A pose for each job (all three sets, no new painting)
+## 1. A pose for each job (built 2026-12-23, all sets)
 
-Every set's follower sheet already holds **four figures**: a traveller, a farmer lying down, a monk
-and a knight. The build keeps the first and throws the rest away, so a follower on a field looks the
-same as one on a road. Using them tells you what a follower is doing without tapping it, which
-matters most for fields (the ones that never come home).
+A follower's figure shows its job: a traveller on a road, a farmer resting in a field, a monk at a
+priory, a knight in a town. Every set's sheet 12 holds the four (`WIDTH` in
+`art/kit/followers_marchwall.py`, `FIGURE` in `web/src/lib/games/marchwall/px.ts`).
 
-- `art/kit/marchwall.py`, `SHEETS`: `"sheet-12-followers": ["traveller", "farmer", "monk", "knight"]`.
-- `art/kit/followers_marchwall.py`: colour all four per seat (32 pictures a set instead of 8).
-- `web`: `Follower.svelte` picks the picture from the feature's kind; the supply keeps the traveller.
-- Check first: the farmer is low and wide, so give it the same foot ring and a slightly larger
-  scale; the knight's armour is dark, so its surcoat must carry the seat colour (Storybook's knight
-  shows the least cloth).
+## 2. Storybook: followers in stronger colours (built 2026-12-23)
 
-## 2. Storybook: followers in stronger colours (one sheet)
+Sheet 12 repainted in pale, flat grey cloth (the prompt is in `art/kit/brief/marchwall-storybook.md`).
+What made the seat colours clear: cloth over at least half of each figure, near-black armour, and
+`cloth_light` in `kit.py`, the cloth's own lightness, so a seat's colour comes out as it is.
+`NOT_CLOTH` keeps grey steel (a sword, a spanner) out of the tint.
 
-Storybook's grey cloth is dark and shaded, so orange, brown and grey seats come out close together;
-Low poly and Steampunk, painted on flatter cloth, are clear. The ring under the figure carries the
-colour today. Repaint sheet 12 and attach the current one for style:
+## 3. Steampunk: a road you can see (built 2026-12-23)
 
-> Hand-painted medieval storybook game asset sheet, warm palette, dark brown ink outlines, painterly
-> texture. Three-quarter view from above like a tabletop diorama: the camera looks down at about 45
-> degrees and is turned slightly, about 20 degrees, to the right. Light from top-left. No cast shadow
-> on the background. Items in one row, isolated and well separated, not touching. Perfectly flat
-> solid magenta #FF00FF background. No text, no labels. 4 items: small game pieces on round wooden
-> bases, about three times taller than wide: a standing traveller with a staff, a farmer lying on the
-> grass, a hooded monk, a knight in a long surcoat and cloak that cover most of his armour. All
-> clothing is one flat, light neutral grey (#B8B8B8) with only soft, pale folds: no dark shading, no
-> brown or coloured tint on the cloth, and cloth covers at least half of each figure. Skin, wood,
-> leather and metal keep their own colours.
-
-## 3. Steampunk: a road you can see (two textures)
-
-The road is dark ash on dark grass, and the town floor is dark iron, so at the zoom of a full map
-roads, towns and shadows run together. Roads are what players trace most. Same prompts as today with
-new subjects (`SUBJECTS` in `brief.py`), then rebuild:
-
-- `sheet-15-tex-road/subject`: "Pale crushed limestone road with two thin polished brass tram rails
-  set flush along it, light warm grey, clearly lighter than grass."
-- `sheet-17-tex-paving/subject`: "Worn ivory and dusty-rose encaustic floor tiles with thin brass
-  joints, light and even, low contrast."
-- `sheet-14-tex-grass/subject`: "Moss-green grass, medium brightness, calm and even, only faintly
-  sooty."
+A pale limestone road with brass rails, ivory and rose floor tiles and greener grass (sheets 15, 17,
+14). A patterned floor must repeat a whole number of times across a tile or towns show a seam where
+they join: `paving_span` in `kit.py`. `road_rag` is how ragged a road's edge is.
 
 ## 4. Low poly: buildings that are low poly (sheets 01, 02, 03, 21, 28–33)
 
@@ -68,12 +43,11 @@ For the walls (28–33) keep the guide attachment and add: "The wall is a run of
 planes; battlements are simple cubes." Its road edge is also blurred where the other sets' is crisp:
 sheet 15 with "a clean straight edge, no soft fade".
 
-## 5. Trees off the roads (all sets, code only)
+## 5. Trees off the roads (built 2026-12-23, all sets)
 
-`compose_marchwall.py` lets a tree's crown hang over a road: the willow on the bend, the birch on the
-straight road, and in Steampunk a tree across the village square, which hides where three roads end.
-Keep a picture's whole drawn box, not only its foot, off roads and squares; the picture rises north,
-so that means a wider margin south of a road. Rebuild all three sets once.
+`compose_marchwall.py` keeps a tree's or bush's whole picture, not only its foot, off roads, squares,
+cottages, the church and its garden (`keep_clear`). What stands on a tile fades its shadow out before
+the tile's edge, where it used to stop in a straight line.
 
 ## 6. The countryside round the map repeats (all sets, one texture each)
 
@@ -103,6 +77,6 @@ broad soft patches".)
 
 ## Order I would do it in
 
-1 and 5 together (no painting, one rebuild), then 3 (Steampunk's roads), 2, 6, and 4 last: it is the
-most work, and worth it only if Low poly is meant to sell. Every rebuild ends with your approval of
-how it looks, then an upload to the art bucket.
+6 next, and 4 last: it is the most work, and worth it only if Low poly is meant to sell. Build one set at a time (`kit.workers`
+uses as many processes as free memory holds). Every rebuild ends with your approval of how it looks, then an upload to the art
+bucket.
