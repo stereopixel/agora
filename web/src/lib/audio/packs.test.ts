@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { BRIARWOOD_SOUNDS } from '../games/briarwood/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../games/driftwake/sound-ids.js';
 import { EMBERHOLM_SOUNDS } from '../games/emberholm/sound-ids.js';
+import { HEDGEROW_SOUNDS } from '#lib/games/hedgerow/sound-ids.js';
 import { MAINLINE_SOUNDS } from '#lib/games/mainline/sound-ids.js';
 import { MARCHWALL_SOUNDS } from '../games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../games/quayside/sound-ids.js';
@@ -24,7 +25,8 @@ for (const [pack, ids] of [
 	['marchwall', MARCHWALL_SOUNDS],
 	['driftwake', DRIFTWAKE_SOUNDS],
 	['taproom', TAPROOM_SOUNDS],
-	['mainline', MAINLINE_SOUNDS]
+	['mainline', MAINLINE_SOUNDS],
+	['hedgerow', HEDGEROW_SOUNDS]
 ] as const)
 	test(`the ${pack} pack has exactly its sounds, files that exist, and no overlaps`, () => {
 		const m = read(pack);

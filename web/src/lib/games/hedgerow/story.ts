@@ -66,6 +66,8 @@ interface Told {
 	e: Event;
 	seats: number[];
 	by: Power | null;
+	/** The first thing its power does: the bird is heard. */
+	first: boolean;
 }
 
 /** Whose power each event is, and one entry for what everyone got from the same power. */
@@ -91,7 +93,8 @@ function grouped(events: Event[]): Told[] {
 				(e.type === 'drewDeck' && last.e.type === 'drewDeck' && e.count === last.e.count);
 			if (same) return last.seats.push(e.seat);
 		}
-		out.push({ e, seats: 'seat' in e ? [e.seat] : [], by });
+		const first = !!by && last?.by !== by;
+		out.push({ e, seats: 'seat' in e ? [e.seat] : [], by, first });
 	});
 	return out;
 }
@@ -110,7 +113,7 @@ export function storyFor(was: PublicView | null, now: PublicView, t: Teller): St
 	return { steps, summary: steps.map((s) => `${s.title}.`).join(' '), aside: own, own };
 }
 
-function tell({ e, seats, by }: Told, now: PublicView, t: Teller): Omit<Step, 'id'> | null {
+function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<Step, 'id'> | null {
 	const seat = seats.length === 1 ? seats[0] : null;
 	const you = seat === t.me;
 	const everyone = seats.length > 1;
@@ -173,6 +176,7 @@ function tell({ e, seats, by }: Told, now: PublicView, t: Teller): Omit<Step, 'i
 		ms: number,
 		o: { sub?: string; focus?: string[] } = {}
 	): Omit<Step, 'id'> => {
+		if (first && e.type !== 'power') parts.push(cue('hedgerow.call'));
 		const own = parts.some((p) => p.kind === 'board') || home === null;
 		const lit = by && home === by.seat ? spotKey(by.spot) : null;
 		return {

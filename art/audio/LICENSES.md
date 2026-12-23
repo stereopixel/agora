@@ -31,3 +31,4 @@ are in `web/src/lib/audio/tracks.ts`, and `web/scripts/sfx/music.ts` fetches the
 | `antumdeluge-sheep/`     | sheep baa                                           | https://opengameart.org/content/sheep-baa                                           | AntumDeluge   | CC0     |
 | `luckius-paper/`         | paper crushed 2 (re-encoded FLAC)                   | https://opengameart.org/content/various-paper-sound-effects                         | Luckius       | CC0     |
 | `starninjas-coins/`      | coin 1                                              | https://opengameart.org/content/12-coin-sound-effects                               | StarNinjas    | CC0     |
+| `isaiah658-birds/`       | chirps, seconds 11.3–16.9 (re-encoded Vorbis q7)    | https://opengameart.org/content/ambient-bird-sounds                                 | isaiah658     | CC0     |

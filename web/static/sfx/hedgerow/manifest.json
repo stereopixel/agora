@@ -1,0 +1,85 @@
+{
+	"pack": "hedgerow",
+	"files": {
+		"ogg": "hedgerow.ogg",
+		"mp3": "hedgerow.mp3"
+	},
+	"sprites": {
+		"hedgerow.card#1": {
+			"start": 0.12,
+			"dur": 0.7626
+		},
+		"hedgerow.card#2": {
+			"start": 1.0026,
+			"dur": 0.6696
+		},
+		"hedgerow.land": {
+			"start": 1.7922,
+			"dur": 0.8149
+		},
+		"hedgerow.call#1": {
+			"start": 2.7272,
+			"dur": 0.79
+		},
+		"hedgerow.call#2": {
+			"start": 3.6372,
+			"dur": 0.6885
+		},
+		"hedgerow.call#3": {
+			"start": 4.4456,
+			"dur": 0.83
+		},
+		"hedgerow.copse": {
+			"start": 5.3956,
+			"dur": 0.9122
+		},
+		"hedgerow.meadow": {
+			"start": 6.4279,
+			"dur": 0.6342
+		},
+		"hedgerow.mere": {
+			"start": 7.1821,
+			"dur": 0.789
+		},
+		"hedgerow.food#1": {
+			"start": 8.0911,
+			"dur": 0.3901
+		},
+		"hedgerow.food#2": {
+			"start": 8.6012,
+			"dur": 0.4457
+		},
+		"hedgerow.food#3": {
+			"start": 9.1669,
+			"dur": 0.5154
+		},
+		"hedgerow.egg": {
+			"start": 9.8023,
+			"dur": 0.3506
+		},
+		"hedgerow.tuck": {
+			"start": 10.2729,
+			"dur": 0.6345
+		},
+		"hedgerow.dice": {
+			"start": 11.0274,
+			"dur": 1.4701
+		},
+		"hedgerow.miss": {
+			"start": 12.6175,
+			"dur": 0.7033
+		},
+		"hedgerow.count": {
+			"start": 13.4407,
+			"dur": 0.6772
+		},
+		"hedgerow.score": {
+			"start": 14.2379,
+			"dur": 1.1609
+		},
+		"hedgerow.round": {
+			"start": 15.5189,
+			"dur": 2.3596
+		}
+	}
+}
