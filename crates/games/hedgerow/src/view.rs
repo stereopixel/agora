@@ -98,9 +98,10 @@ pub(crate) fn public(g: &Hedgerow, pk: &PublicKnowledge) -> PublicView {
         }
         SurveyView { survey: id, counts, points: None }
     });
-    let table = g.zones.cards(Zone::Table).iter().filter_map(|&card| {
-        pk.get(card).and_then(bird_id).map(|bird| TableBird { card, bird })
-    });
+    let table =
+        g.zones.cards(Zone::Table).iter().filter_map(|&card| {
+            pk.get(card).and_then(bird_id).map(|bird| TableBird { card, bird })
+        });
     let twitcher = g.twitcher.as_ref().map(|t: &Twitcher| TwitcherView {
         study: t.study,
         eggs: t.eggs,

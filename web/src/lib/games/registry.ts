@@ -53,7 +53,8 @@ const GAME_UI: Record<GameId, () => Promise<GameUi>> = {
 	driftwake: async () => ({ Table: (await import('./driftwake/DriftwakeTable.svelte')).default }),
 	marchwall: async () => ({ Table: (await import('./marchwall/MarchwallTable.svelte')).default }),
 	taproom: async () => ({ Table: (await import('./taproom/TaproomTable.svelte')).default }),
-	mainline: async () => ({ Table: (await import('./mainline/MainlineTable.svelte')).default })
+	mainline: async () => ({ Table: (await import('./mainline/MainlineTable.svelte')).default }),
+	hedgerow: async () => ({ Table: (await import('./hedgerow/HedgerowTable.svelte')).default })
 };
 
 const cache = new Map<string, Promise<GameUi>>();

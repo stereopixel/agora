@@ -5,7 +5,9 @@ mod common;
 use common::*;
 use game_hedgerow::cards::{Ask, Eff, Nest, Power, SURVEYS, Where};
 use game_hedgerow::rules::{self, Cost, Face, Food, PLACES};
-use game_hedgerow::{Action, Config, Counting, Event, Paid, Phase, Step, Zone, birds::BIRDS, cards};
+use game_hedgerow::{
+    Action, Config, Counting, Event, Paid, Phase, Step, Zone, birds::BIRDS, cards,
+};
 
 const NONE: [u8; 5] = [0; 5];
 
@@ -573,15 +575,25 @@ fn h8_6_a_hunt_catches_what_is_smaller() {
                 && c.clone().any(|&c| t.sim.table().face(c).0 == i)
         });
         let Some(next) = next else { continue };
-        let card = *t.game().zones.cards(Zone::Discard).iter()
-            .find(|&&c| t.sim.table().face(c).0 == next).expect("there");
+        let card = *t
+            .game()
+            .zones
+            .cards(Zone::Discard)
+            .iter()
+            .find(|&&c| t.sim.table().face(c).0 == next)
+            .expect("there");
         t.arrange(|g| g.zones.move_card(card, Zone::Discard, Zone::Deck).expect("a card"));
         let before = t.perch(0, at).tucked;
         t.arrange(|g| g.ask = None);
         t.use_habitat(0, Mere);
         t.ok(0, Action::DrawPath { slot: 1 });
         t.decline();
-        assert_eq!(t.perch(0, at).tucked - before, u8::from(want), "{}", BIRDS[usize::from(next)].name);
+        assert_eq!(
+            t.perch(0, at).tucked - before,
+            u8::from(want),
+            "{}",
+            BIRDS[usize::from(next)].name
+        );
         t.until(0);
     }
 }
@@ -771,9 +783,11 @@ fn h8_14_a_new_study() {
     let food = BIRDS[usize::from(bird("Bittern"))].cost.payment(&[9; 5]).expect("enough");
     let seat = if t.now() == 1 { 1 } else { 0 };
     let who = (0..2).find(|&s| {
-        t.game().zones.cards(Zone::Hand(s)).iter().any(|&c| {
-            t.sim.table().face(c).0 == u16::from(bird("Bittern"))
-        })
+        t.game()
+            .zones
+            .cards(Zone::Hand(s))
+            .iter()
+            .any(|&c| t.sim.table().face(c).0 == u16::from(bird("Bittern")))
     });
     let who = who.expect("someone holds it");
     if who != seat {
@@ -1023,7 +1037,11 @@ fn h11_2_h11_7_a_plan_after_each_of_your_turns() {
     assert_eq!((turns, plans), (26, 26));
     let t = t.game();
     let him = t.twitcher.as_ref().expect("him");
-    let eggs: u8 = t.events.iter().map(|e| if let Event::TwitcherLaid { count } = e { *count } else { 0 }).sum();
+    let eggs: u8 = t
+        .events
+        .iter()
+        .map(|e| if let Event::TwitcherLaid { count } = e { *count } else { 0 })
+        .sum();
     assert_eq!(him.eggs, eggs);
     assert_eq!(t.zones.len(Zone::Twitcher), usize::from(him.unseen) + him.spotted.len());
 }

@@ -15,6 +15,7 @@
 	import QuaysideLookBoard from '#lib/games/quayside/LookBoard.svelte';
 	import MarchwallLookBoard from '#lib/games/marchwall/LookBoard.svelte';
 	import MarchwallTable from '#lib/games/marchwall/MarchwallTable.svelte';
+	import HedgerowTable from '#lib/games/hedgerow/HedgerowTable.svelte';
 	import MainlineTable from '#lib/games/mainline/MainlineTable.svelte';
 	import TaproomTable from '#lib/games/taproom/TaproomTable.svelte';
 	import KitPreview from './KitPreview.svelte';
@@ -30,6 +31,8 @@
 		taproomRoom,
 		type TaproomState,
 		beforeScoring,
+		hedgerowRoom,
+		type HedgerowState,
 		mainlineRoom,
 		type MainlineState,
 		briarwoodRoom,
@@ -148,6 +151,30 @@
 		{ id: 'ml-five', group: 'Mainline', name: 'Five players' },
 		{ id: 'ml-ending', group: 'Mainline', name: 'The end, counted' },
 		{ id: 'ml-finished', group: 'Mainline', name: 'Results' },
+		{ id: 'hg-keep', group: 'Hedgerow', name: 'Setting up: birds, food and a study' },
+		{ id: 'hg-opening', group: 'Hedgerow', name: 'Your first turn' },
+		{ id: 'hg-turn', group: 'Hedgerow', name: 'Your turn' },
+		{ id: 'hg-late', group: 'Hedgerow', name: 'Your turn, late' },
+		{ id: 'hg-bigHand', group: 'Hedgerow', name: 'A large hand' },
+		{ id: 'hg-dice', group: 'Hedgerow', name: 'Take dice from the feeder' },
+		{ id: 'hg-alike', group: 'Hedgerow', name: 'Dice all alike: roll first?' },
+		{ id: 'hg-lay', group: 'Hedgerow', name: 'Lay eggs' },
+		{ id: 'hg-draw', group: 'Hedgerow', name: 'Draw birds' },
+		{ id: 'hg-extra', group: 'Hedgerow', name: 'Buy one more' },
+		{ id: 'hg-swap', group: 'Hedgerow', name: 'A power with a price' },
+		{ id: 'hg-confirm', group: 'Hedgerow', name: 'A power that gives others something' },
+		{ id: 'hg-any', group: 'Hedgerow', name: 'Choose a food' },
+		{ id: 'hg-copy', group: 'Hedgerow', name: 'Copy another bird' },
+		{ id: 'hg-more', group: 'Hedgerow', name: 'Play another bird' },
+		{ id: 'hg-study', group: 'Hedgerow', name: 'Keep one of two studies' },
+		{ id: 'hg-deal', group: 'Hedgerow', name: 'Birds turned up for everyone' },
+		{ id: 'hg-drop', group: 'Hedgerow', name: 'Drop birds at the end of a turn' },
+		{ id: 'hg-waiting', group: 'Hedgerow', name: 'Another seat’s turn' },
+		{ id: 'hg-five', group: 'Hedgerow', name: 'Five players' },
+		{ id: 'hg-alone', group: 'Hedgerow', name: 'Alone, with the Twitcher' },
+		{ id: 'hg-ending', group: 'Hedgerow', name: 'The end, counted' },
+		{ id: 'hg-finished', group: 'Hedgerow', name: 'Results' },
+		{ id: 'hg-aloneFinished', group: 'Hedgerow', name: 'Results, alone' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
@@ -314,11 +341,11 @@
 	};
 	const index = $derived(SCREENS.findIndex((s) => s.id === current));
 	const screen = $derived(SCREENS[index]);
-	/** `ml-ending`: the scores arrive a moment after the table, so their count plays. */
+	/** `ml-ending`, `hg-ending`: the scores arrive a moment after the table, so their count plays. */
 	let counted = $state(false);
 	$effect(() => {
 		counted = false;
-		if (screen.id !== 'ml-ending') return;
+		if (!screen.id.endsWith('-ending')) return;
 		const t = setTimeout(() => (counted = true), 1200);
 		return () => clearTimeout(t);
 	});
@@ -755,6 +782,17 @@
 			{#await mainlineRoom(screen.id === 'ml-ending' ? 'finished' : (screen.id.slice(3) as MainlineState)) then done}
 				{@const rs = screen.id === 'ml-ending' && !counted ? beforeScoring(done) : done}
 				<MainlineTable
+					{rs}
+					act={async () => toast('In the prototype, moves go nowhere')}
+					leave={() => goto('/design')}
+					voteStall={async () => toast('Vote cast (prototype)', 'good')}
+					home="/design"
+				/>
+			{/await}
+		{:else if screen.id.startsWith('hg-')}
+			{#await hedgerowRoom(screen.id === 'hg-ending' ? 'finished' : (screen.id.slice(3) as HedgerowState)) then done}
+				{@const rs = screen.id === 'hg-ending' && !counted ? beforeScoring(done) : done}
+				<HedgerowTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}
 					leave={() => goto('/design')}

@@ -3,9 +3,7 @@
 
 use crate::cards::{Eff, Give, On, Power, Where, bird};
 use crate::rules::{self, Face, Food, Habitat};
-use crate::{
-    Action, Cause, Due, Event, Hedgerow, Job, Paid, Spot, Step, Zone, bird_id,
-};
+use crate::{Action, Cause, Due, Event, Hedgerow, Job, Paid, Spot, Step, Zone, bird_id};
 use agora_core::{Ctx, PublicKnowledge, RuleError, RuleResult, Seat, rule_error as err};
 
 impl Hedgerow {
@@ -343,14 +341,7 @@ impl Hedgerow {
             )
     }
 
-    fn power(
-        &mut self,
-        job: Job,
-        spot: Spot,
-        id: u8,
-        sure: bool,
-        ctx: &mut Ctx,
-    ) -> RuleResult<()> {
+    fn power(&mut self, job: Job, spot: Spot, id: u8, sure: bool, ctx: &mut Ctx) -> RuleResult<()> {
         let e = bird(id).eff();
         if !sure && self.shares(e) {
             self.ask(job.seat, Step::Confirm { spot, bird: id });
@@ -360,14 +351,7 @@ impl Hedgerow {
         self.effect(job.seat, spot, e, id, ctx)
     }
 
-    fn effect(
-        &mut self,
-        seat: Seat,
-        spot: Spot,
-        e: Eff,
-        id: u8,
-        ctx: &mut Ctx,
-    ) -> RuleResult<()> {
+    fn effect(&mut self, seat: Seat, spot: Spot, e: Eff, id: u8, ctx: &mut Ctx) -> RuleResult<()> {
         let nest = |n| Where::Nest(n);
         let lay = |left, on, single| Step::Lay { left, on, by: Some(spot), single, base: false };
         let from = |food, all, store| Step::From { food, all, store };

@@ -1,0 +1,508 @@
+<!--
+	A Hedgerow table for one seat, on the shared frame (docs/ui-standard.md): your food, birds and
+	studies down the side, the others in one row, and in the middle what everyone shares over your
+	reserve, all on one grid of six columns. Every move is made where its thing lies: a habitat's head
+	uses it, a bird of your hand is picked and then its space, a die, a card or a food is tapped.
+	Everything shown comes from the engine snapshot.
+-->
+<script lang="ts">
+	import { untrack } from 'svelte';
+	import type { TableProps } from '../registry.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
+	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
+	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import PromptAction from '#lib/design/PromptAction.svelte';
+	import Sheet from '#lib/design/Sheet.svelte';
+	import SeatTile from '#lib/design/table/SeatTile.svelte';
+	import { seatVar } from '#lib/design/table/seats.js';
+	import Stage from '#lib/design/table/Stage.svelte';
+	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
+	import YourCard from '#lib/design/table/YourCard.svelte';
+	import GameShell from '#lib/screens/GameShell.svelte';
+	import Results from '#lib/screens/Results.svelte';
+	import {
+		FOODS,
+		type Action,
+		type Food,
+		type PrivateView,
+		type PublicView,
+		type Purse
+	} from '#lib/engine/hedgerow.js';
+	import { artRoot, cssUrl, provideArt } from '#lib/skins/art.js';
+	import { useDiffNewsFeed } from '../feeds.svelte.js';
+	import ReadCard from '../ReadCard.svelte';
+	import StallNotice from '../StallNotice.svelte';
+	import { GameTable } from '../table.svelte.js';
+	import { urgency } from '../urgency.js';
+	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
+	import Answers from './Answers.svelte';
+	import BirdCard from './BirdCard.svelte';
+	import Choose from './Choose.svelte';
+	import Common from './Common.svelte';
+	import { bird, spotKey } from './data.js';
+	import FoodRow from './FoodRow.svelte';
+	import Hand from './Hand.svelte';
+	import HowToPlay from './HowToPlay.svelte';
+	import Keep from './Keep.svelte';
+	import { priceOf } from './marks.js';
+	import { HIM, matFor, myStats } from './mat.js';
+	import { Moves } from './moves.svelte.js';
+	import { newsBetween } from './news.js';
+	import { paint } from './paint.js';
+	import PayPanel from './PayPanel.svelte';
+	import Reference from './Reference.svelte';
+	import Reserve from './Reserve.svelte';
+	import Rivals from './Rivals.svelte';
+	import SidePanel from './SidePanel.svelte';
+	import Studies from './Studies.svelte';
+	import Surveys from './Surveys.svelte';
+	import SurveyTable from './SurveyTable.svelte';
+	import { useTold } from './told.svelte.js';
+	import { breakdownOf, trendOf } from './trend.js';
+	import TwitcherBoard from './TwitcherBoard.svelte';
+	import { headline, hint as hintFor, type Ctx } from './words.js';
+
+	let {
+		rs,
+		act,
+		leave,
+		voteStall,
+		voteKick,
+		home = '/',
+		again = null,
+		practice = false,
+		skins
+	}: TableProps<Action> = $props();
+	const watch = new GameTable<PublicView, PrivateView, Action>(() => ({
+		rs,
+		act,
+		leave,
+		voteStall,
+		voteKick,
+		skins
+	}));
+	const root = $derived(artRoot('hedgerow', watch.art));
+	provideArt(() => root);
+	const { name, who, avatar } = watch;
+	const tutorial = useTutorial();
+	const me = $derived(watch.snap?.me ?? rs.seat ?? 0);
+	let wide = $state(false);
+	let tab = $state('hand');
+
+	const told = useTold({ watch, me: () => me, who, root: () => root });
+	const { director } = told;
+	const telling = $derived(told.telling);
+	const pub = $derived(told.pub);
+	const priv = $derived(told.priv);
+	const moves = new Moves({
+		pub: () => told.pub,
+		priv: () => told.priv,
+		legal: () => (telling || rs.busy ? [] : told.legal),
+		me: () => me,
+		play: (a) => watch.play(a)
+	});
+	const mine = $derived(moves.mine);
+	// what you had started ends with the turn, or the part of it you were in
+	const key = $derived(pub ? `${pub.phase}:${pub.current}:${pub.eventCount}` : '');
+	$effect(() => {
+		void key;
+		untrack(() => moves.reset());
+	});
+	$effect(() => {
+		if (!tutorial?.active) return;
+		const { card, habitat, laid, kept, study, foods, dropped } = moves;
+		untrack(() => tutorial.reportDraft({ card, habitat, laid, kept, study, foods, dropped }));
+	});
+
+	const over = $derived(pub?.phase === 'over');
+	const keeping = $derived(pub?.phase === 'keeping' || pub?.phase === 'dealing');
+
+	/** Whose reserve is on the board when it isn't yours. */
+	let shown = $state<number | null>(null);
+	const show = (seat: number) => (shown = shown === seat || seat === me ? null : seat);
+	// your move is made on your own reserve
+	$effect(() => {
+		if (moves.step || moves.card !== null) shown = null;
+	});
+	const seen = $derived(director.playing ? (told.seat ?? shown) : shown);
+	/** A bird opened to be read. */
+	let reading = $state<number | null>(null);
+	let surveysOpen = $state(false);
+
+	/** Eggs you are laying, or paying with (below 0). */
+	const eggs = $derived.by(() => {
+		const out = new Map<string, number>();
+		for (const s of moves.laid) out.set(spotKey(s), (out.get(spotKey(s)) ?? 0) + 1);
+		if (moves.habitat)
+			for (const s of moves.eggs) out.set(spotKey(s), (out.get(spotKey(s)) ?? 0) - 1);
+		return out;
+	});
+	const litFoods = $derived(
+		moves.step?.type === 'lay' ? new Set(moves.extraFoods) : moves.marks.foods
+	);
+	const paying = $derived.by(() => {
+		if (moves.habitat) return moves.paying;
+		if (!moves.extra) return null;
+		return FOODS.map((f) => (f === moves.extra ? 1 : 0)) as Purse;
+	});
+	const onfood = (f: Food) =>
+		moves.step?.type === 'lay' ? moves.setExtra(f) : moves.tapFood(f);
+	const picked = $derived(moves.card === null ? moves.dropped : [moves.card]);
+	const price = $derived(priceOf(moves.step));
+	// a phone shows the tab where the answer lies
+	$effect(() => {
+		if (wide || !mine) return;
+		if (price?.type === 'tuck' || moves.step?.type === 'drop' || moves.step?.type === 'more')
+			tab = 'hand';
+	});
+
+	const mat = $derived(pub ? matFor(pub, me, root, told.totals?.[me]) : null);
+	const sections = $derived<FrameSection[]>([
+		{ id: 'food', label: 'Your food', bare: true },
+		{
+			id: 'hand',
+			label: 'Your birds',
+			note: pub ? `${pub.players[me].hand} in hand` : undefined
+		},
+		{ id: 'studies', label: 'Field studies', note: 'secret' }
+	]);
+
+	const ending = $derived(watch.ending(pub?.outcome ?? [], 'reported a card they did not hold'));
+	const ctx = $derived<Ctx | null>(
+		pub && {
+			pub,
+			legal: moves.legal,
+			step: moves.step,
+			kept: moves.kept.length,
+			foods: moves.foods.length,
+			study: moves.study !== null,
+			bird: moves.picked,
+			placed: moves.habitat !== null,
+			laid: moves.laid.length,
+			toLay: moves.toLay,
+			dropped: moves.dropped.length
+		}
+	);
+	const status = $derived.by((): Status => {
+		if (telling && director.step) return { text: director.step.title, tone: 'wait' };
+		const shared = watch.activityStatus(!!pub, {
+			setup: 'Setting up',
+			shuffling: 'Shuffling the birds',
+			revealing: 'Turning birds over',
+			drawing: 'Drawing birds'
+		});
+		if (shared || !pub || !ctx) return shared ?? work('Setting up the table');
+		if (over || pub.phase === 'scoring') return wait('Game over');
+		if (mine) return turn(headline(ctx));
+		const others = list(watch.waiting.filter((s) => s !== me).map(name));
+		return wait(others ? `Waiting for ${others}` : 'Waiting');
+	});
+	const hint = $derived.by(() => {
+		if (telling && director.step) return director.step.sub ?? '';
+		if (director.step?.sub) return director.step.sub;
+		if (director.note) return director.note;
+		return ctx && mine && !over ? hintFor(ctx) : '';
+	});
+	const news = useDiffNewsFeed({
+		view: () => watch.pub,
+		resetWhen: (prev, next) => next.eventCount < prev.eventCount,
+		diff: (prev, next) => newsBetween(prev, next, { me, who })
+	});
+</script>
+
+{#snippet panel(id: string)}<SidePanel {id} {watch} log={told.log} />{/snippet}
+{#snippet notice()}<StallNotice {watch} />{/snippet}
+{#snippet reference()}<Reference />{/snippet}
+{#snippet rules()}<HowToPlay />{/snippet}
+{#snippet crest()}<img
+		src={paint.token('egg', root)}
+		alt=""
+		class="size-10 object-contain"
+	/>{/snippet}
+
+{#snippet head({ short }: { short: boolean })}
+	{#if pub && mat}
+		<div data-mat-seat={me} data-tut="my-mat">
+			<YourCard
+				seat={me}
+				score={mat.score}
+				scoreLabel="points"
+				scoreTip={mat.scoreNote}
+				stats={myStats(pub, me)}
+				avatar={avatar(me)}
+				profile={watch.publicProfile(me)}
+				turn={mine}
+				compact={short}
+			/>
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet food()}
+	{#if pub}
+		<FoodRow food={pub.players[me].food} lit={litFoods} {paying} {onfood} />
+	{/if}
+{/snippet}
+
+{#snippet you()}
+	{#if mat && pub}
+		<div class="mine-low">
+			<SeatTile
+				{mat}
+				name="You"
+				avatar={avatar(me)}
+				profile={watch.publicProfile(me)}
+				you
+				turn={mine}
+				{over}
+				compact
+				points
+				tut="my-mat"
+			/>
+			{@render food()}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet opponents({ wide: w, short }: { wide: boolean; short: boolean })}
+	{#if pub}
+		<Rivals
+			{watch}
+			{pub}
+			{me}
+			detail={w && !short}
+			live={!telling}
+			totals={told.totals}
+			shown={seen}
+			onshow={show}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet section(id: string)}
+	{#if id === 'food'}
+		{@render food()}
+	{:else if id === 'hand'}
+		<Hand
+			hand={keeping ? [] : (priv?.hand ?? [])}
+			lit={moves.marks.hand}
+			{picked}
+			{wide}
+			{me}
+			ontap={moves.tapHand}
+			onread={(b) => (reading = b)}
+		/>
+	{:else}
+		<Studies studies={priv?.studies ?? []} />
+		{#if !wide && pub}
+			<div class="low-surveys"><Surveys {pub} {me} onopen={() => (surveysOpen = true)} /></div>
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet answers()}
+	{#if telling}
+		<StoryControls {director} over={!!ending} yours={watch.legal.length > 0} brief={!wide} />
+	{:else if mine}
+		<Answers {moves} {who} />
+	{:else if shown !== null}
+		<PromptAction label="Back to your reserve" quiet onclick={() => (shown = null)} />
+	{:else if wide && director.last && watch.motion && !director.playing}
+		<ReplayButton {director} />
+	{/if}
+{/snippet}
+
+{#snippet bar({ short, wide: w }: { wide: boolean; short: boolean })}
+	<TurnBar
+		headline={status.text}
+		{hint}
+		tone={status.tone}
+		seats={!telling && status.tone === 'wait' ? watch.waiting : []}
+		stacked={short}
+		low
+		slim={w && !short}
+		urgency={telling ? undefined : urgency({ tone: status.tone, busy: rs.busy, open: false })}
+		action={answers}
+		notice={watch.notice ? notice : undefined}
+	/>
+{/snippet}
+
+{#snippet surveys()}
+	{#if wide && pub}<Surveys {pub} {me} onopen={() => (surveysOpen = true)} />{/if}
+{/snippet}
+
+{#snippet over_()}
+	{#if moves.habitat && moves.picked !== null}
+		<PayPanel
+			id={moves.picked}
+			ways={moves.ways}
+			way={moves.way}
+			eggs={moves.eggs.length}
+			onway={(i) => (moves.way = i)}
+		/>
+	{:else if mine && (moves.step?.type === 'study' || moves.step?.type === 'deal')}
+		<Choose
+			birds={moves.step.type === 'deal' ? (pub?.table ?? []) : []}
+			studies={moves.step.type === 'study' ? (priv?.offered ?? []) : []}
+			lit={moves.marks.choose}
+			onpick={(card) => moves.send({ type: 'choose', card })}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet board()}
+	<Stage class="hg-stage" {news} over={over_}>
+		{#snippet children(room)}
+			{#if pub && keeping}
+				<Keep hand={priv?.hand ?? []} offered={priv?.offered ?? []} {moves} {wide} />
+			{:else if pub}
+				<div class="six" class:wide style:padding-bottom="{room.bottom}px">
+					<Common
+						{pub}
+						{wide}
+						marks={moves.marks}
+						either={moves.either}
+						ondeck={() => moves.send({ type: 'drawDeck' })}
+						onpath={(slot) => moves.send({ type: 'drawPath', slot })}
+						ondie={moves.tapDie}
+						onread={(b) => (reading = b)}
+						{surveys}
+					/>
+					{#if seen === HIM && pub.twitcher}
+						<TwitcherBoard {pub} />
+					{:else}
+						{@const seat = seen ?? me}
+						<Reserve
+							player={pub.players[seat]}
+							{wide}
+							theirs={seat !== me}
+							whose={seat === me ? null : `${name(seat)}’s reserve`}
+							colour={seatVar(seat)}
+							marks={seat === me ? moves.marks : null}
+							picked={moves.habitat}
+							eggs={seat === me ? eggs : undefined}
+							lit={told.lit}
+							onuse={(habitat) => moves.send({ type: 'use', habitat })}
+							onspace={moves.tapSpace}
+							onspot={moves.tapSpot}
+							onread={(p) => (reading = p.bird)}
+						/>
+					{/if}
+				</div>
+			{/if}
+		{/snippet}
+	</Stage>
+{/snippet}
+
+{#snippet readFace()}
+	{#if reading !== null}<BirdCard id={reading} whole />{/if}
+{/snippet}
+
+<GameShell
+	title="Hedgerow"
+	subtitle={practice ? 'Practice' : rs.code}
+	theme={watch.theme}
+	code={!practice}
+	panels={[{ id: 'log', label: 'Log', icon: 'list' }]}
+	{panel}
+	{reference}
+	{rules}
+	{crest}
+	onLeave={leave}
+	{practice}
+	over={watch.over}
+	{home}
+>
+	<div class="hg-table" style:--ground={cssUrl(paint.ground(root))}>
+		<TableFrame
+			bind:wide
+			bind:tab
+			{opponents}
+			{you}
+			{head}
+			sections={wide ? sections : sections.slice(1)}
+			{section}
+			{board}
+			{bar}
+			roomy
+		/>
+	</div>
+	{#if ending && !director.playing && !tutorial?.active}
+		<Results
+			headline={ending.headline}
+			message={ending.message}
+			tone={ending.tone}
+			standings={ending.standings}
+			rule="Most points wins; a tie goes to whoever has more food left"
+			trend={pub ? trendOf(pub) : null}
+			breakdown={pub ? breakdownOf(pub) : []}
+			rowLabel="Points"
+			breakdownLabel="where the points came from"
+			{home}
+			{again}
+		/>
+	{/if}
+	<MotionLayer {director} />
+</GameShell>
+
+<ReadCard
+	open={reading !== null}
+	name={reading === null ? '' : bird(reading).name}
+	face={readFace}
+	playable={false}
+/>
+<Sheet bind:open={surveysOpen} title="Surveys" size="l">
+	{#if pub}<SurveyTable {pub} name={(s) => (s === me ? 'You' : name(s))} />{/if}
+</Sheet>
+
+<style>
+	.hg-table {
+		display: contents;
+	}
+	:global(.hg-stage) {
+		--table: var(--hg-table);
+		border-radius: 1rem;
+		background: var(--hg-table) var(--ground) center / 640px;
+		color: var(--hg-ink);
+	}
+	.six {
+		display: grid;
+		height: 100%;
+		grid-template-columns: minmax(0, 0.62fr) repeat(5, minmax(0, 1fr));
+		grid-template-rows: repeat(4, minmax(0, 1fr));
+		gap: 0.3rem 0.35rem;
+		padding: 0.3rem;
+	}
+	.six:not(.wide) {
+		grid-template-columns: minmax(0, 0.8fr) repeat(5, minmax(0, 1fr));
+		gap: 0.2rem;
+		padding: 0.15rem;
+	}
+	.mine-low {
+		display: grid;
+		gap: 0.25rem;
+	}
+	.low-surveys {
+		height: 9rem;
+		margin-top: 0.4rem;
+	}
+	/* the hand takes what height the side has left, so nothing in it scrolls */
+	.hg-table :global(.wide:not(.short) .scroll) {
+		overflow: visible;
+	}
+	.hg-table :global(.wide:not(.short) .card:has(> .card-body > .hand)) {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		flex-direction: column;
+	}
+	.hg-table :global(.wide .card-body:has(> .hand)) {
+		min-height: 0;
+		flex: 1;
+	}
+	.hg-table :global(.sheet-body:has(> .hand)) {
+		padding: 0;
+	}
+</style>

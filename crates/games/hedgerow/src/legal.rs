@@ -22,9 +22,8 @@ pub(crate) fn eggs_for(p: &Player, n: usize) -> Option<Vec<Spot>> {
 /// `n` eggs over these rooms, filling from the `from`th bird on.
 pub(crate) fn fill(room: &[(Spot, u8)], n: usize, from: usize, single: bool) -> Vec<Spot> {
     let order = (0..room.len()).map(|i| room[(from + i) % room.len()]);
-    let each = |(at, n): (Spot, u8)| {
-        std::iter::repeat_n(at, if single { 1 } else { usize::from(n) })
-    };
+    let each =
+        |(at, n): (Spot, u8)| std::iter::repeat_n(at, if single { 1 } else { usize::from(n) });
     order.flat_map(each).take(n).collect()
 }
 
@@ -157,7 +156,9 @@ impl Hedgerow {
             Step::Drop { count } => {
                 let all: Vec<CardRef> = hand().collect();
                 let n = usize::from(*count);
-                out.extend((0..=all.len() - n).map(|i| Action::Drop { cards: all[i..i + n].into() }));
+                out.extend(
+                    (0..=all.len() - n).map(|i| Action::Drop { cards: all[i..i + n].into() }),
+                );
             }
             Step::Move { spot } => {
                 let to = self.moves(sk.seat, *spot).into_iter();

@@ -8,12 +8,69 @@ use crate::legal::{eggs_for, fill};
 use crate::rules::{self, Food, Habitat, TURNS, egg_cost, one_more, yields};
 use crate::{Action, Hedgerow, Job, Paid, Phase, Player, Spot, Step, Zone, study_id};
 use agora_core::{CardRef, SeatKnowledge};
+use serde::{Deserialize, Serialize};
+use std::cell::OnceCell;
+
+/// What things are worth, in points at the end. Found by playing thousands of games against
+/// itself with other values (`tests/balance.rs`, `climb`).
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+pub struct Weights {
+    /// A food and a bird in hand, with the whole game ahead and with none of it.
+    pub food: f32,
+    pub food_late: f32,
+    pub card: f32,
+    pub card_late: f32,
+    /// A bird more in a habitat, each time it is used.
+    pub longer: f32,
+    /// Of all turns, those that go to each habitat.
+    pub copse: f32,
+    pub meadow: f32,
+    pub mere: f32,
+    /// Room for an egg, while there is little.
+    pub room: f32,
+    /// Another bird towards a study, and towards a survey.
+    pub study: f32,
+    pub survey: f32,
+    /// How much a turn that brings the best bird closer counts.
+    pub towards: f32,
+    /// What a bird must be worth to be taken from the path rather than drawn blind.
+    pub path: f32,
+    /// Birds in hand and food beyond which more is of little use.
+    pub hand: f32,
+    pub larder: f32,
+    /// Birds kept at the start.
+    pub kept: f32,
+    /// Turns later counted less than turns now.
+    pub patience: f32,
+}
+
+pub const WEIGHTS: Weights = Weights {
+    food: 1.387,
+    food_late: 0.084,
+    card: 4.102,
+    card_late: 0.133,
+    longer: 0.375,
+    copse: 0.246,
+    meadow: 0.122,
+    mere: 0.031,
+    room: 0.57,
+    study: 1.374,
+    survey: 1.473,
+    towards: 1.0,
+    path: 5.94,
+    hand: 3.195,
+    larder: 2.108,
+    kept: 3.0,
+    patience: 0.874,
+};
 
 struct Mind<'a> {
+    w: Weights,
     g: &'a Hedgerow,
     p: &'a Player,
     sk: &'a SeatKnowledge,
     hand: Vec<(CardRef, u8)>,
+    goal: OnceCell<Option<Goal>>,
     /// Turns left, this one included.
     left: f32,
     food: f32,
@@ -32,7 +89,12 @@ struct Goal {
 }
 
 pub fn choose(g: &Hedgerow, sk: &SeatKnowledge) -> Option<Action> {
-    let m = Mind::new(g, sk);
+    choose_by(g, sk, WEIGHTS)
+}
+
+/// [`choose`] by other values, to find better ones.
+pub fn choose_by(g: &Hedgerow, sk: &SeatKnowledge, w: Weights) -> Option<Action> {
+    let m = Mind::new(g, sk, w);
     if g.phase == Phase::Keeping {
         return Some(m.keep());
     }
@@ -43,13 +105,16 @@ pub fn choose(g: &Hedgerow, sk: &SeatKnowledge) -> Option<Action> {
 }
 
 impl<'a> Mind<'a> {
-    fn new(g: &'a Hedgerow, sk: &'a SeatKnowledge) -> Self {
+    fn new(g: &'a Hedgerow, sk: &'a SeatKnowledge, w: Weights) -> Self {
         let p = g.player(sk.seat);
         let later: u8 = TURNS[usize::from(g.round) + 1..].iter().sum();
         let left = f32::from(p.left + later);
-        // Food and birds need turns after this one to be of use.
-        let use_of = |most: f32| most * ((left - 1.0) / 8.0).clamp(0.05, 1.0);
-        Self { g, p, sk, hand: g.hand(sk), left, food: use_of(0.7), card: use_of(0.75) }
+        let ahead = ((left - 1.0) / 25.0).powf(w.patience);
+        let now =
+            |early: f32, late: f32| if left <= 1.0 { 0.0 } else { late + (early - late) * ahead };
+        let food = now(w.food, w.food_late);
+        let card = now(w.card, w.card_late);
+        Self { w, g, p, sk, hand: g.hand(sk), goal: OnceCell::new(), left, food, card }
     }
 
     fn row(&self, h: Habitat) -> usize {
@@ -59,9 +124,9 @@ impl<'a> Mind<'a> {
     /// How often a habitat will still be used.
     fn uses(&self, h: Habitat) -> f32 {
         let share = match h {
-            Habitat::Copse => 0.24,
-            Habitat::Meadow => 0.3,
-            Habitat::Mere => 0.2,
+            Habitat::Copse => self.w.copse,
+            Habitat::Meadow => self.w.meadow,
+            Habitat::Mere => self.w.mere,
         };
         let more = 0.02 * self.row(h) as f32;
         (self.left - 1.0) * (share + more)
@@ -75,16 +140,21 @@ impl<'a> Mind<'a> {
     fn eff(&self, e: Eff, h: Habitat) -> f32 {
         let n = |n: u8| f32::from(n);
         let others = f32::from(self.g.seats - 1);
-        let fewest = |h: Habitat| {
-            (0..self.g.seats).all(|s| self.g.player(s).row(h).len() >= self.row(h))
-        };
+        let fewest =
+            |h: Habitat| (0..self.g.seats).all(|s| self.g.player(s).row(h).len() >= self.row(h));
         match e {
             Eff::Nothing => 0.0,
             Eff::Food(_, k) => self.food * n(k),
             Eff::Any(k) | Eff::Die(k) => self.food * 1.15 * n(k),
             Eff::DieOf(_) => self.food * 0.65,
             Eff::AllDice(_) => self.food * 1.2,
-            Eff::StoreDie(f) => if matches!(f, Food::Grub | Food::Seed) { 0.75 } else { 0.55 },
+            Eff::StoreDie(f) => {
+                if matches!(f, Food::Grub | Food::Seed) {
+                    0.75
+                } else {
+                    0.55
+                }
+            }
             Eff::Store(_, k) | Eff::Tuck(k) => n(k),
             Eff::Egg(Where::Here, k) => 0.8 * n(k),
             Eff::Egg(_, k) => 0.95 * n(k),
@@ -98,8 +168,20 @@ impl<'a> Mind<'a> {
             Eff::DealRound => self.card * 1.8,
             Eff::Search(_) => 0.42,
             Eff::Hunt(limit) => (f32::from(limit) / 110.0).min(0.95),
-            Eff::FewestDie(h) => if fewest(h) { self.food } else { 0.1 },
-            Eff::FewestDraw(h) => if fewest(h) { self.card } else { 0.1 },
+            Eff::FewestDie(h) => {
+                if fewest(h) {
+                    self.food
+                } else {
+                    0.1
+                }
+            }
+            Eff::FewestDraw(h) => {
+                if fewest(h) {
+                    self.card
+                } else {
+                    0.1
+                }
+            }
             Eff::AllFood(_) => self.food * 0.6,
             Eff::AllDraw => self.card * 0.6,
             Eff::AllDie => self.food * 0.7,
@@ -143,9 +225,9 @@ impl<'a> Mind<'a> {
             }
         };
         // A longer row gives more, half a thing a use; and there is more room for eggs.
-        w += 0.35 * self.uses(h);
+        w += self.w.longer * self.uses(h);
         let short = (3.0 - self.room_left()).max(0.0);
-        w += f32::from(b.room).min(short + 1.0) * 0.4 * (self.left / 10.0).min(1.0);
+        w += f32::from(b.room).min(short + 1.0) * self.w.room * (self.left / 10.0).min(1.0);
         w + self.goals(id, h)
     }
 
@@ -156,17 +238,18 @@ impl<'a> Mind<'a> {
             let Some(s) = self.sk.get(c).and_then(study_id) else { continue };
             let s = &STUDIES[usize::from(s)];
             if s.ask.meets(bird(id)) == Some(true) {
-                w += match s.pays {
+                let each = match s.pays {
                     Pays::Each(n) => n as f32,
                     Pays::Steps([_, (_, p)]) => p as f32 / 5.0,
                 };
+                w += self.w.study * each;
             }
         }
         for &s in self.g.surveys.iter().skip(usize::from(self.g.round)) {
             use crate::cards::Ask;
             let ask = survey(s);
             if ask.meets(bird(id)) == Some(true) || ask == Ask::BirdsIn(h) {
-                w += 0.7;
+                w += self.w.survey;
             }
         }
         w
@@ -195,9 +278,8 @@ impl<'a> Mind<'a> {
                     lack_food += 1;
                 }
                 let spent = cost.payment(&purse).map_or(0, |p| rules::total(&p));
-                let worth = self.worth(id, h)
-                    - egg_cost(col) as f32
-                    - f32::from(spent) * self.food * 0.6;
+                let worth =
+                    self.worth(id, h) - egg_cost(col) as f32 - f32::from(spent) * self.food * 0.6;
                 out.push(Goal { card, bird: id, habitat: h, worth, lack_food, lack_eggs });
             }
         }
@@ -212,12 +294,21 @@ impl<'a> Mind<'a> {
     }
 
     /// The best goal by what it gives a turn.
-    fn best(&self) -> Option<Goal> {
+    fn best(&self) -> Option<&Goal> {
+        self.goal.get_or_init(|| self.find_best()).as_ref()
+    }
+
+    fn find_best(&self) -> Option<Goal> {
         let goals = self.all_goals().into_iter().filter(|g| self.turns(g) <= self.left);
         goals.max_by(|a, b| {
             let rate = |g: &Goal| g.worth / self.turns(g);
             rate(a).total_cmp(&rate(b))
         })
+    }
+
+    /// More of what there is plenty of helps less.
+    fn full(&self, have: f32, enough: f32) -> f32 {
+        (1.0 + (enough - have) * 0.25).clamp(0.2, 1.3)
     }
 
     /// What using a habitat gives by itself: its gain and its birds' calls.
@@ -233,13 +324,15 @@ impl<'a> Mind<'a> {
         let n = f32::from(yields(h, self.row(h)));
         calls
             + match h {
-                Habitat::Copse => self.food * n * if rules::total(&self.p.food) > 5 { 0.3 } else { 0.8 },
+                Habitat::Copse => {
+                    self.food * n * self.full(f32::from(rules::total(&self.p.food)), self.w.larder)
+                }
                 Habitat::Meadow => {
                     let spare = f32::from(rules::total(&self.p.food).min(1));
                     let more = if one_more(self.row(h)) { spare } else { 0.0 };
                     (n + more).min(self.room_left())
                 }
-                Habitat::Mere => self.card * n * if self.hand.len() > 5 { 0.3 } else { 1.0 },
+                Habitat::Mere => self.card * n * self.full(self.hand.len() as f32, self.w.hand),
             }
     }
 
@@ -251,12 +344,10 @@ impl<'a> Mind<'a> {
 
     fn turn(&self) -> Action {
         let best = self.best();
-        let mut worth: Vec<(f32, Action)> = Habitat::ALL
-            .into_iter()
-            .map(|h| (self.using(h), Action::Use { habitat: h }))
-            .collect();
-        if let Some(g) = &best {
-            let rate = g.worth / self.turns(g);
+        let mut worth: Vec<(f32, Action)> =
+            Habitat::ALL.into_iter().map(|h| (self.using(h), Action::Use { habitat: h })).collect();
+        if let Some(g) = best {
+            let rate = self.w.towards * g.worth / self.turns(g);
             if g.lack_food > 0 {
                 worth[0].0 += rate;
             } else if g.lack_eggs > 0 {
@@ -288,7 +379,7 @@ impl<'a> Mind<'a> {
         let mut hand: Vec<(f32, CardRef, u8)> =
             self.hand.iter().map(|&(c, b)| (score(b), c, b)).collect();
         hand.sort_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
-        let kept = &hand[..hand.len().min(3)];
+        let kept = &hand[..hand.len().min(self.w.kept.round() as usize)];
         let birds: Vec<CardRef> = kept.iter().map(|h| h.1).collect();
         let want = |i: usize| kept.iter().map(|h| u32::from(bird(h.2).cost.food[i])).sum::<u32>();
         let mut foods: Vec<usize> = (0..5).collect();
@@ -323,7 +414,10 @@ impl<'a> Mind<'a> {
     fn worst_card(&self) -> Option<(f32, CardRef)> {
         let w = |id: u8| {
             let homes = Habitat::ALL.into_iter().filter(|h| bird(id).lives_in(*h));
-            homes.filter(|h| self.row(*h) < rules::SPACES).map(|h| self.worth(id, h)).fold(0.0, f32::max)
+            homes
+                .filter(|h| self.row(*h) < rules::SPACES)
+                .map(|h| self.worth(id, h))
+                .fold(0.0, f32::max)
         };
         let all = self.hand.iter().map(|&(c, b)| (w(b) - f32::from(bird(b).cost.meals()), c));
         all.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)))
@@ -350,7 +444,8 @@ impl<'a> Mind<'a> {
             Step::Dice { .. } => self.die(),
             Step::From { .. } => Action::Reroll,
             Step::Any { .. } => {
-                let best = Food::ALL.into_iter().max_by(|a, b| self.wants(*a).total_cmp(&self.wants(*b)));
+                let best =
+                    Food::ALL.into_iter().max_by(|a, b| self.wants(*a).total_cmp(&self.wants(*b)));
                 Action::Pick { food: best.unwrap_or(Food::Seed) }
             }
             Step::Lay { left, on, by, single, base } => {
@@ -471,7 +566,9 @@ impl<'a> Mind<'a> {
         }
         match best {
             // Better than most of what the deck holds, or there is no deck.
-            Some((w, slot)) if w > 3.4 || !self.g.can_deal() => Action::DrawPath { slot: slot as u8 },
+            Some((w, slot)) if w > self.w.path || !self.g.can_deal() => {
+                Action::DrawPath { slot: slot as u8 }
+            }
             _ if self.g.can_deal() => Action::DrawDeck,
             _ => Action::Skip,
         }
@@ -487,9 +584,13 @@ impl<'a> Mind<'a> {
             match s.pays {
                 Pays::Each(n) => n as f32 * grown,
                 Pays::Steps([(a, x), (b, y)]) => {
-                    if grown >= f32::from(b) { y as f32 }
-                    else if grown >= f32::from(a) { x as f32 }
-                    else { grown / f32::from(a) }
+                    if grown >= f32::from(b) {
+                        y as f32
+                    } else if grown >= f32::from(a) {
+                        x as f32
+                    } else {
+                        grown / f32::from(a)
+                    }
                 }
             }
         };

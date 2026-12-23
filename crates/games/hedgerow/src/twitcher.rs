@@ -35,16 +35,16 @@ const HUNGRY: Act = Feed([Either, Grub, Seed, Berry, Fish, Vole]);
 
 /// The usual ten, then the one a harder game adds.
 pub const PLANS: [Plan; 11] = [
-    Plan { rounds: [&[Draw], &[Spot], &[Lay(2)], &[Lay(4)]], gone: None },
-    Plan { rounds: [&[Spot, Mark], &[Draw], &[Draw, Mark], &[Lay(3), Stir]], gone: None },
+    Plan { rounds: [&[Draw], &[Spot], &[Lay(2)], &[Lay(3)]], gone: None },
+    Plan { rounds: [&[Spot, Mark], &[Draw], &[Lay(1)], &[Lay(2), Stir]], gone: None },
     Plan { rounds: [&[WET], &[Lay(2)], &[Spot, Mark], &[Draw, Mark]], gone: None },
-    Plan { rounds: [&[DRY, Mark], &[WILD], &[Lay(3)], &[Spot, Mark]], gone: None },
-    Plan { rounds: [&[Lay(1)], &[Spot, Mark], &[WET], &[Lay(4), Unmark]], gone: None },
-    Plan { rounds: [&[Draw, Stir], &[Lay(2), Mark], &[Draw], &[Spot]], gone: None },
-    Plan { rounds: [&[Spot], &[HUNGRY, Mark], &[Lay(2), Mark], &[Draw]], gone: None },
-    Plan { rounds: [&[WILD], &[Lay(1)], &[Spot, Unmark], &[Lay(3), Mark]], gone: Some(2) },
-    Plan { rounds: [&[Lay(1), Mark], &[Draw, Stir], &[HUNGRY], &[Draw]], gone: Some(1) },
-    Plan { rounds: [&[HUNGRY], &[DRY], &[Lay(2), Stir], &[Lay(3)]], gone: Some(0) },
+    Plan { rounds: [&[DRY, Mark], &[WILD], &[Lay(2)], &[Spot, Mark]], gone: None },
+    Plan { rounds: [&[Lay(1)], &[Spot, Mark], &[WET], &[Lay(3), Unmark]], gone: None },
+    Plan { rounds: [&[Draw, Stir], &[Lay(1), Mark], &[Draw], &[Spot]], gone: None },
+    Plan { rounds: [&[Spot], &[HUNGRY, Mark], &[Lay(1)], &[Draw]], gone: None },
+    Plan { rounds: [&[WILD], &[Lay(1)], &[Spot, Unmark], &[Lay(2)]], gone: Some(2) },
+    Plan { rounds: [&[Lay(1), Mark], &[Draw, Stir], &[HUNGRY], &[Lay(2)]], gone: Some(1) },
+    Plan { rounds: [&[HUNGRY], &[DRY], &[Lay(1), Stir], &[Lay(2)]], gone: Some(0) },
     Plan {
         rounds: [
             &[Lay(1), Mark],
@@ -65,11 +65,11 @@ pub const FOOD: u32 = 2;
 pub fn base(ask: Ask, round: usize) -> i32 {
     let by = |n: [i32; ROUNDS]| n[round];
     match ask {
-        Ask::BirdsIn(_) | Ask::Small(_) => by([1, 2, 3, 4]),
-        Ask::EggsIn(_) => by([1, 2, 4, 6]),
-        Ask::Emptiest => by([0, 1, 1, 2]),
-        Ask::Stored | Ask::Tucked => by([0, 1, 2, 3]),
-        Ask::Kinds => by([2, 3, 5, 6]),
-        _ => by([1, 1, 2, 3]),
+        Ask::BirdsIn(_) => by([0, 1, 2, 2]),
+        Ask::Small(_) => by([0, 1, 2, 3]),
+        Ask::EggsIn(_) => by([0, 1, 2, 3]),
+        Ask::Emptiest => by([0, 0, 1, 1]),
+        Ask::Kinds => by([1, 2, 3, 4]),
+        _ => by([0, 0, 1, 2]),
     }
 }

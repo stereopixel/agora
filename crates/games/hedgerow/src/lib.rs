@@ -138,32 +138,66 @@ pub enum Paid {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Action {
     /// H2.4: the birds and the study kept, and the foods.
-    Keep { birds: Vec<CardRef>, study: CardRef, food: Purse },
+    Keep {
+        birds: Vec<CardRef>,
+        study: CardRef,
+        food: Purse,
+    },
     /// H4: `bird` says what the hidden card is.
-    Play { card: CardRef, bird: u8, habitat: Habitat, food: Purse, eggs: Vec<Spot> },
+    Play {
+        card: CardRef,
+        bird: u8,
+        habitat: Habitat,
+        food: Purse,
+        eggs: Vec<Spot>,
+    },
     /// H5, H6, H7
-    Use { habitat: Habitat },
+    Use {
+        habitat: Habitat,
+    },
     /// A die, and the food for it.
-    Take { face: Face, food: Food },
+    Take {
+        face: Face,
+        food: Food,
+    },
     /// H5.5
     Reroll,
     /// Food from the supply.
-    Pick { food: Food },
+    Pick {
+        food: Food,
+    },
     /// One entry an egg; `pay` buys one more (H6.2).
-    Lay { spots: Vec<Spot>, pay: Option<Food> },
-    DrawPath { slot: u8 },
+    Lay {
+        spots: Vec<Spot>,
+        pay: Option<Food>,
+    },
+    DrawPath {
+        slot: u8,
+    },
     DrawDeck,
     /// One more (H5.2, H7.3), or a power's price.
-    Give { paid: Paid },
+    Give {
+        paid: Paid,
+    },
     /// Use a power that also gives to others.
     Yes,
     /// Who takes a die first (H8.8).
-    First { seat: Seat },
-    Copy { spot: Spot },
+    First {
+        seat: Seat,
+    },
+    Copy {
+        spot: Spot,
+    },
     /// A study, or a bird of the deal round.
-    Choose { card: CardRef },
-    Drop { cards: Vec<CardRef> },
-    Move { habitat: Habitat },
+    Choose {
+        card: CardRef,
+    },
+    Drop {
+        cards: Vec<CardRef>,
+    },
+    Move {
+        habitat: Habitat,
+    },
     /// No, or no more.
     Skip,
 }
@@ -173,41 +207,98 @@ pub enum Action {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Step {
     /// Take dice of your choice; `base` for the Copse's own (H8.16).
-    Dice { left: u8, base: bool },
+    Dice {
+        left: u8,
+        base: bool,
+    },
     /// Dice showing one food: one or all, stored on a bird or not.
-    From { food: Food, all: bool, store: Option<Spot> },
-    Any { left: u8 },
+    From {
+        food: Food,
+        all: bool,
+        store: Option<Spot>,
+    },
+    Any {
+        left: u8,
+    },
     /// `single`: no bird gets two. `base`: the Meadow's own, with one more to buy.
-    Lay { left: u8, on: Where, by: Option<Spot>, single: bool, base: bool },
+    Lay {
+        left: u8,
+        on: Where,
+        by: Option<Spot>,
+        single: bool,
+        base: bool,
+    },
     /// `drop`: as many are dropped at the end of the turn (H8.10).
-    Draw { left: u8, drop: bool },
+    Draw {
+        left: u8,
+        drop: bool,
+    },
     /// One more, for a price (H5.2, H7.3).
-    Extra { habitat: Habitat },
+    Extra {
+        habitat: Habitat,
+    },
     /// The price of `bird`'s power, used by the bird at `spot`.
-    Swap { spot: Spot, bird: u8 },
-    Confirm { spot: Spot, bird: u8 },
+    Swap {
+        spot: Spot,
+        bird: u8,
+    },
+    Confirm {
+        spot: Spot,
+        bird: u8,
+    },
     First,
-    Copy { spot: Spot, hunts: bool },
-    More { habitat: Habitat },
+    Copy {
+        spot: Spot,
+        hunts: bool,
+    },
+    More {
+        habitat: Habitat,
+    },
     Study,
     Deal,
-    Drop { count: u8 },
-    Move { spot: Spot },
+    Drop {
+        count: u8,
+    },
+    Move {
+        spot: Spot,
+    },
     // The rest needs nobody.
     /// The power of `bird` for the bird at `spot`.
-    Power { spot: Spot, bird: u8, sure: bool },
+    Power {
+        spot: Spot,
+        bird: u8,
+        sure: bool,
+    },
     /// What a swap gives.
-    Got { spot: Spot, bird: u8 },
-    Call { spot: Spot },
-    Watch { spot: Spot },
-    Stir { cause: Cause },
+    Got {
+        spot: Spot,
+        bird: u8,
+    },
+    Call {
+        spot: Spot,
+    },
+    Watch {
+        spot: Spot,
+    },
+    Stir {
+        cause: Cause,
+    },
     DeckCard,
-    Hunt { spot: Spot, limit: u16 },
-    Tuck { spot: Spot, count: u8 },
+    Hunt {
+        spot: Spot,
+        limit: u16,
+    },
+    Tuck {
+        spot: Spot,
+        count: u8,
+    },
     End,
     Refill,
     Plan,
-    Act { plan: u8, act: u8 },
+    Act {
+        plan: u8,
+        act: u8,
+    },
     Next,
 }
 
@@ -270,39 +361,130 @@ pub struct Twitcher {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum Event {
-    Kept { seat: Seat, birds: u8 },
-    Rolled { tray: Vec<Face> },
-    Used { seat: Seat, habitat: Habitat },
-    Played { seat: Seat, bird: u8, spot: Spot, food: Purse, eggs: Vec<Spot> },
+    Kept {
+        seat: Seat,
+        birds: u8,
+    },
+    Rolled {
+        tray: Vec<Face>,
+    },
+    Used {
+        seat: Seat,
+        habitat: Habitat,
+    },
+    Played {
+        seat: Seat,
+        bird: u8,
+        spot: Spot,
+        food: Purse,
+        eggs: Vec<Spot>,
+    },
     /// A die taken; `spot` if it was stored.
-    Took { seat: Seat, face: Face, food: Food, spot: Option<Spot> },
+    Took {
+        seat: Seat,
+        face: Face,
+        food: Food,
+        spot: Option<Spot>,
+    },
     /// Food from the supply; `spot` if it was stored.
-    Gained { seat: Seat, food: Food, count: u8, spot: Option<Spot> },
-    Laid { seat: Seat, spots: Vec<Spot> },
-    DrewPath { seat: Seat, slot: u8, bird: u8 },
-    DrewDeck { seat: Seat, count: u8 },
+    Gained {
+        seat: Seat,
+        food: Food,
+        count: u8,
+        spot: Option<Spot>,
+    },
+    Laid {
+        seat: Seat,
+        spots: Vec<Spot>,
+    },
+    DrewPath {
+        seat: Seat,
+        slot: u8,
+        bird: u8,
+    },
+    DrewDeck {
+        seat: Seat,
+        count: u8,
+    },
     /// A power starts; `bird` is whose power it is when it is copied.
-    Power { seat: Seat, spot: Spot, bird: u8 },
+    Power {
+        seat: Seat,
+        spot: Spot,
+        bird: u8,
+    },
     /// Given up for one more or for a swap: a card (tucked or not), a food or an egg.
-    Gave { seat: Seat, paid: Paid },
+    Gave {
+        seat: Seat,
+        paid: Paid,
+    },
     /// Cards laid under a bird, unseen.
-    Tucked { seat: Seat, spot: Spot, count: u8 },
-    Hunted { seat: Seat, spot: Spot, bird: u8, caught: bool },
-    Searched { seat: Seat, spot: Spot, dice: Vec<Face>, food: Food, found: bool },
-    Studied { seat: Seat },
-    Dealt { birds: Vec<u8> },
-    Chose { seat: Seat, bird: u8 },
-    Dropped { seat: Seat, count: u8 },
-    Moved { seat: Seat, from: Spot, to: Spot },
-    Refilled { slots: Vec<u8> },
-    Planned { plan: u8 },
-    TwitcherFed { face: Face, count: u8 },
-    TwitcherLaid { count: u8 },
+    Tucked {
+        seat: Seat,
+        spot: Spot,
+        count: u8,
+    },
+    Hunted {
+        seat: Seat,
+        spot: Spot,
+        bird: u8,
+        caught: bool,
+    },
+    Searched {
+        seat: Seat,
+        spot: Spot,
+        dice: Vec<Face>,
+        food: Food,
+        found: bool,
+    },
+    Studied {
+        seat: Seat,
+    },
+    Dealt {
+        birds: Vec<u8>,
+    },
+    Chose {
+        seat: Seat,
+        bird: u8,
+    },
+    Dropped {
+        seat: Seat,
+        count: u8,
+    },
+    Moved {
+        seat: Seat,
+        from: Spot,
+        to: Spot,
+    },
+    Refilled {
+        slots: Vec<u8>,
+    },
+    Planned {
+        plan: u8,
+    },
+    TwitcherFed {
+        face: Face,
+        count: u8,
+    },
+    TwitcherLaid {
+        count: u8,
+    },
     TwitcherDrew,
-    TwitcherSpotted { bird: u8, slot: u8 },
-    TwitcherMarked { by: i32 },
-    Surveyed { round: u8, counts: Vec<u8>, points: Vec<i32> },
-    Round { round: u8, start: Seat },
+    TwitcherSpotted {
+        bird: u8,
+        slot: u8,
+    },
+    TwitcherMarked {
+        by: i32,
+    },
+    Surveyed {
+        round: u8,
+        counts: Vec<u8>,
+        points: Vec<i32>,
+    },
+    Round {
+        round: u8,
+        start: Seat,
+    },
 }
 
 /// One seat's final count (H10.1).
@@ -523,11 +705,10 @@ impl Hedgerow {
             (Action::Lay { spots, pay }, Step::Lay { left, on, by, single, base }) => {
                 self.check_lay(p, spots, *pay, (*left, *on, *by, *single, *base))
             }
-            (Action::DrawPath { slot }, Step::Draw { .. }) => {
-                self.path_bird(usize::from(*slot), pk)
-                    .map(|_| ())
-                    .ok_or_else(|| err("empty_slot", "there is no bird there"))
-            }
+            (Action::DrawPath { slot }, Step::Draw { .. }) => self
+                .path_bird(usize::from(*slot), pk)
+                .map(|_| ())
+                .ok_or_else(|| err("empty_slot", "there is no bird there")),
             (Action::DrawDeck, Step::Draw { .. }) => {
                 if !self.can_deal() {
                     return Err(err("empty_deck", "there is no bird left to draw"));

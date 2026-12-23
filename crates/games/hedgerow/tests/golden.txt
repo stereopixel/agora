@@ -1,0 +1,5 @@
+seats 1 actions 71 totals [66] state b4095d68aed4b95ba512dc7a0a4caa18342c2cbf326b021cd026f8a90448eaaf
+seats 2 actions 155 totals [64, 56] state 62cd14fbd3b1a1fac36ca4485eeee2ca567986ecc681bfc9c7777b810cd271bb
+seats 3 actions 210 totals [70, 67, 67] state 425254e5eb33f884e40df625dc91e9727d0605450bb4ccdba2d6889004faca83
+seats 4 actions 313 totals [67, 82, 64, 75] state 01725c80ed3093eac50cf5a2853e75fdd8dba061ea183cb21444f38ef4c19a1b
+seats 5 actions 400 totals [66, 90, 84, 80, 61] state 16e5d0432fc80a94b0aee3fe5780a36841f8eb0a9bce2fceae090f30bbfbdf35

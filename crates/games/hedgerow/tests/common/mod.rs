@@ -8,6 +8,7 @@ use game_hedgerow::cards::STUDIES;
 use game_hedgerow::rules::{Food, Habitat, Purse};
 use game_hedgerow::{Action, Config, Event, Hedgerow, Perch, STUDY_IDS, Spot, Step, Zone};
 
+#[allow(unused_imports)]
 pub use game_hedgerow::rules::Habitat::{Copse, Meadow, Mere};
 
 pub fn bird(name: &str) -> u8 {
@@ -98,9 +99,10 @@ impl Table {
     pub fn card(&self, seat: Seat, name: &str) -> CardRef {
         let hand = self.game().zones.cards(Zone::Hand(seat));
         let want = CardId(u16::from(bird(name)));
-        *hand.iter().find(|&&c| self.sim.table().face(c) == want).unwrap_or_else(|| {
-            panic!("seat {seat} doesn't hold {name}")
-        })
+        *hand
+            .iter()
+            .find(|&&c| self.sim.table().face(c) == want)
+            .unwrap_or_else(|| panic!("seat {seat} doesn't hold {name}"))
     }
 
     pub fn sk(&self, seat: Seat) -> &SeatKnowledge {
@@ -129,14 +131,20 @@ impl Table {
         self.sim.show(card);
         self.arrange(|g| {
             g.zones.move_card(card, Zone::Hand(seat), Zone::Reserve(seat)).expect("in hand");
-            let perch =
-                Perch { card, bird: id, eggs, stored: [0; 5], tucked: 0, watched: false };
+            let perch = Perch { card, bird: id, eggs, stored: [0; 5], tucked: 0, watched: false };
             g.players[usize::from(seat)].rows[habitat.idx()].push(perch);
         });
         spot(habitat, col)
     }
 
-    pub fn play(&mut self, seat: Seat, name: &str, habitat: Habitat, food: Purse, eggs: &[Spot]) -> Result<(), RuleError> {
+    pub fn play(
+        &mut self,
+        seat: Seat,
+        name: &str,
+        habitat: Habitat,
+        food: Purse,
+        eggs: &[Spot],
+    ) -> Result<(), RuleError> {
         let card = self.card(seat, name);
         self.act(seat, Action::Play { card, bird: bird(name), habitat, food, eggs: eggs.to_vec() })
     }

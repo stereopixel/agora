@@ -149,7 +149,7 @@ def main():
         paid, either = cost(name, family, f["eats"].split(), span)
         rust, worth = power(does)
         meals = 0.8 if either else len(paid)
-        points = 2.6 + 1.2 * meals - 0.25 * (len(homes) - 1) - 0.75 * worth
+        points = 3.1 + 1.3 * meals - 0.25 * (len(homes) - 1) - 0.75 * worth
         points = max(0, min(9, round(points + tuning.get(name, 0))))
         nest = {"G": "Ground", "H": "Hole", "O": "Branch", "C": "Branch", "N": "None"}[f["nest"][0]]
         nest = "Odd" if name in ODD else "Tussock" if f["nest"] == "GC" else nest

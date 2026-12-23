@@ -17,7 +17,8 @@ use std::collections::VecDeque;
 const LAYOUTS: u32 = 8 * 7 * 6 * 5 * 16;
 
 fn randoms(results: &[Resolved]) -> Vec<&[u32]> {
-    let values = |r| if let &Resolved::Random { ref values } = r { Some(&values[..]) } else { None };
+    let values =
+        |r| if let &Resolved::Random { ref values } = r { Some(&values[..]) } else { None };
     results.iter().filter_map(values).collect()
 }
 
@@ -182,7 +183,13 @@ impl Hedgerow {
     }
 
     /// H2.4, H2.5
-    fn keep(&mut self, seat: Seat, birds: &[CardRef], study: CardRef, food: rules::Purse) -> RuleResult<()> {
+    fn keep(
+        &mut self,
+        seat: Seat,
+        birds: &[CardRef],
+        study: CardRef,
+        food: rules::Purse,
+    ) -> RuleResult<()> {
         for c in self.zones.cards(Zone::Hand(seat)).to_vec() {
             if !birds.contains(&c) {
                 self.zones.move_card(c, Zone::Hand(seat), Zone::Discard)?;
@@ -243,13 +250,7 @@ impl Hedgerow {
                 Step::Stir { cause: Cause::Feed },
             ],
             Habitat::Meadow => vec![
-                Step::Lay {
-                    left,
-                    on: crate::Where::Any,
-                    by: None,
-                    single: false,
-                    base: true,
-                },
+                Step::Lay { left, on: crate::Where::Any, by: None, single: false, base: true },
                 Step::Stir { cause: Cause::Lay },
             ],
             Habitat::Mere => vec![Step::Draw { left, drop: false }, Step::Extra { habitat }],
@@ -283,15 +284,16 @@ impl Hedgerow {
         }
         let row = &mut p.rows[habitat.idx()];
         let spot = Spot { habitat: *habitat, col: row.len() as u8 };
-        row.push(Perch { card: *card, bird: *id, eggs: 0, stored: [0; 5], tucked: 0, watched: false });
-        self.zones.move_card(*card, Zone::Hand(seat), Zone::Reserve(seat))?;
-        self.events.push(Event::Played {
-            seat,
+        row.push(Perch {
+            card: *card,
             bird: *id,
-            spot,
-            food: *food,
-            eggs: eggs.clone(),
+            eggs: 0,
+            stored: [0; 5],
+            tucked: 0,
+            watched: false,
         });
+        self.zones.move_card(*card, Zone::Hand(seat), Zone::Reserve(seat))?;
+        self.events.push(Event::Played { seat, bird: *id, spot, food: *food, eggs: eggs.clone() });
         let mut steps = vec![];
         if turn {
             steps.push(Step::Stir { cause: Cause::Play(*habitat) });
@@ -401,8 +403,12 @@ impl Hedgerow {
         let stored = sum(&|b| i32::from(rules::total(&b.stored)));
         let tucked = sum(&|b| i32::from(b.tucked));
         let surveys = self.scored.iter().map(|s| s.points[usize::from(seat)]).sum::<i32>();
-        let total =
-            birds + eggs + stored + tucked + surveys + studies.iter().map(|s| s.points).sum::<i32>();
+        let total = birds
+            + eggs
+            + stored
+            + tucked
+            + surveys
+            + studies.iter().map(|s| s.points).sum::<i32>();
         let food = i32::from(rules::total(&p.food));
         Final { birds, studies, surveys, eggs, stored, tucked, total, food }
     }

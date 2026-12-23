@@ -166,7 +166,7 @@ fn alone_against_each_twitcher() {
         }
     }
     assert!(won[0] > won[2] && won[2] > won[4], "{won:?}");
-    assert!((55..=97).contains(&won[0]) && (3..=60).contains(&won[4]), "{won:?}");
+    assert!((50..=90).contains(&won[0]) && (3..=30).contains(&won[4]), "{won:?}");
 }
 
 #[test]
@@ -229,7 +229,9 @@ fn every_legal_action_is_accepted() {
                     let legal = p.game.legal_actions(&p.private);
                     assert!(!legal.is_empty());
                     for a in legal {
-                        p.game.reveals(seat, &a, &p.public).unwrap_or_else(|e| panic!("{a:?}: {e}"));
+                        p.game
+                            .reveals(seat, &a, &p.public)
+                            .unwrap_or_else(|e| panic!("{a:?}: {e}"));
                     }
                 }
             }
@@ -252,4 +254,132 @@ fn achievements_follow_the_game() {
         }
     }
     println!("{seen:?}");
+}
+
+/// The cards and numbers the table needs, from the one place they are kept.
+/// `UPDATE_RULES=1 cargo test -p game_hedgerow --test sim web_rules` rewrites it.
+#[test]
+fn web_rules() {
+    let homes = |ids: &[u8]| ids.iter().map(|&i| Habitat::ALL[usize::from(i)]).collect::<Vec<_>>();
+    let birds: Vec<_> = game_hedgerow::birds::BIRDS
+        .iter()
+        .map(|b| {
+            serde_json::json!({
+                "name": b.name, "latin": b.latin, "family": b.family, "homes": homes(b.homes),
+                "cost": b.cost.food, "either": b.cost.either, "points": b.points, "nest": b.nest,
+                "room": b.room, "span": b.span, "power": b.power,
+            })
+        })
+        .collect();
+    let row = |h| (0..=5).map(|n| rules::yields(h, n)).collect::<Vec<_>>();
+    let json = serde_json::json!({
+        "birds": birds,
+        "studies": STUDIES.to_vec(),
+        "surveys": (0..16).map(survey).collect::<Vec<_>>(),
+        "plans": game_hedgerow::twitcher::PLANS.to_vec(),
+        "yields": Habitat::ALL.map(row),
+        "eggCost": (0..5).map(rules::egg_cost).collect::<Vec<_>>(),
+        "turns": rules::TURNS,
+        "places": rules::PLACES,
+        "dice": rules::DICE,
+    });
+    on_disk("games/hedgerow/rules.json", "UPDATE_RULES", &json);
+}
+
+fn on_disk(file: &str, var: &str, json: &serde_json::Value) {
+    let path = format!("{}/../../../web/src/lib/{file}", env!("CARGO_MANIFEST_DIR"));
+    let text = serde_json::to_string(json).expect("json") + "\n";
+    if std::env::var_os(var).is_some() {
+        std::fs::write(&path, &text).expect("write");
+    }
+    let was = std::fs::read_to_string(&path).unwrap_or_default();
+    assert!(was == text, "{file} is stale: {var}=1 cargo test -p game_hedgerow --test sim");
+}
+
+fn grab(sim: &Sim<Hedgerow>) -> serde_json::Value {
+    let p = sim.peer(0);
+    serde_json::json!({
+        "public": p.game.public_view(&p.public),
+        "private": p.game.private_view(&p.private),
+        "legal": p.game.legal_actions(&p.private),
+        "waitingOn": p.game.waiting().iter().collect::<Vec<u8>>(),
+    })
+}
+
+/// The name of the moment seat 0 is at, if `/design` shows it.
+fn moment(g: &Hedgerow) -> Option<&'static str> {
+    let mine = g.active_seats().contains(0);
+    let living = g.player(0).perches().count();
+    let hand = g.zones.len(Zone::Hand(0));
+    if g.phase == Phase::Keeping {
+        return mine.then_some("keep");
+    }
+    if !mine {
+        return (g.phase == Phase::Playing && living > 5).then_some("waiting");
+    }
+    let Some(job) = &g.ask else {
+        return match (g.round, living) {
+            (0, 0) => Some("opening"),
+            (1 | 2, 6..) if (3..=6).contains(&hand) => Some("turn"),
+            (3, 9..) => Some("late"),
+            _ if hand >= 8 => Some("bigHand"),
+            _ => None,
+        };
+    };
+    use game_hedgerow::Step;
+    Some(match job.step {
+        Step::Dice { .. } if living > 2 => "dice",
+        Step::From { .. } => "alike",
+        Step::Lay { base: true, .. } if living > 4 => "lay",
+        Step::Draw { .. } if living > 2 => "draw",
+        Step::Extra { .. } => "extra",
+        Step::Swap { .. } => "swap",
+        Step::Confirm { .. } => "confirm",
+        Step::Any { .. } => "any",
+        Step::Copy { .. } => "copy",
+        Step::First => "chooseFirst",
+        Step::More { .. } => "more",
+        Step::Study => "study",
+        Step::Deal => "deal",
+        Step::Drop { .. } => "drop",
+        Step::Move { .. } => "move",
+        _ => return None,
+    })
+}
+
+/// What each seat-0 moment of `/design` shows, from seeded bot games of 4 seats, one of 5 and one
+/// alone. `DUMP_VIEWS=1 cargo test -p game_hedgerow --test sim design_views` rewrites the file.
+#[test]
+fn design_views() {
+    let need = [
+        "keep", "opening", "turn", "late", "bigHand", "dice", "alike", "lay", "draw", "extra",
+        "swap", "confirm", "any", "copy", "more", "study", "deal", "drop", "waiting",
+    ];
+    let mut views = serde_json::Map::new();
+    let mut run =
+        |seats: u8, seed: u64, random: bool, name: &dyn Fn(&Hedgerow) -> Option<&'static str>| {
+            let mut sim = Sim::<Hedgerow>::new(&Config::default(), seats, seed).expect("setup");
+            let mut bots = drivers(seats);
+            if random {
+                bots[0] = Box::new(RandomBot::new(seed));
+            }
+            while sim.step(&mut bots).expect("step") {
+                if let Some(k) = name(sim.game())
+                    && !views.contains_key(k)
+                {
+                    views.insert(k.into(), grab(&sim));
+                }
+            }
+            need.iter().all(|k| views.contains_key(*k))
+        };
+    run(4, 7, false, &|g| g.outcome.is_some().then_some("finished"));
+    run(1, 7, false, &|g| g.outcome.is_some().then_some("aloneFinished"));
+    let mine = |g: &Hedgerow| g.active_seats().contains(0) && g.ask.is_none();
+    run(5, 3, false, &|g| (mine(g) && g.round == 3).then_some("five"));
+    run(1, 3, false, &|g| (mine(g) && g.round == 2).then_some("alone"));
+    // What the bot never gets into, a random player does.
+    let all = (1..400).any(|seed| run(4, seed, seed > 60, &moment));
+    let missing: Vec<_> = need.iter().filter(|k| !views.contains_key(**k)).collect();
+    assert!(all, "no game reached {missing:?}");
+    on_disk("design/hedgerow-views.json", "DUMP_VIEWS", &views.into());
 }

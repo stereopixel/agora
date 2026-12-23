@@ -3,6 +3,7 @@ import type { GameId } from '#lib/engine/index.js';
 import { briarwoodCloseUps } from '#lib/games/briarwood/closeups.js';
 import { driftwakeCloseUps } from '#lib/games/driftwake/closeups.js';
 import { emberholmCloseUps } from '#lib/games/emberholm/closeups.js';
+import { hedgerowCloseUps } from '#lib/games/hedgerow/closeups.js';
 import { mainlineCloseUps } from '#lib/games/mainline/closeups.js';
 import { marchwallCloseUps } from '#lib/games/marchwall/closeups.js';
 import { quaysideCloseUps } from '#lib/games/quayside/closeups.js';
@@ -17,7 +18,8 @@ const OF: Record<GameId, CloseUps> = {
 	driftwake: driftwakeCloseUps,
 	marchwall: marchwallCloseUps,
 	taproom: taproomCloseUps,
-	mainline: mainlineCloseUps
+	mainline: mainlineCloseUps,
+	hedgerow: hedgerowCloseUps
 };
 
 export const closeUpsOf = (game: GameId, art: string | undefined, hd = false): CloseUp[] =>
