@@ -1,22 +1,16 @@
 <!--
-	Taproom's Play page (M16 rulebook): show first, read second. The evening as `StepCards` (with
+	Taproom's Play page: show first, read second. The evening as `StepCards` (with
 	the live phase lit from `track.ts`), what scores as `PointCards`, then visual cost, tile upgrade
 	& Monastery milestone tables. Numbers come from `rules.json`.
 -->
 <script lang="ts">
 	import StepCards, { type Step } from '#lib/design/rulebook/StepCards.svelte';
 	import PointCards from '#lib/design/rulebook/PointCards.svelte';
-	import {
-		KIND_NAME,
-		TILE_NAME,
-		type Kind,
-		type PhaseName,
-		type Tile
-	} from '#lib/engine/taproom.js';
+	import { KIND_NAME, TILE_NAME, type PhaseName } from '#lib/engine/taproom.js';
 	import CardFace from './CardFace.svelte';
-	import Chip from './Chip.svelte';
+	import Amount from './Amount.svelte';
 	import Die from './Die.svelte';
-	import { RULES, bonusText } from './data.js';
+	import { RULES, STAFF_TEXT, TILE_TEXT, bonusText } from './data.js';
 	import { paint } from './paint.js';
 	import { PLAY_STEPS, SCORE_POINTS, type ScorePic } from './reference.js';
 	import { eveningTrack } from './track.js';
@@ -37,26 +31,6 @@
 			state: track[i]?.state
 		}))
 	);
-
-	const CARD_EFFECT: Record<Kind, string> = {
-		barback: '+1 Beer in Serve (no die)',
-		dishwasher: '+1 pip on a die (max 6)',
-		server: '+1 coloured die (max 3)',
-		table: '+1 table this evening',
-		brewer: '+1 Beer per Brewer die'
-	};
-
-	const TILE_UPGRADE: Record<Tile, string> = {
-		tables: '3 → 4 permanent tables (next turn)',
-		server: '+1 permanent coloured die (next turn)',
-		cashbox: 'Any die → 1 → 3 Thalers',
-		monk: 'Die 5 → 1 → 2 Monastery steps',
-		dishwasher: '+1 permanent +1 pip (next turn)',
-		safe: 'Keep 2 → 5 Thalers overnight',
-		barrel: 'Any die → 1 → 2 Beer',
-		brewer: 'Die 1/6 → 1 → 2 Beer (+1/Brewer)',
-		storage: 'Keep 2 → 5 Beer overnight'
-	};
 </script>
 
 {#snippet scoreArt(pic: ScorePic)}
@@ -91,31 +65,31 @@
 					<img class="moon-art" src={paint.moon()} alt="" />
 				{:else if i === 1}
 					<div class="fan">
-						<CardFace face={RULES.regular2} width={50} />
-						<CardFace face={RULES.noble.face} width={50} />
+						<CardFace face={RULES.regular2} width={74} />
+						<CardFace face={RULES.noble.face} width={74} />
 					</div>
 				{:else if i === 2}
 					<div class="dice-row">
-						<Die value={2} size={30} />
-						<Die value={5} size={30} />
-						<Die value={6} seat={0} size={30} />
+						<Die value={2} size={34} />
+						<Die value={5} size={34} />
+						<Die value={6} seat={0} size={34} />
 					</div>
 				{:else if i === 3}
 					<div class="dice-row">
-						<Die value={4} size={30} boost={1} />
-						<Die value={1} size={30} />
+						<Die value={4} size={34} boost={1} />
+						<Die value={1} size={34} />
 					</div>
 				{:else}
 					<div class="dice-row">
-						<Chip kind="thaler" n={4} size={28} />
-						<Chip kind="beer" n={3} size={28} />
+						<Amount of="thaler" n={4} size={30} />
+						<Amount of="beer" n={3} size={30} />
 					</div>
 				{/if}
 			{/snippet}
 		</StepCards>
 		<p class="note">
-			After <b>{RULES.turns} evenings</b>, every card in your deck and discard scores its points.
-			Ties go to most stored Thalers + Beer.
+			After <b>{RULES.turns} evenings</b>, every card you own scores its points. A tie goes to the
+			most Thalers and Beer kept.
 		</p>
 	</section>
 
@@ -135,7 +109,7 @@
 				<tr>
 					<th scope="col">Card</th>
 					<th scope="col">Cost</th>
-					<th scope="col">VP</th>
+					<th scope="col">Points</th>
 					<th scope="col">When drawn</th>
 				</tr>
 			</thead>
@@ -143,39 +117,38 @@
 				{#each RULES.tavern as t (t.kind)}
 					<tr>
 						<th scope="row">{KIND_NAME[t.kind]}</th>
-						<td class="num"><Chip kind="thaler" n={t.cost} size={22} /></td>
-						<td class="num"><Chip kind="vp" n={t.vp} size={22} /></td>
-						<td>{CARD_EFFECT[t.kind]}</td>
+						<td class="num"><Amount of="thaler" n={t.cost} size={22} /></td>
+						<td class="num"><Amount of="point" n={t.vp} size={22} /></td>
+						<td>{STAFF_TEXT[t.kind]}</td>
 					</tr>
 				{/each}
 			</tbody>
 		</table>
-		<p class="soft">
-			Buy at most 1 of each type per turn; bought cards go face down on top of your deck.
-		</p>
+		<p class="soft">One of each kind an evening. They go on top of your deck.</p>
 	</section>
 
 	<section>
-		<h3>Flip a tile</h3>
-		<p class="soft">Each paid flip also puts a 10 VP Noble face down on top of your deck.</p>
+		<h3>Improve a tile</h3>
+		<p class="soft">Each one you pay for also puts a Noble worth 10 points on top of your deck.</p>
 		<table class="ref-table">
 			<thead>
 				<tr>
 					<th scope="col">Tile</th>
 					<th scope="col">Cost</th>
-					<th scope="col">Upgrade</th>
-					<th scope="col">Special Offer</th>
+					<th scope="col">Then it</th>
+					<th scope="col">Cheaper by</th>
 				</tr>
 			</thead>
 			<tbody>
 				{#each RULES.tiles as t (t.tile)}
 					<tr>
 						<th scope="row">{TILE_NAME[t.tile]}</th>
-						<td class="num"><Chip kind="thaler" n={t.cost} size={22} /></td>
-						<td>{TILE_UPGRADE[t.tile]}</td>
+						<td class="num"><Amount of="thaler" n={t.cost} size={22} /></td>
+						<td>{TILE_TEXT[t.tile].better}</td>
 						<td>
 							{#if t.discount}
-								<span class="num">−{t.discount.each}</span> per drawn {KIND_NAME[t.discount.kind]}
+								<span class="num">−{t.discount.each}</span> for each {KIND_NAME[t.discount.kind]} card
+								drawn and given back
 							{:else}
 								<span class="soft">—</span>
 							{/if}
@@ -187,9 +160,9 @@
 	</section>
 
 	<section>
-		<h3>Nobles, Counter Guests &amp; Monastery</h3>
+		<h3>Nobles, Counter Guests and the Monastery</h3>
 		<p>
-			<b>Nobles (any time in Serve):</b>
+			<b>Nobles</b>, while you serve:
 			{#each RULES.nobleCosts as c, i (i)}
 				{#if i > 0}
 					·
@@ -197,8 +170,8 @@
 			{/each}
 		</p>
 		<p>
-			<b>Counter Guests:</b> spend 1 to redo Draw, or move +1 Monastery space in Serve.
-			<b>Overnight:</b> keep up to 2 Thalers &amp; 2 Beer (5 with Safe / Beer Storage).
+			<b>Counter Guests:</b> one leaves to draw your guests again, or to move 1 Monastery space.
+			<b>Overnight</b> you keep 2 Thalers and 2 Beer, 5 with the Safe or Beer Storage improved.
 		</p>
 		<ul class="plain milestones">
 			{#each RULES.monastery as b, n (n)}
@@ -216,7 +189,7 @@
 		max-width: 58em;
 	}
 	.moon-art {
-		height: 3.8rem;
+		height: 5.5rem;
 		width: auto;
 		filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.45));
 	}
@@ -226,7 +199,7 @@
 		justify-content: center;
 	}
 	.fan :global(.card + .card) {
-		margin-left: -0.9rem;
+		margin-left: -0.6rem;
 		transform: rotate(7deg);
 	}
 	.dice-row {

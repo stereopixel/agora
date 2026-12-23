@@ -60,7 +60,8 @@ A turn has seven phases, in order: A New Evening, B Guests Arrive, C Servers, D 
 Take the shown Tavern card; 2/3/4 Thalers; Monastery +1/+2; Service Denied (remove a Regular or Guest at one of your Tables that holds no die; it may be served first; the Table is not refilled); take a Noble.
 
 ## T11 Scoring
-After turn 8, add VP on every card in your deck and discard pile. Most VP wins; ties go to the most stored Thalers + Beer, then are shared.
+1. After turn 8, add VP on every card in your deck and discard pile. Most VP wins; ties go to the most stored Thalers + Beer, then are shared.
+2. Display only: every card a seat gains or loses is public, so the table shows each seat's points so far, and once the game is over each evening's points and what it earned. Nothing in the rules reads this.
 
 ## Data (UNVERIFIED items flagged)
 - Tavern cards VP: Barback 0, Dishwasher 1, Server 1, Table 2, Brewer 2.

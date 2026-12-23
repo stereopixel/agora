@@ -150,6 +150,7 @@ impl Taproom {
         }
         p.thalers += thalers;
         p.beer += beer;
+        self.tally.earn(seat, thalers, beer);
         self.advance(seat, steps)
     }
 
@@ -170,6 +171,7 @@ impl Taproom {
             Bonus::Card { kind } => self.take_card(seat, kind),
             Bonus::Thalers { n } => {
                 self.pl(seat).thalers += u16::from(n);
+                self.tally.earn(seat, u16::from(n), 0);
                 Ok(())
             }
             Bonus::Monk { n } => self.advance(seat, n),
@@ -209,6 +211,9 @@ impl Taproom {
             .ok_or_else(|| err("empty_table", "no guest there"))?;
         for c in seated.cards {
             self.zones.move_card(c, Zone::Play(seat), Zone::Box)?;
+        }
+        if let Some(w) = self.tally.of(seat) {
+            w.guests -= u16::from(cards::vp(seated.face)); // a Regular is worth 0
         }
         self.pl(seat).denied -= 1;
         Ok(())
@@ -268,6 +273,9 @@ impl Taproom {
                 self.zones.move_card(c, Zone::Play(seat), Zone::Supply(kind))?;
             }
             self.pl(seat).drawn[kind.idx()] -= returns;
+            if let Some(w) = self.tally.of(seat) {
+                w.staff -= u16::from(kind.vp()) * u16::from(returns);
+            }
         }
         let p = self.pl(seat);
         p.thalers -= cost;
@@ -300,6 +308,9 @@ impl Taproom {
         let p = self.pl(seat);
         p.beer -= u16::from(def.cost);
         p.recruited = true;
+        if let Some(w) = self.tally.of(seat) {
+            w.guests += u16::from(def.vp);
+        }
         if cheap {
             if self.zones.is_empty(Zone::Pile3) {
                 self.deal_display(ctx)?;

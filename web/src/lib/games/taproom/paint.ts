@@ -10,6 +10,9 @@ import type { Bonus } from './data.js';
 const url = (file: string, root = artRoot('taproom')) => `${root}/${file}${artVersion(root)}`;
 
 export const paint = {
+	/** A sprite by name, in a seat's colour where it has one (`symbols.ts`). */
+	file: (id: string, seat: number | null = null, root?: string) =>
+		url(id === 'monk' && seat !== null ? `monk.seat-${seat % 8}.webp` : `${id}.webp`, root),
 	floor: (root?: string) => url('floor.webp', root),
 	surround: (root?: string) => url('surround.webp', root),
 	monastery: (root?: string) => url('monastery.webp', root),

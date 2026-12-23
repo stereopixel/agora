@@ -1,61 +1,74 @@
 import { describe, expect, test } from 'bun:test';
-import type { PublicView } from '#lib/engine/taproom.js';
-import { myTurnText, oppStatus, promptHint, promptSteps, type Ctx } from './words.js';
+import views from '#lib/design/taproom-views.json';
+import type { Action, PublicView } from '#lib/engine/taproom.js';
+import { affordable, headline, hint, poolText, seatStatus, type Ctx } from './words.js';
 
-const pub = (over: Partial<PublicView>): PublicView =>
-	({
-		phase: 'plan',
-		turn: 3,
-		players: [{ denied: 0 }, { denied: 0 }],
-		picked: [false, true],
-		ready: [true, false],
-		chosen: [false, false],
-		serving: 1,
-		...over
-	}) as unknown as PublicView;
+function ctx(k: keyof typeof views, o: Partial<Ctx> = {}): Ctx {
+	const v = views[k] as unknown as { public: PublicView; legal: Action[] };
+	return {
+		pub: v.public,
+		me: 0,
+		legal: v.legal,
+		busy: false,
+		myMove: v.legal.length > 0,
+		die: null,
+		aiming: false,
+		pick: null,
+		staged: null,
+		ways: null,
+		collecting: false,
+		others: 'Ada',
+		name: (s) => ['You', 'Ada', 'Basil', 'Cleo'][s],
+		...o
+	};
+}
 
-const ctx = (p: PublicView, over: Partial<Ctx> = {}): Ctx => ({
-	pub: p,
-	me: 0,
-	busy: false,
-	mode: null,
-	staged: false,
-	holding: false,
-	picked: false,
-	myMove: true,
-	name: (s) => `P${s}`,
-	...over
+describe('the bar', () => {
+	test('each phase asks one thing', () => {
+		expect(headline(ctx('bonus'))).toBe('Pick your bonus');
+		expect(headline(ctx('free'))).toBe('Improve a tile for free');
+		expect(headline(ctx('draw'))).toBe('Keep them?');
+		expect(headline(ctx('draft'))).toBe('Pick a die');
+		expect(headline(ctx('draft', { pick: 0 }))).toMatch(/^Take the \d\?$/);
+		expect(headline(ctx('plan'))).toMatch(/^\d dice to place$/);
+		expect(headline(ctx('plan', { die: 1 }))).toBe('Where does it go?');
+		expect(headline(ctx('plan', { aiming: true }))).toBe('Which die goes there?');
+		expect(headline(ctx('serve'))).toMatch(/^Collect \d dice$/);
+		expect(headline(ctx('spend'))).toBe('Time to spend');
+		expect(headline(ctx('denied'))).toBe('Send a guest away?');
+	});
+	test('before you close it says what you would lose', () => {
+		expect(hint(ctx('spend'))).toMatch(
+			/You can afford .*Closing loses \d+ Thalers? and \d+ Beer\./
+		);
+	});
+	test('a waiting move says what it is and does', () => {
+		const staged = {
+			text: 'Buy a Server?',
+			sub: 'It goes on top of your deck.',
+			label: 'Pay 4 Thalers',
+			action: { type: 'buy', kind: 'server' } as Action,
+			from: 'staff:server'
+		};
+		expect(headline(ctx('spend', { staged }))).toBe('Buy a Server?');
+		expect(hint(ctx('spend', { staged }))).toBe('It goes on top of your deck.');
+	});
+	test('every headline and hint is short enough for a phone', () => {
+		for (const k of Object.keys(views) as (keyof typeof views)[]) {
+			if (k === 'finished') continue;
+			expect(headline(ctx(k)).length).toBeLessThanOrEqual(36);
+			expect(hint(ctx(k)).length).toBeLessThanOrEqual(110);
+		}
+	});
 });
 
-describe('words', () => {
-	test('your headline follows the phase and what you hold', () => {
-		expect(myTurnText(ctx(pub({})))).toBe('Plan your dice');
-		expect(myTurnText(ctx(pub({}), { holding: true }))).toBe('Where does it go?');
-		expect(myTurnText(ctx(pub({ phase: 'draft' }), { picked: true }))).toBe('Take this die');
-		expect(myTurnText(ctx(pub({ phase: 'bonus', turn: 8 })))).toBe('Flip any tile for free');
-		expect(myTurnText(ctx(pub({ phase: 'serve' }), { staged: true }))).toBe('Confirm your move');
-	});
-	test('Service Denied is called out', () => {
-		const p = pub({ phase: 'serve' });
-		p.players[0].denied = 1;
-		expect(myTurnText(ctx(p))).toContain('Service Denied');
-	});
-	test('hints name the mode in hand', () => {
-		const p = pub({ phase: 'serve' });
-		expect(promptHint(ctx(p, { mode: 'buy' }))).toContain('Tavern card');
-		expect(promptHint(ctx(p, { busy: true }))).toBe('');
-	});
-	test('steps mark where the evening is', () => {
-		const s = promptSteps(pub({ phase: 'plan' }));
-		expect(s.map((x) => x.label)).toEqual(['Bonus', 'Draw', 'Dice', 'Plan', 'Serve']);
-		expect(s.find((x) => x.now)?.label).toBe('Plan');
-		expect(s.filter((x) => x.done).length).toBe(3);
-		expect(promptSteps(pub({ phase: 'over' }))).toEqual([]);
-	});
-	test('other seats say what they are doing', () => {
-		expect(oppStatus(pub({}), 0, [])).toBe('Ready');
-		expect(oppStatus(pub({}), 1, [])).toBe('Planning');
-		expect(oppStatus(pub({ phase: 'draft' }), 1, [])).toBe('Picked');
-		expect(oppStatus(pub({ phase: 'serve' }), 1, [])).toBe('Serving');
-	});
+test('pools and prices read as words', () => {
+	expect(poolText(1, 3)).toBe('1 Thaler and 3 Beer');
+	expect(affordable([{ type: 'nobles', count: 1 }])).toEqual(['a Noble']);
+});
+
+test('what another player is doing', () => {
+	const pub = views.waiting.public as unknown as PublicView;
+	expect(seatStatus(pub, 1, [1])).toBe('Serving');
+	expect(seatStatus(pub, 2, [1])).toBeNull();
 });

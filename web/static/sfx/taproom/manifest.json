@@ -1,0 +1,69 @@
+{
+	"pack": "taproom",
+	"files": {
+		"ogg": "taproom.ogg",
+		"mp3": "taproom.mp3"
+	},
+	"sprites": {
+		"taproom.evening": {
+			"start": 0.12,
+			"dur": 2.7378
+		},
+		"taproom.guest#1": {
+			"start": 2.9778,
+			"dur": 0.7648
+		},
+		"taproom.guest#2": {
+			"start": 3.8625,
+			"dur": 0.6116
+		},
+		"taproom.pick": {
+			"start": 4.5941,
+			"dur": 0.4633
+		},
+		"taproom.place": {
+			"start": 5.1774,
+			"dur": 0.5881
+		},
+		"taproom.door": {
+			"start": 5.8855,
+			"dur": 1.5483
+		},
+		"taproom.coin": {
+			"start": 7.5538,
+			"dur": 0.4084
+		},
+		"taproom.beer": {
+			"start": 8.0822,
+			"dur": 0.6055
+		},
+		"taproom.step#1": {
+			"start": 8.8077,
+			"dur": 0.6768
+		},
+		"taproom.step#2": {
+			"start": 9.6044,
+			"dur": 0.652
+		},
+		"taproom.bell": {
+			"start": 10.3765,
+			"dur": 0.9828
+		},
+		"taproom.card": {
+			"start": 11.4792,
+			"dur": 0.6706
+		},
+		"taproom.noble": {
+			"start": 12.2699,
+			"dur": 1.1042
+		},
+		"taproom.build": {
+			"start": 13.494,
+			"dur": 0.9667
+		},
+		"taproom.spill": {
+			"start": 14.5808,
+			"dur": 1.05
+		}
+	}
+}

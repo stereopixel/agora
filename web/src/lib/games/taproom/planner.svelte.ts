@@ -1,15 +1,13 @@
 /**
- * Everything a Taproom player does at the table, as taps: pick a die from the coaster, tap a
- * loose die and then a space, tap a placed die to take it back or to collect, or choose what to
- * buy with a mode (Buy, Recruit, Flip, Nobles). Moves that spend things wait for one confirm
- * (`prefs.confirmMoves`). What is allowed always comes from the engine's legal moves (`plan.ts`).
+ * What a Taproom player has in hand at the table: the coaster die looked at, the die (or the place)
+ * tapped first, the move waiting for its confirm, and "Collect all" running. What is allowed
+ * always comes from the engine's legal moves (`plan.ts`); what is marked, from `marks.ts`.
  */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
-import { paint } from './paint.js';
 import { prefs } from '#lib/prefs.svelte.js';
 import {
 	KIND_NAME,
 	TILE_NAME,
+	sameSpace,
 	type Action,
 	type Die,
 	type Kind,
@@ -17,14 +15,31 @@ import {
 	type Space,
 	type Tile
 } from '#lib/engine/taproom.js';
-import { RULES, guestOf, seatedOf, tileOf } from './data.js';
-import { buyable, canPlace, canRemove, ofType, upgradable, upgradesFor, whyNot } from './plan.js';
+import { RULES, TILE_TEXT, TURN_TRACK, guestOf, tavernOf } from './data.js';
+import { marksFor } from './marks.js';
+import {
+	buyable,
+	canPlace,
+	diceAt,
+	dieFor,
+	improveCost,
+	nextToCollect,
+	ofType,
+	upgradesFor,
+	worthImproving
+} from './plan.js';
 
-export type Mode = 'buy' | 'recruit' | 'upgrade' | 'nobles';
-
-export interface Draft {
+/** A move waiting for its confirm: what it is, its button, and where it was pressed. */
+export interface Staged {
+	/** The bar's headline: "Buy a Server?" */
 	text: string;
+	/** What it does, under it. */
+	sub?: string;
+	/** The button: "Pay 4 Thalers". */
+	label: string;
 	action: Action;
+	/** The row, tile or table it belongs to, drawn pressed (`staff:server`, `tile:safe`). */
+	from: string;
 }
 
 interface Inputs {
@@ -32,27 +47,44 @@ interface Inputs {
 	legal: () => Action[];
 	me: () => number;
 	busy: () => boolean;
+	/** Something is still being told: "Collect all" waits for it. */
+	telling: () => boolean;
 	play: (a: Action) => Promise<unknown> | void;
 }
 
-/** Thalers to flip `tile` with `returns` Tavern cards given back (T5.3), never below 0. */
-export function flipCost(tile: Tile, returns: number): number {
-	const t = tileOf(tile);
-	return Math.max(0, t.cost - (t.discount?.each ?? 0) * returns);
-}
-
 export class Planner {
-	/** A loose die picked up, waiting for its space. */
-	selected = $state<number | null>(null);
-	/** The coaster die picked, waiting for the Take button. */
+	/** A loose die picked up, waiting for its place. */
+	die = $state<number | null>(null);
+	/** A place tapped first, waiting for its die. */
+	aim = $state<Space | null>(null);
+	/** The coaster die looked at, waiting for Take. */
 	pick = $state<number | null>(null);
-	mode = $state<Mode | null>(null);
-	/** One move waiting for its confirm. */
-	draft = $state<Draft | null>(null);
-	/** Several ways to do the same (flip with or without returns, how many Nobles). */
-	choices = $state<Draft[] | null>(null);
+	staged = $state<Staged | null>(null);
+	/** Two ways to pay for the same improvement (T5.3). */
+	ways = $state<Staged[] | null>(null);
+	collecting = $state(false);
+	/** While serving: placed dice may still change places (T2, phase E). */
+	moving = $state(false);
+	/** "Collect all" stopped once for these this turn: it doesn't stop twice. */
+	#asked = false;
 
-	constructor(private o: Inputs) {}
+	constructor(private o: Inputs) {
+		$effect(() => {
+			if (!this.collecting || !this.myMove || this.o.telling()) return;
+			const p = this.mine;
+			const next = p && nextToCollect(this.legal, p);
+			if (!p || !next || p.denied > 0) {
+				this.collecting = false;
+				return;
+			}
+			if (!this.#asked && worthImproving(this.legal, p).length) {
+				this.#asked = true;
+				this.collecting = false;
+				return;
+			}
+			void this.o.play({ type: 'remove', die: next.id });
+		});
+	}
 
 	get legal(): Action[] {
 		return this.o.legal();
@@ -60,280 +92,222 @@ export class Planner {
 	get myMove(): boolean {
 		return this.legal.length > 0 && !this.o.busy();
 	}
-	private get mine() {
+	get mine() {
 		const pub = this.o.pub();
-		return pub ? pub.players[this.o.me()] : null;
+		return pub ? (pub.players[this.o.me()] ?? null) : null;
 	}
-	/** True during your Serve turn when no die is picked up and no confirm/mode is open. */
-	get canDirectTap(): boolean {
+	get phase() {
+		return this.o.pub()?.phase ?? null;
+	}
+	/** Taps put dice down and pick them up: planning, or moving them while serving. */
+	get placing(): boolean {
+		return this.phase === 'plan' || (this.phase === 'serve' && this.moving);
+	}
+	/** Dice are down that you could still move before collecting them. */
+	get canMove(): boolean {
+		return this.myMove && this.phase === 'serve' && !!this.mine?.dice.length;
+	}
+	/** You're serving and free to spend. */
+	get spending(): boolean {
+		return this.myMove && this.phase === 'serve' && !this.collecting && !this.mine?.denied;
+	}
+	get marks() {
 		const pub = this.o.pub();
-		const p = this.mine;
-		return (
-			this.myMove &&
-			pub?.phase === 'serve' &&
-			pub.serving === this.o.me() &&
-			this.selected === null &&
-			this.draft === null &&
-			this.choices === null &&
-			this.mode === null &&
-			(p?.denied ?? 0) === 0
+		return marksFor(
+			pub ?? ({ players: [] } as unknown as PublicView),
+			this.o.me(),
+			this.myMove ? this.legal : [],
+			{ die: this.die, aim: this.aim, pick: this.pick }
 		);
 	}
-	/** Dishwasher +1 steps needed to place a die of `value` on `space` for your tavern. */
-	boostNeeded(space: Space, value: number): number {
-		const p = this.mine;
-		if (!p) return 0;
-		switch (space.type) {
-			case 'table': {
-				const t = p.tables[space.index];
-				const s = t ? seatedOf(t.face) : null;
-				return s && value < s.die ? s.die - value : 0;
-			}
-			case 'brewer':
-				return value === 1 || value === 6 ? 0 : 6 - value;
-			case 'monk':
-				return value < 5 ? 5 - value : 0;
-			default:
-				return 0;
-		}
-	}
-	/** Dishwasher +1 steps still unspent by your currently placed dice. */
-	get remainingBoosts(): number {
-		const p = this.mine;
-		if (!p) return 0;
-		let used = 0;
-		for (const d of p.dice) {
-			if (d.at) used += this.boostNeeded(d.at, d.value);
-		}
-		return Math.max(0, p.dishCap - used);
+	/** Tiles worth improving before the dice on them are collected. */
+	get improveFirst(): Tile[] {
+		return this.spending && this.mine ? worthImproving(this.legal, this.mine) : [];
 	}
 
 	clear() {
-		this.selected = null;
+		this.die = null;
+		this.aim = null;
 		this.pick = null;
-		this.mode = null;
-		this.draft = null;
-		this.choices = null;
+		this.staged = null;
+		this.ways = null;
+	}
+	/** A new phase or evening: nothing in hand, nothing asked. */
+	reset() {
+		this.clear();
+		this.collecting = false;
+		this.moving = false;
+		this.#asked = false;
 	}
 
-	/** Sends a move now. */
 	send(a: Action) {
 		this.clear();
 		void this.o.play(a);
 	}
-
-	/** Sends it, or holds it for the confirm button. */
-	private stage(text: string, action: Action) {
-		if (prefs.confirmMoves) {
-			this.selected = null;
-			this.choices = null;
-			this.draft = { text, action };
-		} else this.send(action);
+	private stage(s: Staged) {
+		if (this.staged?.from === s.from && this.staged.label === s.label) return this.cancel();
+		if (!prefs.confirmMoves) return this.send(s.action);
+		this.clear();
+		this.staged = s;
 	}
-
 	confirm() {
-		if (this.draft) this.send(this.draft.action);
+		if (this.staged) this.send(this.staged.action);
 	}
 	cancel() {
-		this.draft = null;
-		this.choices = null;
-		this.mode = null;
+		this.staged = null;
+		this.ways = null;
 	}
 
 	// ---- dice ----------------------------------------------------------------------------
 
-	tapLoose(d: Die) {
-		if (!this.myMove || this.mode) return;
-		this.selected = this.selected === d.id ? null : d.id;
-	}
-
-	/** A die on a space: back to the tray while planning; collected while serving. */
-	tapPlaced(d: Die) {
-		if (!this.myMove) return;
-		const pub = this.o.pub();
-		if (pub?.phase === 'plan') this.send({ type: 'unplace', die: d.id });
-		else if (canRemove(this.legal, d.id)) this.send({ type: 'remove', die: d.id });
-	}
-
-	tapSpace(space: Space) {
-		if (this.selected === null || !canPlace(this.legal, this.selected, space)) return;
-		const die = this.selected;
-		this.selected = null;
-		void this.o.play({ type: 'place', die, space });
-	}
-
 	tapCoaster(i: number) {
 		if (this.myMove) this.pick = this.pick === i ? null : i;
 	}
-	takePick() {
+	take() {
 		if (this.pick !== null) this.send({ type: 'pick', index: this.pick });
 	}
-
-	// ---- buying --------------------------------------------------------------------------
-
-	toggle(mode: Mode) {
-		this.selected = null;
-		this.draft = null;
-		this.choices = null;
-		this.mode = this.mode === mode ? null : mode;
-		if (this.mode === 'nobles') this.offerNobles();
+	tapDie(d: Die) {
+		if (!this.myMove || (this.phase !== 'plan' && this.phase !== 'serve')) return;
+		const aim = this.aim;
+		if (aim && canPlace(this.legal, d.id, aim)) return this.place(d.id, aim);
+		this.aim = null;
+		this.die = this.die === d.id ? null : d.id;
+	}
+	private place(die: number, space: Space) {
+		this.clear();
+		void this.o.play({ type: 'place', die, space });
 	}
 
-	private offerNobles() {
-		this.choices = ofType(this.legal, 'nobles').map((a) => ({
-			action: a,
-			text: `${a.count} ${a.count === 1 ? 'Noble' : 'Nobles'} for ${RULES.nobleCosts[a.count - 1]} Beer`
-		}));
-	}
-
-	tapKind(kind: Kind) {
-		if ((this.mode !== 'buy' && !this.canDirectTap) || !buyable(this.legal).includes(kind)) return;
-		const cost = RULES.tavern.find((t) => t.kind === kind)?.cost ?? 0;
-		this.stage(`Buy a ${KIND_NAME[kind]} for ${cost} Thalers`, { type: 'buy', kind });
-	}
-
-	tapGuest(card: number, face: number | null) {
-		if (
-			(this.mode !== 'recruit' && !this.canDirectTap) ||
-			!ofType(this.legal, 'recruit').some((a) => a.card === card)
-		) {
+	/** A table or a tile that takes dice: puts the die down, takes it back, or collects it. */
+	tapSpace(space: Space) {
+		const p = this.mine;
+		if (!this.myMove || !p) return;
+		if (this.placing || this.die !== null) {
+			if (this.die !== null && canPlace(this.legal, this.die, space))
+				return this.place(this.die, space);
+			const there = diceAt(p, space).at(-1);
+			const many = space.type === 'brewer' || space.type === 'monk';
+			const fit = this.die === null ? dieFor(this.legal, p, space) : null;
+			// a place for many dice takes another before it gives one back
+			if (fit && (!there || many)) return this.place(fit.id, space);
+			if (there) return this.send({ type: 'unplace', die: there.id });
+			this.die = null;
+			const again = this.aim && sameSpace(this.aim, space);
+			const any = ofType(this.legal, 'place').some((a) => sameSpace(a.space, space));
+			this.aim = again || !any ? null : space;
 			return;
 		}
-		const g = guestOf(face);
-		this.stage(`Recruit this Guest for ${g?.cost ?? '?'} Beer`, { type: 'recruit', card });
+		if (this.phase !== 'serve') return;
+		if (space.type === 'table' && ofType(this.legal, 'deny').some((a) => a.table === space.index)) {
+			return this.stage({
+				text: 'Send this guest away for good?',
+				sub: 'The card leaves your deck, and its points with it.',
+				label: 'Send away',
+				action: { type: 'deny', table: space.index },
+				from: `table:${space.index}`
+			});
+		}
+		const there = diceAt(p, space)[0];
+		if (there && ofType(this.legal, 'remove').some((a) => a.die === there.id))
+			this.send({ type: 'remove', die: there.id });
 	}
 
-	tapTile(tile: Tile) {
-		if (this.mode !== 'upgrade' && !this.canDirectTap) return;
-		const ways = upgradesFor(this.legal, tile);
-		const opts = ways.map((a) => ({
-			action: a as Action,
-			text:
-				a.returns > 0
-					? `Flip the ${TILE_NAME[tile]}: give back ${a.returns} drawn card${a.returns > 1 ? 's' : ''}, pay ${flipCost(tile, a.returns)}`
-					: `Flip the ${TILE_NAME[tile]} for ${flipCost(tile, 0)} Thalers`
-		}));
-		if (opts.length === 1) this.stage(opts[0].text, opts[0].action);
-		else if (opts.length) this.choices = opts;
+	collectAll() {
+		this.clear();
+		this.moving = false;
+		this.collecting = true;
 	}
 
-	choose(c: Draft) {
-		this.stage(c.text, c.action);
+	// ---- spending ------------------------------------------------------------------------
+
+	buy(kind: Kind) {
+		if (!this.spending || !buyable(this.legal).includes(kind)) return;
+		this.stage({
+			text: `Buy a ${KIND_NAME[kind]}?`,
+			sub: 'On top of your deck: you draw it next.',
+			label: `Pay ${tavernOf(kind).cost} Thalers`,
+			action: { type: 'buy', kind },
+			from: `staff:${kind}`
+		});
+	}
+
+	recruit(card: number, face: number | null) {
+		if (!this.spending || !ofType(this.legal, 'recruit').some((a) => a.card === card)) return;
+		this.stage({
+			text: 'Win them over?',
+			sub: 'On top of your deck: they visit next.',
+			label: `Pay ${guestOf(face)?.cost ?? ''} Beer`,
+			action: { type: 'recruit', card },
+			from: `guest:${card}`
+		});
+	}
+
+	nobles(count: number) {
+		if (!this.spending || !ofType(this.legal, 'nobles').some((a) => a.count === count)) return;
+		this.stage({
+			text: count === 1 ? 'Win over a Noble?' : `Win over ${count} Nobles?`,
+			sub: `${count * RULES.noble.vp} points, on top of your deck.`,
+			label: `Pay ${RULES.nobleCosts[count - 1]} Beer`,
+			action: { type: 'nobles', count },
+			from: `noble:${count}`
+		});
 	}
 
 	useCounter() {
-		this.stage('Spend a Counter Guest to move 1 space', { type: 'counter' });
+		if (!this.spending || !ofType(this.legal, 'counter').length) return;
+		this.stage({
+			text: 'Move 1 space along the Monastery?',
+			sub: 'One of your Counter Guests leaves.',
+			label: 'Use a Counter Guest',
+			action: { type: 'counter' },
+			from: 'counter'
+		});
 	}
 
-	// ---- the bar of what a turn offers ---------------------------------------------------
-
-	get tiles(): ActionItem[] {
-		const pub = this.o.pub();
-		const p = this.mine;
-		const serving = !!pub && pub.phase === 'serve' && pub.serving === this.o.me();
-		const off = (why: string) => (serving && this.myMove ? null : why);
-		const idle = serving ? 'Not now' : 'Only while you serve';
-		if (!pub || !p) return [];
-		const act = (
-			id: string,
-			label: string,
-			why: string | null,
-			extra: Omit<ActionItem, 'id' | 'label' | 'why'>
-		): ActionItem => ({
-			id,
-			label,
-			why: off(idle) ?? why,
-			...extra
+	improve(tile: Tile) {
+		const from = `tile:${tile}`;
+		if (this.staged?.from === from || this.ways?.[0].from === from) return this.cancel();
+		const gain = TILE_TEXT[tile].better;
+		if (this.phase === 'bonus') {
+			if (!ofType(this.legal, 'freeUpgrade').some((a) => a.tile === tile)) return;
+			return this.stage({
+				text: `Improve the ${TILE_NAME[tile]} for free?`,
+				sub: `${gain}.`,
+				label: 'Improve it',
+				action: { type: 'freeUpgrade', tile },
+				from
+			});
+		}
+		if (!this.spending) return;
+		const ways = upgradesFor(this.legal, tile).map((action): Staged => {
+			const cost = improveCost(tile, action.returns);
+			return {
+				text: `Improve the ${TILE_NAME[tile]}?`,
+				sub: `${gain}, and a Noble (${RULES.noble.vp} points) joins your deck.`,
+				label: action.returns
+					? `Pay ${cost}, give back ${action.returns} card${action.returns > 1 ? 's' : ''}`
+					: `Pay ${cost} Thalers`,
+				action,
+				from
+			};
 		});
-		const legal = this.legal;
-		return [
-			act(
-				'buy',
-				'Buy a card',
-				buyable(legal).length ? null : p.bought.every(Boolean) ? 'All bought' : 'Need more Thalers',
-				{
-					art: paint.card({ kind: 'brewer' }),
-					tokens: [
-						{
-							id: 'thaler',
-							img: paint.chip('thaler'),
-							label: 'Thalers',
-							need: 3,
-							have: p.thalers,
-							lacking: buyable(legal).length === 0 && !p.bought.every(Boolean),
-							shape: 'plain'
-						}
-					],
-					on: this.mode === 'buy',
-					onclick: () => this.toggle('buy')
-				}
-			),
-			act(
-				'recruit',
-				'Recruit Guest',
-				p.recruited
-					? 'One a turn'
-					: ofType(legal, 'recruit').length
-						? null
-						: (whyNot(p.beer, 3, 'Beer') ?? 'Nothing you can afford'),
-				{
-					art: paint.card({ type: 'guest', cost: 3 }),
-					tokens: [
-						{
-							id: 'beer',
-							img: paint.chip('beer'),
-							label: 'Beer',
-							need: 3,
-							have: p.beer,
-							lacking: !p.recruited && ofType(legal, 'recruit').length === 0,
-							shape: 'plain'
-						}
-					],
-					on: this.mode === 'recruit',
-					onclick: () => this.toggle('recruit')
-				}
-			),
-			act('upgrade', 'Flip a tile', upgradable(legal).length ? null : 'Need more Thalers', {
-				art: paint.tile('bartender', true) ?? undefined,
-				tokens: [
-					{
-						id: 'thaler',
-						img: paint.chip('thaler'),
-						label: 'Thalers',
-						need: 5,
-						have: p.thalers,
-						lacking: upgradable(legal).length === 0,
-						shape: 'plain'
-					}
-				],
-				on: this.mode === 'upgrade',
-				onclick: () => this.toggle('upgrade')
-			}),
-			act(
-				'nobles',
-				'Recruit Noble',
-				ofType(legal, 'nobles').length ? null : whyNot(p.beer, 9, 'Beer'),
-				{
-					art: paint.card({ type: 'noble' }),
-					tokens: [
-						{
-							id: 'beer',
-							img: paint.chip('beer'),
-							label: 'Beer',
-							need: 9,
-							have: p.beer,
-							shape: 'plain'
-						}
-					],
-					on: this.mode === 'nobles',
-					onclick: () => this.toggle('nobles')
-				}
-			),
-			act('counter', 'Counter Guest', p.counterGuests > 0 ? null : 'None left', {
-				art: paint.counterGuest(),
-				note: `${p.counterGuests} left`,
-				onclick: () => this.useCounter()
-			})
-		];
+		if (ways.length === 1) this.stage(ways[0]);
+		else if (ways.length) {
+			this.clear();
+			this.ways = ways;
+		}
+	}
+
+	/** Evening 2, 3, 5 or 7's choice. */
+	choose(option: number) {
+		const text = TURN_TRACK[(this.o.pub()?.turn ?? 1) - 1]?.options?.[option];
+		if (!text || !this.myMove) return;
+		this.stage({
+			text: `${text}?`,
+			sub: TURN_TRACK[(this.o.pub()?.turn ?? 1) - 1].why?.[option],
+			label: 'Take it',
+			action: { type: 'choose', option },
+			from: `bonus:${option}`
+		});
 	}
 }

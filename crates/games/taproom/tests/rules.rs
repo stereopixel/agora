@@ -482,3 +482,57 @@ fn a_full_tie_is_shared() {
     let out = t.g.outcome().expect("outcome");
     assert!(out.0.iter().all(|p| p.rank == 1));
 }
+
+#[test]
+fn points_so_far_follow_every_card_gained_or_lost() {
+    // T11.2: counted as cards change hands, never by looking into a deck.
+    let mut t = T::two();
+    let worth = |t: &T, s: Seat| t.g.worth(s);
+    assert_eq!(worth(&t, 0).total(), 5, "a Server, a Table and a Brewer");
+    t.draft();
+    t.ready_all();
+    let p = &mut t.g.players[0];
+    (p.thalers, p.beer) = (60, 60);
+    t.ok(0, Action::Buy { kind: Kind::Brewer });
+    assert_eq!(worth(&t, 0).staff, 7);
+    t.ok(0, Action::Nobles { count: 2 });
+    t.ok(0, Action::Upgrade { tile: Tile::Safe, returns: 0 });
+    assert_eq!(worth(&t, 0).nobles, 30, "an improved tile brings a Noble too");
+    t.ok(0, Action::Upgrade { tile: Tile::Server, returns: 1 });
+    assert_eq!(worth(&t, 0).staff, 6, "the Server given back is worth 1");
+    assert_eq!(worth(&t, 0).nobles, 40);
+    let card = t.g.zones.cards(Zone::Display)[0];
+    let def = cards::guest_def(t.faces[card.index()]).expect("a guest");
+    t.ok(0, Action::Recruit { card });
+    assert!(worth(&t, 0).guests >= u16::from(def.vp));
+    assert_eq!(worth(&t, 1).total(), 5, "nobody else's moved");
+}
+
+#[test]
+fn a_finished_game_says_how_each_evening_went() {
+    // T11.2: only once it is over; the last evening's points are the final score.
+    let mut t = T::two();
+    let pk = |t: &T| t.g.public_view(&t.pk);
+    assert!(pk(&t).tally.is_none());
+    t.skip_to(9);
+    let v = pk(&t);
+    let tally = v.tally.expect("the game is over");
+    assert_eq!(tally.evenings.len(), 8);
+    let last = tally.evenings.last().expect("evenings");
+    assert_eq!(last.points, t.g.scores);
+    assert!(tally.evenings.windows(2).all(|w| w[0].points[0] <= w[1].points[0]));
+}
+
+#[test]
+fn an_evenings_earnings_are_counted() {
+    // T11.2: what the dice and bonuses paid, not what was kept or spent.
+    let mut t = T::two();
+    t.draft();
+    t.place(0, 6, Space::Brewer);
+    t.place(0, 5, Space::Cashbox);
+    t.ready_all();
+    t.remove(0, 6, Space::Brewer);
+    t.remove(0, 5, Space::Cashbox);
+    t.ok(0, Action::Done);
+    assert_eq!(t.g.earned(0), (1, 2));
+}

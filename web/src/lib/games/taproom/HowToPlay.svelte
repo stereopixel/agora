@@ -1,14 +1,13 @@
 <!--
-	Taproom's Learn page (M16 rulebook): each rule short with pictures from the game, easy-to-miss
-	rules in `Callout`, worked math in `Example`, and the full Moon table in `<details>`.
-	Verified against `crates/games/taproom/RULES.md` and `rules.json`.
+	Taproom's Learn page: each rule short, in the order an evening asks for it, with the cards and dice
+	of the game beside it. The spec is `crates/games/taproom/RULES.md`; numbers come from `rules.json`.
 -->
 <script lang="ts">
 	import Rule from '#lib/design/rulebook/Rule.svelte';
 	import Callout from '#lib/design/rulebook/Callout.svelte';
 	import Example from '#lib/design/rulebook/Example.svelte';
 	import CardFace from './CardFace.svelte';
-	import Chip from './Chip.svelte';
+	import Amount from './Amount.svelte';
 	import Die from './Die.svelte';
 	import { RULES, TURN_TRACK } from './data.js';
 	import { paint } from './paint.js';
@@ -18,10 +17,7 @@
 </script>
 
 <div class="rules tp-learn" style:--tp-rules-floor={cssUrl(paint.floor(art()))}>
-	<Rule
-		title="The goal"
-		lead="Run the best tavern over {RULES.turns} evenings and score the most points."
-	>
+	<Rule title="The goal" lead="{RULES.turns} evenings, then the most points in your deck wins.">
 		{#snippet art()}
 			<div class="fan">
 				<CardFace face={RULES.noble.face} width={54} />
@@ -29,60 +25,53 @@
 			</div>
 		{/snippet}
 		<p>
-			Each player starts with 3 tables and a 10-card deck: 7 Regulars (three “1”s, four “2”s), 1
-			Server, 1 Table and 1 Brewer. Over {RULES.turns} evenings, earn <b>Thalers</b> and
-			<b>Beer</b> to upgrade your tavern and recruit better cards.
+			You start with 3 tables and 10 cards: 7 Regulars, a Server, a Table and a Brewer. Guests pay
+			<b>Thalers</b>, barrels pour <b>Beer</b>, and both buy better cards. At the end every card you
+			own scores the points on it.
 		</p>
-		<p class="soft">
-			After evening {RULES.turns}, add the points on every card in your deck and discard pile. Ties
-			go to the most stored Thalers + Beer, then are shared.
-		</p>
+		<p class="soft">A tie goes to whoever kept the most Thalers and Beer together.</p>
 	</Rule>
 
 	<Rule
-		title="Bonus & Draw"
-		lead="Move the Moon for the evening bonus, then fill every table from your deck."
+		title="The guests arrive"
+		lead="The Moon gives everyone something, then your deck fills your tables."
 	>
 		{#snippet art()}
 			<div class="fan">
-				<CardFace face={RULES.regular2} width={52} />
-				<CardFace kind="table" width={52} />
-				<CardFace face={RULES.noble.face} width={52} />
+				<CardFace face={RULES.regular2} width={54} />
+				<CardFace kind="table" width={54} />
+				<CardFace face={RULES.noble.face} width={54} />
 			</div>
 		{/snippet}
 		<p>
-			First, everyone takes the current evening's Moon bonus. Then everyone flips cards from their
-			deck at once until every table is occupied. Regulars, Guests and Nobles take free tables left
-			to right; Tavern cards go beside their tiles—a drawn <b>Table</b> adds a seat this turn.
+			Cards turn up from your deck until every table has a guest. Staff among them work for you
+			tonight; a <b>Table</b> card adds a table. When the deck runs out, your used cards are shuffled
+			into a new one.
 		</p>
 		<p>
-			When your deck runs out, shuffle your discard pile into a new deck. Bought or earned cards go
-			face down on <b>top</b> of your deck so you draw them next evening.
+			Don't like them? A <b>Counter Guest</b> leaves, and you put everything back and draw again.
 		</p>
 		<Callout kind="careful">
-			<p>
-				<b>Nobles share one table:</b> every extra Noble stacks on top of the first, and only the topmost
-				Noble takes a die.
-			</p>
+			<p><b>Nobles share one table.</b> Only the one on top takes a die.</p>
 		</Callout>
 	</Rule>
 
-	<Rule title="Roll & coaster draft" lead="Roll coloured Server dice, then draft four white dice.">
+	<Rule title="Take four dice" lead="Take one from your coaster, pass the rest left, four times.">
 		{#snippet art()}
 			<div class="dice-row">
-				<Die value={6} seat={0} size={32} />
+				<Die value={6} size={32} seat={0} />
 				<Die value={2} size={32} />
 				<Die value={5} size={32} />
 			</div>
 		{/snippet}
 		<p>
-			Roll 1 coloured die per Server drawn plus 1 if your Server tile is upgraded (max 3). Then
-			everyone rolls 4 white dice on their coaster, picks 1, and passes the coaster left until
-			everyone holds 4 white dice.
+			Everyone rolls 4 white dice and picks at the same time. Each <b>Server</b> you drew, and the Server
+			tile once improved, gives you a die of your own colour first, up to 3.
 		</p>
+		<p class="soft">Tap a die before you take it: your tavern marks where it would fit.</p>
 	</Rule>
 
-	<Rule title="Plan your dice" lead="Everyone places all dice at once before anyone serves.">
+	<Rule title="Place them" lead="Everyone places every die before anyone serves.">
 		{#snippet art()}
 			<div class="dice-row">
 				<Die value={4} size={32} boost={1} />
@@ -91,112 +80,94 @@
 			</div>
 		{/snippet}
 		<ul>
-			<li><b>Tables (1x):</b> need the exact die shown; pay that many Thalers.</li>
-			<li><b>Cashbox &amp; Barrel (1x):</b> take any die (1 Thaler / 1 Beer; upgraded 3 / 2).</li>
 			<li>
-				<b>Brewer (…):</b> any number of 1s or 6s; each pays 1 Beer (upgraded 2) + 1 per Brewer drawn.
+				<b>A guest</b> takes one die, the number on their card, and pays the Thalers beside it.
 			</li>
-			<li><b>Monk (…):</b> any number of 5s; each moves 1 Monastery space (upgraded 2).</li>
-			<li><b>Barbacks (no die):</b> each Barback card drawn gives 1 Beer when your turn starts.</li>
+			<li><b>Cashbox</b> and <b>Barrel</b> take any one die: 1 Thaler, 1 Beer.</li>
+			<li>
+				<b>Brewer</b> takes any number of 1s and 6s: 1 Beer each, and 1 more per Brewer card drawn.
+			</li>
+			<li><b>Monk</b> takes any number of 5s: each moves you 1 space along the Monastery.</li>
+			<li><b>Barbacks</b> need no die: 1 Beer each when you start serving.</li>
 		</ul>
 		<Callout kind="careful">
 			<p>
-				<b>Dishwashers</b> lift any die by +1 pip each (stackable), but a <b>6 never wraps to 1</b>.
-				You may still move a placed die in Serve before collecting it, as long as no 1x space is
-				used twice.
+				Each <b>Dishwasher</b> lifts one die by 1, and several can lift the same die. A 6 never becomes
+				a 1. You can still move a die while you serve, until you collect it.
 			</p>
 		</Callout>
 	</Rule>
 
 	<Rule
-		title="Serve & spend"
-		lead="In turn order, collect dice and spend Thalers and Beer in any order."
+		title="Serve and spend"
+		lead="One player at a time: collect your dice, then spend in any order."
 	>
 		{#snippet art()}
 			<div class="dice-row">
-				<Chip kind="thaler" n={6} size={30} />
-				<Chip kind="beer" n={9} size={30} />
+				<Amount of="thaler" n={6} size={30} />
+				<Amount of="beer" n={9} size={30} />
 			</div>
 		{/snippet}
 		<ul>
+			<li><b>Tavern cards</b> cost Thalers: as many as you like, one of each kind an evening.</li>
+			<li><b>A guest</b> costs Beer: one an evening, and what their card gives happens at once.</li>
 			<li>
-				<b>Tavern cards (Thalers):</b> buy any number, at most 1 of each type per turn, on top of your
-				deck.
-			</li>
-			<li>
-				<b>Recruit a Guest (Beer):</b> at most 1 Guest per turn from the display or 3-Beer pile (when
-				that pile empties, a 5th display card is dealt). Take its bonus immediately or lose it.
-			</li>
-			<li>
-				<b>Recruit Nobles (Beer):</b> 9 / 14 / 18 Beer for 1 / 2 / 3 Nobles any time on your turn (separate
-				from your 1-Guest limit).
+				<b>Nobles</b> cost Beer: {RULES.nobleCosts.join(', ')} for 1, 2 or 3, besides your one guest.
 			</li>
 		</ul>
+		<p>New cards go on <b>top</b> of your deck, so you draw them the next evening.</p>
 		<Callout kind="careful">
 			<p>
-				<b>Service Denied:</b> remove a Regular or Guest at one of your tables that holds no die (you
-				may serve it first; never a Noble; the table is not refilled). If none is eligible, the bonus
-				is lost.
+				<b>Send a guest away</b> removes a Regular or a Guest for good, and only one with no die on their
+				table. Never a Noble. If nobody can go, the gift is lost.
 			</p>
 		</Callout>
 	</Rule>
 
 	<Rule
-		title="Upgrades & Special Offers"
-		lead="Flip a tile for Thalers to improve it and earn a 10 VP Noble."
+		title="Improve your tavern"
+		lead="Every tile you improve also brings a Noble worth {RULES.noble.vp} points."
 	>
 		{#snippet art()}
 			<div class="fan">
-				<CardFace kind="dishwasher" width={52} />
-				<CardFace face={RULES.noble.face} width={52} />
+				<CardFace kind="dishwasher" width={54} />
+				<CardFace face={RULES.noble.face} width={54} />
 			</div>
 		{/snippet}
 		<p>
-			Returning matching Tavern cards you drew this turn cuts the upgrade cost of Tables, Server,
-			Dishwasher or Brewer (never below 0; patrons on a returned Table card stay for this turn).
-			Tables, Server and Dishwasher upgrades apply from next turn; all others apply at once.
-		</p>
-		<p class="soft">
-			Every paid upgrade puts a 10 VP Noble on top of your deck. Evening 8's free Moon upgrade gives
-			no Noble.
+			The price is on the tile. Cashbox, Barrel, Brewer, Monk, Safe and Beer Storage pay off at
+			once, so improve them <b>before</b> you collect the dice on them. More tables, Server and Dishwasher
+			start the next evening.
 		</p>
 		<Example>
 			<p>
-				You drew 1 Dishwasher card this turn. Return it to the supply to drop the Dishwasher tile
-				upgrade from <b>9</b> to <b>6 Thalers</b>—and still place a <b>10 VP Noble</b> on top of your
-				deck.
+				You drew a Dishwasher tonight. Give the card back and the Dishwasher tile costs
+				<b>6 Thalers</b> instead of <b>9</b>. The Noble still comes.
 			</p>
 		</Example>
+		<p class="soft">Tables, Server and Brewer take their own cards back the same way.</p>
 	</Rule>
 
-	<Rule
-		title="Monastery, Counter Guests & Closing Time"
-		lead="Bonuses trigger as you pass them; unspent goods cap at 2 (or 5)."
-	>
+	<Rule title="Close for tonight" lead="You keep 2 Thalers and 2 Beer. The rest is lost.">
 		{#snippet art()}
 			<div class="dice-row">
-				<Chip kind="thaler" n={2} size={28} />
-				<Chip kind="beer" n={2} size={28} />
+				<Amount of="thaler" n={2} size={28} />
+				<Amount of="beer" n={2} size={28} />
 			</div>
 		{/snippet}
 		<ul>
+			<li>An improved <b>Safe</b> keeps 5 Thalers, an improved <b>Beer Storage</b> 5 Beer.</li>
 			<li>
-				<b>Monastery:</b> passing or landing on a bonus space gives it now; stepping past 22 wraps to
-				0.
+				On the <b>Monastery</b>, passing a gift is as good as landing on it. After space
+				{RULES.monasteryLast} you start again from 0.
 			</li>
-			<li>
-				<b>Counter Guests:</b> spend one to redo Draw (discard everything drawn and draw again), or to
-				move 1 Monastery space during Serve.
-			</li>
-			<li>
-				<b>Closing time:</b> keep up to 2 Thalers and 2 Beer overnight (5 with upgraded Safe / Beer Storage).
-				All cards drawn this turn go to your discard pile, and the Beer Mug passes clockwise.
-			</li>
+			<li>A <b>Counter Guest</b> can also move you 1 space while you serve.</li>
+			<li>Whoever serves first changes every evening.</li>
 		</ul>
 	</Rule>
 
 	<details class="extra">
-		<summary>The Moon (all {RULES.turns} evening bonuses) &amp; Fair play</summary>
+		<summary>What the Moon gives, and fair play</summary>
 		<ul>
 			{#each TURN_TRACK as t (t.turn)}
 				<li><b class="num">Evening {t.turn}:</b> {t.text}.</li>
@@ -204,8 +175,7 @@
 		</ul>
 		<p class="soft">
 			<b>Fair play:</b> Nobody can see the order of another player's deck, not even the host. Every card
-			is shown as it is placed, and a seat that reports a card it doesn't hold is caught and the game
-			stops.
+			is shown as it is placed, and a seat that names a card it doesn't hold is caught and the game stops.
 		</p>
 	</details>
 </div>

@@ -1,6 +1,7 @@
 //! What the table shows everyone (everything but deck order is public) and one seat's own view.
 
 use crate::rules::{Die, Space};
+use crate::tally::{Tally, Worth};
 use crate::{DrawState, Phase, Player, Taproom, Zone};
 use agora_core::{CardRef, PublicKnowledge, Seat, Standings};
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,8 @@ pub struct PlayerView {
     pub deck: usize,
     pub discard: usize,
     pub score: Option<u16>,
+    /// Points so far, by kind of card (T11.2).
+    pub worth: Worth,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,6 +71,8 @@ pub struct PublicView {
     pub ready: Vec<bool>,
     pub chosen: Vec<bool>,
     pub outcome: Option<Standings>,
+    /// How the game went, once it is over (T11.2).
+    pub tally: Option<Tally>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -117,6 +122,7 @@ fn player(g: &Taproom, s: Seat, p: &Player) -> PlayerView {
         deck: g.zones.len(Zone::Deck(s)),
         discard: g.zones.len(Zone::Discard(s)),
         score: g.outcome.as_ref().map(|_| g.scores[s as usize]),
+        worth: g.worth(s),
     }
 }
 
@@ -152,5 +158,6 @@ pub fn public(g: &Taproom, pk: &PublicKnowledge) -> PublicView {
         ready: flags(g.ready),
         chosen: if all > 0 { flags(g.chosen) } else { vec![] },
         outcome: g.outcome.clone(),
+        tally: g.outcome.as_ref().map(|_| g.tally.clone()),
     }
 }

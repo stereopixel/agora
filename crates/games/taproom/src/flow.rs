@@ -33,6 +33,15 @@ impl Taproom {
         match self.top(from) {
             Some(c) => {
                 self.zones.move_card(c, from, Zone::Deck(seat))?;
+                if let Some(w) = self.tally.of(seat) {
+                    match from {
+                        Zone::Supply(kind) => w.staff += u16::from(kind.vp()),
+                        Zone::Nobles => w.nobles += u16::from(cards::vp(NOBLE)),
+                        // every card in this pile is the same 3-Beer Guest (T1.4)
+                        Zone::Pile3 => w.guests += u16::from(cards::GUESTS[0].vp),
+                        _ => {}
+                    }
+                }
                 Ok(true)
             }
             None => Ok(false),
@@ -288,11 +297,13 @@ impl Taproom {
         let p = self.pl(seat);
         p.thalers = p.stored_thalers;
         // T4.4: a Barback drawn is exactly 1 Beer.
-        p.beer = p.stored_beer + u16::from(p.drawn[Kind::Barback.idx()]);
+        let brought = u16::from(p.drawn[Kind::Barback.idx()]);
+        p.beer = p.stored_beer + brought;
         p.bought = [false; 5];
         p.recruited = false;
         p.denied = 0;
         p.used.clear();
+        self.tally.earn(seat, 0, brought);
     }
 
     /// The next seat serves, or the turn ends (T2.6).
@@ -320,6 +331,7 @@ impl Taproom {
             };
             self.players[s as usize] = fresh;
         }
+        self.tally.close_evening();
         if self.turn == self.total_turns() {
             let shown: Vec<CardRef> = (0..self.seats)
                 .flat_map(|s| {

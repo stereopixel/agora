@@ -14,7 +14,7 @@ export type Bonus =
 	| { type: 'serviceDenied' }
 	| { type: 'noble' };
 
-export interface GuestDef {
+interface GuestDef {
 	cost: number;
 	vp: number;
 	bonus: Bonus;
@@ -66,6 +66,9 @@ export const guestOf = (face: number | null): GuestDef | null =>
 export const tavernOf = (kind: Kind) => RULES.tavern[KINDS.indexOf(kind)];
 export const tileOf = (tile: Tile) => RULES.tiles.find((t) => t.tile === tile)!;
 
+/** What a Monastery space gives. */
+export const monasteryBonus = (space: number): Bonus => RULES.monastery[space] ?? { type: 'none' };
+
 export function bonusText(b: Bonus): string {
 	switch (b.type) {
 		case 'none':
@@ -75,40 +78,76 @@ export function bonusText(b: Bonus): string {
 		case 'thalers':
 			return `${b.n} Thalers`;
 		case 'monk':
-			return `Monk +${b.n}`;
+			return `Monastery +${b.n}`;
 		case 'serviceDenied':
-			return 'Service Denied';
+			return 'Send a guest away';
 		case 'noble':
 			return 'A Noble';
 	}
 }
 
-/** Short for a card's corner. */
-export function bonusShort(b: Bonus): string {
-	switch (b.type) {
-		case 'none':
-			return '';
-		case 'card':
-			return KIND_NAME[b.kind];
-		case 'thalers':
-			return `+${b.n}`;
-		case 'monk':
-			return `Monk +${b.n}`;
-		case 'serviceDenied':
-			return 'Denied';
-		case 'noble':
-			return 'Noble';
-	}
-}
+/** What a Tavern card does, as its card says it. */
+export const STAFF_TEXT: Record<Kind, string> = {
+	barback: '+1 Beer when you start serving',
+	dishwasher: 'Lifts a die by 1 when placed',
+	server: 'One more die that evening',
+	table: 'One more table that evening',
+	brewer: '+1 Beer for each die on the Brewer'
+};
 
-/** Turn Track: what the Moon gives on each evening (T9). Counter Guest on 1, 4 and 6. */
-export const TURN_TRACK: { turn: number; text: string; options?: [string, string] }[] = [
-	{ turn: 1, text: 'A Counter Guest' },
-	{ turn: 2, text: 'A cheap Guest or a Barback', options: ['A 3-Beer Guest', 'A Barback card'] },
-	{ turn: 3, text: 'An extra die or a Dishwasher', options: ['An extra die', 'A Dishwasher card'] },
-	{ turn: 4, text: 'A Counter Guest' },
-	{ turn: 5, text: 'A Table or a Brewer', options: ['A Table card', 'A Brewer card'] },
-	{ turn: 6, text: 'A Counter Guest' },
-	{ turn: 7, text: 'An extra die or a Barback', options: ['An extra die', 'A Barback card'] },
-	{ turn: 8, text: 'Flip any tile for free' }
+/** What a tile does (`base`), what it does improved (`better`), in the same few words. */
+export const TILE_TEXT: Record<Tile, { base: string; better: string }> = {
+	tables: { base: '3 tables', better: '4 tables every evening' },
+	server: { base: 'A die per Server card', better: 'One more die every evening' },
+	cashbox: { base: 'Any die pays 1 Thaler', better: 'Any die pays 3 Thalers' },
+	monk: { base: 'Each 5 moves 1 space', better: 'Each 5 moves 2 spaces' },
+	dishwasher: { base: 'A lift per Dishwasher card', better: 'One more lift every evening' },
+	safe: { base: 'Keep 2 Thalers', better: 'Keep 5 Thalers overnight' },
+	barrel: { base: 'Any die pours 1 Beer', better: 'Any die pours 2 Beer' },
+	brewer: { base: 'Each 1 or 6 brews 1 Beer', better: 'Each 1 or 6 brews 2 Beer' },
+	storage: { base: 'Keep 2 Beer', better: 'Keep 5 Beer overnight' }
+};
+
+/** The Turn Track: what the Moon gives each evening (T9), and for a choice, why take either. */
+export interface Evening {
+	turn: number;
+	text: string;
+	options?: [string, string];
+	why?: [string, string];
+}
+export const TURN_TRACK: Evening[] = [
+	{ turn: 1, text: 'A Counter Guest each' },
+	{
+		turn: 2,
+		text: 'A cheap guest or a Barback',
+		options: ['A 3-Beer guest', 'A Barback card'],
+		why: [
+			'On top of your deck: they visit this evening.',
+			'On top of your deck: 1 Beer when you serve.'
+		]
+	},
+	{
+		turn: 3,
+		text: 'An extra die or a Dishwasher',
+		options: ['An extra die', 'A Dishwasher card'],
+		why: ['This evening only.', 'On top of your deck: lifts a die by 1.']
+	},
+	{ turn: 4, text: 'A Counter Guest each' },
+	{
+		turn: 5,
+		text: 'A Table or a Brewer',
+		options: ['A Table card', 'A Brewer card'],
+		why: [
+			'On top of your deck: one more guest.',
+			'On top of your deck: 1 more Beer for each die on the Brewer.'
+		]
+	},
+	{ turn: 6, text: 'A Counter Guest each' },
+	{
+		turn: 7,
+		text: 'An extra die or a Barback',
+		options: ['An extra die', 'A Barback card'],
+		why: ['This evening only.', 'On top of your deck: 1 Beer when you serve.']
+	},
+	{ turn: 8, text: 'Improve any tile for free' }
 ];

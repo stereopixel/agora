@@ -1,28 +1,20 @@
 /**
- * Taproom interactive tutorial — "Learn Taproom".
- *
- * A 3-evening, 2-player scripted match (You vs. Ada) covering every core rule:
- * - Evening 1: HUD orientation, drawing into tables, Counter Guest Keep/Redo,
- *   coaster dice drafting, placing dice on Tables / Brewer / Monk, collecting
- *   Thalers & Beer, buying a Tavern card (Dishwasher), recruiting a Guest
- *   (triggering Monastery space 2 for a free Barback), and Safe/Storage carryover.
- * - Evening 2: Turn Track Moon choice, seeing newly bought/recruited cards arrive
- *   from the top of your deck, Dishwasher +1 pip boost, and flipping a Tavern tile
- *   (Safe) for a permanent upgrade + 10 VP Noble.
- * - Evening 3 (Final Evening): Goal Tracker, extra coloured die Moon bonus,
- *   seating your 10 VP Noble, brewing 11 Beer to recruit a second 10 VP Noble,
- *   buying a Table for extra VP, and winning final scoring.
+ * Taproom interactive tutorial, "Learn Taproom": a scripted game of 3 evenings against Ada.
+ * - Evening 1: guests, taking dice, placing them, collecting, a Tavern card, a guest won over.
+ * - Evening 2: the Moon's gift, new cards arriving, lifting a die, improving a tile.
+ * - Evening 3: the same again with less help, a Noble for Beer, and the count.
+ * Each step names one thing to do and why, and points at it.
  */
 import type { Action, PrivateView, PublicView, Space } from '#lib/engine/taproom.js';
-import type { Draft, Mode } from '#lib/games/taproom/planner.svelte.js';
+import type { Staged } from '#lib/games/taproom/planner.svelte.js';
 import type { BotMove, StepContext, TutorialDef, TutorialGoal, TutorialStep } from '../types.js';
 
+/** What the learner has in hand at the table (`Planner`). */
 export interface TaproomDraft {
-	selected: number | null;
+	die: number | null;
+	aim: Space | null;
 	pick: number | null;
-	mode: Mode | null;
-	draft: Draft | null;
-	choices: Draft[] | null;
+	staged: Staged | null;
 }
 
 type Ctx = StepContext<PublicView, PrivateView, TaproomDraft>;
@@ -98,30 +90,25 @@ function spaceTarget(space: Space): string {
 	return space.type === 'table' ? `table:${space.index}` : `tile:${space.type}`;
 }
 
-/** Spotlight the next loose die matching `value` (or the target space once selected). */
-function placeStepTarget(ctx: Ctx, wantedValue: number, space: Space): string | null {
+/** The loose die of `value` to pick up, then the place it goes. */
+function placeStepTarget(ctx: Ctx, value: number, space: Space): string | null {
 	const p = ctx.pub.players[ctx.me];
-	if (!p) return null;
-	const sel = ctx.draft?.selected;
-	if (sel !== null && sel !== undefined) {
-		const d = p.dice.find((x) => x.id === sel);
-		if (d && d.value === wantedValue && d.at === null) return spaceTarget(space);
-	}
-	const die = p.dice.find((d) => d.at === null && d.value === wantedValue);
+	const held = p?.dice.find((x) => x.id === ctx.draft?.die);
+	if (held && held.value === value && held.at === null) return spaceTarget(space);
+	const die = p?.dice.find((d) => d.at === null && d.value === value);
 	return die ? `die:${die.id}` : spaceTarget(space);
 }
 
-/** Spotlight the next die still sitting on the board during Serve. */
-function nextPlacedTarget(ctx: Ctx): string | null {
-	const p = ctx.pub.players[ctx.me];
-	const placed = p?.dice.find((d) => d.at !== null);
-	return placed?.at ? spaceTarget(placed.at) : null;
-}
+/** The first die on your coaster, then the bar's Take. */
+const draftTarget = (ctx: Ctx): string => (ctx.draft?.pick === 0 ? 'prompt-confirm' : 'coaster:0');
 
-/** Spotlight coaster die `index` until selected, then `prompt-confirm`. */
-function draftTarget(ctx: Ctx, index: number): string {
-	return ctx.draft?.pick === index ? 'prompt-confirm' : `coaster:${index}`;
-}
+/** What to press, then the bar's confirm once it is waiting. */
+const thenConfirm =
+	(at: string) =>
+	(ctx: Ctx): string =>
+		ctx.draft?.staged ? 'prompt-confirm' : at;
+
+const allCollected = ({ pub, me }: Ctx) => pub.players[me].dice.every((d) => d.at === null);
 
 function hasDieAt(pub: PublicView, me: number, space: Space): boolean {
 	return pub.players[me].dice.some(
@@ -217,128 +204,111 @@ const BOT_MOVES: BotMove<Action>[] = [
 // ---- Steps ------------------------------------------------------------------------------------
 
 const STEPS: TutorialStep<PublicView, PrivateView, Action, TaproomDraft>[] = [
-	// === INTRO & HUD ORIENTATION ===
+	// === THE TAVERN ===
 	{
 		id: 'welcome',
 		kind: 'explain',
 		title: 'Welcome to Taproom',
-		body: 'Run the busiest tavern in town over 3 evenings (a full match is 8). Draft dice, serve guests for Thalers and Beer, upgrade your tavern, and recruit 10-point Nobles. Most victory points in your deck at the end wins!',
-		badge: '3-Evening Guided Match',
-		nextLabel: 'Show me around'
-	},
-	{
-		id: 'hud-market',
-		kind: 'explain',
-		title: 'The Market',
-		body: 'Up top are the cards you can add to your deck: Guests (bought with Beer), 10-point Nobles (bought with Beer or earned by flipping tiles), and Tavern cards (bought with Thalers). Every card you gain goes straight onto the top of your deck!',
-		target: 'market',
-		nextLabel: 'Next'
-	},
-	{
-		id: 'hud-board',
-		kind: 'explain',
-		title: 'Your Tavern Board',
-		body: 'Each evening you draw from your deck until all your tables are full. Regulars and Guests sit at tables; Tavern cards activate powers on your board (like extra dice from Servers or stronger Beer from Brewers).',
-		target: 'tavern-board',
-		nextLabel: 'Next'
-	},
-	{
-		id: 'hud-mat',
-		kind: 'explain',
-		title: 'Your Mat, Track & Rival',
-		body: 'On the left is your mat (Thalers, Beer, dice tray, and Serve actions) plus the Evening & Monastery card below it. Your rival Ada sits on the right. Let’s start Evening 1!',
-		target: 'my-mat',
-		nextLabel: 'Start Evening 1'
-	},
+		body: 'You run a tavern. Give your guests the dice they want, spend what they pay, and end with the most points in your deck. A game is 8 evenings; this one is 3.',
 
-	// === EVENING 1: DRAW ===
+		nextLabel: "Let's open"
+	},
+	{
+		id: 'hud-tables',
+		kind: 'explain',
+		title: 'Your guests',
+		body: 'Tonight’s guests come from your deck. Each wants one number, shown on their card, and pays the Thalers beside it.',
+		target: 'tables-row',
+		nextLabel: 'Next'
+	},
+	{
+		id: 'hud-you',
+		kind: 'explain',
+		title: 'What you hold',
+		body: 'Thalers buy cards and improve your tavern. Beer wins over better guests. Your points so far are here too.',
+		target: 'my-mat',
+		nextLabel: 'Next'
+	},
+	// === EVENING 1 ===
 	{
 		id: 'e1-keep',
 		kind: 'action',
-		title: 'Keep your opening draw',
-		body: 'Your 3 tables filled with Regulars (2, 2, 1), and you drew both a Server (+1 coloured die) and a Brewer (+1 Beer per Brewer die). You have 1 Counter Guest so you could Redo the draw—this hand is great, so tap Keep.',
-		badge: 'Draw Phase',
+		title: 'Keep these guests',
+		body: 'Two pay 2 Thalers and one pays 1. A Counter Guest could swap them all for a new draw, but these are fine.',
+
 		target: 'keep',
 		guard: {
 			allowAction: (a) => a.type === 'keep',
-			nudge: 'Tap Keep in the top bar to lock in this draw.'
+			nudge: 'Press Keep them.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'draft'
 	},
-
-	// === EVENING 1: DRAFT ===
 	{
 		id: 'e1-draft-0',
 		kind: 'action',
-		title: 'Draft a 1 for your Brewer',
-		body: 'Your Server rolled a coloured 2 for you. Now you and Ada draft 4 white dice from coasters that pass between you. The Brewer accepts 1s or 6s—tap the 1 on your coaster, then confirm.',
-		badge: 'Coaster Draft 1/4',
-		target: (ctx) => draftTarget(ctx, 0),
+		title: 'Take the 1',
+		body: 'Everyone takes one die, then the coasters pass left. A 1 or a 6 brews Beer. Tap the 1, then Take the 1.',
+
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 1 on your coaster (first die), then click Take the 1.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.round >= 1
 	},
 	{
 		id: 'e1-draft-1',
 		kind: 'action',
-		title: 'Draft a 6 for your Brewer',
-		body: 'Coasters swapped! Take the 6—because you drew a Brewer card, each 1 or 6 on your Brewer pays 2 Beer instead of 1. Two dice there will give you 4 Beer!',
-		badge: 'Coaster Draft 2/4',
-		target: (ctx) => draftTarget(ctx, 0),
+		title: 'Take the 6',
+		body: 'This was Ada’s coaster. You drew a Brewer card, so each die on the Brewer makes 2 Beer.',
+
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 6 on your coaster, then confirm.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.round >= 2
 	},
 	{
 		id: 'e1-draft-2',
 		kind: 'action',
-		title: 'Draft a 5 for the Monk',
-		body: 'A 5 fits on your Monk space to advance on the Monastery Track and earn free bonuses. Take the 5!',
-		badge: 'Coaster Draft 3/4',
-		target: (ctx) => draftTarget(ctx, 0),
+		title: 'Take the 5',
+		body: 'A 5 sends your Monk along the Monastery, where the spaces give gifts.',
+
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 5 on your coaster, then confirm.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.round >= 3
 	},
 	{
 		id: 'e1-draft-3',
 		kind: 'action',
-		title: 'Take the last die (a 2)',
-		body: 'Take the remaining 2—now you have two 2s to serve both of your 2-Thaler Regulars!',
-		badge: 'Coaster Draft 4/4',
-		target: (ctx) => draftTarget(ctx, 0),
+		title: 'Take the last die',
+		body: 'A 2. Your coloured die, from the Server card you drew, is a 2 as well: one for each guest who wants a 2.',
+
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the remaining 2, then confirm.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'plan'
 	},
-
-	// === EVENING 1: PLAN ===
 	{
 		id: 'e1-plan-tables',
 		kind: 'action',
-		title: 'Serve your two 2-Thaler Regulars',
-		body: 'Tap a 2 in your dice tray, then tap a matching Regular table. Place both of your 2s on the two Regular-2 tables to earn 4 Thalers.',
-		badge: 'Plan Phase',
-		target: (ctx) => {
-			if (!hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 0 })) {
-				return placeStepTarget(ctx, 2, { type: 'table', index: 0 });
-			}
-			return placeStepTarget(ctx, 2, { type: 'table', index: 1 });
-		},
+		title: 'Serve two guests',
+		body: 'Tap a 2, then a guest who wants it. Do the same with the other 2.',
+
+		target: (ctx) =>
+			placeStepTarget(ctx, 2, {
+				type: 'table',
+				index: hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 0 }) ? 1 : 0
+			}),
 		guard: {
-			allowAction: (a) =>
-				a.type === 'place' &&
-				a.space.type === 'table' &&
-				(a.space.index === 0 || a.space.index === 1),
-			nudge: 'Place your two 2s on the first two tables (each needs a 2).'
+			allowAction: (a) => a.type === 'place' && a.space.type === 'table' && a.space.index <= 1,
+			nudge: 'Put your 2s on the first two guests.'
 		},
 		completeWhen: ({ pub, me }) =>
 			hasDieAt(pub, me, { type: 'table', index: 0 }) &&
@@ -347,204 +317,167 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, TaproomDraft>[] = [
 	{
 		id: 'e1-plan-brewer',
 		kind: 'action',
-		title: 'Load the Brewer with 1 and 6',
-		body: 'Unlike tables (1 die max), the Brewer takes any number of 1s and 6s. Place both your 1 and your 6 on the Brewer for 4 Beer total.',
+		title: 'Brew some Beer',
+		body: 'The Brewer takes as many 1s and 6s as you like. Put both there.',
+
 		target: (ctx) => {
-			const has1 = ctx.pub.players[ctx.me].dice.some(
-				(d) => d.value === 1 && d.at?.type === 'brewer'
-			);
-			return placeStepTarget(ctx, has1 ? 6 : 1, { type: 'brewer' });
+			const loose1 = ctx.pub.players[ctx.me].dice.some((d) => d.value === 1 && !d.at);
+			return placeStepTarget(ctx, loose1 ? 1 : 6, { type: 'brewer' });
 		},
 		guard: {
 			allowAction: (a) => a.type === 'place' && a.space.type === 'brewer',
-			nudge: 'Place your 1 and your 6 on the Brewer tile (bottom right).'
+			nudge: 'Put the 1 and the 6 on the Brewer.'
 		},
 		completeWhen: ({ pub, me }) => diceCountAt(pub, me, 'brewer') === 2
 	},
 	{
 		id: 'e1-plan-monk',
 		kind: 'action',
-		title: 'Place your 5 on the Monk',
-		body: 'Place your 5 on the Monk space to take 1 step on the Monastery Track. Each even space on that track grants a free reward!',
+		title: 'Send the Monk',
+		body: 'The 5 goes on the Monk: 1 space along the strip at the top.',
+
 		target: (ctx) => placeStepTarget(ctx, 5, { type: 'monk' }),
 		guard: {
 			allowAction: (a) => a.type === 'place' && a.space.type === 'monk',
-			nudge: 'Tap your 5, then tap the Monk tile along the bar.'
+			nudge: 'Put the 5 on the Monk.'
 		},
 		completeWhen: ({ pub, me }) => diceCountAt(pub, me, 'monk') === 1
 	},
 	{
 		id: 'e1-ready',
 		kind: 'action',
-		title: 'Lock in your plan',
-		body: 'All 5 dice are placed! Tap Ready in the top bar to start the Serve phase.',
+		title: 'Start serving',
+		body: 'Every die has its place.',
+
 		target: 'ready',
 		guard: {
 			allowAction: (a) => a.type === 'ready',
-			nudge: 'Tap Ready in the top bar.'
+			nudge: 'Press Ready to serve.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'serve'
 	},
-
-	// === EVENING 1: SERVE ===
 	{
 		id: 'e1-collect',
 		kind: 'action',
-		title: 'Collect all 5 dice',
-		body: 'Click each die on your board to collect its payout: 4 Thalers from tables, 4 Beer from the Brewer, and 1 Monastery step from the Monk.',
-		badge: 'Serve Phase',
-		target: (ctx) => nextPlacedTarget(ctx),
+		title: 'Collect all',
+		body: 'Every die pays: Thalers from the guests, Beer from the Brewer, a step from the Monk.',
+
+		target: 'collect',
 		guard: {
 			allowAction: (a) => a.type === 'remove',
-			nudge: 'Click a placed die on your board to collect its reward.'
+			nudge: 'Press Collect all.'
 		},
-		completeWhen: ({ pub, me }) => pub.players[me].dice.every((d) => d.at === null)
+		completeWhen: allCollected
 	},
 	{
 		id: 'e1-buy-dishwasher',
 		kind: 'action',
-		title: 'Buy a Dishwasher (3 Thalers)',
-		body: 'Spend 3 of your 4 Thalers to buy a Dishwasher from the Market (top right) and confirm. Dishwashers let you lift a die by +1 pip next evening, and every card you buy goes on top of your deck!',
-		target: (ctx) => (ctx.draft?.draft ? 'prompt-confirm' : 'tavern:dishwasher'),
+		title: 'Buy a Dishwasher',
+		body: 'What you can afford is lit. A Dishwasher lifts a die by 1. New cards go on top of your deck, so it works tomorrow.',
+
+		target: thenConfirm('tavern:dishwasher'),
 		guard: {
 			allowAction: (a) => a.type === 'buy' && a.kind === 'dishwasher',
-			nudge: 'Tap Dishwasher in the Market, then tap Confirm.'
+			nudge: 'Tap Dishwasher, then pay in the bar.'
 		},
 		completeWhen: ({ pub, me }) => pub.players[me].bought[1]
 	},
 	{
 		id: 'e1-recruit-guest',
 		kind: 'action',
-		title: 'Recruit a Guest for 4 Beer',
-		body: 'Spend your 4 Beer to recruit the highlighted 3-VP Guest (gives +1 Monk step immediately). That second Monastery step hits space 2 and awards a free Barback onto your deck!',
-		badge: '3 VP + Monastery Bonus',
-		target: (ctx) => (ctx.draft?.draft ? 'prompt-confirm' : 'guest:117'),
+		title: 'Win over a guest',
+		body: 'This one costs 4 Beer, is worth 3 points, and moves your Monk 1 space right now.',
+
+		target: thenConfirm('guest:117'),
 		guard: {
 			allowAction: (a) => a.type === 'recruit' && a.card === 117,
-			nudge: 'Tap the 4-Beer Guest (3 VP, +1 Monk) in the Market, then Confirm.'
+			nudge: 'Tap the marked guest, then pay in the bar.'
 		},
 		completeWhen: ({ pub, me }) => pub.players[me].recruited
 	},
 	{
 		id: 'e1-done',
 		kind: 'action',
-		title: 'End Evening 1',
-		body: 'Tap End turn. Your Safe automatically saves up to 2 leftover Thalers (you keep 1 Thaler for Evening 2), and Beer Storage saves up to 2 Beer.',
+		title: 'Close for tonight',
+		body: 'That step reached a gift: a free Barback card. You can keep 2 Thalers and 2 Beer overnight; the rest is lost.',
+
 		target: 'done',
 		guard: {
 			allowAction: (a) => a.type === 'done',
-			nudge: 'Tap End turn in the top bar.'
+			nudge: 'Press Close.'
 		},
+		completeWhen: ({ pub }) => pub.phase !== 'serve' || pub.serving !== 0
+	},
+	{
+		id: 'e1-ada',
+		kind: 'observe',
+		title: 'Ada serves',
+		body: 'You take turns to serve, then a new evening starts for everyone.',
 		completeWhen: ({ pub }) => pub.turn >= 2
 	},
-
-	// === EVENING 2: BONUS & DRAW ===
+	// === EVENING 2 ===
 	{
 		id: 'e2-bonus',
 		kind: 'action',
-		title: 'Evening 2 Moon Bonus',
-		body: 'The Moon advances each evening with a bonus! Choose a Barback—every Barback you draw gives +1 free Beer during Serve.',
-		badge: 'Evening 2 of 3',
-		target: 'bonus:1',
+		title: 'The Moon’s gift',
+		body: 'Each evening starts with one. Take the Barback: every Barback you draw pours 1 Beer without a die.',
+
+		target: thenConfirm('bonus:1'),
 		guard: {
 			allowAction: (a) => a.type === 'choose' && a.option === 1,
-			nudge: 'Tap Barback in the top bar.'
+			nudge: 'Tap the Barback card, then Take it.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'draw'
 	},
 	{
 		id: 'e2-keep',
 		kind: 'action',
-		title: 'See your new cards arrive!',
-		body: 'Everything you gained last evening came right off the top of your deck: 2 Barbacks (+2 Beer), your 3-VP Guest (needs a 3), your Dishwasher (+1 pip), plus a Table card opening a 4th table! Tap Keep.',
+		title: 'Your new cards are here',
+		body: 'Your new guest, the Dishwasher and two Barbacks all came off the top of your deck. A Table card adds a fourth table. Keep them.',
+
 		target: 'keep',
 		guard: {
 			allowAction: (a) => a.type === 'keep',
-			nudge: 'Tap Keep to lock in this draw.'
+			nudge: 'Press Keep them.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'draft'
 	},
+	{
+		id: 'e2-draft',
+		kind: 'action',
+		title: 'Take four dice',
+		body: 'Take the first die each time. Your tavern marks where a die would fit, so you can compare before you take it.',
 
-	// === EVENING 2: DRAFT ===
-	{
-		id: 'e2-draft-0',
-		kind: 'action',
-		title: 'Draft a 2',
-		body: 'Take the 2—with your Dishwasher, even a 2 can serve your 3-pip Guest!',
-		badge: 'Coaster Draft 1/4',
-		target: (ctx) => draftTarget(ctx, 0),
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 2 (first die), then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 1
-	},
-	{
-		id: 'e2-draft-1',
-		kind: 'action',
-		title: 'Draft another 2',
-		body: 'Take the first 2 on this coaster for one of your Regular-2 tables.',
-		badge: 'Coaster Draft 2/4',
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the first 2, then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 2
-	},
-	{
-		id: 'e2-draft-2',
-		kind: 'action',
-		title: 'Draft a 1 for the Brewer',
-		body: 'Take the 1 so your Brewer adds another Beer on top of your two Barbacks.',
-		badge: 'Coaster Draft 3/4',
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 1, then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 3
-	},
-	{
-		id: 'e2-draft-3',
-		kind: 'action',
-		title: 'Take the last 2',
-		body: 'Take the remaining 2 to finish drafting.',
-		badge: 'Coaster Draft 4/4',
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the remaining 2, then confirm.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'plan'
 	},
-
-	// === EVENING 2: PLAN ===
 	{
 		id: 'e2-plan-boost',
 		kind: 'action',
-		title: 'Boost a 2 with your Dishwasher',
-		body: 'Your new Guest at Table 1 needs a 3, but you only have 2s. Because you drew a Dishwasher, tap any 2 and place it on Table 1—it automatically boosts +1 to 3!',
-		badge: 'Dishwasher +1 Pip',
+		title: 'Lift a 2 to a 3',
+		body: 'Your new guest wants a 3 and you have none. The Dishwasher lifts a 2 for you: put it on that guest.',
+
 		target: (ctx) => placeStepTarget(ctx, 2, { type: 'table', index: 0 }),
 		guard: {
 			allowAction: (a) => a.type === 'place' && a.space.type === 'table' && a.space.index === 0,
-			nudge: 'Tap a 2 in your tray, then tap your Guest at the first table.'
+			nudge: 'Put a 2 on the first guest.'
 		},
 		completeWhen: ({ pub, me }) => hasDieAt(pub, me, { type: 'table', index: 0 })
 	},
 	{
 		id: 'e2-plan-rest',
 		kind: 'action',
-		title: 'Place your other 3 dice',
-		body: 'Place your other two 2s on the two Regular-2 tables (4 more Thalers), and place your 1 on the Brewer (+1 Beer).',
+		title: 'Place the other three',
+		body: 'A 2 for each guest who wants one, and the 1 on the Brewer.',
+
 		target: (ctx) => {
-			if (!hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 1 })) {
-				return placeStepTarget(ctx, 2, { type: 'table', index: 1 });
-			}
-			if (!hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 2 })) {
-				return placeStepTarget(ctx, 2, { type: 'table', index: 2 });
-			}
+			for (const index of [1, 2])
+				if (!hasDieAt(ctx.pub, ctx.me, { type: 'table', index }))
+					return placeStepTarget(ctx, 2, { type: 'table', index });
 			return placeStepTarget(ctx, 1, { type: 'brewer' });
 		},
 		guard: {
@@ -552,288 +485,230 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, TaproomDraft>[] = [
 				a.type === 'place' &&
 				(a.space.type === 'brewer' ||
 					(a.space.type === 'table' && (a.space.index === 1 || a.space.index === 2))),
-			nudge: 'Place both 2s on the Regular-2 tables and your 1 on the Brewer.'
+			nudge: 'Put the 2s on the second and third guests and the 1 on the Brewer.'
 		},
 		completeWhen: ({ pub, me }) =>
-			hasDieAt(pub, me, { type: 'table', index: 1 }) &&
-			hasDieAt(pub, me, { type: 'table', index: 2 }) &&
+			[1, 2].every((index) => hasDieAt(pub, me, { type: 'table', index })) &&
 			diceCountAt(pub, me, 'brewer') === 1
 	},
 	{
 		id: 'e2-ready',
 		kind: 'action',
-		title: 'Ready for Evening 2 Serve',
-		body: 'Tap Ready. Ada holds the start mug this evening, so she serves first—then it’s your turn!',
+		title: 'Ready',
+		body: 'Who serves first changes every evening. Tonight it is Ada.',
+
 		target: 'ready',
 		guard: {
 			allowAction: (a) => a.type === 'ready',
-			nudge: 'Tap Ready in the top bar.'
+			nudge: 'Press Ready to serve.'
 		},
+		completeWhen: ({ pub, me }) => pub.ready[me] || pub.phase === 'serve'
+	},
+	{
+		id: 'e2-ada',
+		kind: 'observe',
+		title: 'Ada serves first',
+		body: 'Her dice pay one after another, as yours do.',
 		completeWhen: ({ pub, me }) => pub.phase === 'serve' && pub.serving === me
 	},
-
-	// === EVENING 2: SERVE ===
 	{
 		id: 'e2-collect',
 		kind: 'action',
-		title: 'Collect your Evening 2 dice',
-		body: 'Click all 4 placed dice to collect 7 Thalers (8 total with your Safe!) and 3 Beer (including +2 from your Barbacks).',
-		target: (ctx) => nextPlacedTarget(ctx),
+		title: 'Collect all',
+		body: 'With the Thaler you kept, that makes 8.',
+
+		target: 'collect',
 		guard: {
 			allowAction: (a) => a.type === 'remove',
-			nudge: 'Click each placed die on your board.'
+			nudge: 'Press Collect all.'
 		},
-		completeWhen: ({ pub, me }) => pub.players[me].dice.every((d) => d.at === null)
+		completeWhen: allCollected
 	},
 	{
-		id: 'e2-flip-safe',
+		id: 'e2-improve-safe',
 		kind: 'action',
-		title: 'Flip your Safe tile (+10 VP Noble!)',
-		body: 'Flipping any tavern tile permanently upgrades it AND puts a 10-point Noble onto the top of your deck! Tap the Safe tile (6 Thalers) to upgrade it to hold 5 Thalers, then Confirm.',
-		badge: 'Upgrade + 10 VP Noble',
-		target: (ctx) => (ctx.draft?.draft ? 'prompt-confirm' : 'tile:safe'),
+		title: 'Improve the Safe',
+		body: 'The best buy of all: it keeps 5 Thalers from now on, and every improvement puts a Noble worth 10 points on your deck.',
+		badge: '10 points',
+		target: thenConfirm('improve:safe'),
 		guard: {
 			allowAction: (a) => a.type === 'upgrade' && a.tile === 'safe',
-			nudge: 'Tap the Safe tile in your kitchen (6 Thalers), then Confirm.'
+			nudge: 'Tap the Safe’s price, then pay in the bar.'
 		},
 		completeWhen: ({ pub, me }) => pub.players[me].upgraded[5]
 	},
 	{
 		id: 'e2-done',
 		kind: 'action',
-		title: 'Save Beer & end Evening 2',
-		body: 'Tap End turn. Keep your 2 Thalers and 2 Beer stored for the final evening—you’ll use that Beer to recruit a second 10-point Noble!',
+		title: 'Close for tonight',
+		body: 'Keep 2 Beer for tomorrow. You will want them.',
+
 		target: 'done',
 		guard: {
 			allowAction: (a) => a.type === 'done',
-			nudge: 'Tap End turn in the top bar.'
+			nudge: 'Press Close.'
 		},
 		completeWhen: ({ pub }) => pub.turn >= 3
 	},
-
-	// === EVENING 3 (FINAL EVENING — GOAL TRACKER ACTIVE) ===
+	// === EVENING 3 ===
 	{
 		id: 'e3-bonus',
 		kind: 'action',
-		title: 'Final Evening! Take +1 extra die',
-		body: 'Evening 3 is the last evening before final scoring. Check your Goals on the right! Choose +1 extra coloured die to power a huge Beer turn.',
-		badge: 'Final Evening',
+		title: 'The last evening',
+		body: 'Your goals are listed now. Take the extra die.',
 		showGoals: true,
-		target: 'bonus:0',
+		target: thenConfirm('bonus:0'),
 		guard: {
 			allowAction: (a) => a.type === 'choose' && a.option === 0,
-			nudge: 'Tap the +1 die Moon bonus in the top bar.'
+			nudge: 'Tap the extra die, then Take it.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'draw'
 	},
 	{
 		id: 'e3-keep',
 		kind: 'action',
-		title: 'Your 10-VP Noble arrives!',
-		body: 'Your Noble sat right at Table 1! Your deck also reshuffled and drew your Brewer, Server (2 coloured dice total!), and both Barbacks. Tap Keep.',
+		title: 'Your Noble is here',
+		body: 'Nobles want a 2 and pay 2. What matters is the 10 points on the card. Keep them.',
 		showGoals: true,
 		target: 'keep',
 		guard: {
 			allowAction: (a) => a.type === 'keep',
-			nudge: 'Tap Keep to lock in this draw.'
+			nudge: 'Press Keep them.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'draft'
 	},
-
-	// === EVENING 3: DRAFT ===
 	{
-		id: 'e3-draft-0',
+		id: 'e3-draft',
 		kind: 'action',
-		title: 'Draft a 6 for mega Beer',
-		body: 'Your two coloured dice rolled 6 and 1! Take this white 6 too—three dice on your Brewer will yield 6 Beer by themselves!',
-		badge: 'Coaster Draft 1/4',
+		title: 'Aim for 9 Beer',
+		body: '9 Beer wins over another Noble. Take the first die each time: a 6 for the Brewer, a 4 for the Barrel, and two 2s.',
 		showGoals: true,
-		target: (ctx) => draftTarget(ctx, 0),
+		target: draftTarget,
 		guard: {
 			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 6, then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 1
-	},
-	{
-		id: 'e3-draft-1',
-		kind: 'action',
-		title: 'Draft the 4 for your Barrel',
-		body: 'Take the 4—any die on your Barrel pays +1 Beer, pushing you well past the 9 Beer needed for a Noble!',
-		badge: 'Coaster Draft 2/4',
-		showGoals: true,
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 4, then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 2
-	},
-	{
-		id: 'e3-draft-2',
-		kind: 'action',
-		title: 'Draft a 2 for your Noble',
-		body: 'Nobles take a 2 and pay 2 Thalers (and multiple Nobles can even stack at one table). Take the 2!',
-		badge: 'Coaster Draft 3/4',
-		showGoals: true,
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 2, then confirm.'
-		},
-		completeWhen: ({ pub }) => pub.round >= 3
-	},
-	{
-		id: 'e3-draft-3',
-		kind: 'action',
-		title: 'Take the last 2',
-		body: 'Take the remaining 2 for your other Regular-2 table.',
-		badge: 'Coaster Draft 4/4',
-		showGoals: true,
-		target: (ctx) => draftTarget(ctx, 0),
-		guard: {
-			allowAction: (a) => a.type === 'pick' && a.index === 0,
-			nudge: 'Pick the 2, then confirm.'
+			nudge: 'Take the first die on your coaster.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'plan'
 	},
-
-	// === EVENING 3: PLAN ===
 	{
-		id: 'e3-plan-beer',
+		id: 'e3-plan',
 		kind: 'action',
-		title: 'Brew 7 Beer on Brewer & Barrel',
-		body: 'Place your 6, 1, and 6 on the Brewer (6 Beer!), and place your 4 on the Barrel (+1 Beer). With 2 stored Beer and 2 Barbacks, you’ll hit 11 Beer!',
+		title: 'Place all six',
+		body: 'The 6s and the 1 on the Brewer, the 4 on the Barrel, a 2 for the Noble and a 2 for the last guest.',
 		showGoals: true,
 		target: (ctx) => {
-			const p = ctx.pub.players[ctx.me];
-			const looseBrewer = p.dice.find((d) => d.at === null && (d.value === 6 || d.value === 1));
-			if (looseBrewer) return placeStepTarget(ctx, looseBrewer.value, { type: 'brewer' });
-			return placeStepTarget(ctx, 4, { type: 'barrel' });
+			const loose = ctx.pub.players[ctx.me].dice.filter((d) => d.at === null);
+			const brew = loose.find((d) => d.value === 6 || d.value === 1);
+			if (brew) return placeStepTarget(ctx, brew.value, { type: 'brewer' });
+			if (loose.some((d) => d.value === 4)) return placeStepTarget(ctx, 4, { type: 'barrel' });
+			const index = hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 0 }) ? 2 : 0;
+			return placeStepTarget(ctx, 2, { type: 'table', index });
 		},
 		guard: {
-			allowAction: (a) =>
-				a.type === 'place' && (a.space.type === 'brewer' || a.space.type === 'barrel'),
-			nudge: 'Place your 6s and 1 on the Brewer, and your 4 on the Barrel.'
+			allowAction: (a) => {
+				if (a.type !== 'place') return false;
+				const { space } = a;
+				return space.type === 'table'
+					? space.index === 0 || space.index === 2
+					: space.type === 'brewer' || space.type === 'barrel';
+			},
+			nudge: '6s and 1 on the Brewer, 4 on the Barrel, 2s on the Noble and the last guest.'
 		},
-		completeWhen: ({ pub, me }) =>
-			diceCountAt(pub, me, 'brewer') === 3 && diceCountAt(pub, me, 'barrel') === 1
-	},
-	{
-		id: 'e3-plan-tables',
-		kind: 'action',
-		title: 'Serve your Noble & Regular',
-		body: 'Place your two 2s on your Noble (Table 1) and your Regular-2 (Table 3) for 4 Thalers.',
-		showGoals: true,
-		target: (ctx) => {
-			if (!hasDieAt(ctx.pub, ctx.me, { type: 'table', index: 0 })) {
-				return placeStepTarget(ctx, 2, { type: 'table', index: 0 });
-			}
-			return placeStepTarget(ctx, 2, { type: 'table', index: 2 });
-		},
-		guard: {
-			allowAction: (a) =>
-				a.type === 'place' &&
-				a.space.type === 'table' &&
-				(a.space.index === 0 || a.space.index === 2),
-			nudge: 'Place your two 2s on the Noble (Table 1) and the Regular-2 (Table 3).'
-		},
-		completeWhen: ({ pub, me }) =>
-			hasDieAt(pub, me, { type: 'table', index: 0 }) &&
-			hasDieAt(pub, me, { type: 'table', index: 2 })
+		completeWhen: ({ pub, me }) => pub.players[me].dice.every((d) => d.at !== null)
 	},
 	{
 		id: 'e3-ready',
 		kind: 'action',
-		title: 'Lock in your final plan',
-		body: 'All 6 dice placed! Tap Ready to start the final Serve phase.',
+		title: 'Start serving',
+		body: 'You serve first tonight.',
 		showGoals: true,
 		target: 'ready',
 		guard: {
 			allowAction: (a) => a.type === 'ready',
-			nudge: 'Tap Ready in the top bar.'
+			nudge: 'Press Ready to serve.'
 		},
 		completeWhen: ({ pub }) => pub.phase === 'serve'
 	},
-
-	// === EVENING 3: SERVE ===
 	{
 		id: 'e3-collect',
 		kind: 'action',
-		title: 'Collect all 6 dice',
-		body: 'Click every placed die on your board to collect 11 Beer and 6 Thalers!',
+		title: 'Collect all',
+		body: '11 Beer and 6 Thalers are on the way.',
 		showGoals: true,
-		target: (ctx) => nextPlacedTarget(ctx),
+		target: 'collect',
 		guard: {
 			allowAction: (a) => a.type === 'remove',
-			nudge: 'Click each placed die on your board.'
+			nudge: 'Press Collect all.'
 		},
-		completeWhen: ({ pub, me }) => pub.players[me].dice.every((d) => d.at === null)
+		completeWhen: allCollected
 	},
 	{
-		id: 'e3-recruit-noble',
+		id: 'e3-noble',
 		kind: 'action',
-		title: 'Recruit a 10-VP Noble (9 Beer)!',
-		body: 'Tap Recruit Nobles on your left action bar, choose 1 Noble for 9 Beer, and Confirm. That’s another 10 victory points straight into your deck!',
-		badge: '+10 VP',
+		title: 'Win over a Noble',
+		body: '9 Beer for 10 points.',
+		badge: '10 points',
 		showGoals: true,
-		target: (ctx) => {
-			if (ctx.draft?.draft) return 'prompt-confirm';
-			if (ctx.draft?.choices) return 'choice:0';
-			return 'act:nobles';
-		},
+		target: thenConfirm('noble:1'),
 		guard: {
 			allowAction: (a) => a.type === 'nobles' && a.count === 1,
-			nudge: 'Tap Recruit Nobles on the left bar, select 1 Noble for 9 Beer, and Confirm.'
+			nudge: 'Tap ×1 beside Nobles, then pay in the bar.'
 		},
 		completeWhen: ({ pub }) => pub.nobles <= 59
 	},
 	{
 		id: 'e3-buy-table',
 		kind: 'action',
-		title: 'Buy a Table for +2 VP',
-		body: 'Spend 5 of your 6 Thalers to buy a Table card from the Market—it adds 2 more victory points to your final deck!',
-		badge: '+2 VP',
+		title: 'Spend the rest',
+		body: 'It is the last evening, so only points count. A Table card is worth 2.',
 		showGoals: true,
-		target: (ctx) => (ctx.draft?.draft ? 'prompt-confirm' : 'tavern:table'),
+		target: thenConfirm('tavern:table'),
 		guard: {
 			allowAction: (a) => a.type === 'buy' && a.kind === 'table',
-			nudge: 'Tap Table in the Market (5 Thalers), then Confirm.'
+			nudge: 'Tap Table, then pay in the bar.'
 		},
 		completeWhen: ({ pub, me }) => pub.players[me].bought[3]
 	},
 	{
 		id: 'e3-done',
 		kind: 'action',
-		title: 'End your final turn',
-		body: 'Tap End turn! Ada will take her last turn, then every card in both decks and discards is counted for victory points.',
+		title: 'Close for good',
+		body: 'Ada serves once more, then every card in both decks is counted.',
 		showGoals: true,
 		target: 'done',
 		guard: {
 			allowAction: (a) => a.type === 'done',
-			nudge: 'Tap End turn in the top bar.'
+			nudge: 'Press Close.'
 		},
+		completeWhen: ({ pub, me }) => pub.phase === 'over' || pub.serving !== me
+	},
+	{
+		id: 'e3-ada',
+		kind: 'observe',
+		title: 'The last count',
+		body: 'Every card in your deck scores what it says.',
+		showGoals: true,
 		completeWhen: ({ pub }) => pub.phase === 'over'
 	}
 ];
 
-// ---- Goal Tracker (active on Evening 3) -------------------------------------------------------
+// ---- Goals, listed on evening 3 ---------------------------------------------------------------
 
 const GOALS: TutorialGoal<PublicView>[] = [
 	{
 		id: 'seat-noble',
-		label: 'Seat your 10-VP Noble',
+		label: 'A Noble at your table',
 		progress: (pub, me) => {
 			const seated = pub.players[me]?.tables.some((t) => t?.face === 5) ?? false;
 			const done = seated || pub.phase === 'over';
-			return { done, detail: done ? 'Seated' : 'Drawing…' };
+			return { done, detail: done ? 'Seated' : 'Not yet' };
 		}
 	},
 	{
 		id: 'recruit-noble',
-		label: 'Recruit a Noble (9 Beer)',
+		label: 'Win over a Noble',
 		progress: (pub, me) => {
-			// Starting nobles = 61; 1 taken via Safe flip (60); recruiting 1 drops supply to 59.
+			// Starting nobles = 61; 1 taken for the Safe (60); winning 1 over leaves 59.
 			const done = pub.nobles <= 59;
 			const beer = pub.players[me]?.beer ?? 0;
 			return { done, detail: done ? 'Done' : `${beer}/9 Beer` };
@@ -846,9 +721,9 @@ const GOALS: TutorialGoal<PublicView>[] = [
 			const myScore = pub.players[me]?.score;
 			const oppScore = pub.players[1 - me]?.score;
 			if (pub.phase === 'over' && myScore != null && oppScore != null) {
-				return { done: myScore > oppScore, detail: `${myScore} – ${oppScore} VP` };
+				return { done: myScore > oppScore, detail: `${myScore} to ${oppScore}` };
 			}
-			return { done: false, detail: 'Counted after E3' };
+			return { done: false, detail: 'Counted at the end' };
 		}
 	}
 ];
@@ -858,12 +733,12 @@ export const taproomTutorial: TutorialDef<PublicView, PrivateView, Action, Tapro
 	game: 'taproom',
 	title: 'Learn Taproom',
 	summary:
-		'Draft dice from coasters, serve guests for Thalers and Beer, boost dice with Dishwashers, flip tiles for Nobles, and build the highest-scoring deck.',
+		'Three evenings behind the bar: take dice, serve guests, and turn what they pay into a better tavern and a deck full of Nobles.',
 	duration: '6 min',
 	seats: 2,
 	humanSeat: 0,
 	botNames: ['Ada'],
-	dock: { coach: 'bottom-right', goals: 'mid-right' },
+	goalsDock: 'mid-right',
 	config: { turns: 3 },
 	script: {
 		shuffles: [
@@ -890,10 +765,10 @@ export const taproomTutorial: TutorialDef<PublicView, PrivateView, Action, Tapro
 	steps: STEPS,
 	goals: GOALS,
 	learned: [
-		'Drawing cards until tables fill, and using Counter Guests to Keep or Redo',
-		'Drafting white dice from passing coasters alongside coloured Server dice',
-		'Boosting dice by +1 pip with Dishwashers to fit higher-value Guests',
-		'Advancing on the Monastery Track for free cards and bonuses',
-		'Flipping Tavern tiles and spending 9 Beer to add 10-VP Nobles to your deck'
+		'Guests come from your deck; each wants one number and pays for it',
+		'Take one die, pass the coaster, and place all your dice before anyone serves',
+		'A Dishwasher lifts a die by 1; the Brewer takes any number of 1s and 6s',
+		'New cards go on top of your deck, so they work the next evening',
+		'Every improved tile, and every 9 Beer, can bring a Noble worth 10 points'
 	]
 };
