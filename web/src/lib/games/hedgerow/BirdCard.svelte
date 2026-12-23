@@ -169,7 +169,7 @@
 		width: var(--art-side, 100%);
 		height: var(--art-side, 100%);
 		translate: -50% 0;
-		mask: linear-gradient(90deg, transparent, #000 12% 88%, transparent);
+		mask: linear-gradient(90deg, transparent, black 12% 88%, transparent);
 	}
 	/* on the picture's foot, over the words' box: what it is worth, its nest, its wingspan */
 	.facts {

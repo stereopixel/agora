@@ -1,14 +1,13 @@
 /**
- * What the table shows while a story is told (docs/motion.md): the snapshot the story has reached,
- * the reserve it happens in, the bird that is lit, and the scores as far as they are counted. Call
- * once while the table initialises.
+ * What the table tells and in what order (docs/motion.md): each change becomes a story, and the step
+ * it has reached says whose reserve is on the board, which birds are lit and how far the scores are
+ * counted. Call once while the table initialises.
  */
 import { untrack } from 'svelte';
 import { sfx } from '#lib/audio/browser.svelte.js';
+import type { Director } from '#lib/design/motion/director.svelte.js';
 import type { Action, PrivateView, PublicView } from '#lib/engine/hedgerow.js';
 import { watchChange } from '../changes.svelte.js';
-import { useSounds } from '../sounds.svelte.js';
-import { useStory } from '../story.svelte.js';
 import type { GameTable } from '../table.svelte.js';
 import { endCue, storyFor, type Scene } from './story.js';
 
@@ -20,33 +19,27 @@ export interface Shown {
 
 export interface ToldOptions {
 	watch: GameTable<PublicView, PrivateView, Action>;
+	director: Director<Shown>;
+	live: () => Shown;
 	me: () => number;
 	who: (seat: number) => string;
 	root: () => string;
 }
 
-export function useTold({ watch, me, who, root }: ToldOptions) {
-	const story = useStory<Shown>({ game: 'hedgerow', motion: () => watch.motion });
-	const { director } = story;
-	const live = $derived<Shown>({ pub: watch.pub, priv: watch.priv, legal: watch.legal });
-	const shown = $derived(director.scene ?? live);
+export function useTold({ watch, director, live, me, who, root }: ToldOptions) {
 	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
 	watchChange(
 		() => watch.pub,
 		(prev, now) => {
 			if (!now) return;
 			if (prev && now.eventCount < prev.eventCount) return director.skip();
-			director.play(
-				storyFor(prev, now, { me: me(), who, root: root() }),
-				untrack(() => live)
-			);
+			director.play(storyFor(prev, now, { me: me(), who, root: root() }), untrack(live));
 			if (prev && !prev.outcome && now.outcome) {
 				const won = now.outcome.find((o) => o.seat === me())?.rank === 1;
 				director.whenShown(() => void sfx().playAll([endCue(won)]));
 			}
 		}
 	);
-	useSounds({ packs: ['hedgerow'], myTurn: () => !story.telling && shown.legal.length > 0 });
 
 	let log = $state.raw<{ id: number; text: string }[]>([]);
 	let lastStory: unknown = null;
@@ -62,29 +55,17 @@ export function useTold({ watch, me, who, root }: ToldOptions) {
 		});
 	});
 	return {
-		director,
-		get telling() {
-			return story.telling;
-		},
-		get pub() {
-			return shown.pub;
-		},
-		get priv() {
-			return shown.priv;
-		},
-		get legal() {
-			return shown.legal;
-		},
 		get scene() {
 			return scene;
 		},
-		/** The reserve the step happens in, when it is another player's. */
+		/** Whose reserve the step happens in. */
 		get seat() {
-			return scene?.kind === 'reserve' && scene.seat !== me() ? scene.seat : null;
+			return scene && 'seat' in scene ? scene.seat : null;
 		},
-		/** The bird lit (`spotKey`). */
-		get lit() {
-			return scene?.kind === 'reserve' ? scene.lit : null;
+		/** The birds lit (`spotKey`). */
+		get lit(): string[] {
+			if (scene?.kind === 'score') return scene.lit;
+			return scene?.kind === 'reserve' && scene.lit ? [scene.lit] : [];
 		},
 		get totals(): readonly number[] | null {
 			return scene?.kind === 'score' ? scene.totals : null;

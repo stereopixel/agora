@@ -27,8 +27,12 @@
 		picked?: Habitat | null;
 		/** Eggs being laid (or paid, below 0), by `spotKey`. */
 		eggs?: ReadonlyMap<string, number>;
-		/** Lit by the story: a bird whose power works. */
-		lit?: string | null;
+		/** Lit by the story: a bird whose power works, or those a score counts. */
+		lit?: readonly string[];
+		/** A score is being counted: the birds not lit step back. */
+		counting?: boolean;
+		/** Not landed yet (the story). */
+		hide?: string | null;
 		onuse?: (h: Habitat) => void;
 		onspace?: (h: Habitat) => void;
 		onspot?: (s: Spot) => void;
@@ -43,7 +47,9 @@
 		marks,
 		picked = null,
 		eggs,
-		lit = null,
+		lit = [],
+		counting = false,
+		hide = null,
 		onuse,
 		onspace,
 		onspot,
@@ -91,7 +97,7 @@
 			style:--ground-h={hue(h, 'ground')}
 		>
 			{#if theirs}
-				<div class="use">{@render head(h, row.length)}</div>
+				<div class="use" data-use={h}>{@render head(h, row.length)}</div>
 			{:else}
 				<button
 					class="use"
@@ -106,13 +112,9 @@
 				</button>
 			{/if}
 			{#each cols as col (col)}
-				{@const p = row[col]}
 				{@const key = spotKey({ habitat: h, col })}
-				<div
-					class="spot"
-					data-spot={theirs ? undefined : key}
-					data-tut={theirs ? undefined : `spot:${key}`}
-				>
+				{@const p = key === hide ? undefined : row[col]}
+				<div class="spot" data-spot={key} data-tut={theirs ? undefined : `spot:${key}`}>
 					{#if p}
 						{@const tap = marks?.spots.has(key) || (picked && eggs && p.eggs > 0)}
 						<BirdCard
@@ -121,7 +123,8 @@
 							more={eggs?.get(key) ?? 0}
 							tiny={!wide}
 							lit={marks?.spots.has(key)}
-							on={lit === key}
+							on={lit.includes(key)}
+							dim={counting && !lit.includes(key)}
 							onclick={tap
 								? () => onspot?.({ habitat: h, col })
 								: !wide

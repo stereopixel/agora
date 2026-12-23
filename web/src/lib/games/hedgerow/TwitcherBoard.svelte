@@ -3,26 +3,19 @@
 	import type { PublicView } from '#lib/engine/hedgerow.js';
 	import { useArt } from '#lib/skins/art.js';
 	import BirdCard from './BirdCard.svelte';
-	import { bird } from './data.js';
+	import { hisScores } from './closing.js';
 	import { paint } from './paint.js';
 
 	let { pub }: { pub: PublicView } = $props();
 	const art = useArt('hedgerow');
 	const t = $derived(pub.twitcher!);
-	const EACH = { casual: 3, keen: 4, obsessed: 5 } as const;
-	const each = $derived(EACH[pub.cfg.twitcher]);
-	const lines = $derived([
-		{ name: 'Birds spotted', points: t.spotted.reduce((n, b) => n + bird(b).points, 0) },
-		{ name: `Birds unseen, ${t.unseen} at ${each}`, points: t.unseen * each },
-		{ name: 'Eggs', points: t.eggs },
-		{ name: 'Surveys', points: pub.surveys.reduce((n, s) => n + (s.points?.[1] ?? 0), 0) }
-	]);
+	const lines = $derived(hisScores(pub));
 </script>
 
 <div class="twitcher">
 	<img src={paint.twitcher(art())} alt="" />
 	<dl class="num">
-		{#each lines as l (l.name)}<dt>{l.name}</dt>
+		{#each lines as l (l.name)}<dt>{l.name} <small>{l.how}</small></dt>
 			<dd>{l.points}</dd>{/each}
 	</dl>
 	<div class="birds">
@@ -58,6 +51,9 @@
 		grid-template-columns: 1fr auto;
 		gap: 0.15rem 1rem;
 		font-size: 1rem;
+	}
+	small {
+		font-size: 0.8125rem;
 	}
 	dd {
 		font-weight: 800;

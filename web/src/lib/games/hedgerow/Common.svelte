@@ -17,13 +17,26 @@
 		marks: Marks;
 		/** The die of two foods is being asked about. */
 		either: boolean;
+		/** The dice are being thrown (the story). */
+		rolling?: boolean;
 		ondeck: () => void;
 		onpath: (slot: number) => void;
 		ondie: (face: Face) => void;
 		onread: (id: number) => void;
 		surveys?: Snippet;
 	}
-	let { pub, wide, marks, either, ondeck, onpath, ondie, onread, surveys }: Props = $props();
+	let {
+		pub,
+		wide,
+		marks,
+		either,
+		rolling = false,
+		ondeck,
+		onpath,
+		ondie,
+		onread,
+		surveys
+	}: Props = $props();
 	const art = useArt('hedgerow');
 </script>
 
@@ -57,6 +70,7 @@
 	<div
 		class="feeder"
 		class:taking={marks.dice}
+		class:rolling
 		data-feeder
 		data-tut="feeder"
 		aria-label="The feeder: {pub.tray.length} dice"
@@ -120,6 +134,23 @@
 		border: 2px solid var(--hg-wood);
 		border-radius: 0.7rem;
 		background: color-mix(in srgb, var(--hg-wood) 22%, var(--hg-paper));
+	}
+	.rolling > :global(*) {
+		animation: throw 700ms cubic-bezier(0.3, 0.6, 0.4, 1.2);
+	}
+	.rolling > :global(:nth-child(even)) {
+		animation-delay: 90ms;
+	}
+	@keyframes throw {
+		from {
+			opacity: 0;
+			transform: translateY(-1.6rem) rotate(-190deg);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.rolling > :global(*) {
+			animation: none;
+		}
 	}
 	.common:not(.wide) {
 		padding: 0.12rem;

@@ -35,6 +35,8 @@
 	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import ReadCard from '../ReadCard.svelte';
 	import StallNotice from '../StallNotice.svelte';
+	import { useSounds } from '../sounds.svelte.js';
+	import { useStory } from '../story.svelte.js';
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
@@ -55,11 +57,13 @@
 	import Reference from './Reference.svelte';
 	import Reserve from './Reserve.svelte';
 	import Rivals from './Rivals.svelte';
+	import ScoreTold from './ScoreTold.svelte';
 	import SidePanel from './SidePanel.svelte';
 	import Studies from './Studies.svelte';
 	import Surveys from './Surveys.svelte';
-	import SurveyTable from './SurveyTable.svelte';
-	import { useTold } from './told.svelte.js';
+	import SurveyTold from './SurveyTold.svelte';
+	import AllSurveys from './AllSurveys.svelte';
+	import { useTold, type Shown } from './told.svelte.js';
 	import { breakdownOf, trendOf } from './trend.js';
 	import TwitcherBoard from './TwitcherBoard.svelte';
 	import { headline, hint as hintFor, type Ctx } from './words.js';
@@ -91,19 +95,26 @@
 	let wide = $state(false);
 	let tab = $state('hand');
 
-	const told = useTold({ watch, me: () => me, who, root: () => root });
-	const { director } = told;
-	const telling = $derived(told.telling);
-	const pub = $derived(told.pub);
-	const priv = $derived(told.priv);
+	// ---- what just happened, told a move at a time; the table shows what the story has reached
+	const story = useStory<Shown>({ game: 'hedgerow', motion: () => watch.motion });
+	const { director } = story;
+	const live = $derived<Shown>({ pub: watch.pub, priv: watch.priv, legal: watch.legal });
+	const now = $derived(director.scene ?? live);
+	const told = useTold({ watch, director, live: () => live, me: () => me, who, root: () => root });
+	const telling = $derived(story.telling);
+	const scene = $derived(told.scene);
+	const pub = $derived(now.pub);
+	const priv = $derived(now.priv);
+	useSounds({ packs: ['hedgerow'], myTurn: () => !telling && now.legal.length > 0 });
 	const moves = new Moves({
-		pub: () => told.pub,
-		priv: () => told.priv,
-		legal: () => (telling || rs.busy ? [] : told.legal),
+		pub: () => now.pub,
+		priv: () => now.priv,
+		legal: () => (telling || rs.busy ? [] : now.legal),
 		me: () => me,
 		play: (a) => watch.play(a)
 	});
 	const mine = $derived(moves.mine);
+	const whoAt = (seat: number) => (pub?.twitcher && seat === HIM ? 'The Twitcher' : who(seat));
 	// what you had started ends with the turn, or the part of it you were in
 	const key = $derived(pub ? `${pub.phase}:${pub.current}:${pub.eventCount}` : '');
 	$effect(() => {
@@ -125,7 +136,7 @@
 	$effect(() => {
 		if (moves.step || moves.card !== null) shown = null;
 	});
-	const seen = $derived(director.playing ? (told.seat ?? shown) : shown);
+	const seen = $derived((director.playing ? told.seat : null) ?? shown ?? me);
 	/** A bird opened to be read. */
 	let reading = $state<number | null>(null);
 	let surveysOpen = $state(false);
@@ -296,7 +307,7 @@
 			detail={w && !short && !low && (innerWidth.current ?? 1440) >= 1200}
 			live={!telling}
 			totals={told.totals}
-			shown={seen}
+			shown={seen === me ? null : seen}
 			onshow={show}
 		/>
 	{/if}
@@ -383,30 +394,36 @@
 		{#snippet children(room)}
 			{#if pub}
 				<div class="six" class:wide style:padding-bottom="{room.bottom}px">
-					<Common
-						{pub}
-						{wide}
-						marks={moves.marks}
-						either={moves.either}
-						ondeck={() => moves.send({ type: 'drawDeck' })}
-						onpath={(slot) => moves.send({ type: 'drawPath', slot })}
-						ondie={moves.tapDie}
-						onread={(b) => (reading = b)}
-						{surveys}
-					/>
+					{#if scene?.kind === 'score'}
+						<ScoreTold {scene} who={whoAt(scene.seat)} {wide} />
+					{:else if scene?.kind === 'survey'}
+						<SurveyTold {scene} {pub} name={whoAt} {wide} />
+					{:else}<Common
+							{pub}
+							{wide}
+							marks={moves.marks}
+							either={moves.either}
+							ondeck={() => moves.send({ type: 'drawDeck' })}
+							onpath={(slot) => moves.send({ type: 'drawPath', slot })}
+							ondie={moves.tapDie}
+							onread={(b) => (reading = b)}
+							rolling={scene?.kind === 'roll'}
+							{surveys}
+						/>{/if}
 					{#if seen === HIM && pub.twitcher}
 						<TwitcherBoard {pub} />
 					{:else}
-						{@const seat = seen ?? me}
 						<Reserve
-							player={pub.players[seat]}
+							player={pub.players[seen]}
 							{wide}
-							theirs={seat !== me}
-							colour={seatVar(seat)}
-							marks={seat === me ? moves.marks : null}
+							theirs={seen !== me}
+							colour={seatVar(seen)}
+							marks={seen === me ? moves.marks : null}
 							picked={moves.habitat}
-							eggs={seat === me ? eggs : undefined}
+							eggs={seen === me ? eggs : undefined}
 							lit={told.lit}
+							counting={scene?.kind === 'score'}
+							hide={scene?.kind === 'reserve' ? scene.hide : null}
 							onuse={(habitat) => moves.send({ type: 'use', habitat })}
 							onspace={moves.tapSpace}
 							onspot={moves.tapSpot}
@@ -477,7 +494,7 @@
 	playable={false}
 />
 <Sheet bind:open={surveysOpen} title="Surveys" size="l">
-	{#if pub}<SurveyTable {pub} name={(s) => (s === me ? 'You' : name(s))} />{/if}
+	{#if pub}<AllSurveys {pub} name={(s) => (s === me ? 'You' : name(s))} />{/if}
 </Sheet>
 
 <style>
