@@ -49,7 +49,7 @@
 				)} Costs {costText(s.cost)}."
 			>
 				{#if !small}
-					<span class="plate">
+					<span class="says">
 						{#if i >= city.stages}<span class="cost">
 								<Goods cost={s.cost} size={size - 2} />
 							</span>{/if}
@@ -97,7 +97,7 @@
 	li:last-child {
 		border-top: 0;
 	}
-	.plate {
+	.says {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -112,7 +112,7 @@
 		border-right: 1.5px solid color-mix(in srgb, var(--card-ink) 45%, transparent);
 		padding-right: 0.4rem;
 	}
-	.done .plate {
+	.done .says {
 		background: var(--good);
 		color: var(--good-soft);
 	}

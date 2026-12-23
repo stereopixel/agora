@@ -5,11 +5,11 @@
 	import YourColour from '#lib/design/table/YourColour.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import type { CityView } from '#lib/engine/colossi.js';
-	import { monument, ownOnly, standing } from './data.js';
+	import { monument, ownOnly } from './data.js';
 	import Figures from './Figures.svelte';
 	import Goods from './Goods.svelte';
 	import MonumentView from './MonumentView.svelte';
-	import Slab from './Slab.svelte';
+	import Buildings from './Buildings.svelte';
 
 	interface Props {
 		seat: number;
@@ -21,7 +21,9 @@
 		oncard: (id: number) => void;
 	}
 	let { seat, city, avatar, score, tight = false, oncard }: Props = $props();
-	const built = $derived(standing(city));
+	let h = $state(0);
+	/** The monument's width: its painting is 3 by 4, and never cropped. */
+	const wide = $derived(h ? Math.max(tight ? 134 : 150, Math.round(h * 0.75)) : 150);
 	const own = $derived(ownOnly(city));
 </script>
 
@@ -40,7 +42,7 @@
 		<YourColour {seat} />
 		<span class="figs"><Figures {city} {score} size={tight ? 18 : 23} /></span>
 	</header>
-	<div class="body">
+	<div class="body" bind:clientHeight={h} style:--mon="{wide}px">
 		<MonumentView {city} {seat} size={tight ? 15 : 19} />
 		<div class="rest">
 			<h3>{monument(city).name}</h3>
@@ -51,9 +53,7 @@
 					<span class="cap">and for you alone</span><Goods sets={own} size={tight ? 20 : 25} />
 				{/if}
 			</div>
-			<div class="slabs">
-				{#each built as id (id)}<Slab {id} names={!tight} onopen={oncard} />{/each}
-			</div>
+			<Buildings {city} from={tight ? 'names' : 'pictures'} {oncard} />
 		</div>
 	</div>
 </section>
@@ -91,7 +91,7 @@
 		display: grid;
 		min-height: 0;
 		flex: 1;
-		grid-template-columns: minmax(9.5rem, 34%) minmax(0, 1fr);
+		grid-template-columns: var(--mon) minmax(0, 1fr);
 		gap: 0.6rem;
 	}
 	.rest {
@@ -114,26 +114,15 @@
 		color: var(--ink-soft);
 		font-size: 0.8125rem;
 	}
-	.slabs {
-		display: grid;
-		align-content: start;
-		grid-template-columns: repeat(auto-fill, minmax(7.4rem, 1fr));
-		gap: 0.3rem;
-	}
 	.tight {
 		gap: 0.3rem;
 		padding: 0.35rem 0.4rem;
 	}
 	.tight .body {
-		grid-template-columns: minmax(8.4rem, 40%) minmax(0, 1fr);
 		gap: 0.4rem;
 	}
 	.tight h3,
 	.tight .cap {
 		display: none;
-	}
-	.tight .slabs {
-		grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr));
-		gap: 0.2rem;
 	}
 </style>

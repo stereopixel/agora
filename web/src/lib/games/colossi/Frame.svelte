@@ -47,7 +47,7 @@
 	});
 </script>
 
-<div class="table" class:wide={tableSideMat.current} class:short>
+<div class="layout" class:wide={tableSideMat.current} class:short>
 	{#if tableSideMat.current}
 		{#if others}<div class="others" data-region="opponents">
 				{@render others({ tight: short })}
@@ -83,7 +83,7 @@
 </div>
 
 <style>
-	.table {
+	.layout {
 		display: grid;
 		min-height: 0;
 		flex: 1;
@@ -126,12 +126,13 @@
 	/* one height whatever is picked, so the cities never move */
 	.wide .yours {
 		display: grid;
-		height: var(--co-hand, clamp(12rem, 29dvh, 17.5rem));
+		height: var(--co-hand, clamp(13.5rem, 33dvh, 18rem));
 		grid-template-columns: minmax(0, 1fr) clamp(14.5rem, 23vw, 21rem);
+		grid-template-rows: minmax(0, 1fr);
 		align-items: stretch;
 		gap: 0.6rem;
 	}
-	.table:not(.wide) .yours {
+	.layout:not(.wide) .yours {
 		height: 17rem;
 	}
 	.bar {

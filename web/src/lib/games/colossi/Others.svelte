@@ -4,7 +4,6 @@
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import type { PublicView } from '#lib/engine/colossi.js';
-	import { board } from './data.js';
 	import Figures from './Figures.svelte';
 	import Mark from './Mark.svelte';
 	import type { People } from './view.js';
@@ -19,9 +18,12 @@
 		onopen: (seat: number) => void;
 	}
 	let { pub, seats, people, scores = null, tight = false, onopen }: Props = $props();
+	let w = $state(0);
+	/** No room for every figure: strength and points. */
+	const brief = $derived(tight || (w > 0 && w / seats.length < 330));
 </script>
 
-<div class="others" class:tight style:--n={seats.length}>
+<div class="others" bind:clientWidth={w} class:tight style:--n={seats.length}>
 	{#each seats as s (s)}
 		{@const c = pub.cities[s]}
 		<button
@@ -41,11 +43,11 @@
 				turn={people.thinking(s)}
 			/>
 			<b class="name">{people.name(s)}</b>
-			{#if tight}
+			{#if brief}
+				{#if !tight}<Mark of="strength" size={18} n={c.arms} />{/if}
 				<span data-stat="score"><Mark of="point" size={15} n={scores?.[s] ?? c.points} /></span>
 			{:else}
-				<Mark of="stage" size={18} n="{c.stages}/{board(c).length}" label="Stages raised" />
-				<Figures city={c} score={scores?.[s]} size={18} />
+				<Figures city={c} score={scores?.[s]} size={18} stages />
 			{/if}
 		</button>
 	{/each}
@@ -54,7 +56,8 @@
 <style>
 	.others {
 		display: grid;
-		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		grid-template-columns: repeat(var(--n), minmax(0, 27rem));
+		justify-content: center;
 		gap: 0.4rem;
 	}
 	.other {

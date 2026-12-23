@@ -32,6 +32,7 @@
 		{:else}
 			<span
 				class="any"
+				class:many={any.length > 2}
 				role="img"
 				aria-label="{any.join(' or ')}, one a pick"
 				title={set === ALL_RAW
@@ -40,7 +41,11 @@
 						? 'Any crafted good, one a pick'
 						: `${any.join(' or ')}, one a pick`}
 			>
-				{#each any as g, k (g)}{#if k}<i>/</i>{/if}<Mark of={g} {size} label="" />{/each}
+				{#each any as g, k (g)}{#if k && any.length < 3}<i>/</i>{/if}<Mark
+						of={g}
+						{size}
+						label=""
+					/>{/each}
 			</span>
 		{/if}
 	{/each}
@@ -59,6 +64,10 @@
 		border-radius: 99px;
 		background: color-mix(in srgb, currentColor 14%, transparent);
 		padding: 0 0.15em;
+	}
+	/* any of three or four: laid over one another */
+	.many > :global(.mark + .mark) {
+		margin-left: calc(var(--s) * -0.38);
 	}
 	.any i {
 		font-style: normal;

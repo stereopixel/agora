@@ -13,7 +13,7 @@
 		e.count.of === 'family'
 			? e.count.family
 			: ({ stages: 'stage', victories: 'victory', chained: 'chain' } as const)[e.count.of];
-	const WHO = { you: '', neighbours: '◂ ▸', three: '◂ you ▸' } as const;
+	const WHO = { you: '', neighbours: '◂ ▸', three: '◂●▸' } as const;
 	const SIDE = { left: '◂', right: '▸', both: '◂ ▸' } as const;
 </script>
 
@@ -27,7 +27,7 @@
 			{:else if e.type === 'coins'}
 				<Mark of="coin" {size} n="+{e.n}" label="" />
 			{:else if e.type === 'arms'}
-				{#each { length: e.n }, k (k)}<Mark of="strength" {size} label="" />{/each}
+				<Mark of="strength" {size} n={e.n} label="" />
 			{:else if e.type === 'study'}
 				<Mark of={e.discipline} {size} label="" />
 			{:else if e.type === 'studyAny'}

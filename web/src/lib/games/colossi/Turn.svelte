@@ -22,8 +22,10 @@
 		sale: number;
 		names: Names;
 		busy?: boolean;
+		/** Beside the hand on a wide screen: lower rows. */
+		beside?: boolean;
 	}
-	let { choice, priv, stage, stageNo, sale, names, busy = false }: Props = $props();
+	let { choice, priv, stage, stageNo, sale, names, busy = false, beside = false }: Props = $props();
 	const held = $derived(choice.held);
 	const b = $derived(held?.building != null ? building(held.building) : null);
 	const total = (w: Way) => w.pay.left + w.pay.right;
@@ -91,7 +93,7 @@
 	{@render ways(id)}
 {/snippet}
 
-<div class="turn" data-tut="turn">
+<div class="turn" class:beside data-tut="turn">
 	{#if held && b}
 		{@const no = held.offer && whyNot(held.offer)}
 		{@render deed('build', `Build ${b.name}`, no ?? paid(choice.paying('build'), b.coins))}
@@ -186,6 +188,13 @@
 		border-color: var(--ink);
 		background: var(--ink);
 		color: var(--bg);
+	}
+	.beside .ways button {
+		min-height: 1.9rem;
+	}
+	.beside .deed {
+		min-height: 2.5rem;
+		padding-block: 0.25rem;
 	}
 	p {
 		color: var(--ink-soft);

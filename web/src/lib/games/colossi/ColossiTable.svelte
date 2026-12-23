@@ -215,7 +215,7 @@
 {#snippet rules()}<HowToPlay />{/snippet}
 {#snippet crest()}<Mark of="stage" size={40} label="" />{/snippet}
 {#snippet phase()}
-	{#if pub}<b class="phase">{phaseText(pub)}</b>{/if}
+	{#if pub}<b class="phase">{phaseText(pub, !wide)}</b>{/if}
 {/snippet}
 
 {#snippet neighbour(at: 0 | 1, tight: boolean)}
@@ -274,6 +274,7 @@
 				{sale}
 				{names}
 				busy={rs.busy}
+				{beside}
 			/>
 		</div>
 	{/if}
@@ -368,10 +369,19 @@
 
 <style>
 	.ground {
+		--ground: var(--light);
 		display: flex;
 		min-height: 0;
 		flex: 1;
 		flex-direction: column;
+	}
+	@media (prefers-color-scheme: dark) {
+		:global(:root:not([data-theme='light'])) .ground {
+			--ground: var(--dark);
+		}
+	}
+	:global(:root[data-theme='dark']) .ground {
+		--ground: var(--dark);
 	}
 	.phase {
 		font: 750 0.95rem/1.2 var(--font-brand);

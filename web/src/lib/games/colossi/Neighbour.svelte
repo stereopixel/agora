@@ -4,12 +4,11 @@
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import type { CityView, GoodSet } from '#lib/engine/colossi.js';
-	import { standing } from './data.js';
 	import Figures from './Figures.svelte';
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
 	import MonumentView from './MonumentView.svelte';
-	import Slab from './Slab.svelte';
+	import Buildings from './Buildings.svelte';
 	import type { People } from './view.js';
 
 	interface Props {
@@ -38,7 +37,9 @@
 		onopen,
 		oncard
 	}: Props = $props();
-	const built = $derived(standing(city));
+	let w = $state(0);
+	/** A tablet's or a small window's column: figures under the name, the stages as a number. */
+	const narrow = $derived(w > 0 && w < 330);
 	const dear = $derived(city.sells.filter((u) => (u & cheap) !== u));
 	const low = $derived(city.sells.filter((u) => (u & cheap) === u));
 	const turn = $derived(people.thinking(seat));
@@ -46,7 +47,9 @@
 </script>
 
 <section
+	bind:clientWidth={w}
 	class="near {side}"
+	class:narrow
 	class:tight
 	style:--c={seatVar(seat)}
 	data-mat-seat={seat}
@@ -65,16 +68,23 @@
 		/>
 		<span class="who">
 			<b class="name">{people.name(seat)}</b>
-			{#if !tight}
-				<small>
-					{flow === 'to' ? `${arrow} gets your cards next` : `${arrow} passes you theirs`}
-				</small>
+			{#if !tight && !narrow}
+				<small>{flow === 'to' ? `${arrow} takes your cards` : `${arrow} hands you theirs`}</small>
 			{/if}
 		</span>
-		<Figures {city} {score} size={tight ? 16 : 19} />
+		{#if !tight && !narrow}<Figures {city} {score} size={19} />
+		{:else}<span data-stat="score" class="score">
+				<Mark
+					of="point"
+					size={tight ? 17 : 20}
+					n={score ?? city.points}
+					label="{score ?? city.points} points as things stand"
+				/>
+			</span>{/if}
 	</button>
+	{#if tight || narrow}<Figures {city} size={tight ? 16 : 18} stages points={false} />{/if}
 	<div class="sells" data-sells={seat}>
-		{#if !tight}<span class="cap">Sells you</span>{/if}
+		{#if !tight && !narrow}<span class="cap">Sells you</span>{/if}
 		{#if low.length}
 			<span class="lot">
 				<Goods sets={low} size={tight ? 18 : 22} /><Mark
@@ -98,10 +108,8 @@
 	</div>
 	{#if !tight}
 		<div class="body">
-			<MonumentView {city} {seat} small />
-			<div class="slabs">
-				{#each built as id (id)}<Slab {id} onopen={oncard} />{/each}
-			</div>
+			{#if !narrow}<MonumentView {city} {seat} small />{/if}
+			<Buildings {city} from="names" {oncard} />
 		</div>
 	{/if}
 </section>
@@ -136,7 +144,9 @@
 		flex: 1;
 	}
 	.name {
-		overflow-wrap: anywhere;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 		font-size: 0.95rem;
 		line-height: 1.15;
 	}
@@ -144,6 +154,13 @@
 		color: var(--ink-soft);
 		font-size: 0.75rem;
 		line-height: 1.2;
+	}
+	.score {
+		font-size: 1.1rem;
+	}
+	.tight > :global(.figures) {
+		justify-content: space-between;
+		font-size: 0.95rem;
 	}
 	.sells {
 		display: flex;
@@ -168,17 +185,19 @@
 		grid-template-columns: 4.5rem minmax(0, 1fr);
 		gap: 0.4rem;
 	}
-	.slabs {
-		display: grid;
-		align-content: start;
-		grid-template-columns: repeat(auto-fill, minmax(6.2rem, 1fr));
-		gap: 0.25rem;
-	}
 	.tight {
 		gap: 0.15rem;
 		padding: 0.25rem 0.35rem;
 	}
+	.narrow .body {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.body > :global(.monument) {
+		aspect-ratio: 3 / 4;
+		align-self: start;
+	}
 	.tight .head {
+		min-height: 2.75rem;
 		gap: 0.35rem;
 	}
 	.tight .name {

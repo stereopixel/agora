@@ -87,6 +87,38 @@ export function effectText(e: Effect): string {
 			return POWERS[e.power].text;
 	}
 }
+/**
+ * What stands beside an effect's marks on its card: what the marks already say isn't said again.
+ * `noun` follows a plain one ("3 points"), `line` goes under one that needs a sentence.
+ */
+export function besideMarks(e: Effect): { noun?: string; line?: string } {
+	switch (e.type) {
+		case 'points':
+			return { noun: e.n === 1 ? 'point' : 'points' };
+		case 'coins':
+			return { noun: e.n === 1 ? 'coin' : 'coins' };
+		case 'arms':
+			return { noun: 'strength' };
+		case 'study':
+			return { noun: CS.of[e.discipline].name[0] };
+		case 'studyAny':
+			return { line: 'Any one sign, the best for you.' };
+		case 'goods':
+			if (e.units[0] === ALL_RAW) return { line: 'Any 1 raw material, for you alone.' };
+			if (e.units[0] === ALL_CRAFT) return { line: 'Any 1 crafted good, for you alone.' };
+			return { noun: listed(goodsIn(e.units[0]), 'or') };
+		case 'per':
+			return { line: `For each ${countNoun(e.count)} ${WHERE[e.who]}.` };
+		case 'discount': {
+			const from = e.side === 'both' ? 'both sides' : `your ${e.side}`;
+			const what =
+				e.goods === ALL_RAW ? 'Raw materials' : e.goods === ALL_CRAFT ? 'Crafted goods' : 'Goods';
+			return { line: `${what} from ${from} cost 1.` };
+		}
+		case 'power':
+			return { line: POWERS[e.power].text };
+	}
+}
 export const effectsText = (effects: readonly Effect[]) => effects.map(effectText).join(' ');
 
 /** "2 granite and 1 faience". */

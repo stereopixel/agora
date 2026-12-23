@@ -115,6 +115,14 @@ export const standing = (c: CityView): number[] =>
 		.filter((id) => !['raw', 'craft'].includes(building(id).family))
 		.sort((a, b) => FAMILIES.indexOf(building(a).family) - FAMILIES.indexOf(building(b).family));
 
+/** What goes on once it stands: coins paid out as it was built are gone, so a city doesn't repeat them. */
+export const lastingOf = (effects: readonly Effect[]): Effect[] =>
+	effects.flatMap((e): Effect[] => {
+		if (e.type === 'coins') return [];
+		if (e.type !== 'per') return [e];
+		return e.points ? [{ ...e, coins: 0 }] : [];
+	});
+
 /** The goods the neighbour on `side` sells you for 1. */
 export function cheapFrom(c: CityView, side: 'left' | 'right'): GoodSet {
 	const effects = [

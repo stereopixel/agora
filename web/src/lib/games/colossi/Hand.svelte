@@ -17,14 +17,22 @@
 	let { hand, picked, sent, lit, tight = false, onpick }: Props = $props();
 </script>
 
-<div class="hand" class:tight data-tut="hand" role="group" aria-label="Your hand">
+<div
+	class="hand"
+	class:tight
+	class:few={hand.length < 5}
+	style:--n={Math.max(hand.length, 1)}
+	data-tut="hand"
+	role="group"
+	aria-label="Your hand"
+>
 	{#each hand as h (h.card)}
 		{#if h.building !== null}
 			<span class="held" data-card={h.card} data-tut="card:{h.building}">
 				<BuildingCard
 					id={h.building}
 					offer={h.offer}
-					{tight}
+					tight={tight && hand.length > 3}
 					on={picked === h.card || sent === h.card}
 					dim={sent !== null && sent !== h.card}
 					onclick={onpick && (() => onpick(h.card))}
@@ -39,22 +47,31 @@
 	.hand {
 		position: relative;
 		display: grid;
+		width: min(100%, calc(var(--n) * 11.4rem + 0.5rem));
 		height: 100%;
 		min-width: 0;
-		grid-template-columns: repeat(7, minmax(0, 11.5rem));
-		align-items: end;
+		margin-inline: auto;
+		grid-template-columns: repeat(var(--n), minmax(0, 11rem));
+		grid-auto-rows: minmax(0, 1fr);
+		justify-content: center;
 		gap: 0.4rem;
 		padding: 0.45rem;
 	}
 	.held {
 		display: block;
+		height: 100%;
 		min-width: 0;
+	}
+	.tight:not(.few) {
+		width: 100%;
 	}
 	.tight {
 		grid-template-columns: repeat(4, minmax(0, 1fr));
-		align-content: start;
 		gap: 0.3rem;
 		padding: 0.3rem;
+	}
+	.tight.few {
+		grid-template-columns: repeat(var(--n), minmax(0, 11rem));
 	}
 	.tight .held {
 		--card-window: 1.6rem;

@@ -34,12 +34,14 @@ export function hint(c: Ctx): string {
 	return `The rest go to ${c.next}.`;
 }
 
-/** "Second age · card 3 of 6" */
-export const phaseText = (pub: PublicView): string =>
-	pub.phase === 'pick'
-		? `${AGES[pub.age - 1]} · card ${Math.min(pub.pick + 1, RULES.picks)} of ${RULES.picks}`
-		: pub.phase === 'over'
-			? 'Game over'
-			: pub.age
-				? AGES[pub.age - 1]
-				: 'Setting up';
+/** "Second age · card 3 of 6"; `brief`, on a phone: "Age 2 · 3/6". */
+export const phaseText = (pub: PublicView, brief = false): string =>
+	brief && pub.phase === 'pick'
+		? `Age ${pub.age} · ${Math.min(pub.pick + 1, RULES.picks)}/${RULES.picks}`
+		: pub.phase === 'pick'
+			? `${AGES[pub.age - 1]} · card ${Math.min(pub.pick + 1, RULES.picks)} of ${RULES.picks}`
+			: pub.phase === 'over'
+				? 'Game over'
+				: pub.age
+					? AGES[pub.age - 1]
+					: 'Setting up';

@@ -9,7 +9,7 @@
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
 	import { paint } from './paint.js';
-	import { cardLabel, effectsText, whyNot } from './words.js';
+	import { besideMarks, cardLabel, whyNot } from './words.js';
 
 	interface Props {
 		id: number;
@@ -36,6 +36,7 @@
 	tone="var(--co-{b.family})"
 	kind="{FAMILY_NAMES[b.family]} · {AGES[b.age - 1].split(' ')[0]}"
 	keep
+	fill
 	{on}
 	{dim}
 	{onclick}
@@ -43,21 +44,28 @@
 		? ` ${no ?? (free ? 'Free for you' : `${price} coins for you`)}.`
 		: ''}"
 >
-	{#snippet lead()}<Mark of={b.family} size={20} label="" />{/snippet}
+	{#snippet lead()}{#if !tight}<Mark of={b.family} size={20} label="" />{/if}{/snippet}
 	{#snippet cost()}
 		{#if b.coins || b.cost.some(Boolean)}
-			<Goods cost={b.cost} coins={b.coins} size={18} missing={offer?.missing} />
+			<Goods
+				cost={b.cost}
+				coins={b.coins}
+				size={tight ? (b.cost.reduce((n, c) => n + c, 0) > 4 ? 13 : 15) : 18}
+				missing={offer?.missing}
+			/>
 		{/if}
 	{/snippet}
 	{#snippet rules()}
-		<span class="does"><Effects effects={b.effects} size={tight ? 18 : 22} /></span>
-		{#if !tight}
-			<span class="words">{effectsText(b.effects)}</span>
-			{#if b.after}<span class="link">
-					<Mark of="chain" size={14} label="" />Free with {b.after}
-				</span>{/if}
-			{#if next}<span class="link">Makes {next} free</span>{/if}
-		{/if}
+		{#each b.effects as e, i (i)}
+			{@const says = besideMarks(e)}
+			<span class="does">
+				<Effects effects={[e]} size={tight ? 18 : 22} />
+				{#if !tight && says.noun}{says.noun}{/if}
+			</span>
+			{#if !tight && says.line}<span>{says.line}</span>{/if}
+		{/each}
+		{#if !tight && b.after}<span class="free-by">Free with {b.after}</span>{/if}
+		{#if !tight && next}<span class="free-by">Makes {next} free</span>{/if}
 	{/snippet}
 	{#if offer}
 		<span class="now" class:no={!!no} class:free>
@@ -79,15 +87,15 @@
 
 <style>
 	.does {
-		font-size: 0.95rem;
-	}
-	.link {
 		display: inline-flex;
 		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.2rem;
+		gap: 0 0.35rem;
+		font-weight: 650;
+	}
+	.free-by {
 		font-size: 0.75rem;
-		opacity: 0.92;
+		line-height: 1.2;
 	}
 	/* what building it takes now, on the picture */
 	.now {
