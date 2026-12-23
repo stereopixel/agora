@@ -4,6 +4,7 @@
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import type { CityView, GoodSet, Play } from '#lib/engine/colossi.js';
+	import { goodsIn } from './data.js';
 	import Figures from './Figures.svelte';
 	import Goods from './Goods.svelte';
 	import Mark from './Mark.svelte';
@@ -46,6 +47,9 @@
 	const narrow = $derived(w > 0 && w < 330);
 	const dear = $derived(city.sells.filter((u) => (u & cheap) !== u));
 	const low = $derived(city.sells.filter((u) => (u & cheap) === u));
+	/** A phone's cell keeps two rows for goods, however many there are, so the table never moves. */
+	const count = $derived(city.sells.reduce((n, u) => n + goodsIn(u).length, 0));
+	const goods = $derived(!tight ? 22 : count > 9 ? 14 : 18);
 	const turn = $derived(people.thinking(seat));
 	const arrow = $derived((flow === 'to') === (side === 'left') ? '←' : '→');
 </script>
@@ -91,22 +95,12 @@
 		{#if !tight && !narrow}<span class="cap">Sells you</span>{/if}
 		{#if low.length}
 			<span class="lot">
-				<Goods sets={low} size={tight ? 18 : 22} /><Mark
-					of="coin"
-					size={15}
-					n={1}
-					label="1 coin each"
-				/>
+				<Goods sets={low} size={goods} /><Mark of="coin" size={15} n={1} label="1 coin each" />
 			</span>
 		{/if}
 		{#if dear.length}
 			<span class="lot">
-				<Goods sets={dear} size={tight ? 18 : 22} /><Mark
-					of="coin"
-					size={15}
-					n={2}
-					label="2 coins each"
-				/>
+				<Goods sets={dear} size={goods} /><Mark of="coin" size={15} n={2} label="2 coins each" />
 			</span>
 		{/if}
 	</div>
@@ -201,6 +195,11 @@
 	.body > :global(.monument) {
 		aspect-ratio: 3 / 4;
 		align-self: start;
+	}
+	.tight .sells {
+		height: 2.65rem;
+		align-content: flex-start;
+		row-gap: 0.15rem;
 	}
 	.tight .head {
 		min-height: 2.75rem;
