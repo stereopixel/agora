@@ -90,6 +90,19 @@ const REGISTRY: Partial<Record<GameId, RegistryEntry[]>> = {
 			load: () => import('./games/mainline.js').then((m) => m.mainlineTutorial)
 		}
 	],
+	hedgerow: [
+		{
+			meta: {
+				id: 'hedgerow-basics',
+				game: 'hedgerow',
+				title: 'Learn Hedgerow',
+				summary:
+					'Settle three small birds: feed, lay, draw, and see each habitat grow with its birds.',
+				duration: '4 min'
+			},
+			load: () => import('./games/hedgerow.js').then((m) => m.hedgerowTutorial)
+		}
+	],
 	briarwood: [
 		{
 			meta: {
