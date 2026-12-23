@@ -32,7 +32,12 @@
 	{#if ways.length > 1}
 		<div class="ways" role="radiogroup" aria-label="Pay with">
 			{#each ways.slice(0, 12) as w, i (i)}
-				<button role="radio" aria-checked={i === way} aria-label={words(w)} onclick={() => onway(i)}>
+				<button
+					role="radio"
+					aria-checked={i === way}
+					aria-label={words(w)}
+					onclick={() => onway(i)}
+				>
 					{#each each(w) as f, k (k)}<Sign of={f} size={1.5} />{/each}
 				</button>
 			{/each}

@@ -1,27 +1,49 @@
 <!-- Your field studies, secret until the end: what each counts and pays, and how you stand. -->
 <script lang="ts">
+	import ActMark from '#lib/design/ActMark.svelte';
 	import type { StudyView } from '#lib/engine/hedgerow.js';
 	import { study } from './data.js';
 	import Says from './Says.svelte';
 	import Sign from './Sign.svelte';
 	import { asks, pays } from './text.js';
 
-	let { studies }: { studies: readonly StudyView[] } = $props();
+	interface Props {
+		studies: readonly StudyView[];
+		/** Setting up: one of them is kept. */
+		picked?: number | null;
+		onpick?: (card: number) => void;
+	}
+	let { studies, picked = null, onpick }: Props = $props();
 </script>
 
 <ul data-tut="studies">
 	{#each studies as s (s.card)}
 		{@const of = study(s.study)}
+		{@const on = picked === s.card}
 		<li data-study={s.study}>
-			<span class="what">
-				<b class="name">{of.name}</b>
-				<span class="asks"><Says says={asks(of.ask)} /></span>
-				<span class="pays num">{pays(of)}</span>
-			</span>
-			<span class="now num" title="You have {s.count}, worth {s.points}">
-				<b>{s.points}<Sign of="point" /></b>
-				<small>have {s.count}</small>
-			</span>
+			<svelte:element
+				this={onpick ? 'button' : 'div'}
+				role={onpick ? undefined : 'group'}
+				class="study"
+				class:on
+				aria-pressed={onpick ? on : undefined}
+				data-tut="study:{s.study}"
+				onclick={onpick && (() => onpick(s.card))}
+			>
+				<span class="what">
+					<b class="name">{of.name}</b>
+					<span class="asks"><Says says={asks(of.ask)} /></span>
+					<span class="pays num">{pays(of)}</span>
+				</span>
+				{#if onpick}
+					<ActMark radius={8} inset={1} long still={on} />
+				{:else}
+					<span class="now num" title="You have {s.count}, worth {s.points}">
+						<b>{s.points}<Sign of="point" /></b>
+						<small>have {s.count}</small>
+					</span>
+				{/if}
+			</svelte:element>
 		</li>
 	{/each}
 </ul>
@@ -31,8 +53,11 @@
 		display: grid;
 		gap: 0.35rem;
 	}
-	li {
+	.study {
+		position: relative;
 		display: flex;
+		width: 100%;
+		text-align: left;
 		align-items: center;
 		justify-content: space-between;
 		gap: 0.5rem;
@@ -43,6 +68,9 @@
 		color: var(--hg-ink);
 		font-size: 0.8125rem;
 		line-height: 1.25;
+	}
+	.study.on {
+		background: var(--hg-now);
 	}
 	.what {
 		min-width: 0;

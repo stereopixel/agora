@@ -65,7 +65,7 @@ impl Hedgerow {
         match job.step.clone() {
             Step::Dice { left, .. } | Step::Any { left } if left > 0 => self.ask(seat, job.step),
             Step::Dice { .. } | Step::Any { .. } => {}
-            Step::From { food, all, store } => self.from_feeder(job, (food, all, store), ctx)?,
+            Step::From { food, all, store } => self.feeder_gives(job, (food, all, store), ctx)?,
             Step::Lay { left, on, by, single, base } => {
                 let room = self.player(seat).room(on, by);
                 let full: usize =
@@ -104,11 +104,11 @@ impl Hedgerow {
             }
             Step::Confirm { .. } | Step::First | Step::Deal => self.ask(seat, job.step),
             Step::Copy { spot, hunts } => {
-                let row = self.player(seat).row(spot.habitat).iter().enumerate();
+                let mut row = self.player(seat).row(spot.habitat).iter().enumerate();
                 let able = |(i, p): (usize, &crate::Perch)| {
                     i != usize::from(spot.col) && bird(p.bird).copied(hunts)
                 };
-                if row.map(able).any(|x| x) {
+                if row.any(able) {
                     self.ask(seat, job.step);
                 }
             }
@@ -161,7 +161,7 @@ impl Hedgerow {
             Step::Stir { cause } => self.stir(seat, cause),
             Step::DeckCard => {
                 if self.need(1, &job, ctx)? {
-                    self.from_deck(seat, 1, ctx)?;
+                    self.deck_gives(seat, 1, ctx)?;
                 }
             }
             Step::Hunt { spot, limit } => {
@@ -207,7 +207,7 @@ impl Hedgerow {
 
     /// Dice of one food from the feeder (H8.5): taken if they are there; if not, and the dice are
     /// all alike, there is a roll to try first (H5.5).
-    fn from_feeder(
+    fn feeder_gives(
         &mut self,
         job: Job,
         (food, all, store): (Food, bool, Option<Spot>),
@@ -242,7 +242,7 @@ impl Hedgerow {
         Ok(())
     }
 
-    fn from_deck(&mut self, seat: Seat, n: usize, ctx: &mut Ctx) -> RuleResult<()> {
+    fn deck_gives(&mut self, seat: Seat, n: usize, ctx: &mut Ctx) -> RuleResult<()> {
         let n = n.min(self.zones.len(Zone::Deck));
         if n > 0 {
             ctx.reveal_to(seat, self.zones.deal(Zone::Deck, Zone::Hand(seat), n)?);

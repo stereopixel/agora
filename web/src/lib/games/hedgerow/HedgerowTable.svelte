@@ -7,6 +7,7 @@
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
+	import { innerWidth } from 'svelte/reactivity/window';
 	import type { TableProps } from '../registry.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
@@ -45,7 +46,6 @@
 	import FoodRow from './FoodRow.svelte';
 	import Hand from './Hand.svelte';
 	import HowToPlay from './HowToPlay.svelte';
-	import Keep from './Keep.svelte';
 	import { priceOf } from './marks.js';
 	import { HIM, matFor, myStats } from './mat.js';
 	import { Moves } from './moves.svelte.js';
@@ -117,7 +117,6 @@
 	});
 
 	const over = $derived(pub?.phase === 'over');
-	const keeping = $derived(pub?.phase === 'keeping' || pub?.phase === 'dealing');
 
 	/** Whose reserve is on the board when it isn't yours. */
 	let shown = $state<number | null>(null);
@@ -140,21 +139,29 @@
 		return out;
 	});
 	const litFoods = $derived(
-		moves.step?.type === 'lay' ? new Set(moves.extraFoods) : moves.marks.foods
+		moves.keeping
+			? new Set(FOODS)
+			: moves.step?.type === 'lay'
+				? new Set(moves.extraFoods)
+				: moves.marks.foods
 	);
 	const paying = $derived.by(() => {
 		if (moves.habitat) return moves.paying;
 		if (!moves.extra) return null;
 		return FOODS.map((f) => (f === moves.extra ? 1 : 0)) as Purse;
 	});
-	const onfood = (f: Food) =>
-		moves.step?.type === 'lay' ? moves.setExtra(f) : moves.tapFood(f);
-	const picked = $derived(moves.card === null ? moves.dropped : [moves.card]);
+	const onfood = (f: Food) => (moves.step?.type === 'lay' ? moves.setExtra(f) : moves.tapFood(f));
+	const allHand = $derived(new Set(moves.hand.map((c) => c.card)));
+	const picked = $derived(
+		moves.keeping ? moves.kept : moves.card === null ? moves.dropped : [moves.card]
+	);
 	const price = $derived(priceOf(moves.step));
 	// a phone shows the tab where the answer lies
 	$effect(() => {
 		if (wide || !mine) return;
-		if (price?.type === 'tuck' || moves.step?.type === 'drop' || moves.step?.type === 'more')
+		if (moves.keeping) {
+			if (moves.kept.length + moves.foods.length === 5 && moves.study === null) tab = 'studies';
+		} else if (price?.type === 'tuck' || moves.step?.type === 'drop' || moves.step?.type === 'more')
 			tab = 'hand';
 	});
 
@@ -181,6 +188,7 @@
 			bird: moves.picked,
 			placed: moves.habitat !== null,
 			laid: moves.laid.length,
+			buys: moves.extraFoods.length > 0 && !moves.extra,
 			toLay: moves.toLay,
 			dropped: moves.dropped.length
 		}
@@ -242,27 +250,32 @@
 
 {#snippet food()}
 	{#if pub}
-		<FoodRow food={pub.players[me].food} lit={litFoods} {paying} {onfood} />
+		<FoodRow
+			food={moves.keeping ? moves.keptFood : pub.players[me].food}
+			lit={litFoods}
+			on={moves.keeping ? moves.foods : []}
+			{paying}
+			{onfood}
+		/>
 	{/if}
 {/snippet}
 
 {#snippet you()}
 	{#if mat && pub}
-		<div class="mine-low">
-			<SeatTile
-				{mat}
-				name="You"
-				avatar={avatar(me)}
-				profile={watch.publicProfile(me)}
-				you
-				turn={mine}
-				{over}
-				compact
-				points
-				tut="my-mat"
-			/>
-			{@render food()}
-		</div>
+		<SeatTile
+			{mat}
+			name="You"
+			avatar={avatar(me)}
+			profile={watch.publicProfile(me)}
+			you
+			turn={mine}
+			{over}
+			compact
+			points
+			tut="my-mat"
+			action="Show your reserve"
+			onclick={() => (shown = null)}
+		/>
 	{/if}
 {/snippet}
 
@@ -272,7 +285,7 @@
 			{watch}
 			{pub}
 			{me}
-			detail={w && !short}
+			detail={w && !short && (innerWidth.current ?? 1440) >= 1200}
 			live={!telling}
 			totals={told.totals}
 			shown={seen}
@@ -286,16 +299,20 @@
 		{@render food()}
 	{:else if id === 'hand'}
 		<Hand
-			hand={keeping ? [] : (priv?.hand ?? [])}
-			lit={moves.marks.hand}
+			hand={priv?.hand ?? []}
+			lit={moves.keeping ? allHand : moves.marks.hand}
 			{picked}
 			{wide}
 			{me}
-			ontap={moves.tapHand}
+			ontap={moves.keeping ? moves.keepBird : moves.tapHand}
 			onread={(b) => (reading = b)}
 		/>
 	{:else}
-		<Studies studies={priv?.studies ?? []} />
+		<Studies
+			studies={moves.keeping ? (priv?.offered ?? []) : (priv?.studies ?? [])}
+			picked={moves.study}
+			onpick={moves.keeping ? moves.pickStudy : undefined}
+		/>
 		{#if !wide && pub}
 			<div class="low-surveys"><Surveys {pub} {me} onopen={() => (surveysOpen = true)} /></div>
 		{/if}
@@ -353,11 +370,10 @@
 {/snippet}
 
 {#snippet board()}
+	{#if !wide}<div class="low-food">{@render food()}</div>{/if}
 	<Stage class="hg-stage" {news} over={over_}>
 		{#snippet children(room)}
-			{#if pub && keeping}
-				<Keep hand={priv?.hand ?? []} offered={priv?.offered ?? []} {moves} {wide} />
-			{:else if pub}
+			{#if pub}
 				<div class="six" class:wide style:padding-bottom="{room.bottom}px">
 					<Common
 						{pub}
@@ -426,7 +442,7 @@
 			{section}
 			{board}
 			{bar}
-			roomy
+			roomy={(innerWidth.current ?? 1440) >= 1200}
 		/>
 	</div>
 	{#if ending && !director.playing && !tutorial?.active}
@@ -480,9 +496,10 @@
 		gap: 0.2rem;
 		padding: 0.15rem;
 	}
-	.mine-low {
-		display: grid;
-		gap: 0.25rem;
+	/* a phone: your food under the board, over the rest of your side */
+	.low-food {
+		order: 1;
+		padding: 0.25rem 0.5rem 0;
 	}
 	.low-surveys {
 		height: 9rem;

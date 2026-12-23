@@ -24,7 +24,8 @@
 		<h3>What a habitat gives</h3>
 		<Yields />
 		<p>
-			<b>+</b>: you may buy one more. A bird from your hand for a die, a food for an egg, an egg for a bird.
+			<b>+</b>: you may buy one more. A bird from your hand for a die, a food for an egg, an egg for
+			a bird.
 		</p>
 	</section>
 	<section>
@@ -39,7 +40,10 @@
 		<h3>Nests</h3>
 		<ul class="nests">
 			{#each NESTS as n (n)}
-				<li><Sign of={n} size={1.8} /> {signName(n)}{n === 'nest-odd' ? ': counts as every kind' : ''}</li>
+				<li>
+					<Sign of={n} size={1.8} />
+					{signName(n)}{n === 'nest-odd' ? ': counts as every kind' : ''}
+				</li>
 			{/each}
 		</ul>
 	</section>

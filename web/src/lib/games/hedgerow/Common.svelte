@@ -41,7 +41,7 @@
 		{#if marks.deck}<ActMark radius={9} inset={1} />{/if}
 	</button>
 	{#each pub.path as id, slot (slot)}
-		<div class="slot" data-path={slot} data-tut="path:{slot}">
+		<div class="slot" style:grid-column={slot + 2} data-path={slot} data-tut="path:{slot}">
 			{#if id !== null}
 				{@const can = marks.path.has(slot)}
 				<BirdCard
@@ -54,7 +54,13 @@
 			{/if}
 		</div>
 	{/each}
-	<div class="feeder" data-feeder data-tut="feeder" aria-label="The feeder: {pub.tray.length} dice">
+	<div
+		class="feeder"
+		class:taking={marks.dice}
+		data-feeder
+		data-tut="feeder"
+		aria-label="The feeder: {pub.tray.length} dice"
+	>
 		{#each pub.tray as face, i (i)}
 			<Die
 				{face}
@@ -72,8 +78,13 @@
 		display: grid;
 		min-height: 0;
 		grid-template-columns: subgrid;
+		grid-template-rows: minmax(0, 1fr);
 		grid-column: 1 / -1;
 		padding: 0.25rem;
+	}
+	.deck,
+	.slot {
+		grid-row: 1;
 	}
 	.slot {
 		position: relative;
@@ -114,7 +125,15 @@
 		padding: 0.12rem;
 	}
 	.common:not(.wide) .feeder {
-		grid-column: span 2;
-		gap: 0.15rem;
+		--die: 2.1rem;
+		grid-area: 1 / 5 / auto / -1;
+		gap: 0.15rem 0.3rem;
+		border-width: 1.5px;
+	}
+	/* a phone: while you take dice they are as big as a thumb, over the path */
+	.common:not(.wide) .feeder.taking {
+		--die: 2.75rem;
+		z-index: 2;
+		grid-area: 1 / 2 / auto / -1;
 	}
 </style>

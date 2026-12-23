@@ -12,9 +12,7 @@ export function newsBetween(
 ): NewsItem[] {
 	return eventsSince(was, now).flatMap((e): NewsItem[] => {
 		if (e.type === 'round' && e.round > 1)
-			return [
-				{ title: `Round ${e.round}`, note: `${c.who(e.start)} to start.`, lines: [] }
-			];
+			return [{ title: `Round ${e.round}`, note: `${c.who(e.start)} to start.`, lines: [] }];
 		if (e.type !== 'played' || e.seat === c.me) return [];
 		const { name, points } = bird(e.bird);
 		const label = points === 1 ? 'point' : 'points';

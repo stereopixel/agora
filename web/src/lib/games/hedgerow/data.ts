@@ -20,9 +20,7 @@ export type Eff =
 	| { type: 'swap'; of: [Give, Eff] };
 
 export type On =
-	| { type: 'play'; of: Habitat }
-	| { type: 'lay' | 'hunt' }
-	| { type: 'takes'; of: Food };
+	{ type: 'play'; of: Habitat } | { type: 'lay' | 'hunt' } | { type: 'takes'; of: Food };
 
 export type Power =
 	| { type: 'none' }
@@ -58,8 +56,7 @@ export interface Study {
 	name: string;
 	ask: Ask;
 	pays:
-		| { type: 'each'; points: number }
-		| { type: 'steps'; points: [count: number, points: number][] };
+		{ type: 'each'; points: number } | { type: 'steps'; points: [count: number, points: number][] };
 }
 
 export const RULES = rules as unknown as {

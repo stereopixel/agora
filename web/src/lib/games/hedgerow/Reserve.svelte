@@ -62,7 +62,9 @@
 
 {#snippet head(h: Habitat, n: number)}
 	{@const d = DOES[h]}
-	<b class="place" style:color={hue(h)}>{#if wide}<Sign of={h} />{HABITAT_NAME[h]}{:else}<Sign of={h} />{/if}</b>
+	<b class="place" style:color={hue(h)}>
+		{#if wide}<Sign of={h} />{HABITAT_NAME[h]}{:else}<Sign of={h} />{/if}
+	</b>
 	{#if wide}<span class="verb">{d.verb}</span>{/if}
 	<span class="gets num">{yieldOf(h, n)}<Sign of={d.gets} size={1.15} /></span>
 	{#if oneMore(n)}
@@ -72,7 +74,13 @@
 	{/if}
 {/snippet}
 
-<div class="reserve" class:wide class:theirs data-mine={theirs ? undefined : ''} style:--owner={colour}>
+<div
+	class="reserve"
+	class:wide
+	class:theirs
+	data-mine={theirs ? undefined : ''}
+	style:--owner={colour}
+>
 	{#if whose}<b class="whose">{whose}</b>{/if}
 	{#each HABITATS as h, i (h)}
 		{@const row = player.rows[i]}
@@ -103,7 +111,11 @@
 			{#each cols as col (col)}
 				{@const p = row[col]}
 				{@const key = spotKey({ habitat: h, col })}
-				<div class="spot" data-spot={theirs ? undefined : key} data-tut={theirs ? undefined : `spot:${key}`}>
+				<div
+					class="spot"
+					data-spot={theirs ? undefined : key}
+					data-tut={theirs ? undefined : `spot:${key}`}
+				>
 					{#if p}
 						{@const tap = marks?.spots.has(key) || (picked && eggs && p.eggs > 0)}
 						<BirdCard
@@ -152,6 +164,7 @@
 		display: grid;
 		min-height: 0;
 		grid-template-columns: subgrid;
+		grid-template-rows: minmax(0, 1fr);
 		grid-column: 1 / -1;
 		border: 2px solid var(--ink-h);
 		border-radius: 0.7rem;
@@ -194,6 +207,9 @@
 	button.use:enabled:hover,
 	.space.open:hover {
 		background: color-mix(in srgb, var(--accent) 14%, var(--hg-paper));
+	}
+	.use {
+		container-type: inline-size;
 	}
 	.place {
 		display: inline-flex;
@@ -243,6 +259,20 @@
 	}
 	.space.chosen {
 		border: 2.5px solid var(--accent);
+	}
+	/* a narrow column: the sign over the name */
+	@container (max-width: 6.4rem) {
+		.place {
+			flex-direction: column;
+			gap: 0;
+			font-size: 0.875rem;
+		}
+		.verb {
+			font-size: 1rem;
+		}
+		.extra {
+			font-size: 0.75rem;
+		}
 	}
 	.reserve:not(.wide) .strip {
 		border-width: 1.5px;

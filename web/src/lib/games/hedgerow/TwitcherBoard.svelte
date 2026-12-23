@@ -22,7 +22,8 @@
 <div class="twitcher">
 	<img src={paint.twitcher(art())} alt="" />
 	<dl class="num">
-		{#each lines as l (l.name)}<dt>{l.name}</dt><dd>{l.points}</dd>{/each}
+		{#each lines as l (l.name)}<dt>{l.name}</dt>
+			<dd>{l.points}</dd>{/each}
 	</dl>
 	<div class="birds">
 		{#each t.spotted as b (b)}<div><BirdCard id={b} whole /></div>{:else}

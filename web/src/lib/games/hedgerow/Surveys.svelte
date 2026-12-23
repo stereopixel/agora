@@ -17,9 +17,19 @@
 	const most = $derived(pub.cfg.surveys === 'most');
 </script>
 
-<button class="surveys" onclick={onopen} data-tut="surveys" aria-label="Surveys: see how everyone stands">
+<button
+	class="surveys"
+	onclick={onopen}
+	data-tut="surveys"
+	aria-label="Surveys: see how everyone stands"
+>
 	{#each pub.surveys as s, i (i)}
-		<span class="line" class:now={i + 1 === pub.round && !s.points} class:done={!!s.points} data-survey={i}>
+		<span
+			class="line"
+			class:now={i + 1 === pub.round && !s.points}
+			class:done={!!s.points}
+			data-survey={i}
+		>
 			<b class="round num">{i + 1}</b>
 			<span class="asks"><Says says={asks(RULES.surveys[s.survey])} /></span>
 			<span class="mine num" title="You have {s.counts[me]}">
@@ -35,6 +45,7 @@
 		display: grid;
 		min-width: 0;
 		min-height: 0;
+		container-type: inline-size;
 		grid-auto-rows: minmax(0, 1fr);
 		overflow: hidden;
 		border: 2px solid var(--hg-ink);
@@ -71,6 +82,13 @@
 		display: grid;
 		justify-items: end;
 		line-height: 1.05;
+	}
+	@container (min-width: 8.6rem) {
+		.mine {
+			display: flex;
+			align-items: baseline;
+			gap: 0.35rem;
+		}
 	}
 	.mine b {
 		font-size: 0.95rem;

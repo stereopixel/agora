@@ -17,9 +17,13 @@ use std::collections::VecDeque;
 const LAYOUTS: u32 = 8 * 7 * 6 * 5 * 16;
 
 fn randoms(results: &[Resolved]) -> Vec<&[u32]> {
-    let values =
-        |r| if let &Resolved::Random { ref values } = r { Some(&values[..]) } else { None };
-    results.iter().filter_map(values).collect()
+    results
+        .iter()
+        .filter_map(|r| match r {
+            Resolved::Random { values } => Some(&values[..]),
+            _ => None,
+        })
+        .collect()
 }
 
 /// Four different tiles and their sides from one number.
@@ -43,7 +47,8 @@ impl Hedgerow {
             return Err(err("seats", "Hedgerow is for 1 to 5 players")); // H1.1
         }
         let mut zones = Zones::new(Zone::Deck, deck().len() as u16);
-        for c in zones.cards(Zone::Deck)[crate::birds::BIRDS.len()..].to_vec() {
+        let studies = zones.cards(Zone::Deck)[crate::birds::BIRDS.len()..].to_vec();
+        for c in studies {
             zones.move_card(c, Zone::Deck, Zone::Studies)?;
         }
         ctx.shuffle(zones.cards(Zone::Deck).to_vec());

@@ -202,13 +202,16 @@ export class Moves {
 			: [...this.foods, food].slice(-room || 5);
 		if (!room) this.foods = [];
 	};
+	readonly keptFood = $derived.by(
+		() => FOODS.map((f) => (this.foods.includes(f) ? 1 : 0)) as Purse
+	);
+	pickStudy = (card: number) => (this.study = this.study === card ? null : card);
 	readonly keepReady = $derived.by(
 		() => this.study !== null && this.kept.length + this.foods.length === 5
 	);
 	keep = () => {
 		if (this.study === null) return;
-		const food = FOODS.map((f) => (this.foods.includes(f) ? 1 : 0)) as Purse;
-		this.send({ type: 'keep', birds: this.kept, study: this.study, food });
+		this.send({ type: 'keep', birds: this.kept, study: this.study, food: this.keptFood });
 	};
 
 	reset() {

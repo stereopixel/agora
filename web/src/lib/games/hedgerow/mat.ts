@@ -63,8 +63,7 @@ export function hisMat(pub: PublicView, root?: string, soFar?: number): Mat {
 		piles: [],
 		stats: [
 			stat('egg', t.eggs, 'Eggs: a point each', root),
-			stat('card', t.unseen, 'Birds he took unseen', root),
-			stat('point', t.spotted.length, 'Birds he spotted, at their own points', root)
+			stat('card', t.unseen + t.spotted.length, 'Birds he took, unseen or spotted', root)
 		],
 		badges: []
 	};

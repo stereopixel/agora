@@ -41,9 +41,7 @@ export interface Perch {
 }
 
 export type Paid =
-	| { type: 'card'; of: number }
-	| { type: 'food'; of: Food }
-	| { type: 'egg'; of: Spot };
+	{ type: 'card'; of: number } | { type: 'food'; of: Food } | { type: 'egg'; of: Spot };
 
 /** Which birds an egg may go to. */
 export type Where = { type: 'any' } | { type: 'here' } | { type: 'nest' | 'other'; nest: Nest };

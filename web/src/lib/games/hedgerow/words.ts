@@ -16,6 +16,8 @@ export interface Ctx {
 	placed: boolean;
 	/** Eggs laid out, of how many; birds picked to drop. */
 	laid: number;
+	/** A food can buy one more egg. */
+	buys: boolean;
 	toLay: number;
 	dropped: number;
 }
@@ -25,11 +27,10 @@ const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : 
 export function headline(c: Ctx): string {
 	if (c.pub.phase === 'keeping') {
 		const food = 5 - c.kept - c.foods;
-		if (food > 0 && (c.kept || c.foods)) return `Keep ${n(food, 'more food', 'more food')}`;
-		return c.study ? 'Choose what to keep' : 'Keep birds, food, a study';
+		if (food > 0) return c.kept || c.foods ? `Keep ${food} more` : 'Keep five, and a study';
+		return c.study ? 'Keep these?' : 'Now keep a study';
 	}
-	if (c.bird !== null)
-		return c.placed ? `Play the ${bird(c.bird).name}` : `Where does it live?`;
+	if (c.bird !== null) return c.placed ? `Play the ${bird(c.bird).name}` : `Where does it live?`;
 	const s = c.step;
 	if (!s) return 'Your turn: one action';
 	switch (s.type) {
@@ -69,13 +70,15 @@ export function headline(c: Ctx): string {
 }
 
 const name = (pub: PublicView, s: Extract<Step, { type: 'move' }>) => {
-	const row = pub.players[pub.ask?.seat ?? 0].rows[['copse', 'meadow', 'mere'].indexOf(s.spot.habitat)];
+	const row =
+		pub.players[pub.ask?.seat ?? 0].rows[['copse', 'meadow', 'mere'].indexOf(s.spot.habitat)];
 	const p = row[s.spot.col];
 	return p ? bird(p.bird).name : 'bird';
 };
 
 export function hint(c: Ctx): string {
-	if (c.pub.phase === 'keeping') return 'Each bird you keep costs one food.';
+	if (c.pub.phase === 'keeping')
+		return 'Five of your birds and foods together: each bird kept costs a food.';
 	if (c.bird !== null)
 		return c.placed ? '' : 'Tap a marked space. Tap the bird again to put it back.';
 	const s = c.step;
@@ -92,7 +95,9 @@ export function hint(c: Ctx): string {
 		case 'any':
 			return 'Tap it in your food.';
 		case 'lay':
-			return c.laid < c.toLay ? 'Tap your birds, one tap an egg.' : 'Then the birds of the Meadow call.';
+			return c.laid < c.toLay
+				? `Tap your birds, one tap an egg.${c.buys ? ' Tap a food for one more.' : ''}`
+				: 'Then the birds of the Meadow call.';
 		case 'draw':
 			return s.drop
 				? 'From the path or the deck. You drop as many at the end of your turn.'

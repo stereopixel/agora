@@ -26,8 +26,16 @@ export const HS = symbolSet({
 			'berry'
 		),
 		fish: line(['fish', 'fish'], 'M3 12q6-7 12 0 3-3 6-4v8q-3-1-6-4-6 7-12 0zM7 11v.1', 'fish'),
-		vole: line(['vole', 'voles'], 'M4 16q0-8 8-8 6 0 6 6v2zM18 16q4 0 3-5M7 8a2 2 0 1 1 3-2', 'vole'),
-		egg: line(['egg', 'eggs'], 'M12 3c4 0 6.500 6 6.500 10.500a6.500 7 0 0 1-13 0C5.500 9 8 3 12 3z', 'egg'),
+		vole: line(
+			['vole', 'voles'],
+			'M4 16q0-8 8-8 6 0 6 6v2zM18 16q4 0 3-5M7 8a2 2 0 1 1 3-2',
+			'vole'
+		),
+		egg: line(
+			['egg', 'eggs'],
+			'M12 3c4 0 6.500 6 6.500 10.500a6.500 7 0 0 1-13 0C5.500 9 8 3 12 3z',
+			'egg'
+		),
 		die: line(
 			['die from the feeder', 'dice from the feeder'],
 			'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1'
@@ -56,11 +64,31 @@ export const HS = symbolSet({
 			['the Mere', 'the Mere'],
 			'M2 8q2.500-3 5 0t5 0 5 0 5 0M2 13q2.500-3 5 0t5 0 5 0 5 0M2 18q2.500-3 5 0t5 0 5 0 5 0'
 		),
-		'nest-ground': line(['ground nest', 'ground nests'], 'M3 14q9 7 18 0M8 14a2 3 0 1 1 4 0M12 14a2 3 0 1 1 4 0', 'nest-ground'),
-		'nest-tussock': line(['tussock nest', 'tussock nests'], 'M6 11h12q-1 7-6 7t-6-7zM4 21q1-9-1-17M20 21q-1-9 1-17', 'nest-tussock'),
-		'nest-branch': line(['branch nest', 'branch nests'], 'M5 9h14q-2 6-7 6T5 9zM12 15v6M7 9L4 5M17 9l3-4', 'nest-branch'),
-		'nest-hole': line(['nest hole', 'nest holes'], 'M7 3v18M17 3v18M12 7a3 3.500 0 1 0 .1 0z', 'nest-hole'),
-		'nest-odd': line(['odd nest', 'odd nests'], 'M12 4a8 8 0 1 0 .1 0zM14 11a2.500 2.500 0 1 0 .1 0z', 'nest-odd')
+		'nest-ground': line(
+			['ground nest', 'ground nests'],
+			'M3 14q9 7 18 0M8 14a2 3 0 1 1 4 0M12 14a2 3 0 1 1 4 0',
+			'nest-ground'
+		),
+		'nest-tussock': line(
+			['tussock nest', 'tussock nests'],
+			'M6 11h12q-1 7-6 7t-6-7zM4 21q1-9-1-17M20 21q-1-9 1-17',
+			'nest-tussock'
+		),
+		'nest-branch': line(
+			['branch nest', 'branch nests'],
+			'M5 9h14q-2 6-7 6T5 9zM12 15v6M7 9L4 5M17 9l3-4',
+			'nest-branch'
+		),
+		'nest-hole': line(
+			['nest hole', 'nest holes'],
+			'M7 3v18M17 3v18M12 7a3 3.500 0 1 0 .1 0z',
+			'nest-hole'
+		),
+		'nest-odd': line(
+			['odd nest', 'odd nests'],
+			'M12 4a8 8 0 1 0 .1 0zM14 11a2.500 2.500 0 1 0 .1 0z',
+			'nest-odd'
+		)
 	}
 });
 
@@ -69,8 +97,7 @@ export type Sign = keyof (typeof HS)['of'];
 /** The painting of a sign, when it has one. */
 export function painted(sign: Sign, root?: string): string | null {
 	if (sign === 'egg') return paint.token('egg', root);
-	if (sign.startsWith('nest-'))
-		return paint.nest(sign.slice(5) as Exclude<Nest, 'none'>, root);
+	if (sign.startsWith('nest-')) return paint.nest(sign.slice(5) as Exclude<Nest, 'none'>, root);
 	return HS.of[sign].art ? paint.token(sign as Food, root) : null;
 }
 export const signName = (sign: Sign, n = 1) => HS.of[sign].name[n === 1 ? 0 : 1];

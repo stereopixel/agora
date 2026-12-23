@@ -1,1 +1,2845 @@
-{"birds":[{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Cygnus olor","name":"Mute Swan","nest":"ground","points":7,"power":{"type":"none"},"room":5,"span":230},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Cygnus cygnus","name":"Whooper Swan","nest":"ground","points":7,"power":{"type":"none"},"room":3,"span":229},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Anser anser","name":"Greylag Goose","nest":"ground","points":6,"power":{"does":{"of":[{"type":"tuck"},{"of":["seed",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":4,"span":155},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Anser brachyrhynchus","name":"Pink-footed Goose","nest":"ground","points":6,"power":{"does":{"of":[{"food":"seed","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":3,"span":152},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Branta leucopsis","name":"Barnacle Goose","nest":"ground","points":7,"power":{"does":[{"of":"meadow","type":"play"},{"of":[{"type":"tuck"},{"type":"nothing"}],"type":"swap"}],"type":"watches"},"room":4,"span":108},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Branta canadensis","name":"Canada Goose","nest":"ground","points":6,"power":{"does":{"of":[{"type":"tuck"},{"of":[{"type":"here"},1],"type":"egg"}],"type":"swap"},"type":"calls"},"room":4,"span":169},{"cost":[3,0,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Tadorna tadorna","name":"Shelduck","nest":"hole","points":3,"power":{"does":{"of":"hole","type":"eggEach"},"type":"arrives"},"room":6,"span":112},{"cost":[0,0,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Anas platyrhynchos","name":"Mallard","nest":"ground","points":1,"power":{"does":{"of":"ground","type":"allEgg"},"type":"calls"},"room":6,"span":88},{"cost":[1,1,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Anas crecca","name":"Teal","nest":"ground","points":6,"power":{"does":{"of":1,"type":"drawDrop"},"type":"calls"},"room":6,"span":59},{"cost":[0,3,0,0,0,0],"either":false,"family":"wildfowl","homes":["meadow","mere"],"latin":"Mareca penelope","name":"Wigeon","nest":"ground","points":5,"power":{"does":{"of":[{"food":"seed","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":5,"span":82},{"cost":[1,1,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Spatula clypeata","name":"Shoveler","nest":"ground","points":5,"power":{"does":{"of":1,"type":"drawDrop"},"type":"calls"},"room":6,"span":77},{"cost":[1,1,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Aythya ferina","name":"Pochard","nest":"ground","points":3,"power":{"does":{"of":["seed",3],"type":"food"},"type":"arrives"},"room":6,"span":77},{"cost":[1,1,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Aythya fuligula","name":"Tufted Duck","nest":"ground","points":3,"power":{"does":{"of":1,"type":"draw"},"type":"calls"},"room":6,"span":71},{"cost":[2,0,0,0,0,0],"either":false,"family":"wildfowl","homes":["copse","mere"],"latin":"Bucephala clangula","name":"Goldeneye","nest":"hole","points":3,"power":{"does":{"of":2,"type":"draw"},"type":"arrives"},"room":6,"span":70},{"cost":[3,0,0,0,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Somateria mollissima","name":"Eider","nest":"ground","points":4,"power":{"does":{"of":"ground","type":"eggEach"},"type":"arrives"},"room":4,"span":98},{"cost":[0,0,0,3,0,0],"either":false,"family":"wildfowl","homes":["mere"],"latin":"Mergus merganser","name":"Goosander","nest":"hole","points":7,"power":{"does":{"of":"fish","type":"storeDie"},"type":"calls"},"room":6,"span":93},{"cost":[1,1,0,0,0,0],"either":false,"family":"wildfowl","homes":["copse","mere"],"latin":"Aix galericulata","name":"Mandarin Duck","nest":"hole","points":4,"power":{"does":{"type":"study"},"type":"arrives"},"room":6,"span":71},{"cost":[0,0,0,3,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Podiceps cristatus","name":"Great Crested Grebe","nest":"odd","points":5,"power":{"does":{"of":[{"type":"here"},1],"type":"egg"},"type":"calls"},"room":3,"span":88},{"cost":[1,0,0,1,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Tachybaptus ruficollis","name":"Little Grebe","nest":"odd","points":4,"power":{"does":{"of":"fish","type":"search"},"type":"calls"},"room":4,"span":42},{"cost":[0,0,0,3,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Gavia stellata","name":"Red-throated Diver","nest":"ground","points":9,"power":{"does":{"of":"mere","type":"fewestDraw"},"type":"calls"},"room":2,"span":104},{"cost":[1,0,0,1,0,1],"either":false,"family":"waterbird","homes":["mere"],"latin":"Ardea cinerea","name":"Grey Heron","nest":"branch","points":6,"power":{"does":{"of":"fish","type":"search"},"type":"calls"},"room":4,"span":173},{"cost":[1,0,0,2,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Egretta garzetta","name":"Little Egret","nest":"branch","points":7,"power":{"does":{"of":"fish","type":"dieOf"},"type":"calls"},"room":3,"span":92},{"cost":[1,0,0,2,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Botaurus stellaris","name":"Bittern","nest":"branch","points":4,"power":{"does":{"type":"study"},"type":"arrives"},"room":4,"span":127},{"cost":[1,0,0,2,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Platalea leucorodia","name":"Spoonbill","nest":"branch","points":6,"power":{"does":{"of":2,"type":"drawDrop"},"type":"calls"},"room":3,"span":130},{"cost":[2,1,0,0,0,0],"either":false,"family":"waterbird","homes":["meadow","mere"],"latin":"Grus grus","name":"Crane","nest":"ground","points":5,"power":{"does":{"of":[{"food":"seed","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":2,"span":222},{"cost":[1,1,0,0,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Fulica atra","name":"Coot","nest":"ground","points":4,"power":{"does":{"of":[{"type":"tuck"},{"of":1,"type":"draw"}],"type":"swap"},"type":"calls"},"room":5,"span":75},{"cost":[1,1,0,0,0,0],"either":false,"family":"waterbird","homes":["copse","mere"],"latin":"Gallinula chloropus","name":"Moorhen","nest":"tussock","points":6,"power":{"does":{"of":"seed","type":"allFood"},"type":"calls"},"room":5,"span":52},{"cost":[0,0,0,1,0,1],"either":false,"family":"waterbird","homes":["mere"],"latin":"Rallus aquaticus","name":"Water Rail","nest":"tussock","points":2,"power":{"does":[{"of":"mere","type":"play"},{"of":["grub",1],"type":"food"}],"type":"watches"},"room":5,"span":42},{"cost":[1,1,0,0,0,0],"either":false,"family":"waterbird","homes":["meadow"],"latin":"Crex crex","name":"Corncrake","nest":"tussock","points":3,"power":{"does":{"type":"study"},"type":"arrives"},"room":6,"span":50},{"cost":[0,0,0,2,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Alcedo atthis","name":"Kingfisher","nest":"odd","points":2,"power":{"does":[{"of":"mere","type":"play"},{"of":["fish",1],"type":"food"}],"type":"watches"},"room":5,"span":25},{"cost":[1,0,0,1,0,1],"either":false,"family":"waterbird","homes":["meadow","mere"],"latin":"Ciconia ciconia","name":"White Stork","nest":"branch","points":6,"power":{"does":{"type":"dealRound"},"type":"arrives"},"room":3,"span":191},{"cost":[0,0,0,3,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Phalacrocorax carbo","name":"Cormorant","nest":"branch","points":7,"power":{"type":"none"},"room":3,"span":140},{"cost":[2,0,0,0,0,0],"either":false,"family":"waterbird","homes":["mere"],"latin":"Cinclus cinclus","name":"Dipper","nest":"odd","points":4,"power":{"does":{"of":["grub",1],"type":"food"},"type":"calls"},"room":4,"span":28},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Vanellus vanellus","name":"Lapwing","nest":"ground","points":5,"power":{"does":{"of":[{"type":"tuck"},{"of":[{"type":"here"},1],"type":"egg"}],"type":"swap"},"type":"calls"},"room":3,"span":72},{"cost":[1,1,0,0,0,0],"either":false,"family":"wader","homes":["meadow"],"latin":"Pluvialis apricaria","name":"Golden Plover","nest":"ground","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":1,"type":"draw"}],"type":"swap"},"type":"calls"},"room":3,"span":72},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Charadrius hiaticula","name":"Ringed Plover","nest":"ground","points":3,"power":{"does":[{"type":"lay"},{"of":[{"nest":"ground","type":"other"},1],"type":"egg"}],"type":"watches"},"room":3,"span":41},{"cost":[3,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Haematopus ostralegus","name":"Oystercatcher","nest":"ground","points":7,"power":{"does":{"of":[{"type":"egg"},{"of":["grub",2],"type":"food"}],"type":"swap"},"type":"calls"},"room":3,"span":82},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Recurvirostra avosetta","name":"Avocet","nest":"ground","points":5,"power":{"does":{"of":"ground","type":"allEgg"},"type":"calls"},"room":3,"span":78},{"cost":[3,0,0,0,0,0],"either":false,"family":"wader","homes":["meadow"],"latin":"Burhinus oedicnemus","name":"Stone-curlew","nest":"ground","points":4,"power":{"does":{"of":"ground","type":"eggEach"},"type":"arrives"},"room":2,"span":81},{"cost":[2,1,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Numenius arquata","name":"Curlew","nest":"ground","points":4,"power":{"does":{"type":"study"},"type":"arrives"},"room":3,"span":97},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Limosa limosa","name":"Black-tailed Godwit","nest":"ground","points":6,"power":{"does":{"of":2,"type":"drawDrop"},"type":"calls"},"room":3,"span":76},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Arenaria interpres","name":"Turnstone","nest":"ground","points":6,"power":{"does":{"type":"copy"},"type":"calls"},"room":3,"span":47},{"cost":[1,1,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Calidris canutus","name":"Knot","nest":"ground","points":5,"power":{"does":{"of":[{"type":"tuck"},{"of":1,"type":"draw"}],"type":"swap"},"type":"calls"},"room":3,"span":50},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Calidris alpina","name":"Dunlin","nest":"ground","points":6,"power":{"does":{"of":[{"type":"tuck"},{"of":["grub",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":3,"span":36},{"cost":[1,1,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Calidris pugnax","name":"Ruff","nest":"ground","points":7,"power":{"does":{"type":"allDraw"},"type":"calls"},"room":3,"span":55},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Gallinago gallinago","name":"Snipe","nest":"tussock","points":3,"power":{"does":{"of":"tussock","type":"eggEach"},"type":"arrives"},"room":3,"span":52},{"cost":[1,1,0,0,0,0],"either":false,"family":"wader","homes":["copse","meadow"],"latin":"Scolopax rusticola","name":"Woodcock","nest":"ground","points":7,"power":{"does":{"of":"copse","type":"fewestDie"},"type":"calls"},"room":3,"span":58},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Actitis hypoleucos","name":"Common Sandpiper","nest":"tussock","points":6,"power":{"does":{"type":"more"},"type":"arrives"},"room":3,"span":37},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["meadow","mere"],"latin":"Tringa totanus","name":"Redshank","nest":"ground","points":5,"power":{"does":[{"of":"meadow","type":"play"},{"of":[{"type":"tuck"},{"type":"nothing"}],"type":"swap"}],"type":"watches"},"room":3,"span":62},{"cost":[1,0,0,1,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Tringa nebularia","name":"Greenshank","nest":"ground","points":4,"power":{"does":{"of":1,"type":"draw"},"type":"calls"},"room":3,"span":61},{"cost":[2,0,0,0,0,0],"either":false,"family":"wader","homes":["mere"],"latin":"Phalaropus lobatus","name":"Red-necked Phalarope","nest":"ground","points":4,"power":{"does":{"type":"study"},"type":"arrives"},"room":3,"span":34},{"cost":[1,0,0,1,0,1],"either":false,"family":"seabird","homes":["mere"],"latin":"Larus argentatus","name":"Herring Gull","nest":"ground","points":6,"power":{"does":{"of":[{"type":"egg"},{"of":["fish",2],"type":"food"}],"type":"swap"},"type":"calls"},"room":3,"span":134},{"cost":[1,0,0,1,0,1],"either":false,"family":"seabird","homes":["mere"],"latin":"Larus marinus","name":"Great Black-backed Gull","nest":"branch","points":6,"power":{"does":{"of":75,"type":"hunt"},"type":"calls"},"room":2,"span":167},{"cost":[1,0,0,1,0,1],"either":false,"family":"seabird","homes":["meadow","mere"],"latin":"Larus ridibundus","name":"Black-headed Gull","nest":"ground","points":6,"power":{"does":{"of":[{"type":"tuck"},{"of":["fish",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":2,"span":97},{"cost":[1,0,0,1,0,1],"either":false,"family":"seabird","homes":["mere"],"latin":"Rissa tridactyla","name":"Kittiwake","nest":"branch","points":7,"power":{"does":{"of":[{"food":"fish","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":2,"span":96},{"cost":[1,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Sterna hirundo","name":"Common Tern","nest":"ground","points":7,"power":{"does":{"of":1,"type":"drawDrop"},"type":"calls"},"room":2,"span":88},{"cost":[1,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Sterna paradisaea","name":"Arctic Tern","nest":"ground","points":5,"power":{"does":{"of":2,"type":"draw"},"type":"arrives"},"room":2,"span":80},{"cost":[1,0,0,1,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Sternula albifrons","name":"Little Tern","nest":"ground","points":6,"power":{"does":{"type":"more"},"type":"arrives"},"room":2,"span":52},{"cost":[0,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Alca torda","name":"Razorbill","nest":"hole","points":6,"power":{"does":{"of":"fish","type":"storeDie"},"type":"calls"},"room":1,"span":66},{"cost":[0,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Uria aalge","name":"Guillemot","nest":"branch","points":5,"power":{"does":{"of":[{"food":"fish","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":1,"span":71},{"cost":[0,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Fratercula arctica","name":"Puffin","nest":"odd","points":2,"power":{"does":{"of":["fish",3],"type":"food"},"type":"arrives"},"room":1,"span":55},{"cost":[0,0,0,3,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Morus bassanus","name":"Gannet","nest":"branch","points":7,"power":{"does":{"of":"fish","type":"allDice"},"type":"arrives"},"room":1,"span":172},{"cost":[1,0,0,1,0,1],"either":false,"family":"seabird","homes":["mere"],"latin":"Fulmarus glacialis","name":"Fulmar","nest":"hole","points":7,"power":{"type":"none"},"room":1,"span":107},{"cost":[1,0,0,2,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Puffinus puffinus","name":"Manx Shearwater","nest":"hole","points":9,"power":{"does":{"of":[{"type":"egg"},{"of":2,"type":"draw"}],"type":"swap"},"type":"calls"},"room":1,"span":82},{"cost":[1,0,0,1,0,0],"either":false,"family":"seabird","homes":["mere"],"latin":"Hydrobates pelagicus","name":"Storm Petrel","nest":"odd","points":2,"power":{"does":{"type":"study"},"type":"arrives"},"room":1,"span":38},{"cost":[0,0,0,2,1,0],"either":false,"family":"seabird","homes":["meadow","mere"],"latin":"Catharacta skua","name":"Great Skua","nest":"ground","points":7,"power":{"does":[{"type":"hunt"},{"of":1,"type":"die"}],"type":"watches"},"room":2,"span":136},{"cost":[1,0,0,0,2,0],"either":false,"family":"prey","homes":["copse","meadow"],"latin":"Buteo buteo","name":"Buzzard","nest":"branch","points":6,"power":{"does":{"of":65,"type":"hunt"},"type":"calls"},"room":3,"span":124},{"cost":[0,0,0,0,2,0],"either":false,"family":"prey","homes":["copse"],"latin":"Accipiter nisus","name":"Sparrowhawk","nest":"branch","points":6,"power":{"does":{"of":45,"type":"hunt"},"type":"calls"},"room":4,"span":67},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["copse"],"latin":"Accipiter gentilis","name":"Goshawk","nest":"branch","points":7,"power":{"does":{"of":85,"type":"hunt"},"type":"calls"},"room":3,"span":108},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Aquila chrysaetos","name":"Golden Eagle","nest":"branch","points":6,"power":{"does":{"of":90,"type":"hunt"},"type":"calls"},"room":2,"span":203},{"cost":[0,0,0,1,2,0],"either":false,"family":"prey","homes":["mere"],"latin":"Haliaeetus albicilla","name":"White-tailed Eagle","nest":"branch","points":7,"power":{"type":"none"},"room":2,"span":218},{"cost":[0,0,0,3,0,0],"either":false,"family":"prey","homes":["copse","mere"],"latin":"Pandion haliaetus","name":"Osprey","nest":"branch","points":8,"power":{"does":{"of":"fish","type":"search"},"type":"calls"},"room":2,"span":160},{"cost":[1,0,0,0,1,1],"either":false,"family":"prey","homes":["copse","meadow"],"latin":"Milvus milvus","name":"Red Kite","nest":"branch","points":7,"power":{"does":[{"type":"hunt"},{"of":1,"type":"die"}],"type":"watches"},"room":2,"span":166},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["mere"],"latin":"Circus aeruginosus","name":"Marsh Harrier","nest":"ground","points":6,"power":{"does":{"of":70,"type":"hunt"},"type":"calls"},"room":4,"span":116},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Circus cyaneus","name":"Hen Harrier","nest":"ground","points":6,"power":{"does":{"of":55,"type":"hunt"},"type":"calls"},"room":4,"span":110},{"cost":[1,0,0,0,2,0],"either":false,"family":"prey","homes":["copse"],"latin":"Pernis apivorus","name":"Honey Buzzard","nest":"branch","points":5,"power":{"does":{"of":["grub",1],"type":"store"},"type":"calls"},"room":2,"span":126},{"cost":[1,0,0,0,1,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Falco tinnunculus","name":"Kestrel","nest":"hole","points":4,"power":{"does":{"of":"vole","type":"storeDie"},"type":"calls"},"room":4,"span":73},{"cost":[0,0,0,0,2,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Falco columbarius","name":"Merlin","nest":"ground","points":5,"power":{"does":{"of":35,"type":"hunt"},"type":"calls"},"room":3,"span":60},{"cost":[1,0,0,0,1,0],"either":false,"family":"prey","homes":["copse","mere"],"latin":"Falco subbuteo","name":"Hobby","nest":"branch","points":6,"power":{"does":{"type":"copyHunt"},"type":"calls"},"room":3,"span":74},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["copse","meadow","mere"],"latin":"Falco peregrinus","name":"Peregrine","nest":"branch","points":7,"power":{"does":{"of":75,"type":"hunt"},"type":"calls"},"room":3,"span":102},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Tyto alba","name":"Barn Owl","nest":"hole","points":7,"power":{"does":{"of":"vole","type":"allDice"},"type":"arrives"},"room":4,"span":90},{"cost":[1,0,0,0,2,0],"either":false,"family":"prey","homes":["copse"],"latin":"Strix aluco","name":"Tawny Owl","nest":"hole","points":6,"power":{"does":{"of":50,"type":"hunt"},"type":"calls"},"room":3,"span":99},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["copse"],"latin":"Asio otus","name":"Long-eared Owl","nest":"branch","points":8,"power":{"does":{"of":"vole","type":"search"},"type":"calls"},"room":3,"span":95},{"cost":[0,0,0,0,3,0],"either":false,"family":"prey","homes":["meadow"],"latin":"Asio flammeus","name":"Short-eared Owl","nest":"ground","points":6,"power":{"does":{"of":"vole","type":"search"},"type":"calls"},"room":5,"span":102},{"cost":[1,0,0,0,1,0],"either":false,"family":"prey","homes":["copse","meadow"],"latin":"Athene noctua","name":"Little Owl","nest":"hole","points":5,"power":{"does":{"of":"vole","type":"search"},"type":"calls"},"room":3,"span":56},{"cost":[0,2,0,0,0,0],"either":false,"family":"gamebird","homes":["meadow"],"latin":"Perdix perdix","name":"Grey Partridge","nest":"ground","points":3,"power":{"does":{"of":[{"type":"here"},1],"type":"egg"},"type":"calls"},"room":6,"span":46},{"cost":[0,2,0,0,0,0],"either":false,"family":"gamebird","homes":["meadow"],"latin":"Alectoris rufa","name":"Red-legged Partridge","nest":"ground","points":5,"power":{"does":{"of":"ground","type":"allEgg"},"type":"calls"},"room":6,"span":48},{"cost":[1,1,0,0,0,0],"either":false,"family":"gamebird","homes":["meadow"],"latin":"Coturnix coturnix","name":"Quail","nest":"ground","points":4,"power":{"does":{"of":[{"type":"here"},1],"type":"egg"},"type":"calls"},"room":6,"span":34},{"cost":[0,1,0,0,0,1],"either":false,"family":"gamebird","homes":["copse","meadow"],"latin":"Phasianus colchicus","name":"Pheasant","nest":"ground","points":5,"power":{"does":{"of":"seed","type":"allFood"},"type":"calls"},"room":6,"span":68},{"cost":[0,1,1,0,0,0],"either":false,"family":"gamebird","homes":["meadow"],"latin":"Lagopus lagopus","name":"Red Grouse","nest":"ground","points":2,"power":{"does":{"of":"ground","type":"eggEach"},"type":"arrives"},"room":5,"span":61},{"cost":[0,1,1,0,0,0],"either":false,"family":"gamebird","homes":["meadow"],"latin":"Lagopus muta","name":"Ptarmigan","nest":"ground","points":2,"power":{"does":{"of":["berry",3],"type":"food"},"type":"arrives"},"room":5,"span":57},{"cost":[0,2,0,0,0,0],"either":false,"family":"gamebird","homes":["copse","meadow"],"latin":"Lyrurus tetrix","name":"Black Grouse","nest":"ground","points":3,"power":{"does":{"type":"study"},"type":"arrives"},"room":5,"span":72},{"cost":[0,2,1,0,0,0],"either":false,"family":"gamebird","homes":["copse"],"latin":"Tetrao urogallus","name":"Capercaillie","nest":"ground","points":7,"power":{"type":"none"},"room":6,"span":106},{"cost":[0,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Columba palumbus","name":"Woodpigeon","nest":"branch","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":["berry",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":1,"span":75},{"cost":[0,2,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Columba oenas","name":"Stock Dove","nest":"hole","points":2,"power":{"does":{"of":"hole","type":"eggEach"},"type":"arrives"},"room":2,"span":75},{"cost":[0,1,1,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Streptopelia decaocto","name":"Collared Dove","nest":"branch","points":4,"power":{"does":{"of":["seed",3],"type":"food"},"type":"arrives"},"room":2,"span":54},{"cost":[0,1,1,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Streptopelia turtur","name":"Turtle Dove","nest":"branch","points":3,"power":{"does":{"type":"study"},"type":"arrives"},"room":1,"span":50},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow","mere"],"latin":"Cuculus canorus","name":"Cuckoo","nest":"none","points":3,"power":{"does":[{"type":"lay"},{"of":[{"nest":"branch","type":"other"},1],"type":"egg"}],"type":"watches"},"room":0,"span":58},{"cost":[1,1,0,0,0,0],"either":false,"family":"woodlander","homes":["copse"],"latin":"Dendrocopos major","name":"Great Spotted Woodpecker","nest":"hole","points":4,"power":{"does":{"of":"seed","type":"storeDie"},"type":"calls"},"room":4,"span":36},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse"],"latin":"Dryobates minor","name":"Lesser Spotted Woodpecker","nest":"hole","points":5,"power":{"does":{"type":"more"},"type":"arrives"},"room":4,"span":26},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Picus viridis","name":"Green Woodpecker","nest":"hole","points":5,"power":{"does":{"of":"grub","type":"dieOf"},"type":"calls"},"room":5,"span":41},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Jynx torquilla","name":"Wryneck","nest":"hole","points":4,"power":{"does":{"type":"study"},"type":"arrives"},"room":5,"span":26},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Caprimulgus europaeus","name":"Nightjar","nest":"ground","points":5,"power":{"does":{"of":"grub","type":"dieOf"},"type":"calls"},"room":2,"span":60},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow","mere"],"latin":"Apus apus","name":"Swift","nest":"hole","points":6,"power":{"does":{"type":"move"},"type":"calls"},"room":2,"span":40},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["meadow"],"latin":"Upupa epops","name":"Hoopoe","nest":"hole","points":5,"power":{"does":{"of":"grub","type":"allDice"},"type":"arrives"},"room":5,"span":44},{"cost":[0,1,0,0,0,1],"either":false,"family":"woodlander","homes":["copse"],"latin":"Garrulus glandarius","name":"Jay","nest":"branch","points":1,"power":{"does":{"of":["seed",1],"type":"store"},"type":"calls"},"room":5,"span":54},{"cost":[0,1,0,0,0,1],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Pica pica","name":"Magpie","nest":"odd","points":3,"power":{"does":[{"type":"hunt"},{"of":1,"type":"die"}],"type":"watches"},"room":5,"span":56},{"cost":[0,1,0,0,0,1],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Corvus monedula","name":"Jackdaw","nest":"hole","points":7,"power":{"does":{"of":[{"type":"egg"},{"of":1,"type":"any"}],"type":"swap"},"type":"calls"},"room":4,"span":65},{"cost":[1,1,0,0,0,1],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Corvus frugilegus","name":"Rook","nest":"branch","points":6,"power":{"does":{"of":[{"type":"tuck"},{"of":["grub",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":3,"span":93},{"cost":[0,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow","mere"],"latin":"Corvus corone","name":"Carrion Crow","nest":"branch","points":1,"power":{"does":{"of":[{"type":"egg"},{"of":2,"type":"any"}],"type":"swap"},"type":"calls"},"room":4,"span":91},{"cost":[1,1,0,0,0,1],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Corvus corax","name":"Raven","nest":"branch","points":6,"power":{"does":[{"of":"vole","type":"takes"},{"of":["vole",1],"type":"store"}],"type":"watches"},"room":4,"span":130},{"cost":[1,1,0,0,0,1],"either":false,"family":"woodlander","homes":["meadow"],"latin":"Pyrrhocorax pyrrhocorax","name":"Chough","nest":"hole","points":5,"power":{"does":{"type":"study"},"type":"arrives"},"room":3,"span":82},{"cost":[0,1,0,0,0,0],"either":false,"family":"woodlander","homes":["copse"],"latin":"Sitta europaea","name":"Nuthatch","nest":"hole","points":0,"power":{"does":{"of":["seed",1],"type":"store"},"type":"calls"},"room":5,"span":24},{"cost":[0,1,0,0,0,0],"either":false,"family":"woodlander","homes":["copse"],"latin":"Certhia familiaris","name":"Treecreeper","nest":"hole","points":0,"power":{"does":{"of":["grub",1],"type":"food"},"type":"calls"},"room":4,"span":19},{"cost":[2,0,0,0,0,0],"either":false,"family":"woodlander","homes":["copse","meadow"],"latin":"Lanius collurio","name":"Red-backed Shrike","nest":"branch","points":2,"power":{"does":[{"of":"grub","type":"takes"},{"of":["grub",1],"type":"store"}],"type":"watches"},"room":4,"span":26},{"cost":[1,1,0,0,0,0],"either":true,"family":"warbler","homes":["copse"],"latin":"Cyanistes caeruleus","name":"Blue Tit","nest":"hole","points":4,"power":{"does":{"type":"more"},"type":"arrives"},"room":6,"span":18},{"cost":[1,1,0,0,0,0],"either":true,"family":"warbler","homes":["copse"],"latin":"Parus major","name":"Great Tit","nest":"hole","points":0,"power":{"does":{"of":[{"nest":"hole","type":"nest"},1],"type":"egg"},"type":"calls"},"room":6,"span":23},{"cost":[1,1,0,0,0,0],"either":true,"family":"warbler","homes":["copse"],"latin":"Periparus ater","name":"Coal Tit","nest":"hole","points":0,"power":{"does":{"of":["seed",1],"type":"store"},"type":"calls"},"room":5,"span":18},{"cost":[1,0,1,0,0,0],"either":true,"family":"warbler","homes":["copse","mere"],"latin":"Poecile palustris","name":"Marsh Tit","nest":"hole","points":1,"power":{"does":{"of":"seed","type":"storeDie"},"type":"calls"},"room":5,"span":19},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["copse"],"latin":"Aegithalos caudatus","name":"Long-tailed Tit","nest":"odd","points":0,"power":{"does":{"of":[{"type":"tuck"},{"of":1,"type":"draw"}],"type":"swap"},"type":"calls"},"room":6,"span":18},{"cost":[1,1,0,0,0,0],"either":true,"family":"warbler","homes":["mere"],"latin":"Panurus biarmicus","name":"Bearded Tit","nest":"branch","points":4,"power":{"does":{"type":"more"},"type":"arrives"},"room":5,"span":17},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["copse"],"latin":"Regulus regulus","name":"Goldcrest","nest":"odd","points":3,"power":{"does":{"type":"more"},"type":"arrives"},"room":6,"span":14},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["copse"],"latin":"Phylloscopus collybita","name":"Chiffchaff","nest":"odd","points":0,"power":{"does":{"of":["grub",1],"type":"food"},"type":"calls"},"room":4,"span":18},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["copse","meadow"],"latin":"Phylloscopus trochilus","name":"Willow Warbler","nest":"odd","points":3,"power":{"does":{"type":"move"},"type":"calls"},"room":5,"span":19},{"cost":[1,0,1,0,0,0],"either":true,"family":"warbler","homes":["copse"],"latin":"Sylvia atricapilla","name":"Blackcap","nest":"branch","points":5,"power":{"does":{"type":"allDie"},"type":"calls"},"room":4,"span":23},{"cost":[1,0,1,0,0,0],"either":true,"family":"warbler","homes":["copse","meadow"],"latin":"Sylvia communis","name":"Whitethroat","nest":"branch","points":2,"power":{"does":{"of":["berry",2],"type":"food"},"type":"arrives"},"room":4,"span":20},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["meadow"],"latin":"Sylvia undata","name":"Dartford Warbler","nest":"branch","points":2,"power":{"does":{"type":"study"},"type":"arrives"},"room":3,"span":16},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["mere"],"latin":"Acrocephalus scirpaceus","name":"Reed Warbler","nest":"branch","points":3,"power":{"does":{"of":[{"type":"any"},1],"type":"egg"},"type":"calls"},"room":3,"span":19},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["mere"],"latin":"Acrocephalus schoenobaenus","name":"Sedge Warbler","nest":"branch","points":5,"power":{"does":{"type":"copy"},"type":"calls"},"room":4,"span":19},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["mere"],"latin":"Cettia cetti","name":"Cetti's Warbler","nest":"branch","points":5,"power":{"does":{"type":"copy"},"type":"calls"},"room":4,"span":17},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["meadow","mere"],"latin":"Locustella naevia","name":"Grasshopper Warbler","nest":"tussock","points":1,"power":{"does":{"of":"tussock","type":"eggEach"},"type":"arrives"},"room":4,"span":17},{"cost":[1,0,0,0,0,0],"either":false,"family":"warbler","homes":["copse","meadow","mere"],"latin":"Troglodytes troglodytes","name":"Wren","nest":"odd","points":3,"power":{"does":{"type":"move"},"type":"calls"},"room":5,"span":15},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Turdus merula","name":"Blackbird","nest":"branch","points":5,"power":{"does":{"of":"berry","type":"dieOf"},"type":"calls"},"room":3,"span":36},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse"],"latin":"Turdus philomelos","name":"Song Thrush","nest":"branch","points":3,"power":{"does":{"type":"copy"},"type":"calls"},"room":3,"span":36},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Turdus viscivorus","name":"Mistle Thrush","nest":"branch","points":5,"power":{"does":{"of":"berry","type":"storeDie"},"type":"calls"},"room":3,"span":44},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Turdus pilaris","name":"Fieldfare","nest":"branch","points":5,"power":{"does":{"of":[{"type":"tuck"},{"of":["berry",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":4,"span":42},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Turdus iliacus","name":"Redwing","nest":"tussock","points":5,"power":{"does":{"of":[{"food":"berry","type":"food"},{"of":2,"type":"tuck"}],"type":"swap"},"type":"calls"},"room":4,"span":36},{"cost":[1,0,1,0,0,0],"either":true,"family":"thrush","homes":["copse","meadow"],"latin":"Erithacus rubecula","name":"Robin","nest":"hole","points":0,"power":{"does":[{"of":"copse","type":"play"},{"of":["grub",1],"type":"food"}],"type":"watches"},"room":4,"span":21},{"cost":[1,0,1,0,0,0],"either":true,"family":"thrush","homes":["copse"],"latin":"Luscinia megarhynchos","name":"Nightingale","nest":"tussock","points":2,"power":{"does":{"type":"dealRound"},"type":"arrives"},"room":4,"span":24},{"cost":[1,0,0,0,0,0],"either":false,"family":"thrush","homes":["copse"],"latin":"Phoenicurus phoenicurus","name":"Redstart","nest":"hole","points":1,"power":{"does":{"of":2,"type":"draw"},"type":"arrives"},"room":5,"span":22},{"cost":[1,1,0,0,0,0],"either":true,"family":"thrush","homes":["meadow"],"latin":"Saxicola rubetra","name":"Whinchat","nest":"tussock","points":1,"power":{"does":{"of":"tussock","type":"eggEach"},"type":"arrives"},"room":4,"span":22},{"cost":[1,0,0,0,0,0],"either":false,"family":"thrush","homes":["meadow"],"latin":"Saxicola rubicola","name":"Stonechat","nest":"tussock","points":4,"power":{"does":{"type":"more"},"type":"arrives"},"room":4,"span":19},{"cost":[2,0,0,0,0,0],"either":false,"family":"thrush","homes":["meadow"],"latin":"Oenanthe oenanthe","name":"Wheatear","nest":"hole","points":5,"power":{"does":{"of":[{"type":"here"},1],"type":"egg"},"type":"calls"},"room":4,"span":28},{"cost":[1,0,1,0,0,0],"either":true,"family":"thrush","homes":["copse"],"latin":"Muscicapa striata","name":"Spotted Flycatcher","nest":"branch","points":2,"power":{"does":{"of":["grub",2],"type":"food"},"type":"arrives"},"room":4,"span":24},{"cost":[1,0,1,0,0,0],"either":true,"family":"thrush","homes":["copse"],"latin":"Ficedula hypoleuca","name":"Pied Flycatcher","nest":"hole","points":1,"power":{"does":{"of":"hole","type":"allEgg"},"type":"calls"},"room":5,"span":22},{"cost":[0,0,0,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Prunella modularis","name":"Dunnock","nest":"branch","points":4,"power":{"does":{"of":"copse","type":"fewestDie"},"type":"calls"},"room":4,"span":21},{"cost":[0,0,0,0,0,0],"either":false,"family":"thrush","homes":["copse","meadow"],"latin":"Sturnus vulgaris","name":"Starling","nest":"hole","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":[{"type":"here"},1],"type":"egg"}],"type":"swap"},"type":"calls"},"room":4,"span":38},{"cost":[1,0,1,0,0,0],"either":false,"family":"thrush","homes":["copse"],"latin":"Bombycilla garrulus","name":"Waxwing","nest":"branch","points":6,"power":{"does":{"of":"berry","type":"allDice"},"type":"arrives"},"room":4,"span":34},{"cost":[2,0,0,0,0,0],"either":false,"family":"thrush","homes":["meadow","mere"],"latin":"Hirundo rustica","name":"Swallow","nest":"odd","points":4,"power":{"does":{"of":[{"type":"tuck"},{"of":[{"type":"here"},1],"type":"egg"}],"type":"swap"},"type":"calls"},"room":4,"span":32},{"cost":[2,0,0,0,0,0],"either":false,"family":"thrush","homes":["meadow","mere"],"latin":"Delichon urbicum","name":"House Martin","nest":"odd","points":1,"power":{"does":{"of":[{"type":"tuck"},{"of":1,"type":"draw"}],"type":"swap"},"type":"calls"},"room":3,"span":29},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["copse","meadow"],"latin":"Fringilla coelebs","name":"Chaffinch","nest":"branch","points":0,"power":{"does":{"of":[{"type":"any"},1],"type":"egg"},"type":"calls"},"room":4,"span":26},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["copse"],"latin":"Fringilla montifringilla","name":"Brambling","nest":"branch","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":["seed",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":5,"span":27},{"cost":[0,2,0,0,0,0],"either":false,"family":"finch","homes":["copse","meadow"],"latin":"Chloris chloris","name":"Greenfinch","nest":"branch","points":3,"power":{"does":{"of":["seed",3],"type":"food"},"type":"arrives"},"room":4,"span":25},{"cost":[0,1,0,0,0,0],"either":false,"family":"finch","homes":["copse","meadow"],"latin":"Carduelis carduelis","name":"Goldfinch","nest":"branch","points":2,"power":{"does":{"of":"branch","type":"eggEach"},"type":"arrives"},"room":4,"span":24},{"cost":[0,1,0,0,0,0],"either":false,"family":"finch","homes":["copse"],"latin":"Spinus spinus","name":"Siskin","nest":"branch","points":2,"power":{"does":{"of":"seed","type":"storeDie"},"type":"calls"},"room":3,"span":21},{"cost":[0,1,0,0,0,0],"either":false,"family":"finch","homes":["meadow"],"latin":"Linaria cannabina","name":"Linnet","nest":"branch","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":[{"type":"here"},1],"type":"egg"}],"type":"swap"},"type":"calls"},"room":4,"span":24},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["copse"],"latin":"Acanthis flammea","name":"Redpoll","nest":"branch","points":3,"power":{"does":{"of":[{"type":"tuck"},{"of":["seed",1],"type":"food"}],"type":"swap"},"type":"calls"},"room":4,"span":23},{"cost":[0,1,1,0,0,0],"either":true,"family":"finch","homes":["copse"],"latin":"Pyrrhula pyrrhula","name":"Bullfinch","nest":"branch","points":2,"power":{"does":{"of":["berry",3],"type":"food"},"type":"arrives"},"room":4,"span":26},{"cost":[1,1,0,0,0,0],"either":false,"family":"finch","homes":["copse"],"latin":"Coccothraustes coccothraustes","name":"Hawfinch","nest":"branch","points":7,"power":{"type":"none"},"room":4,"span":31},{"cost":[0,2,0,0,0,0],"either":false,"family":"finch","homes":["copse"],"latin":"Loxia curvirostra","name":"Crossbill","nest":"branch","points":6,"power":{"does":{"of":"seed","type":"allDice"},"type":"arrives"},"room":3,"span":29},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["meadow"],"latin":"Emberiza citrinella","name":"Yellowhammer","nest":"tussock","points":2,"power":{"does":{"of":[{"nest":"tussock","type":"nest"},1],"type":"egg"},"type":"calls"},"room":3,"span":26},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["meadow","mere"],"latin":"Emberiza schoeniclus","name":"Reed Bunting","nest":"tussock","points":1,"power":{"does":{"of":[{"type":"any"},1],"type":"egg"},"type":"calls"},"room":4,"span":24},{"cost":[0,0,0,0,0,0],"either":false,"family":"finch","homes":["copse","meadow"],"latin":"Passer domesticus","name":"House Sparrow","nest":"hole","points":3,"power":{"does":[{"of":"copse","type":"play"},{"of":[{"type":"tuck"},{"type":"nothing"}],"type":"swap"}],"type":"watches"},"room":4,"span":23},{"cost":[1,1,0,0,0,0],"either":true,"family":"finch","homes":["copse","meadow"],"latin":"Passer montanus","name":"Tree Sparrow","nest":"hole","points":4,"power":{"does":{"type":"more"},"type":"arrives"},"room":4,"span":21},{"cost":[1,1,0,0,0,0],"either":false,"family":"finch","homes":["meadow"],"latin":"Alauda arvensis","name":"Skylark","nest":"ground","points":5,"power":{"does":{"of":[{"type":"here"},1],"type":"egg"},"type":"calls"},"room":3,"span":35},{"cost":[1,1,0,0,0,0],"either":false,"family":"finch","homes":["copse","meadow"],"latin":"Lullula arborea","name":"Woodlark","nest":"tussock","points":4,"power":{"does":{"of":"tussock","type":"allEgg"},"type":"calls"},"room":3,"span":29},{"cost":[2,0,0,0,0,0],"either":false,"family":"finch","homes":["meadow"],"latin":"Anthus pratensis","name":"Meadow Pipit","nest":"tussock","points":4,"power":{"does":[{"type":"lay"},{"of":[{"nest":"tussock","type":"other"},1],"type":"egg"}],"type":"watches"},"room":3,"span":26},{"cost":[2,0,0,0,0,0],"either":false,"family":"finch","homes":["meadow","mere"],"latin":"Motacilla alba","name":"Pied Wagtail","nest":"hole","points":6,"power":{"does":{"type":"move"},"type":"calls"},"room":4,"span":26},{"cost":[2,0,0,0,0,0],"either":false,"family":"finch","homes":["mere"],"latin":"Motacilla cinerea","name":"Grey Wagtail","nest":"hole","points":5,"power":{"does":{"of":[{"type":"any"},{"of":1,"type":"any"}],"type":"swap"},"type":"calls"},"room":4,"span":26},{"cost":[2,0,0,0,0,0],"either":false,"family":"finch","homes":["meadow","mere"],"latin":"Motacilla flava","name":"Yellow Wagtail","nest":"tussock","points":6,"power":{"does":{"of":[{"type":"any"},{"of":1,"type":"any"}],"type":"swap"},"type":"calls"},"room":4,"span":26}],"dice":5,"eggCost":[0,1,1,2,2],"places":[[4,1,0],[5,2,1],[6,3,2],[7,4,3]],"plans":[{"gone":null,"rounds":[[{"type":"draw"}],[{"type":"spot"}],[{"of":2,"type":"lay"}],[{"of":3,"type":"lay"}]]},{"gone":null,"rounds":[[{"type":"spot"},{"type":"mark"}],[{"type":"draw"}],[{"of":1,"type":"lay"}],[{"of":2,"type":"lay"},{"type":"stir"}]]},{"gone":null,"rounds":[[{"of":["fish","grub","either","vole","berry","seed"],"type":"feed"}],[{"of":2,"type":"lay"}],[{"type":"spot"},{"type":"mark"}],[{"type":"draw"},{"type":"mark"}]]},{"gone":null,"rounds":[[{"of":["seed","berry","either","grub","vole","fish"],"type":"feed"},{"type":"mark"}],[{"of":["vole","fish","berry","seed","grub","either"],"type":"feed"}],[{"of":2,"type":"lay"}],[{"type":"spot"},{"type":"mark"}]]},{"gone":null,"rounds":[[{"of":1,"type":"lay"}],[{"type":"spot"},{"type":"mark"}],[{"of":["fish","grub","either","vole","berry","seed"],"type":"feed"}],[{"of":3,"type":"lay"},{"type":"unmark"}]]},{"gone":null,"rounds":[[{"type":"draw"},{"type":"stir"}],[{"of":1,"type":"lay"},{"type":"mark"}],[{"type":"draw"}],[{"type":"spot"}]]},{"gone":null,"rounds":[[{"type":"spot"}],[{"of":["either","grub","seed","berry","fish","vole"],"type":"feed"},{"type":"mark"}],[{"of":1,"type":"lay"}],[{"type":"draw"}]]},{"gone":2,"rounds":[[{"of":["vole","fish","berry","seed","grub","either"],"type":"feed"}],[{"of":1,"type":"lay"}],[{"type":"spot"},{"type":"unmark"}],[{"of":2,"type":"lay"}]]},{"gone":1,"rounds":[[{"of":1,"type":"lay"},{"type":"mark"}],[{"type":"draw"},{"type":"stir"}],[{"of":["either","grub","seed","berry","fish","vole"],"type":"feed"}],[{"of":2,"type":"lay"}]]},{"gone":0,"rounds":[[{"of":["either","grub","seed","berry","fish","vole"],"type":"feed"}],[{"of":["seed","berry","either","grub","vole","fish"],"type":"feed"}],[{"of":1,"type":"lay"},{"type":"stir"}],[{"of":2,"type":"lay"}]]},{"gone":null,"rounds":[[{"of":1,"type":"lay"},{"type":"mark"}],[{"of":1,"type":"lay"},{"type":"mark"},{"type":"mark"}],[{"of":2,"type":"lay"},{"type":"mark"},{"type":"mark"}],[{"of":3,"type":"lay"},{"type":"mark"},{"type":"mark"}]]}],"studies":[{"ask":{"of":"ground","type":"nest"},"name":"Mind Your Feet","pays":{"points":[[4,3],[6,7]],"type":"steps"}},{"ask":{"of":"tussock","type":"nest"},"name":"In the Long Grass","pays":{"points":[[3,3],[5,7]],"type":"steps"}},{"ask":{"of":"branch","type":"nest"},"name":"Up in the Branches","pays":{"points":[[4,3],[6,7]],"type":"steps"}},{"ask":{"of":"hole","type":"nest"},"name":"Holes and Hollows","pays":{"points":[[4,4],[5,7]],"type":"steps"}},{"ask":{"of":["wildfowl","waterbird"],"type":"families"},"name":"Still Waters","pays":{"points":[[2,3],[4,7]],"type":"steps"}},{"ask":{"of":["wader","seabird"],"type":"families"},"name":"Tide Tables","pays":{"points":[[2,3],[4,7]],"type":"steps"}},{"ask":{"of":["warbler","thrush"],"type":"families"},"name":"Dawn Chorus","pays":{"points":[[2,3],[4,7]],"type":"steps"}},{"ask":{"of":["finch","gamebird"],"type":"families"},"name":"Seed Merchants","pays":{"points":2,"type":"each"}},{"ask":{"of":["prey","prey"],"type":"families"},"name":"Hooked Bills","pays":{"points":2,"type":"each"}},{"ask":{"of":["woodlander","woodlander"],"type":"families"},"name":"Woodland Register","pays":{"points":2,"type":"each"}},{"ask":{"of":"grub","type":"eats"},"name":"Turning Stones","pays":{"points":[[6,3],[8,7]],"type":"steps"}},{"ask":{"of":"seed","type":"eats"},"name":"Gleaners","pays":{"points":[[4,3],[6,7]],"type":"steps"}},{"ask":{"of":"berry","type":"eats"},"name":"Hips and Haws","pays":{"points":2,"type":"each"}},{"ask":{"of":"fish","type":"eats"},"name":"Gone Fishing","pays":{"points":2,"type":"each"}},{"ask":{"of":"vole","type":"eats"},"name":"Night Shift","pays":{"points":2,"type":"each"}},{"ask":{"of":100,"type":"wide"},"name":"Long Shadows","pays":{"points":[[3,4],[4,7]],"type":"steps"}},{"ask":{"of":26,"type":"small"},"name":"Pocket Sized","pays":{"points":[[3,3],[5,7]],"type":"steps"}},{"ask":{"of":2,"type":"plain"},"name":"Everyday Birds","pays":{"points":[[4,4],[6,8]],"type":"steps"}},{"ask":{"of":4,"type":"clutch"},"name":"Full House","pays":{"points":[[2,3],[4,7]],"type":"steps"}},{"ask":{"type":"roamers"},"name":"No Fixed Address","pays":{"points":[[4,3],[6,7]],"type":"steps"}},{"ask":{"type":"arrivals"},"name":"First Impressions","pays":{"points":[[4,4],[6,7]],"type":"steps"}},{"ask":{"type":"stored"},"name":"The Winter Larder","pays":{"points":[[4,4],[8,8]],"type":"steps"}},{"ask":{"type":"tucked"},"name":"Flocks at Dusk","pays":{"points":[[3,3],[7,7]],"type":"steps"}},{"ask":{"type":"columns"},"name":"Top to Bottom","pays":{"points":2,"type":"each"}},{"ask":{"type":"kinds"},"name":"A Bit of Everything","pays":{"points":[[5,3],[7,7]],"type":"steps"}},{"ask":{"type":"fullest"},"name":"Favourite Corner","pays":{"points":[[4,4],[5,7]],"type":"steps"}}],"surveys":[{"of":"copse","type":"birdsIn"},{"of":"mere","type":"eggsIn"},{"of":"meadow","type":"birdsIn"},{"of":"copse","type":"eggsIn"},{"of":"mere","type":"birdsIn"},{"of":"meadow","type":"eggsIn"},{"of":"ground","type":"nest"},{"type":"tucked"},{"of":"branch","type":"nest"},{"type":"stored"},{"of":"hole","type":"nest"},{"of":2,"type":"clutch"},{"of":"tussock","type":"nest"},{"type":"kinds"},{"type":"emptiest"},{"of":30,"type":"small"}],"turns":[8,7,6,5],"yields":[[1,1,2,2,3,3],[2,2,3,3,4,4],[1,1,2,2,3,3]]}
+{
+	"birds": [
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Cygnus olor",
+			"name": "Mute Swan",
+			"nest": "ground",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 5,
+			"span": 230
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Cygnus cygnus",
+			"name": "Whooper Swan",
+			"nest": "ground",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 3,
+			"span": 229
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Anser anser",
+			"name": "Greylag Goose",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["seed", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 155
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Anser brachyrhynchus",
+			"name": "Pink-footed Goose",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "seed", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 152
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Branta leucopsis",
+			"name": "Barnacle Goose",
+			"nest": "ground",
+			"points": 7,
+			"power": {
+				"does": [
+					{ "of": "meadow", "type": "play" },
+					{ "of": [{ "type": "tuck" }, { "type": "nothing" }], "type": "swap" }
+				],
+				"type": "watches"
+			},
+			"room": 4,
+			"span": 108
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Branta canadensis",
+			"name": "Canada Goose",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": [{ "type": "here" }, 1], "type": "egg" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 169
+		},
+		{
+			"cost": [3, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Tadorna tadorna",
+			"name": "Shelduck",
+			"nest": "hole",
+			"points": 3,
+			"power": { "does": { "of": "hole", "type": "eggEach" }, "type": "arrives" },
+			"room": 6,
+			"span": 112
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Anas platyrhynchos",
+			"name": "Mallard",
+			"nest": "ground",
+			"points": 1,
+			"power": { "does": { "of": "ground", "type": "allEgg" }, "type": "calls" },
+			"room": 6,
+			"span": 88
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Anas crecca",
+			"name": "Teal",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "of": 1, "type": "drawDrop" }, "type": "calls" },
+			"room": 6,
+			"span": 59
+		},
+		{
+			"cost": [0, 3, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["meadow", "mere"],
+			"latin": "Mareca penelope",
+			"name": "Wigeon",
+			"nest": "ground",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "seed", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 5,
+			"span": 82
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Spatula clypeata",
+			"name": "Shoveler",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": 1, "type": "drawDrop" }, "type": "calls" },
+			"room": 6,
+			"span": 77
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Aythya ferina",
+			"name": "Pochard",
+			"nest": "ground",
+			"points": 3,
+			"power": { "does": { "of": ["seed", 3], "type": "food" }, "type": "arrives" },
+			"room": 6,
+			"span": 77
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Aythya fuligula",
+			"name": "Tufted Duck",
+			"nest": "ground",
+			"points": 3,
+			"power": { "does": { "of": 1, "type": "draw" }, "type": "calls" },
+			"room": 6,
+			"span": 71
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["copse", "mere"],
+			"latin": "Bucephala clangula",
+			"name": "Goldeneye",
+			"nest": "hole",
+			"points": 3,
+			"power": { "does": { "of": 2, "type": "draw" }, "type": "arrives" },
+			"room": 6,
+			"span": 70
+		},
+		{
+			"cost": [3, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Somateria mollissima",
+			"name": "Eider",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "of": "ground", "type": "eggEach" }, "type": "arrives" },
+			"room": 4,
+			"span": 98
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["mere"],
+			"latin": "Mergus merganser",
+			"name": "Goosander",
+			"nest": "hole",
+			"points": 7,
+			"power": { "does": { "of": "fish", "type": "storeDie" }, "type": "calls" },
+			"room": 6,
+			"span": 93
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wildfowl",
+			"homes": ["copse", "mere"],
+			"latin": "Aix galericulata",
+			"name": "Mandarin Duck",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 6,
+			"span": 71
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Podiceps cristatus",
+			"name": "Great Crested Grebe",
+			"nest": "odd",
+			"points": 5,
+			"power": { "does": { "of": [{ "type": "here" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 3,
+			"span": 88
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Tachybaptus ruficollis",
+			"name": "Little Grebe",
+			"nest": "odd",
+			"points": 4,
+			"power": { "does": { "of": "fish", "type": "search" }, "type": "calls" },
+			"room": 4,
+			"span": 42
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Gavia stellata",
+			"name": "Red-throated Diver",
+			"nest": "ground",
+			"points": 9,
+			"power": { "does": { "of": "mere", "type": "fewestDraw" }, "type": "calls" },
+			"room": 2,
+			"span": 104
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Ardea cinerea",
+			"name": "Grey Heron",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": "fish", "type": "search" }, "type": "calls" },
+			"room": 4,
+			"span": 173
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Egretta garzetta",
+			"name": "Little Egret",
+			"nest": "branch",
+			"points": 7,
+			"power": { "does": { "of": "fish", "type": "dieOf" }, "type": "calls" },
+			"room": 3,
+			"span": 92
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Botaurus stellaris",
+			"name": "Bittern",
+			"nest": "branch",
+			"points": 4,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 4,
+			"span": 127
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Platalea leucorodia",
+			"name": "Spoonbill",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": 2, "type": "drawDrop" }, "type": "calls" },
+			"room": 3,
+			"span": 130
+		},
+		{
+			"cost": [2, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["meadow", "mere"],
+			"latin": "Grus grus",
+			"name": "Crane",
+			"nest": "ground",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "seed", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 2,
+			"span": 222
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Fulica atra",
+			"name": "Coot",
+			"nest": "ground",
+			"points": 4,
+			"power": {
+				"does": { "of": [{ "type": "tuck" }, { "of": 1, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 5,
+			"span": 75
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["copse", "mere"],
+			"latin": "Gallinula chloropus",
+			"name": "Moorhen",
+			"nest": "tussock",
+			"points": 6,
+			"power": { "does": { "of": "seed", "type": "allFood" }, "type": "calls" },
+			"room": 5,
+			"span": 52
+		},
+		{
+			"cost": [0, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Rallus aquaticus",
+			"name": "Water Rail",
+			"nest": "tussock",
+			"points": 2,
+			"power": {
+				"does": [
+					{ "of": "mere", "type": "play" },
+					{ "of": ["grub", 1], "type": "food" }
+				],
+				"type": "watches"
+			},
+			"room": 5,
+			"span": 42
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["meadow"],
+			"latin": "Crex crex",
+			"name": "Corncrake",
+			"nest": "tussock",
+			"points": 3,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 6,
+			"span": 50
+		},
+		{
+			"cost": [0, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Alcedo atthis",
+			"name": "Kingfisher",
+			"nest": "odd",
+			"points": 2,
+			"power": {
+				"does": [
+					{ "of": "mere", "type": "play" },
+					{ "of": ["fish", 1], "type": "food" }
+				],
+				"type": "watches"
+			},
+			"room": 5,
+			"span": 25
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["meadow", "mere"],
+			"latin": "Ciconia ciconia",
+			"name": "White Stork",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "type": "dealRound" }, "type": "arrives" },
+			"room": 3,
+			"span": 191
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Phalacrocorax carbo",
+			"name": "Cormorant",
+			"nest": "branch",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 3,
+			"span": 140
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "waterbird",
+			"homes": ["mere"],
+			"latin": "Cinclus cinclus",
+			"name": "Dipper",
+			"nest": "odd",
+			"points": 4,
+			"power": { "does": { "of": ["grub", 1], "type": "food" }, "type": "calls" },
+			"room": 4,
+			"span": 28
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Vanellus vanellus",
+			"name": "Lapwing",
+			"nest": "ground",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": [{ "type": "here" }, 1], "type": "egg" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 72
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow"],
+			"latin": "Pluvialis apricaria",
+			"name": "Golden Plover",
+			"nest": "ground",
+			"points": 3,
+			"power": {
+				"does": { "of": [{ "type": "tuck" }, { "of": 1, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 72
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Charadrius hiaticula",
+			"name": "Ringed Plover",
+			"nest": "ground",
+			"points": 3,
+			"power": {
+				"does": [
+					{ "type": "lay" },
+					{ "of": [{ "nest": "ground", "type": "other" }, 1], "type": "egg" }
+				],
+				"type": "watches"
+			},
+			"room": 3,
+			"span": 41
+		},
+		{
+			"cost": [3, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Haematopus ostralegus",
+			"name": "Oystercatcher",
+			"nest": "ground",
+			"points": 7,
+			"power": {
+				"does": {
+					"of": [{ "type": "egg" }, { "of": ["grub", 2], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 82
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Recurvirostra avosetta",
+			"name": "Avocet",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": "ground", "type": "allEgg" }, "type": "calls" },
+			"room": 3,
+			"span": 78
+		},
+		{
+			"cost": [3, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow"],
+			"latin": "Burhinus oedicnemus",
+			"name": "Stone-curlew",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "of": "ground", "type": "eggEach" }, "type": "arrives" },
+			"room": 2,
+			"span": 81
+		},
+		{
+			"cost": [2, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Numenius arquata",
+			"name": "Curlew",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 3,
+			"span": 97
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Limosa limosa",
+			"name": "Black-tailed Godwit",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "of": 2, "type": "drawDrop" }, "type": "calls" },
+			"room": 3,
+			"span": 76
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Arenaria interpres",
+			"name": "Turnstone",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "type": "copy" }, "type": "calls" },
+			"room": 3,
+			"span": 47
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Calidris canutus",
+			"name": "Knot",
+			"nest": "ground",
+			"points": 5,
+			"power": {
+				"does": { "of": [{ "type": "tuck" }, { "of": 1, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 50
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Calidris alpina",
+			"name": "Dunlin",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["grub", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 36
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Calidris pugnax",
+			"name": "Ruff",
+			"nest": "ground",
+			"points": 7,
+			"power": { "does": { "type": "allDraw" }, "type": "calls" },
+			"room": 3,
+			"span": 55
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Gallinago gallinago",
+			"name": "Snipe",
+			"nest": "tussock",
+			"points": 3,
+			"power": { "does": { "of": "tussock", "type": "eggEach" }, "type": "arrives" },
+			"room": 3,
+			"span": 52
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["copse", "meadow"],
+			"latin": "Scolopax rusticola",
+			"name": "Woodcock",
+			"nest": "ground",
+			"points": 7,
+			"power": { "does": { "of": "copse", "type": "fewestDie" }, "type": "calls" },
+			"room": 3,
+			"span": 58
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Actitis hypoleucos",
+			"name": "Common Sandpiper",
+			"nest": "tussock",
+			"points": 6,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 3,
+			"span": 37
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["meadow", "mere"],
+			"latin": "Tringa totanus",
+			"name": "Redshank",
+			"nest": "ground",
+			"points": 5,
+			"power": {
+				"does": [
+					{ "of": "meadow", "type": "play" },
+					{ "of": [{ "type": "tuck" }, { "type": "nothing" }], "type": "swap" }
+				],
+				"type": "watches"
+			},
+			"room": 3,
+			"span": 62
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Tringa nebularia",
+			"name": "Greenshank",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "of": 1, "type": "draw" }, "type": "calls" },
+			"room": 3,
+			"span": 61
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "wader",
+			"homes": ["mere"],
+			"latin": "Phalaropus lobatus",
+			"name": "Red-necked Phalarope",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 3,
+			"span": 34
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Larus argentatus",
+			"name": "Herring Gull",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "egg" }, { "of": ["fish", 2], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 134
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Larus marinus",
+			"name": "Great Black-backed Gull",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": 75, "type": "hunt" }, "type": "calls" },
+			"room": 2,
+			"span": 167
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "seabird",
+			"homes": ["meadow", "mere"],
+			"latin": "Larus ridibundus",
+			"name": "Black-headed Gull",
+			"nest": "ground",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["fish", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 2,
+			"span": 97
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Rissa tridactyla",
+			"name": "Kittiwake",
+			"nest": "branch",
+			"points": 7,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "fish", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 2,
+			"span": 96
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Sterna hirundo",
+			"name": "Common Tern",
+			"nest": "ground",
+			"points": 7,
+			"power": { "does": { "of": 1, "type": "drawDrop" }, "type": "calls" },
+			"room": 2,
+			"span": 88
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Sterna paradisaea",
+			"name": "Arctic Tern",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": 2, "type": "draw" }, "type": "arrives" },
+			"room": 2,
+			"span": 80
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Sternula albifrons",
+			"name": "Little Tern",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 2,
+			"span": 52
+		},
+		{
+			"cost": [0, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Alca torda",
+			"name": "Razorbill",
+			"nest": "hole",
+			"points": 6,
+			"power": { "does": { "of": "fish", "type": "storeDie" }, "type": "calls" },
+			"room": 1,
+			"span": 66
+		},
+		{
+			"cost": [0, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Uria aalge",
+			"name": "Guillemot",
+			"nest": "branch",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "fish", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 1,
+			"span": 71
+		},
+		{
+			"cost": [0, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Fratercula arctica",
+			"name": "Puffin",
+			"nest": "odd",
+			"points": 2,
+			"power": { "does": { "of": ["fish", 3], "type": "food" }, "type": "arrives" },
+			"room": 1,
+			"span": 55
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Morus bassanus",
+			"name": "Gannet",
+			"nest": "branch",
+			"points": 7,
+			"power": { "does": { "of": "fish", "type": "allDice" }, "type": "arrives" },
+			"room": 1,
+			"span": 172
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 1],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Fulmarus glacialis",
+			"name": "Fulmar",
+			"nest": "hole",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 1,
+			"span": 107
+		},
+		{
+			"cost": [1, 0, 0, 2, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Puffinus puffinus",
+			"name": "Manx Shearwater",
+			"nest": "hole",
+			"points": 9,
+			"power": {
+				"does": { "of": [{ "type": "egg" }, { "of": 2, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 1,
+			"span": 82
+		},
+		{
+			"cost": [1, 0, 0, 1, 0, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["mere"],
+			"latin": "Hydrobates pelagicus",
+			"name": "Storm Petrel",
+			"nest": "odd",
+			"points": 2,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 1,
+			"span": 38
+		},
+		{
+			"cost": [0, 0, 0, 2, 1, 0],
+			"either": false,
+			"family": "seabird",
+			"homes": ["meadow", "mere"],
+			"latin": "Catharacta skua",
+			"name": "Great Skua",
+			"nest": "ground",
+			"points": 7,
+			"power": { "does": [{ "type": "hunt" }, { "of": 1, "type": "die" }], "type": "watches" },
+			"room": 2,
+			"span": 136
+		},
+		{
+			"cost": [1, 0, 0, 0, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "meadow"],
+			"latin": "Buteo buteo",
+			"name": "Buzzard",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": 65, "type": "hunt" }, "type": "calls" },
+			"room": 3,
+			"span": 124
+		},
+		{
+			"cost": [0, 0, 0, 0, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse"],
+			"latin": "Accipiter nisus",
+			"name": "Sparrowhawk",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": 45, "type": "hunt" }, "type": "calls" },
+			"room": 4,
+			"span": 67
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse"],
+			"latin": "Accipiter gentilis",
+			"name": "Goshawk",
+			"nest": "branch",
+			"points": 7,
+			"power": { "does": { "of": 85, "type": "hunt" }, "type": "calls" },
+			"room": 3,
+			"span": 108
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Aquila chrysaetos",
+			"name": "Golden Eagle",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": 90, "type": "hunt" }, "type": "calls" },
+			"room": 2,
+			"span": 203
+		},
+		{
+			"cost": [0, 0, 0, 1, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["mere"],
+			"latin": "Haliaeetus albicilla",
+			"name": "White-tailed Eagle",
+			"nest": "branch",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 2,
+			"span": 218
+		},
+		{
+			"cost": [0, 0, 0, 3, 0, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "mere"],
+			"latin": "Pandion haliaetus",
+			"name": "Osprey",
+			"nest": "branch",
+			"points": 8,
+			"power": { "does": { "of": "fish", "type": "search" }, "type": "calls" },
+			"room": 2,
+			"span": 160
+		},
+		{
+			"cost": [1, 0, 0, 0, 1, 1],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "meadow"],
+			"latin": "Milvus milvus",
+			"name": "Red Kite",
+			"nest": "branch",
+			"points": 7,
+			"power": { "does": [{ "type": "hunt" }, { "of": 1, "type": "die" }], "type": "watches" },
+			"room": 2,
+			"span": 166
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["mere"],
+			"latin": "Circus aeruginosus",
+			"name": "Marsh Harrier",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "of": 70, "type": "hunt" }, "type": "calls" },
+			"room": 4,
+			"span": 116
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Circus cyaneus",
+			"name": "Hen Harrier",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "of": 55, "type": "hunt" }, "type": "calls" },
+			"room": 4,
+			"span": 110
+		},
+		{
+			"cost": [1, 0, 0, 0, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse"],
+			"latin": "Pernis apivorus",
+			"name": "Honey Buzzard",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "of": ["grub", 1], "type": "store" }, "type": "calls" },
+			"room": 2,
+			"span": 126
+		},
+		{
+			"cost": [1, 0, 0, 0, 1, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Falco tinnunculus",
+			"name": "Kestrel",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "of": "vole", "type": "storeDie" }, "type": "calls" },
+			"room": 4,
+			"span": 73
+		},
+		{
+			"cost": [0, 0, 0, 0, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Falco columbarius",
+			"name": "Merlin",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": 35, "type": "hunt" }, "type": "calls" },
+			"room": 3,
+			"span": 60
+		},
+		{
+			"cost": [1, 0, 0, 0, 1, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "mere"],
+			"latin": "Falco subbuteo",
+			"name": "Hobby",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "type": "copyHunt" }, "type": "calls" },
+			"room": 3,
+			"span": 74
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "meadow", "mere"],
+			"latin": "Falco peregrinus",
+			"name": "Peregrine",
+			"nest": "branch",
+			"points": 7,
+			"power": { "does": { "of": 75, "type": "hunt" }, "type": "calls" },
+			"room": 3,
+			"span": 102
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Tyto alba",
+			"name": "Barn Owl",
+			"nest": "hole",
+			"points": 7,
+			"power": { "does": { "of": "vole", "type": "allDice" }, "type": "arrives" },
+			"room": 4,
+			"span": 90
+		},
+		{
+			"cost": [1, 0, 0, 0, 2, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse"],
+			"latin": "Strix aluco",
+			"name": "Tawny Owl",
+			"nest": "hole",
+			"points": 6,
+			"power": { "does": { "of": 50, "type": "hunt" }, "type": "calls" },
+			"room": 3,
+			"span": 99
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse"],
+			"latin": "Asio otus",
+			"name": "Long-eared Owl",
+			"nest": "branch",
+			"points": 8,
+			"power": { "does": { "of": "vole", "type": "search" }, "type": "calls" },
+			"room": 3,
+			"span": 95
+		},
+		{
+			"cost": [0, 0, 0, 0, 3, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["meadow"],
+			"latin": "Asio flammeus",
+			"name": "Short-eared Owl",
+			"nest": "ground",
+			"points": 6,
+			"power": { "does": { "of": "vole", "type": "search" }, "type": "calls" },
+			"room": 5,
+			"span": 102
+		},
+		{
+			"cost": [1, 0, 0, 0, 1, 0],
+			"either": false,
+			"family": "prey",
+			"homes": ["copse", "meadow"],
+			"latin": "Athene noctua",
+			"name": "Little Owl",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "of": "vole", "type": "search" }, "type": "calls" },
+			"room": 3,
+			"span": 56
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["meadow"],
+			"latin": "Perdix perdix",
+			"name": "Grey Partridge",
+			"nest": "ground",
+			"points": 3,
+			"power": { "does": { "of": [{ "type": "here" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 6,
+			"span": 46
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["meadow"],
+			"latin": "Alectoris rufa",
+			"name": "Red-legged Partridge",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": "ground", "type": "allEgg" }, "type": "calls" },
+			"room": 6,
+			"span": 48
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["meadow"],
+			"latin": "Coturnix coturnix",
+			"name": "Quail",
+			"nest": "ground",
+			"points": 4,
+			"power": { "does": { "of": [{ "type": "here" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 6,
+			"span": 34
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["copse", "meadow"],
+			"latin": "Phasianus colchicus",
+			"name": "Pheasant",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": "seed", "type": "allFood" }, "type": "calls" },
+			"room": 6,
+			"span": 68
+		},
+		{
+			"cost": [0, 1, 1, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["meadow"],
+			"latin": "Lagopus lagopus",
+			"name": "Red Grouse",
+			"nest": "ground",
+			"points": 2,
+			"power": { "does": { "of": "ground", "type": "eggEach" }, "type": "arrives" },
+			"room": 5,
+			"span": 61
+		},
+		{
+			"cost": [0, 1, 1, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["meadow"],
+			"latin": "Lagopus muta",
+			"name": "Ptarmigan",
+			"nest": "ground",
+			"points": 2,
+			"power": { "does": { "of": ["berry", 3], "type": "food" }, "type": "arrives" },
+			"room": 5,
+			"span": 57
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["copse", "meadow"],
+			"latin": "Lyrurus tetrix",
+			"name": "Black Grouse",
+			"nest": "ground",
+			"points": 3,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 5,
+			"span": 72
+		},
+		{
+			"cost": [0, 2, 1, 0, 0, 0],
+			"either": false,
+			"family": "gamebird",
+			"homes": ["copse"],
+			"latin": "Tetrao urogallus",
+			"name": "Capercaillie",
+			"nest": "ground",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 6,
+			"span": 106
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Columba palumbus",
+			"name": "Woodpigeon",
+			"nest": "branch",
+			"points": 3,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["berry", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 1,
+			"span": 75
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Columba oenas",
+			"name": "Stock Dove",
+			"nest": "hole",
+			"points": 2,
+			"power": { "does": { "of": "hole", "type": "eggEach" }, "type": "arrives" },
+			"room": 2,
+			"span": 75
+		},
+		{
+			"cost": [0, 1, 1, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Streptopelia decaocto",
+			"name": "Collared Dove",
+			"nest": "branch",
+			"points": 4,
+			"power": { "does": { "of": ["seed", 3], "type": "food" }, "type": "arrives" },
+			"room": 2,
+			"span": 54
+		},
+		{
+			"cost": [0, 1, 1, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Streptopelia turtur",
+			"name": "Turtle Dove",
+			"nest": "branch",
+			"points": 3,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 1,
+			"span": 50
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow", "mere"],
+			"latin": "Cuculus canorus",
+			"name": "Cuckoo",
+			"nest": "none",
+			"points": 3,
+			"power": {
+				"does": [
+					{ "type": "lay" },
+					{ "of": [{ "nest": "branch", "type": "other" }, 1], "type": "egg" }
+				],
+				"type": "watches"
+			},
+			"room": 0,
+			"span": 58
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse"],
+			"latin": "Dendrocopos major",
+			"name": "Great Spotted Woodpecker",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "of": "seed", "type": "storeDie" }, "type": "calls" },
+			"room": 4,
+			"span": 36
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse"],
+			"latin": "Dryobates minor",
+			"name": "Lesser Spotted Woodpecker",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Picus viridis",
+			"name": "Green Woodpecker",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "of": "grub", "type": "dieOf" }, "type": "calls" },
+			"room": 5,
+			"span": 41
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Jynx torquilla",
+			"name": "Wryneck",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 5,
+			"span": 26
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Caprimulgus europaeus",
+			"name": "Nightjar",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": "grub", "type": "dieOf" }, "type": "calls" },
+			"room": 2,
+			"span": 60
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow", "mere"],
+			"latin": "Apus apus",
+			"name": "Swift",
+			"nest": "hole",
+			"points": 6,
+			"power": { "does": { "type": "move" }, "type": "calls" },
+			"room": 2,
+			"span": 40
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["meadow"],
+			"latin": "Upupa epops",
+			"name": "Hoopoe",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "of": "grub", "type": "allDice" }, "type": "arrives" },
+			"room": 5,
+			"span": 44
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse"],
+			"latin": "Garrulus glandarius",
+			"name": "Jay",
+			"nest": "branch",
+			"points": 1,
+			"power": { "does": { "of": ["seed", 1], "type": "store" }, "type": "calls" },
+			"room": 5,
+			"span": 54
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Pica pica",
+			"name": "Magpie",
+			"nest": "odd",
+			"points": 3,
+			"power": { "does": [{ "type": "hunt" }, { "of": 1, "type": "die" }], "type": "watches" },
+			"room": 5,
+			"span": 56
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Corvus monedula",
+			"name": "Jackdaw",
+			"nest": "hole",
+			"points": 7,
+			"power": {
+				"does": { "of": [{ "type": "egg" }, { "of": 1, "type": "any" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 65
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Corvus frugilegus",
+			"name": "Rook",
+			"nest": "branch",
+			"points": 6,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["grub", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 93
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow", "mere"],
+			"latin": "Corvus corone",
+			"name": "Carrion Crow",
+			"nest": "branch",
+			"points": 1,
+			"power": {
+				"does": { "of": [{ "type": "egg" }, { "of": 2, "type": "any" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 91
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Corvus corax",
+			"name": "Raven",
+			"nest": "branch",
+			"points": 6,
+			"power": {
+				"does": [
+					{ "of": "vole", "type": "takes" },
+					{ "of": ["vole", 1], "type": "store" }
+				],
+				"type": "watches"
+			},
+			"room": 4,
+			"span": 130
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 1],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["meadow"],
+			"latin": "Pyrrhocorax pyrrhocorax",
+			"name": "Chough",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 3,
+			"span": 82
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse"],
+			"latin": "Sitta europaea",
+			"name": "Nuthatch",
+			"nest": "hole",
+			"points": 0,
+			"power": { "does": { "of": ["seed", 1], "type": "store" }, "type": "calls" },
+			"room": 5,
+			"span": 24
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse"],
+			"latin": "Certhia familiaris",
+			"name": "Treecreeper",
+			"nest": "hole",
+			"points": 0,
+			"power": { "does": { "of": ["grub", 1], "type": "food" }, "type": "calls" },
+			"room": 4,
+			"span": 19
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "woodlander",
+			"homes": ["copse", "meadow"],
+			"latin": "Lanius collurio",
+			"name": "Red-backed Shrike",
+			"nest": "branch",
+			"points": 2,
+			"power": {
+				"does": [
+					{ "of": "grub", "type": "takes" },
+					{ "of": ["grub", 1], "type": "store" }
+				],
+				"type": "watches"
+			},
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Cyanistes caeruleus",
+			"name": "Blue Tit",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 6,
+			"span": 18
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Parus major",
+			"name": "Great Tit",
+			"nest": "hole",
+			"points": 0,
+			"power": {
+				"does": { "of": [{ "nest": "hole", "type": "nest" }, 1], "type": "egg" },
+				"type": "calls"
+			},
+			"room": 6,
+			"span": 23
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Periparus ater",
+			"name": "Coal Tit",
+			"nest": "hole",
+			"points": 0,
+			"power": { "does": { "of": ["seed", 1], "type": "store" }, "type": "calls" },
+			"room": 5,
+			"span": 18
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse", "mere"],
+			"latin": "Poecile palustris",
+			"name": "Marsh Tit",
+			"nest": "hole",
+			"points": 1,
+			"power": { "does": { "of": "seed", "type": "storeDie" }, "type": "calls" },
+			"room": 5,
+			"span": 19
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Aegithalos caudatus",
+			"name": "Long-tailed Tit",
+			"nest": "odd",
+			"points": 0,
+			"power": {
+				"does": { "of": [{ "type": "tuck" }, { "of": 1, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 6,
+			"span": 18
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["mere"],
+			"latin": "Panurus biarmicus",
+			"name": "Bearded Tit",
+			"nest": "branch",
+			"points": 4,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 5,
+			"span": 17
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Regulus regulus",
+			"name": "Goldcrest",
+			"nest": "odd",
+			"points": 3,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 6,
+			"span": 14
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Phylloscopus collybita",
+			"name": "Chiffchaff",
+			"nest": "odd",
+			"points": 0,
+			"power": { "does": { "of": ["grub", 1], "type": "food" }, "type": "calls" },
+			"room": 4,
+			"span": 18
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["copse", "meadow"],
+			"latin": "Phylloscopus trochilus",
+			"name": "Willow Warbler",
+			"nest": "odd",
+			"points": 3,
+			"power": { "does": { "type": "move" }, "type": "calls" },
+			"room": 5,
+			"span": 19
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse"],
+			"latin": "Sylvia atricapilla",
+			"name": "Blackcap",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "type": "allDie" }, "type": "calls" },
+			"room": 4,
+			"span": 23
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "warbler",
+			"homes": ["copse", "meadow"],
+			"latin": "Sylvia communis",
+			"name": "Whitethroat",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "of": ["berry", 2], "type": "food" }, "type": "arrives" },
+			"room": 4,
+			"span": 20
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["meadow"],
+			"latin": "Sylvia undata",
+			"name": "Dartford Warbler",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "type": "study" }, "type": "arrives" },
+			"room": 3,
+			"span": 16
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["mere"],
+			"latin": "Acrocephalus scirpaceus",
+			"name": "Reed Warbler",
+			"nest": "branch",
+			"points": 3,
+			"power": { "does": { "of": [{ "type": "any" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 3,
+			"span": 19
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["mere"],
+			"latin": "Acrocephalus schoenobaenus",
+			"name": "Sedge Warbler",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "type": "copy" }, "type": "calls" },
+			"room": 4,
+			"span": 19
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["mere"],
+			"latin": "Cettia cetti",
+			"name": "Cetti's Warbler",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "type": "copy" }, "type": "calls" },
+			"room": 4,
+			"span": 17
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["meadow", "mere"],
+			"latin": "Locustella naevia",
+			"name": "Grasshopper Warbler",
+			"nest": "tussock",
+			"points": 1,
+			"power": { "does": { "of": "tussock", "type": "eggEach" }, "type": "arrives" },
+			"room": 4,
+			"span": 17
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "warbler",
+			"homes": ["copse", "meadow", "mere"],
+			"latin": "Troglodytes troglodytes",
+			"name": "Wren",
+			"nest": "odd",
+			"points": 3,
+			"power": { "does": { "type": "move" }, "type": "calls" },
+			"room": 5,
+			"span": 15
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Turdus merula",
+			"name": "Blackbird",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "of": "berry", "type": "dieOf" }, "type": "calls" },
+			"room": 3,
+			"span": 36
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Turdus philomelos",
+			"name": "Song Thrush",
+			"nest": "branch",
+			"points": 3,
+			"power": { "does": { "type": "copy" }, "type": "calls" },
+			"room": 3,
+			"span": 36
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Turdus viscivorus",
+			"name": "Mistle Thrush",
+			"nest": "branch",
+			"points": 5,
+			"power": { "does": { "of": "berry", "type": "storeDie" }, "type": "calls" },
+			"room": 3,
+			"span": 44
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Turdus pilaris",
+			"name": "Fieldfare",
+			"nest": "branch",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["berry", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 42
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Turdus iliacus",
+			"name": "Redwing",
+			"nest": "tussock",
+			"points": 5,
+			"power": {
+				"does": {
+					"of": [
+						{ "food": "berry", "type": "food" },
+						{ "of": 2, "type": "tuck" }
+					],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 36
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Erithacus rubecula",
+			"name": "Robin",
+			"nest": "hole",
+			"points": 0,
+			"power": {
+				"does": [
+					{ "of": "copse", "type": "play" },
+					{ "of": ["grub", 1], "type": "food" }
+				],
+				"type": "watches"
+			},
+			"room": 4,
+			"span": 21
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Luscinia megarhynchos",
+			"name": "Nightingale",
+			"nest": "tussock",
+			"points": 2,
+			"power": { "does": { "type": "dealRound" }, "type": "arrives" },
+			"room": 4,
+			"span": 24
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Phoenicurus phoenicurus",
+			"name": "Redstart",
+			"nest": "hole",
+			"points": 1,
+			"power": { "does": { "of": 2, "type": "draw" }, "type": "arrives" },
+			"room": 5,
+			"span": 22
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "thrush",
+			"homes": ["meadow"],
+			"latin": "Saxicola rubetra",
+			"name": "Whinchat",
+			"nest": "tussock",
+			"points": 1,
+			"power": { "does": { "of": "tussock", "type": "eggEach" }, "type": "arrives" },
+			"room": 4,
+			"span": 22
+		},
+		{
+			"cost": [1, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["meadow"],
+			"latin": "Saxicola rubicola",
+			"name": "Stonechat",
+			"nest": "tussock",
+			"points": 4,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 4,
+			"span": 19
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["meadow"],
+			"latin": "Oenanthe oenanthe",
+			"name": "Wheatear",
+			"nest": "hole",
+			"points": 5,
+			"power": { "does": { "of": [{ "type": "here" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 4,
+			"span": 28
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Muscicapa striata",
+			"name": "Spotted Flycatcher",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "of": ["grub", 2], "type": "food" }, "type": "arrives" },
+			"room": 4,
+			"span": 24
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": true,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Ficedula hypoleuca",
+			"name": "Pied Flycatcher",
+			"nest": "hole",
+			"points": 1,
+			"power": { "does": { "of": "hole", "type": "allEgg" }, "type": "calls" },
+			"room": 5,
+			"span": 22
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Prunella modularis",
+			"name": "Dunnock",
+			"nest": "branch",
+			"points": 4,
+			"power": { "does": { "of": "copse", "type": "fewestDie" }, "type": "calls" },
+			"room": 4,
+			"span": 21
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse", "meadow"],
+			"latin": "Sturnus vulgaris",
+			"name": "Starling",
+			"nest": "hole",
+			"points": 3,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": [{ "type": "here" }, 1], "type": "egg" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 38
+		},
+		{
+			"cost": [1, 0, 1, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["copse"],
+			"latin": "Bombycilla garrulus",
+			"name": "Waxwing",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": "berry", "type": "allDice" }, "type": "arrives" },
+			"room": 4,
+			"span": 34
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["meadow", "mere"],
+			"latin": "Hirundo rustica",
+			"name": "Swallow",
+			"nest": "odd",
+			"points": 4,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": [{ "type": "here" }, 1], "type": "egg" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 32
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "thrush",
+			"homes": ["meadow", "mere"],
+			"latin": "Delichon urbicum",
+			"name": "House Martin",
+			"nest": "odd",
+			"points": 1,
+			"power": {
+				"does": { "of": [{ "type": "tuck" }, { "of": 1, "type": "draw" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 29
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Fringilla coelebs",
+			"name": "Chaffinch",
+			"nest": "branch",
+			"points": 0,
+			"power": { "does": { "of": [{ "type": "any" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Fringilla montifringilla",
+			"name": "Brambling",
+			"nest": "branch",
+			"points": 3,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["seed", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 5,
+			"span": 27
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Chloris chloris",
+			"name": "Greenfinch",
+			"nest": "branch",
+			"points": 3,
+			"power": { "does": { "of": ["seed", 3], "type": "food" }, "type": "arrives" },
+			"room": 4,
+			"span": 25
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Carduelis carduelis",
+			"name": "Goldfinch",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "of": "branch", "type": "eggEach" }, "type": "arrives" },
+			"room": 4,
+			"span": 24
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Spinus spinus",
+			"name": "Siskin",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "of": "seed", "type": "storeDie" }, "type": "calls" },
+			"room": 3,
+			"span": 21
+		},
+		{
+			"cost": [0, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["meadow"],
+			"latin": "Linaria cannabina",
+			"name": "Linnet",
+			"nest": "branch",
+			"points": 3,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": [{ "type": "here" }, 1], "type": "egg" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 24
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Acanthis flammea",
+			"name": "Redpoll",
+			"nest": "branch",
+			"points": 3,
+			"power": {
+				"does": {
+					"of": [{ "type": "tuck" }, { "of": ["seed", 1], "type": "food" }],
+					"type": "swap"
+				},
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 23
+		},
+		{
+			"cost": [0, 1, 1, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Pyrrhula pyrrhula",
+			"name": "Bullfinch",
+			"nest": "branch",
+			"points": 2,
+			"power": { "does": { "of": ["berry", 3], "type": "food" }, "type": "arrives" },
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Coccothraustes coccothraustes",
+			"name": "Hawfinch",
+			"nest": "branch",
+			"points": 7,
+			"power": { "type": "none" },
+			"room": 4,
+			"span": 31
+		},
+		{
+			"cost": [0, 2, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse"],
+			"latin": "Loxia curvirostra",
+			"name": "Crossbill",
+			"nest": "branch",
+			"points": 6,
+			"power": { "does": { "of": "seed", "type": "allDice" }, "type": "arrives" },
+			"room": 3,
+			"span": 29
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["meadow"],
+			"latin": "Emberiza citrinella",
+			"name": "Yellowhammer",
+			"nest": "tussock",
+			"points": 2,
+			"power": {
+				"does": { "of": [{ "nest": "tussock", "type": "nest" }, 1], "type": "egg" },
+				"type": "calls"
+			},
+			"room": 3,
+			"span": 26
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["meadow", "mere"],
+			"latin": "Emberiza schoeniclus",
+			"name": "Reed Bunting",
+			"nest": "tussock",
+			"points": 1,
+			"power": { "does": { "of": [{ "type": "any" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 4,
+			"span": 24
+		},
+		{
+			"cost": [0, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Passer domesticus",
+			"name": "House Sparrow",
+			"nest": "hole",
+			"points": 3,
+			"power": {
+				"does": [
+					{ "of": "copse", "type": "play" },
+					{ "of": [{ "type": "tuck" }, { "type": "nothing" }], "type": "swap" }
+				],
+				"type": "watches"
+			},
+			"room": 4,
+			"span": 23
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": true,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Passer montanus",
+			"name": "Tree Sparrow",
+			"nest": "hole",
+			"points": 4,
+			"power": { "does": { "type": "more" }, "type": "arrives" },
+			"room": 4,
+			"span": 21
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["meadow"],
+			"latin": "Alauda arvensis",
+			"name": "Skylark",
+			"nest": "ground",
+			"points": 5,
+			"power": { "does": { "of": [{ "type": "here" }, 1], "type": "egg" }, "type": "calls" },
+			"room": 3,
+			"span": 35
+		},
+		{
+			"cost": [1, 1, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["copse", "meadow"],
+			"latin": "Lullula arborea",
+			"name": "Woodlark",
+			"nest": "tussock",
+			"points": 4,
+			"power": { "does": { "of": "tussock", "type": "allEgg" }, "type": "calls" },
+			"room": 3,
+			"span": 29
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["meadow"],
+			"latin": "Anthus pratensis",
+			"name": "Meadow Pipit",
+			"nest": "tussock",
+			"points": 4,
+			"power": {
+				"does": [
+					{ "type": "lay" },
+					{ "of": [{ "nest": "tussock", "type": "other" }, 1], "type": "egg" }
+				],
+				"type": "watches"
+			},
+			"room": 3,
+			"span": 26
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["meadow", "mere"],
+			"latin": "Motacilla alba",
+			"name": "Pied Wagtail",
+			"nest": "hole",
+			"points": 6,
+			"power": { "does": { "type": "move" }, "type": "calls" },
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["mere"],
+			"latin": "Motacilla cinerea",
+			"name": "Grey Wagtail",
+			"nest": "hole",
+			"points": 5,
+			"power": {
+				"does": { "of": [{ "type": "any" }, { "of": 1, "type": "any" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 26
+		},
+		{
+			"cost": [2, 0, 0, 0, 0, 0],
+			"either": false,
+			"family": "finch",
+			"homes": ["meadow", "mere"],
+			"latin": "Motacilla flava",
+			"name": "Yellow Wagtail",
+			"nest": "tussock",
+			"points": 6,
+			"power": {
+				"does": { "of": [{ "type": "any" }, { "of": 1, "type": "any" }], "type": "swap" },
+				"type": "calls"
+			},
+			"room": 4,
+			"span": 26
+		}
+	],
+	"dice": 5,
+	"eggCost": [0, 1, 1, 2, 2],
+	"places": [
+		[4, 1, 0],
+		[5, 2, 1],
+		[6, 3, 2],
+		[7, 4, 3]
+	],
+	"plans": [
+		{
+			"gone": null,
+			"rounds": [
+				[{ "type": "draw" }],
+				[{ "type": "spot" }],
+				[{ "of": 2, "type": "lay" }],
+				[{ "of": 3, "type": "lay" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "type": "spot" }, { "type": "mark" }],
+				[{ "type": "draw" }],
+				[{ "of": 1, "type": "lay" }],
+				[{ "of": 2, "type": "lay" }, { "type": "stir" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "of": ["fish", "grub", "either", "vole", "berry", "seed"], "type": "feed" }],
+				[{ "of": 2, "type": "lay" }],
+				[{ "type": "spot" }, { "type": "mark" }],
+				[{ "type": "draw" }, { "type": "mark" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[
+					{ "of": ["seed", "berry", "either", "grub", "vole", "fish"], "type": "feed" },
+					{ "type": "mark" }
+				],
+				[{ "of": ["vole", "fish", "berry", "seed", "grub", "either"], "type": "feed" }],
+				[{ "of": 2, "type": "lay" }],
+				[{ "type": "spot" }, { "type": "mark" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "of": 1, "type": "lay" }],
+				[{ "type": "spot" }, { "type": "mark" }],
+				[{ "of": ["fish", "grub", "either", "vole", "berry", "seed"], "type": "feed" }],
+				[{ "of": 3, "type": "lay" }, { "type": "unmark" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "type": "draw" }, { "type": "stir" }],
+				[{ "of": 1, "type": "lay" }, { "type": "mark" }],
+				[{ "type": "draw" }],
+				[{ "type": "spot" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "type": "spot" }],
+				[
+					{ "of": ["either", "grub", "seed", "berry", "fish", "vole"], "type": "feed" },
+					{ "type": "mark" }
+				],
+				[{ "of": 1, "type": "lay" }],
+				[{ "type": "draw" }]
+			]
+		},
+		{
+			"gone": 2,
+			"rounds": [
+				[{ "of": ["vole", "fish", "berry", "seed", "grub", "either"], "type": "feed" }],
+				[{ "of": 1, "type": "lay" }],
+				[{ "type": "spot" }, { "type": "unmark" }],
+				[{ "of": 2, "type": "lay" }]
+			]
+		},
+		{
+			"gone": 1,
+			"rounds": [
+				[{ "of": 1, "type": "lay" }, { "type": "mark" }],
+				[{ "type": "draw" }, { "type": "stir" }],
+				[{ "of": ["either", "grub", "seed", "berry", "fish", "vole"], "type": "feed" }],
+				[{ "of": 2, "type": "lay" }]
+			]
+		},
+		{
+			"gone": 0,
+			"rounds": [
+				[{ "of": ["either", "grub", "seed", "berry", "fish", "vole"], "type": "feed" }],
+				[{ "of": ["seed", "berry", "either", "grub", "vole", "fish"], "type": "feed" }],
+				[{ "of": 1, "type": "lay" }, { "type": "stir" }],
+				[{ "of": 2, "type": "lay" }]
+			]
+		},
+		{
+			"gone": null,
+			"rounds": [
+				[{ "of": 1, "type": "lay" }, { "type": "mark" }],
+				[{ "of": 1, "type": "lay" }, { "type": "mark" }, { "type": "mark" }],
+				[{ "of": 2, "type": "lay" }, { "type": "mark" }, { "type": "mark" }],
+				[{ "of": 3, "type": "lay" }, { "type": "mark" }, { "type": "mark" }]
+			]
+		}
+	],
+	"studies": [
+		{
+			"ask": { "of": "ground", "type": "nest" },
+			"name": "Mind Your Feet",
+			"pays": {
+				"points": [
+					[4, 3],
+					[6, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": "tussock", "type": "nest" },
+			"name": "In the Long Grass",
+			"pays": {
+				"points": [
+					[3, 3],
+					[5, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": "branch", "type": "nest" },
+			"name": "Up in the Branches",
+			"pays": {
+				"points": [
+					[4, 3],
+					[6, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": "hole", "type": "nest" },
+			"name": "Holes and Hollows",
+			"pays": {
+				"points": [
+					[4, 4],
+					[5, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": ["wildfowl", "waterbird"], "type": "families" },
+			"name": "Still Waters",
+			"pays": {
+				"points": [
+					[2, 3],
+					[4, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": ["wader", "seabird"], "type": "families" },
+			"name": "Tide Tables",
+			"pays": {
+				"points": [
+					[2, 3],
+					[4, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": ["warbler", "thrush"], "type": "families" },
+			"name": "Dawn Chorus",
+			"pays": {
+				"points": [
+					[2, 3],
+					[4, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": ["finch", "gamebird"], "type": "families" },
+			"name": "Seed Merchants",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": ["prey", "prey"], "type": "families" },
+			"name": "Hooked Bills",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": ["woodlander", "woodlander"], "type": "families" },
+			"name": "Woodland Register",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": "grub", "type": "eats" },
+			"name": "Turning Stones",
+			"pays": {
+				"points": [
+					[6, 3],
+					[8, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": "seed", "type": "eats" },
+			"name": "Gleaners",
+			"pays": {
+				"points": [
+					[4, 3],
+					[6, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": "berry", "type": "eats" },
+			"name": "Hips and Haws",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": "fish", "type": "eats" },
+			"name": "Gone Fishing",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": "vole", "type": "eats" },
+			"name": "Night Shift",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "of": 100, "type": "wide" },
+			"name": "Long Shadows",
+			"pays": {
+				"points": [
+					[3, 4],
+					[4, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": 26, "type": "small" },
+			"name": "Pocket Sized",
+			"pays": {
+				"points": [
+					[3, 3],
+					[5, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": 2, "type": "plain" },
+			"name": "Everyday Birds",
+			"pays": {
+				"points": [
+					[4, 4],
+					[6, 8]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "of": 4, "type": "clutch" },
+			"name": "Full House",
+			"pays": {
+				"points": [
+					[2, 3],
+					[4, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "roamers" },
+			"name": "No Fixed Address",
+			"pays": {
+				"points": [
+					[4, 3],
+					[6, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "arrivals" },
+			"name": "First Impressions",
+			"pays": {
+				"points": [
+					[4, 4],
+					[6, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "stored" },
+			"name": "The Winter Larder",
+			"pays": {
+				"points": [
+					[4, 4],
+					[8, 8]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "tucked" },
+			"name": "Flocks at Dusk",
+			"pays": {
+				"points": [
+					[3, 3],
+					[7, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "columns" },
+			"name": "Top to Bottom",
+			"pays": { "points": 2, "type": "each" }
+		},
+		{
+			"ask": { "type": "kinds" },
+			"name": "A Bit of Everything",
+			"pays": {
+				"points": [
+					[5, 3],
+					[7, 7]
+				],
+				"type": "steps"
+			}
+		},
+		{
+			"ask": { "type": "fullest" },
+			"name": "Favourite Corner",
+			"pays": {
+				"points": [
+					[4, 4],
+					[5, 7]
+				],
+				"type": "steps"
+			}
+		}
+	],
+	"surveys": [
+		{ "of": "copse", "type": "birdsIn" },
+		{ "of": "mere", "type": "eggsIn" },
+		{ "of": "meadow", "type": "birdsIn" },
+		{ "of": "copse", "type": "eggsIn" },
+		{ "of": "mere", "type": "birdsIn" },
+		{ "of": "meadow", "type": "eggsIn" },
+		{ "of": "ground", "type": "nest" },
+		{ "type": "tucked" },
+		{ "of": "branch", "type": "nest" },
+		{ "type": "stored" },
+		{ "of": "hole", "type": "nest" },
+		{ "of": 2, "type": "clutch" },
+		{ "of": "tussock", "type": "nest" },
+		{ "type": "kinds" },
+		{ "type": "emptiest" },
+		{ "of": 30, "type": "small" }
+	],
+	"turns": [8, 7, 6, 5],
+	"yields": [
+		[1, 1, 2, 2, 3, 3],
+		[2, 2, 3, 3, 4, 4],
+		[1, 1, 2, 2, 3, 3]
+	]
+}

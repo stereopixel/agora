@@ -3,8 +3,7 @@ import type { Food, Habitat, Nest } from '#lib/engine/hedgerow.js';
 import { artRoot, artVersion } from '#lib/skins/art.js';
 import { bird, slug, study } from './data.js';
 
-const url = (file: string, root = artRoot('hedgerow')) =>
-	`${root}/${file}.webp${artVersion(root)}`;
+const url = (file: string, root = artRoot('hedgerow')) => `${root}/${file}.webp${artVersion(root)}`;
 
 export const paint = {
 	bird: (id: number, root?: string) => url(`bird-${slug(bird(id).name)}`, root),

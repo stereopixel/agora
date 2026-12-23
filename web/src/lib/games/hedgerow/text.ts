@@ -76,7 +76,7 @@ export function effect(e: Eff): Says {
 		case 'food':
 			return ['Gain', ...times(e.of[1], e.of[0])];
 		case 'any':
-			return [`Gain ${e.of} food of your choice`];
+			return [`Gain any ${e.of} food`];
 		case 'die':
 			return ['Take', ...times(e.of, 'die')];
 		case 'dieOf':
@@ -100,13 +100,13 @@ export function effect(e: Eff): Says {
 		case 'eggEach':
 			return ['Lay 1', s('egg'), 'on each', nest(e.of)];
 		case 'allEgg':
-			return ['Everyone lays 1', s('egg'), 'on a', nest(e.of), '; you may on a 2nd'];
+			return ['All lay 1', s('egg'), 'on a', nest(e.of), '; you may on a 2nd'];
 		case 'draw':
 			return ['Draw', ...times(e.of, 'card')];
 		case 'drawDrop':
 			return ['Draw', ...times(e.of, 'card'), `, drop ${e.of} at the end of your turn`];
 		case 'dealRound':
-			return ['Turn up a', s('card'), 'each and 1 more. All take 1; the last is yours'];
+			return ['Turn up a', s('card'), 'each and 1 more. All take 1, you also the last'];
 		case 'search':
 			return ['Roll the dice beside the feeder: any', s(e.of), '? Store 1'];
 		case 'hunt':
@@ -146,13 +146,13 @@ const lower = (says: Says): Says =>
 function when(on: On): Says {
 	switch (on.type) {
 		case 'play':
-			return ['Another plays a bird in', s(on.of), ':'];
+			return ['A rival’s new bird in', s(on.of), ':'];
 		case 'lay':
-			return ['Another lays', s('egg'), ':'];
+			return ['A rival lays', s('egg'), ':'];
 		case 'hunt':
-			return ['Another’s hunt succeeds:'];
+			return ['A rival’s hunt succeeds:'];
 		case 'takes':
-			return ['Another feeds and takes', s(on.of), ':'];
+			return ['A rival feeds, taking', s(on.of), ':'];
 	}
 }
 
@@ -198,9 +198,9 @@ export function asks(a: Ask): Says {
 		case 'columns':
 			return ['Columns with 3 birds'];
 		case 'emptiest':
-			return ['Birds in your emptiest habitat'];
+			return ['Birds in your emptiest row'];
 		case 'fullest':
-			return ['Birds in your fullest habitat'];
+			return ['Birds in your fullest row'];
 		case 'stored':
 			return ['Stored food'];
 		case 'tucked':

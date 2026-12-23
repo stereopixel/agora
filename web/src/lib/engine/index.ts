@@ -759,7 +759,11 @@ const GAMES = {
 			}
 		],
 		describe: (c, seats) =>
-			seats === 1 ? 'alone against the Twitcher' : c.surveys === 'each' ? 'gentle surveys' : 'four rounds',
+			seats === 1
+				? 'alone against the Twitcher'
+				: c.surveys === 'each'
+					? 'gentle surveys'
+					: 'four rounds',
 		soon: true,
 		load: () => import('./games/hedgerow.js').then((m) => m.hedgerow)
 	}

@@ -85,4 +85,3 @@ export function priceOf(step: Step | null): Give | null {
 	const eff = p.type === 'watches' ? p.does[1] : p.type === 'none' ? null : p.does;
 	return eff?.type === 'swap' ? eff.of[0] : null;
 }
-

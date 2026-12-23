@@ -9,11 +9,13 @@
 	interface Props {
 		food: Purse;
 		lit: ReadonlySet<Food>;
+		/** Picked to keep. */
+		on?: readonly Food[];
 		/** Leaving to pay for a bird. */
 		paying?: Purse | null;
 		onfood: (f: Food) => void;
 	}
-	let { food, lit, paying = null, onfood }: Props = $props();
+	let { food, lit, on = [], paying = null, onfood }: Props = $props();
 </script>
 
 <div class="foods" data-tut="food">
@@ -24,6 +26,7 @@
 			class="food num"
 			class:none={!food[i] && !can}
 			class:out={out > 0}
+			class:on={on.includes(f)}
 			disabled={!can}
 			onclick={() => onfood(f)}
 			data-food={f}
@@ -32,7 +35,7 @@
 		>
 			<Sign of={f} size={1.7} /><b>{food[i]}</b>
 			{#if out}<i>−{out}</i>{/if}
-			{#if can}<ActMark radius={9} inset={0} />{/if}
+			{#if can}<ActMark radius={9} inset={0} still={on.includes(f)} />{/if}
 		</button>
 	{/each}
 </div>
@@ -56,6 +59,11 @@
 		color: var(--ink);
 		font-size: 1rem;
 	}
+	@media (min-width: 768px) and (max-width: 1199px) {
+		.food {
+			font-size: 0.8rem;
+		}
+	}
 	.food b {
 		font-size: 1.15rem;
 		font-weight: 800;
@@ -68,6 +76,9 @@
 		border-color: transparent;
 		background: var(--surface);
 		cursor: pointer;
+	}
+	.food.on {
+		background: var(--accent-soft);
 	}
 	.out {
 		border-color: var(--accent);

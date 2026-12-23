@@ -10,6 +10,7 @@
 	import { useArt } from '#lib/skins/art.js';
 	import Cost from './Cost.svelte';
 	import { bird } from './data.js';
+	import { fitWords } from './fit-words.js';
 	import { paint } from './paint.js';
 	import Says from './Says.svelte';
 	import Sign from './Sign.svelte';
@@ -47,8 +48,12 @@
 	const b = $derived(bird(id));
 	const does = $derived(power(b));
 	const nest = $derived(b.nest === 'none' ? null : (`nest-${b.nest}` as SignId));
-	const stored = $derived(FOODS.flatMap((f, i) => (perch?.stored[i] ? [[f, perch.stored[i]] as const] : [])));
+	const stored = $derived(
+		FOODS.flatMap((f, i) => (perch?.stored[i] ? [[f, perch.stored[i]] as const] : []))
+	);
 	const eggs = $derived((perch?.eggs ?? 0) + more);
+	/** Its longest word, which a phone's tiny card must fit. */
+	const longest = $derived(Math.max(...b.name.split(/[\s-]/).map((w) => w.length)));
 	const kind = $derived(b.power.type);
 </script>
 
@@ -70,7 +75,9 @@
 				data-eggs={perch ? '' : undefined}
 			>
 				<Sign of={nest} size={1.6} />
-				{#if perch}<b>{eggs}</b>/{b.room}{:else}{b.room}{/if}<Sign of="egg" size={1.1} />
+				{#if perch}<b>{eggs}</b>/{b.room}{:else}{b.room}{/if}<span class="egg">
+					<Sign of="egg" size={1.1} />
+				</span>
 			</span>
 		{/if}
 		{#if perch}
@@ -89,7 +96,10 @@
 {#snippet rules()}
 	{@render facts()}
 	{#if does}
-		<span class="says"><b class="when {kind}">{does.when}</b> <Says says={does.says} /></span>
+		<span class="says">
+			<b class="when {kind}">{does.when}</b>
+			<Says says={does.says} />
+		</span>
 	{/if}
 {/snippet}
 
@@ -106,7 +116,13 @@
 		</span>{/if}
 {/snippet}
 
-<span class="bird-card {kind}" class:tiny-card={tiny} data-bird={id}>
+<span
+	class="bird-card {kind}"
+	class:tiny-card={tiny}
+	style:--longest={longest}
+	data-bird={id}
+	{@attach fitWords(whole || tiny ? null : `${id}:${JSON.stringify(perch ?? 0)}`)}
+>
 	<GameCard
 		art={paint.bird(id, art())}
 		pos="50% 24%"
@@ -138,6 +154,13 @@
 		--card-window: 0px;
 		--card-rim: 2px;
 	}
+	/* `fitWords`: a small card's words are set smaller, down to a size still read */
+	.bird-card :global(.box) {
+		font-size: calc(clamp(0.74rem, 6.6cqw, 1.1rem) * var(--fit, 1));
+	}
+	.bird-card:not(.tiny-card) :global(.top .name) {
+		font-size: calc(clamp(0.75rem, 8.4cqw, 1.45rem) * var(--fit, 1));
+	}
 	.facts {
 		display: flex;
 		align-items: center;
@@ -167,6 +190,17 @@
 	.says {
 		display: block;
 		text-wrap: pretty;
+	}
+	@container card (max-width: 8.25rem) {
+		.facts {
+			gap: 0.25rem;
+		}
+		.facts:not(.perched) .egg {
+			display: none;
+		}
+	}
+	.tiny-card :global(.top .name) {
+		font-size: clamp(0.5rem, calc(150cqw / var(--longest)), 0.75rem);
 	}
 	.when {
 		border-radius: 0.25rem;
