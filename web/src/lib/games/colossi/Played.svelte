@@ -2,18 +2,19 @@
      the back of the card they buried or sold. `shape`: how much room their place has. -->
 <script lang="ts">
 	import { paced } from '#lib/design/motion/paced.svelte.js';
-	import { seatVar } from '#lib/design/table/seats.js';
+	import { litStyle } from '#lib/design/table/seats.js';
 	import type { Play } from '#lib/engine/colossi.js';
 	import { useArt } from '#lib/skins/art.js';
 	import BuildingCard from './BuildingCard.svelte';
 	import { building } from './data.js';
 	import Mark from './Mark.svelte';
 	import { paint } from './paint.js';
+	import type { CoSymbol } from './symbols.js';
 
 	interface Props {
 		play: Play;
 		age: number;
-		shape: 'strip' | 'cell' | 'card';
+		shape: 'dot' | 'strip' | 'cell' | 'card';
 	}
 	let { play, age, shape }: Props = $props();
 	const art = useArt('colossi');
@@ -25,18 +26,19 @@
 				? `Stage ${d.stage + 1}`
 				: 'Sold a card'
 	);
-	const how = $derived(
-		d.type !== 'built' ? '' : d.means === 'chained' ? 'Free' : d.means === 'gift' ? 'Free' : ''
+	const how = $derived(d.type === 'built' && d.means !== 'paid' ? 'Free' : '');
+	const mark = $derived<CoSymbol>(
+		d.type === 'raised'
+			? 'stage'
+			: d.type === 'sold'
+				? 'coin'
+				: how
+					? 'chain'
+					: building(d.building).family
 	);
 </script>
 
-<div
-	class="played {shape}"
-	style:--seat={seatVar(play.seat)}
-	style:--on-seat={seatVar(play.seat, 'on')}
-	data-played={play.seat}
-	{@attach paced}
->
+<div class="played {shape}" style={litStyle(play.seat)} data-played={play.seat} {@attach paced}>
 	{#if shape === 'card'}
 		<div class="face">
 			{#if d.type === 'built'}<BuildingCard id={d.building} />
@@ -49,19 +51,10 @@
 			alt=""
 		/>
 	{/if}
-	{#if shape !== 'card' || d.type !== 'built' || how}
+	{#if shape === 'dot'}<Mark of={mark} size={26} label={what} />
+	{:else if shape !== 'card' || d.type !== 'built' || how}
 		<span class="pop-tag what">
-			<Mark
-				of={d.type === 'built'
-					? how
-						? 'chain'
-						: building(d.building).family
-					: d.type === 'raised'
-						? 'stage'
-						: 'coin'}
-				size={18}
-				label=""
-			/>
+			<Mark of={mark} size={18} label="" />
 			<b>{shape === 'card' && how ? how : what}</b>
 		</span>
 	{/if}
@@ -78,12 +71,14 @@
 		gap: 0.35rem;
 		overflow: hidden;
 		border-radius: inherit;
-		background: color-mix(in srgb, var(--surface) 88%, transparent);
+		background: var(--surface);
 		padding: 0.25rem;
 		animation: in 200ms ease-out backwards;
 	}
+	/* over a whole city, which stays to be seen behind it */
 	.card {
 		flex-direction: column;
+		background: color-mix(in srgb, var(--surface) 62%, transparent);
 		padding: 0.5rem;
 	}
 	.face {
@@ -94,9 +89,10 @@
 		animation: turn 340ms cubic-bezier(0.3, 0.7, 0.3, 1.2) backwards;
 	}
 	.back {
-		width: 100%;
 		height: 100%;
 		min-height: 0;
+		aspect-ratio: 5 / 7;
+		margin-inline: auto;
 		border: 3px solid var(--card-ground);
 		border-radius: 0.8rem;
 		object-fit: cover;
@@ -118,8 +114,10 @@
 		min-width: 0;
 		align-items: center;
 		gap: 0.25rem;
-		font-size: 0.875rem;
+		padding: 0.25rem 0.7rem;
+		font-size: 0.95rem;
 		line-height: 1.1;
+		white-space: normal;
 	}
 	.strip .what {
 		font-size: 0.8125rem;

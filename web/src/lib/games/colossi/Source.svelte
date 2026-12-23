@@ -85,6 +85,20 @@
 		padding: 0.05rem 0.5rem;
 		font: 800 1.05rem/1.3 var(--font-brand);
 	}
+	@media (max-width: 640px) {
+		.source {
+			width: 5.5rem;
+			grid-template-rows: 2.7rem 2rem auto;
+			gap: 0.1rem;
+		}
+		img {
+			width: 2.5rem;
+			height: 2.7rem;
+		}
+		.name {
+			font-size: 0.75rem;
+		}
+	}
 	.bad {
 		color: var(--danger);
 	}

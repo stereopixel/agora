@@ -17,8 +17,10 @@
 		size?: number;
 		/** Large, to read before choosing it. */
 		big?: boolean;
+		/** What the stages take and give stands beside the painting, each at its height. */
+		beside?: boolean;
 	}
-	let { city, seat, small = false, size = 18, big = false }: Props = $props();
+	let { city, seat, small = false, size = 18, big = false, beside = false }: Props = $props();
 	const art = useArt('colossi');
 	let w = $state(0);
 	let h = $state(0);
@@ -33,20 +35,23 @@
 	class="monument"
 	class:small
 	class:big
+	class:beside
 	bind:clientWidth={w}
 	bind:clientHeight={h}
 	role="group"
 	aria-label="{m.name}: {city.stages} of {stages.length} stages raised"
 	data-monument={seat}
 >
-	<img class="sketch" src={paint.sketch(city.monument, art())} alt="" draggable="false" />
-	<img
-		class="raised"
-		src={paint.monument(city.monument, city.side, art())}
-		alt=""
-		draggable="false"
-		style:clip-path="inset({(1 - up) * 100}% 0 0 0)"
-	/>
+	<div class="painting">
+		<img class="sketch" src={paint.sketch(city.monument, art())} alt="" draggable="false" />
+		<img
+			class="raised"
+			src={paint.monument(city.monument, city.side, art())}
+			alt=""
+			draggable="false"
+			style:clip-path="inset({(1 - up) * 100}% 0 0 0)"
+		/>
+	</div>
 	<ol>
 		{#each stages as s, i (i)}
 			<li
@@ -62,7 +67,7 @@
 						{#if i >= city.stages}<span class="cost">
 								<Goods cost={s.cost} size={size - 2} />
 							</span>{/if}
-						<Says effects={s.effects} {size} brief={!roomy} />
+						<Says effects={s.effects} {size} brief={!roomy && !beside} />
 					</span>
 				{/if}
 			</li>
@@ -71,6 +76,10 @@
 </div>
 
 <style>
+	.painting {
+		position: absolute;
+		inset: 0;
+	}
 	.monument {
 		position: relative;
 		overflow: hidden;
@@ -131,6 +140,44 @@
 	}
 	.monument:not(.roomy, .big) .says {
 		font-size: 0.75rem;
+	}
+	/* beside: the painting stays clear, and each stage reads across from its storey */
+	.beside {
+		display: grid;
+		overflow: visible;
+		grid-template-columns: var(--mon) minmax(0, 1fr);
+		background: none;
+	}
+	.beside .painting {
+		position: relative;
+		overflow: hidden;
+		border-radius: 0.6rem;
+	}
+	.beside ol {
+		position: static;
+	}
+	.beside li {
+		align-items: center;
+		border-color: var(--line-strong);
+		padding: 0.15rem 0 0.15rem 0.6rem;
+	}
+	.beside .says {
+		gap: 0.1rem 0.45rem;
+		background: none;
+		padding: 0;
+		color: var(--ink);
+	}
+	.beside .done .says {
+		border-left: 0.25rem solid var(--good);
+		border-radius: 0;
+		background: none;
+		padding-left: 0.45rem;
+		color: var(--ink);
+	}
+	.beside .cost {
+		width: 100%;
+		border: 0;
+		padding: 0;
 	}
 	/* small: a pip for each stage up the side */
 	.small li {

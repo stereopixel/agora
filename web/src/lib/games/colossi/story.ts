@@ -34,10 +34,7 @@ export type HeldCities = CityView[];
 
 const does = (t: Teller, s: number, mine: string, theirs = `${mine}s`) =>
 	`${t.who(s)} ${s === t.me ? mine : theirs}`;
-const statAt = (s: number, what: string) => [
-	`[data-mat-seat="${s}"] [data-stat="${what}"]`,
-	`[data-mat-seat="${s}"]`
-];
+const statAt = (s: number, what: string) => [`[data-mat-seat="${s}"] [data-stat="${what}"]`];
 export const signed = (n: number) => (n < 0 ? `−${-n}` : `+${n}`);
 
 /** "You build Dye Vats", "Ada raises stage 2", "Basil sells a card". */

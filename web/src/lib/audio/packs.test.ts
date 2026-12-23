@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRIARWOOD_SOUNDS } from '../games/briarwood/sound-ids.js';
+import { COLOSSI_SOUNDS } from '../games/colossi/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../games/driftwake/sound-ids.js';
 import { EMBERHOLM_SOUNDS } from '../games/emberholm/sound-ids.js';
 import { MAINLINE_SOUNDS } from '#lib/games/mainline/sound-ids.js';
@@ -24,7 +25,8 @@ for (const [pack, ids] of [
 	['marchwall', MARCHWALL_SOUNDS],
 	['driftwake', DRIFTWAKE_SOUNDS],
 	['taproom', TAPROOM_SOUNDS],
-	['mainline', MAINLINE_SOUNDS]
+	['mainline', MAINLINE_SOUNDS],
+	['colossi', COLOSSI_SOUNDS]
 ] as const)
 	test(`the ${pack} pack has exactly its sounds, files that exist, and no overlaps`, () => {
 		const m = read(pack);

@@ -188,7 +188,7 @@
 			padding-inline: 0.6rem;
 		}
 		.sources {
-			height: 17.5rem;
+			height: 14.5rem;
 			flex-wrap: wrap;
 			align-content: center;
 			gap: 0.35rem 0.15rem;

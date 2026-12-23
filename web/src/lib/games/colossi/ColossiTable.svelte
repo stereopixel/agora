@@ -24,7 +24,7 @@
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn as yourTurn, wait, work, type Status } from '../watch.svelte.js';
-	import AgeCard from './AgeCard.svelte';
+	import NewAge from './NewAge.svelte';
 	import BuildingCard from './BuildingCard.svelte';
 	import { Choice } from './choice.svelte.js';
 	import CitySheet from './CitySheet.svelte';
@@ -319,7 +319,7 @@
 	{#if scene?.kind === 'war' && pub}
 		<Clashes clashes={scene.clashes} {me} seats={pub.seats} {who} {wide} />
 	{:else if scene?.kind === 'age'}
-		<AgeCard age={scene.age} to={who(scene.to)} />
+		<NewAge age={scene.age} to={who(scene.to)} />
 	{/if}
 {/snippet}
 {#snippet count()}

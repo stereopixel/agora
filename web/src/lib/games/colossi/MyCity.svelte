@@ -49,7 +49,7 @@
 	</header>
 	<div class="body" bind:clientHeight={h} style:--mon="{wide}px">
 		<button class="monument-button" onclick={onopen} aria-label="{monument(city).name}, up close">
-			<MonumentView {city} {seat} size={tight ? 15 : 19} />
+			<MonumentView {city} {seat} size={tight ? 15 : 19} beside={!tight} />
 		</button>
 		<div class="rest">
 			<h3>{monument(city).name}</h3>
@@ -100,8 +100,8 @@
 		display: grid;
 		min-height: 0;
 		flex: 1;
-		grid-template-columns: var(--mon) minmax(0, 1fr);
-		gap: 0.6rem;
+		grid-template-columns: calc(var(--mon) + clamp(9.2rem, 11vw, 11rem)) minmax(0, 1fr);
+		gap: 0.7rem;
 	}
 	.monument-button {
 		display: grid;
@@ -138,6 +138,7 @@
 		padding: 0.35rem 0.4rem;
 	}
 	.tight .body {
+		grid-template-columns: var(--mon) minmax(0, 1fr);
 		gap: 0.4rem;
 	}
 	.tight h3,

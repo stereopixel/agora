@@ -15,6 +15,7 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { UI_SOUNDS } from '../../src/lib/audio/ids.js';
 import { BRIARWOOD_SOUNDS } from '../../src/lib/games/briarwood/sound-ids.js';
+import { COLOSSI_SOUNDS } from '../../src/lib/games/colossi/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../../src/lib/games/driftwake/sound-ids.js';
 import type { Manifest } from '../../src/lib/audio/manifest.js';
 import { EMBERHOLM_SOUNDS } from '../../src/lib/games/emberholm/sound-ids.js';
@@ -24,6 +25,7 @@ import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
 import { TAPROOM_SOUNDS } from '../../src/lib/games/taproom/sound-ids.js';
 import { LOUDNESS, loudness, peak, take, takes, type Recipe } from './layers.js';
 import { BRIARWOOD } from './recorded/briarwood.js';
+import { COLOSSI } from './recorded/colossi.js';
 import { DRIFTWAKE } from './recorded/driftwake.js';
 import { EMBERHOLM } from './recorded/emberholm.js';
 import { MAINLINE } from './recorded/mainline.js';
@@ -45,7 +47,8 @@ const RECORDED: Record<string, Record<string, Recipe>> = {
 	marchwall: MARCHWALL,
 	quayside: QUAYSIDE,
 	taproom: TAPROOM,
-	mainline: MAINLINE
+	mainline: MAINLINE,
+	colossi: COLOSSI
 };
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {
@@ -56,7 +59,8 @@ const IDS: Record<string, readonly string[]> = {
 	marchwall: MARCHWALL_SOUNDS,
 	driftwake: DRIFTWAKE_SOUNDS,
 	taproom: TAPROOM_SOUNDS,
-	mainline: MAINLINE_SOUNDS
+	mainline: MAINLINE_SOUNDS,
+	colossi: COLOSSI_SOUNDS
 };
 
 /** A 16-bit mono WAV. */

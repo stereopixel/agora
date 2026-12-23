@@ -39,8 +39,8 @@
 <div class="clashes {at}" class:wide data-clash {@attach paced}>
 	<div class="pop-sheet sheet">
 		{#each clashes as c, k (c.seats.join())}
-			<!-- as they sit: the neighbour on your left stands on the left -->
-			{@const flip = c.seats[0] === me && at === 'left'}
+			<!-- as they sit: your left neighbour on the left of you, your right on the right -->
+			{@const flip = at !== 'middle'}
 			<div class="pair" style:--d="{k * 160}ms">
 				{@render side(c, flip ? 1 : 0)}
 				<Mark of="war" size={at === 'middle' ? 18 : 28} label="against" />

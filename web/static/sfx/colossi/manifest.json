@@ -1,0 +1,69 @@
+{
+	"pack": "colossi",
+	"files": {
+		"ogg": "colossi.ogg",
+		"mp3": "colossi.mp3"
+	},
+	"sprites": {
+		"colossi.reveal#1": {
+			"start": 0.12,
+			"dur": 0.8055
+		},
+		"colossi.reveal#2": {
+			"start": 1.0455,
+			"dur": 0.8196
+		},
+		"colossi.build#1": {
+			"start": 1.985,
+			"dur": 0.7823
+		},
+		"colossi.build#2": {
+			"start": 2.8873,
+			"dur": 0.7937
+		},
+		"colossi.build#3": {
+			"start": 3.801,
+			"dur": 0.7695
+		},
+		"colossi.raise": {
+			"start": 4.6905,
+			"dur": 2.9329
+		},
+		"colossi.card": {
+			"start": 7.7434,
+			"dur": 0.7411
+		},
+		"colossi.coin": {
+			"start": 8.6045,
+			"dur": 0.4056
+		},
+		"colossi.age": {
+			"start": 9.1301,
+			"dur": 2.8307
+		},
+		"colossi.war#1": {
+			"start": 12.0808,
+			"dur": 0.857
+		},
+		"colossi.war#2": {
+			"start": 13.0578,
+			"dur": 0.6912
+		},
+		"colossi.war#3": {
+			"start": 13.869,
+			"dur": 0.6591
+		},
+		"colossi.victory": {
+			"start": 14.6481,
+			"dur": 1.33
+		},
+		"colossi.defeat": {
+			"start": 16.0981,
+			"dur": 0.6924
+		},
+		"colossi.point": {
+			"start": 16.9105,
+			"dur": 0.6194
+		}
+	}
+}

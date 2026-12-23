@@ -52,7 +52,7 @@
 			{:else}
 				<Figures city={c} score={scores?.[s]} size={18} stages />
 			{/if}
-			{#if play && picks}<Played {play} age={picks.age} shape="strip" />{/if}
+			{#if play && picks}<Played {play} age={picks.age} shape={tight ? 'dot' : 'strip'} />{/if}
 		</button>
 	{/each}
 </div>
