@@ -6,7 +6,7 @@ import type { BreakdownRow, Trend } from '#lib/screens/Results.svelte';
 export function trendOf(pub: PublicView): Trend | null {
 	if (pub.history.length < 2) return null;
 	const values = pub.players.map((_, s) => [0, ...pub.history.map((r) => r[s] ?? 0)]);
-	const labels = ['Start', ...pub.history.map((_, i) => `Round ${i + 1}`)];
+	const labels = ['Start', ...pub.history.map((_, i) => String(i + 1))];
 	if (!pub.finals.length) return { title: 'Points after each round', labels, values };
 	return {
 		title: 'Points after each round, then the studies',
