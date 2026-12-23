@@ -13,13 +13,12 @@
 		pub: PublicView;
 		seats: readonly number[];
 		people: People;
-		scores?: readonly number[] | null;
 		/** A phone: name over score. */
 		tight?: boolean;
 		picks?: { plays: readonly Play[]; age: number } | null;
 		onopen: (seat: number) => void;
 	}
-	let { pub, seats, people, scores = null, tight = false, picks = null, onopen }: Props = $props();
+	let { pub, seats, people, tight = false, picks = null, onopen }: Props = $props();
 	let w = $state(0);
 	/** No room for every figure: strength and points. */
 	const brief = $derived(tight || (w > 0 && w / seats.length < 330));
@@ -48,9 +47,9 @@
 			<b class="name">{people.name(s)}</b>
 			{#if brief}
 				{#if !tight}<Mark of="strength" size={18} n={c.arms} />{/if}
-				<span data-stat="score"><Mark of="point" size={15} n={scores?.[s] ?? c.points} /></span>
+				<span data-stat="score"><Mark of="point" size={15} n={c.points} /></span>
 			{:else}
-				<Figures city={c} score={scores?.[s]} size={18} stages />
+				<Figures city={c} size={18} stages />
 			{/if}
 			{#if play && picks}<Played {play} age={picks.age} shape={tight ? 'dot' : 'strip'} />{/if}
 		</button>

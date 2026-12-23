@@ -9,11 +9,9 @@
 		city,
 		stages = false,
 		points = true,
-		score = city.points,
 		size = 20
 	}: {
 		city: CityView;
-		score?: number;
 		size?: number;
 		stages?: boolean;
 		points?: boolean;
@@ -45,7 +43,7 @@
 	{/if}
 	{#if points}
 		<span data-stat="score" class="score">
-			<Mark of="point" {size} n={score} label="{score} points as things stand" />
+			<Mark of="point" {size} n={city.points} label="{city.points} points as things stand" />
 		</span>
 	{/if}
 </span>

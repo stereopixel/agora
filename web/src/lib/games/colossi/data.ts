@@ -2,14 +2,7 @@
  * Colossi's buildings, monuments and numbers (`rules.json`, written by the engine's own test), and
  * the small questions the table asks about a city. Pure.
  */
-import type {
-	CityView,
-	Discipline,
-	Effect,
-	Family,
-	GoodSet,
-	PublicView
-} from '#lib/engine/colossi.js';
+import type { CityView, Discipline, Effect, Family, GoodSet } from '#lib/engine/colossi.js';
 import rules from './rules.json' with { type: 'json' };
 
 export interface Building {
@@ -53,8 +46,6 @@ export const RULES = rules as unknown as {
 
 export const GOODS = ['cedar', 'granite', 'copper', 'salt', 'dye', 'faience', 'incense'] as const;
 export type Good = (typeof GOODS)[number];
-/** Goods below this are raw materials. */
-export const RAW_GOODS = 4;
 export const ALL_RAW: GoodSet = 0b0001111;
 export const ALL_CRAFT: GoodSet = 0b1110000;
 export const DISCIPLINES: readonly Discipline[] = ['stars', 'numbers', 'healing'];
@@ -148,6 +139,3 @@ export function ownOnly(c: CityView): GoodSet[] {
 		return false;
 	});
 }
-
-/** The cards somebody holds now (their number is public). */
-export const handSize = (pub: PublicView) => (pub.phase === 'pick' ? 7 - pub.pick : 0);

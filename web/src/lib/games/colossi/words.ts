@@ -1,16 +1,7 @@
 /** What a card, a stage and a choice say, in words. Pure. */
 import type { Count, Effect, Offer, Pay, Power, Who } from '#lib/engine/colossi.js';
 import { CS } from './symbols.js';
-import {
-	ALL_CRAFT,
-	ALL_RAW,
-	building,
-	DISCIPLINES,
-	GOODS,
-	goodsIn,
-	RAW_GOODS,
-	type Building
-} from './data.js';
+import { ALL_CRAFT, ALL_RAW, building, GOODS, goodsIn, type Building } from './data.js';
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 export const coinsText = (n: number) => plural(n, 'coin', 'coins');
@@ -171,5 +162,3 @@ export const cardLabel = (id: number) => {
 	const b = building(id);
 	return `${b.name}. ${effectsText(b.effects)} ${priceText(b)}.`;
 };
-export const isRaw = (good: number) => good < RAW_GOODS;
-export const signNames = DISCIPLINES.map((d) => CS.of[d].name[0]);

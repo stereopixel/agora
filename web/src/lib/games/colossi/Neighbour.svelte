@@ -22,7 +22,6 @@
 		cheap: GoodSet;
 		/** Hands pass this way: to them, or from them to you. */
 		flow: 'to' | 'from';
-		score?: number;
 		tight?: boolean;
 		/** What they just did, while everyone's cards are up. */
 		play?: { play: Play; age: number } | null;
@@ -36,7 +35,6 @@
 		side,
 		cheap,
 		flow,
-		score,
 		tight = false,
 		play = null,
 		onopen,
@@ -80,13 +78,13 @@
 				<small>{flow === 'to' ? `${arrow} takes your cards` : `${arrow} hands you theirs`}</small>
 			{/if}
 		</span>
-		{#if !tight && !narrow}<Figures {city} {score} size={19} />
+		{#if !tight && !narrow}<Figures {city} size={19} />
 		{:else}<span data-stat="score" class="score">
 				<Mark
 					of="point"
 					size={tight ? 17 : 20}
-					n={score ?? city.points}
-					label="{score ?? city.points} points as things stand"
+					n={city.points}
+					label="{city.points} points as things stand"
 				/>
 			</span>{/if}
 	</button>

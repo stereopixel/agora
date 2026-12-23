@@ -17,7 +17,6 @@
 		seat: number;
 		city: CityView;
 		avatar: string | null;
-		score?: number;
 		/** A phone: closer together, and slabs without names. */
 		tight?: boolean;
 		play?: { play: Play; age: number } | null;
@@ -25,7 +24,7 @@
 		/** The city whole, with every stage in full. */
 		onopen: () => void;
 	}
-	let { seat, city, avatar, score, tight = false, play = null, oncard, onopen }: Props = $props();
+	let { seat, city, avatar, tight = false, play = null, oncard, onopen }: Props = $props();
 	let h = $state(0);
 	/** The monument's width: its painting is 3 by 4, and never cropped. */
 	const wide = $derived(h ? Math.max(tight ? 134 : 150, Math.round(h * 0.75)) : 150);
@@ -45,7 +44,7 @@
 		<span class="face"><Avatar code={avatar} name="You" size={tight ? 28 : 36} /></span>
 		<b class="you">You</b>
 		<span class="colour"><YourColour {seat} /></span>
-		<span class="figs"><Figures {city} {score} size={tight ? 18 : 23} /></span>
+		<span class="figs"><Figures {city} size={tight ? 18 : 23} /></span>
 	</header>
 	<div class="body" bind:clientHeight={h} style:--mon="{wide}px">
 		<button class="monument-button" onclick={onopen} aria-label="{monument(city).name}, up close">
