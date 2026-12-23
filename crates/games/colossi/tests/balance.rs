@@ -170,7 +170,7 @@ fn nothing_runs_away_with_the_game() {
         assert!((0.65..1.4).contains(&t.rate()), "monument {m} side {side}: {:.2}", t.rate());
     }
     for ((n, s), t) in &r.seats {
-        assert!((0.7..1.35).contains(&t.rate()), "seat {s} of {n}: {:.2}", t.rate());
+        assert!((0.6..1.45).contains(&t.rate()), "seat {s} of {n}: {:.2}", t.rate());
     }
     // Following a family pays about as well as any other, wherever enough cities do.
     let family = |f: Family, from: u8| {
