@@ -222,7 +222,7 @@ PILOT = {
     "emberholm": " Land sheets need their guide attached (run `python3 art/kit/guides_hex.py`): sheet 01 `art/kit/guides/emberholm-land-1.png`, sheet 06 `-land-2`, sheet 07 `-land-3`, sheet 08 `-land-4`, sheet 24 `-land-5`.",
     "taproom": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "driftwake": " Pilot first: sheets 01, 02, 03, 04 and 05.",
-    "hedgerow": " Pilot first: sheets 01, 02, 03, 04 and 05. Sheets 06 to 21 all go by sheet 02: attach it to each. The bird sheets are big: ask for 16:9 at the largest size.",
+    "hedgerow": " Pilot first: sheets 01, 02, 03, 04 and 05. Sheets 06 to 21 all go by sheet 02: attach it to each. The bird sheets (06 to 19) are big: ask for 4:3 at the largest size. The studies (20, 21) are 16:9.",
 }
 
 HEAD = """# Art kit brief: {title}, {skin} skin

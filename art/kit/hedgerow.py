@@ -3,7 +3,7 @@
     python3 art/kit/hedgerow.py prompts     writes prompts/hedgerow.md from hedgerow_birds.txt
     python3 art/kit/hedgerow.py build [--skin <set>]   cuts src/hedgerow/<set>/ into web/static/art/hedgerow/<set>/
 
-A bird sheet is two rows of six upright pictures with magenta between them, so nothing is cut out
+A bird sheet is three rows of four square pictures with magenta between them, so nothing is cut out
 of its background: `pictures` finds the rectangles, checks their number and shape, and trims each
 edge. A sheet not painted yet is drawn by `hedgerow_standin.py`, so the table always has all of it.
 """
@@ -162,18 +162,20 @@ def build() -> None:
     print("hedgerow:", len(list(PATHS.web.glob("*@2x.webp"))), "pictures")
 
 
+SQUARE = "an exact square"
+UPRIGHT = "an upright rectangle 2 units wide and 3 units tall"
 PICTURES = (
-    "<<plate>>. {n} separate pictures in {rows}, each an upright rectangle 2 units wide and 3 units "
-    "tall with square corners, all exactly the same size, in straight rows and columns with an even gap "
+    "<<plate>>. {n} separate pictures in {rows}, each {shape} with square corners, all exactly the same size, in straight rows and columns with an even gap "
     "between them, not touching. Each is painted edge to edge, with no frame, no border and no rounded "
     "corners. Perfectly flat solid magenta #FF00FF between and around them. No text, no letters, no "
     "numbers, no labels."
 )
 BIRD = (
-    "Every picture shows ONE bird, whole, not cut off, in its upper middle: the bird's head is about a "
-    "quarter down from the top and its feet no lower than two thirds down, and it takes up about "
-    "three quarters of the width. The lowest third is quiet and simple (grass, water, soft leaves), "
-    "because words are printed there. Each is a real species, true to life as in a good field guide: "
+    "Every picture shows ONE bird, whole, not cut off, in the upper middle: the top tenth is plain soft "
+    "background, the bird's head is about a quarter down from the top, its body just above the middle, "
+    "and its feet no lower than two thirds down; it takes up about two thirds of the width, seen from the "
+    "side. The lowest third is quiet and simple (grass, water, soft leaves), because words are printed "
+    "there. Long-necked and long-legged birds are painted smaller, so that they fit the same way. Each is a real species, true to life as in a good field guide: "
     "the right colours, bill, legs and shape. The setting is soft and pale behind a crisp bird"
 )
 
@@ -183,16 +185,16 @@ def write_prompts() -> None:
     keep = {b.split("\n", 1)[0].strip(): b for b in re.split(r"(?m)^(?=sheet-\d)", old) if b.strip()}
     for (place, some), name in zip(birds(), ["02-birds-pilot", *(f"{6 + i:02}-birds" for i in range(14))]):
         n = len(some)
-        rows = "one row of two" if n == 2 else "two rows of six"
+        rows = "one row of two" if n == 2 else "three rows of four"
         like = "" if n == 2 else ", matching the attached style reference (`sheet-02-birds-pilot`)"
-        text = PICTURES.format(n=n, rows=rows).replace("<<plate>>.", f"<<plate>>{like}.")
+        text = PICTURES.format(n=n, rows=rows, shape=SQUARE).replace("<<plate>>.", f"<<plate>>{like}.")
         where = f". Every picture is set at the same place: {place}. " if n > 2 else f": {place}. "
         items = "; ".join(f"{i + 1}. {b}: {m}" for i, (b, m) in enumerate(some))
         order = "" if n == 2 else "In order, left to right, top row first: "
         keep[f"sheet-{name}"] = f"sheet-{name}\n\n{text} {BIRD}{where}{order}{items}.\n\n"
     for name, some in (("20-studies", STUDIES[:12]), ("21-studies", STUDIES[12:])):
         rows = "two rows of six" if len(some) == 12 else "two rows of seven"
-        text = PICTURES.format(n=len(some), rows=rows).replace(
+        text = PICTURES.format(n=len(some), rows=rows, shape=UPRIGHT).replace(
             "<<plate>>.", "<<plate>>, matching the attached style reference (`sheet-02-birds-pilot`)."
         )
         items = "; ".join(f"{i + 1}. {what}" for i, (_, what) in enumerate(some))
