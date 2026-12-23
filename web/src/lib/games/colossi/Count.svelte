@@ -34,7 +34,11 @@
 </script>
 
 <section class="count" aria-label="The final count" data-count {@attach paced}>
-	<div class="told" style:--seat={seatVar(scene.seat)} style:--on-seat={seatVar(scene.seat, 'on')}>
+	<div
+		class="told"
+		style:--seat={seatVar(scene.seat, 'tag')}
+		style:--on-seat={seatVar(scene.seat, 'on')}
+	>
 		<header>
 			<b>{who(scene.seat)}</b>
 			<span><Mark of={MARKS[scene.column]} size={24} label="" />{COLUMNS[scene.column][1]}</span>
@@ -201,6 +205,22 @@
 			max-width: 4.6rem;
 			padding-left: 0.3rem;
 			font-size: 0.8125rem;
+		}
+	}
+	/* a phone on its side: what earned the points beside the sheet */
+	@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+		.count {
+			grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+			align-items: start;
+		}
+		.sources {
+			height: 11.5rem;
+			flex-wrap: wrap;
+			align-content: center;
+		}
+		tbody td,
+		tbody th {
+			height: 1.6rem;
 		}
 	}
 	@keyframes up {

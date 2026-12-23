@@ -50,7 +50,8 @@
 			<Goods
 				cost={b.cost}
 				coins={b.coins}
-				size={tight ? (b.cost.reduce((n, c) => n + c, 0) > 4 ? 13 : 15) : 18}
+				size={tight ? 15 : 18}
+				close={tight && b.cost.reduce((n, c) => n + c, 0) > 4}
 				missing={offer?.missing}
 			/>
 		{/if}
@@ -67,7 +68,9 @@
 					? 'Have one'
 					: offer.short && !offer.missing.some(Boolean)
 						? `${offer.short} short`
-						: 'Can’t get'}
+						: tight
+							? 'No'
+							: 'Can’t get'}
 				{#if offer.missing.some(Boolean)}<Goods cost={offer.missing} size={15} />{/if}
 			{:else if free}
 				{#if offer.chained}<Mark of="chain" size={14} label="" />{/if}Free

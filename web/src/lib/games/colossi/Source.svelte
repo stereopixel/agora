@@ -99,7 +99,8 @@
 			font-size: 0.75rem;
 		}
 	}
-	.bad {
+	.source .bad {
+		background: var(--surface);
 		color: var(--danger);
 	}
 </style>

@@ -2,7 +2,8 @@
 	Colossi's arrangement of the table's regions (docs/ui-standard.md): the table seen from your seat.
 	The neighbours sit left and right of your city, the others along the top, and your hand lies whole
 	along the bottom with what to do beside it. On a phone the two neighbours share a row, and what to do
-	with a picked card opens over the cities (`dock`), since the hand fills the width.
+	with a picked card opens over the cities (`dock`), since the hand fills the width. A phone on its side
+	has the same parts, with the hand on the right.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -41,10 +42,10 @@
 		bar,
 		wide = $bindable(false)
 	}: Props = $props();
-	$effect.pre(() => {
-		wide = tableSideMat.current;
-	});
 	const short = $derived(compactLandscape.current);
+	$effect.pre(() => {
+		wide = tableSideMat.current && !short;
+	});
 	let barH = $state(0);
 	$effect(() => {
 		const root = document.documentElement.style;
@@ -53,16 +54,16 @@
 	});
 </script>
 
-<div class="layout" class:wide={tableSideMat.current} class:short class:sides>
+<div class="layout" class:wide class:short class:sides>
 	{#if full}<div class="full" data-region="board">{@render full()}</div>
-	{:else if tableSideMat.current}
+	{:else if wide}
 		{#if others}<div class="others" data-region="opponents">
-				{@render others({ tight: short })}
+				{@render others({ tight: false })}
 			</div>{/if}
 		<div class="cities" data-region="board" data-board>
-			{@render left({ tight: short })}
-			{@render mine({ tight: short })}
-			{@render right({ tight: short })}
+			{@render left({ tight: false })}
+			{@render mine({ tight: false })}
+			{@render right({ tight: false })}
 			{@render over?.()}
 		</div>
 		{#if !sides}<div class="yours" data-region="me">
@@ -85,7 +86,7 @@
 		{#if !sides}<div class="yours" data-region="me">{@render hand({ tight: true })}</div>{/if}
 	{/if}
 	<div class="bar" data-region="bar" bind:offsetHeight={barH}>
-		{@render bar({ wide: tableSideMat.current, short })}
+		{@render bar({ wide, short })}
 	</div>
 </div>
 
@@ -165,7 +166,43 @@
 		background: var(--surface);
 		padding: 0.6rem;
 	}
-	.short .yours {
-		height: 9.5rem;
+	/* a phone on its side: the neighbours over each other, your city beside them, then your hand */
+	.short {
+		grid-template-columns: 9.75rem minmax(0, 1fr) 22rem;
+		grid-template-rows: auto minmax(0, 1fr) auto;
+		gap: 0.25rem 0.375rem;
+		padding: 0.25rem 0.5rem 0;
+	}
+	.short .others {
+		display: contents;
+	}
+	.short .others > :global(.others) {
+		grid-column: 1 / 3;
+	}
+	.short .pair {
+		grid-column: 1;
+		grid-row: 2;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: repeat(2, minmax(0, 1fr));
+	}
+	.short .cities {
+		grid-column: 2;
+		grid-row: 2;
+	}
+	.short.sides .cities {
+		grid-column: 2 / -1;
+	}
+	.layout.short .yours {
+		min-height: 0;
+		height: auto;
+		grid-column: 3;
+		grid-row: 1 / 3;
+	}
+	.short .dock {
+		left: -10.1rem;
+	}
+	.short .bar,
+	.short .full {
+		grid-column: 1 / -1;
 	}
 </style>

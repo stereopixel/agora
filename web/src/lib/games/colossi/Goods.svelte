@@ -11,8 +11,10 @@
 		size?: number;
 		/** By good: how many of the cost you can't get; drawn struck through. */
 		missing?: readonly number[];
+		/** A long cost on a small card: the marks laid over one another. */
+		close?: boolean;
 	}
-	let { cost, sets, coins = 0, size = 18, missing }: Props = $props();
+	let { cost, sets, coins = 0, size = 18, missing, close = false }: Props = $props();
 	const each = $derived(
 		(cost ?? []).flatMap((n, i) =>
 			Array.from({ length: n }, (_, k) => ({ good: GOODS[i], lack: k >= n - (missing?.[i] ?? 0) }))
@@ -20,7 +22,7 @@
 	);
 </script>
 
-<span class="goods" style:--s="{size}px">
+<span class="goods" class:close style:--s="{size}px">
 	{#if coins}<Mark of="coin" {size} n={coins} label="{coins} to the bank" />{/if}
 	{#each each as g, i (i)}
 		<span class:lack={g.lack}><Mark of={g.good} {size} /></span>
@@ -68,6 +70,9 @@
 	/* any of three or four: laid over one another */
 	.many > :global(.mark + .mark) {
 		margin-left: calc(var(--s) * -0.38);
+	}
+	.close > span + span {
+		margin-left: -0.35rem;
 	}
 	.any i {
 		font-style: normal;

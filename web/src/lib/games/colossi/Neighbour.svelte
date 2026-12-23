@@ -175,8 +175,12 @@
 	}
 	.lot {
 		display: inline-flex;
+		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.3rem;
+		gap: 0.15rem 0.2rem;
+	}
+	.lot > :global(.goods) {
+		display: contents;
 	}
 	.body {
 		display: grid;
@@ -207,5 +211,22 @@
 	}
 	.tight .name {
 		font-size: 0.8125rem;
+	}
+	@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+		.tight > :global(.figures) {
+			gap: 0.2rem;
+			font-size: 0.8125rem;
+		}
+		.tight .sells {
+			height: 1.9rem;
+			gap: 0.1rem 0.3rem;
+		}
+		.tight .sells :global(:is(img, svg)) {
+			width: 14px;
+			height: 14px;
+		}
+		.tight .head {
+			min-height: 2rem;
+		}
 	}
 </style>

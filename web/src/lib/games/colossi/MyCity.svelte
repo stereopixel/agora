@@ -44,7 +44,7 @@
 	<header>
 		<span class="face"><Avatar code={avatar} name="You" size={tight ? 28 : 36} /></span>
 		<b class="you">You</b>
-		<YourColour {seat} />
+		<span class="colour"><YourColour {seat} /></span>
 		<span class="figs"><Figures {city} {score} size={tight ? 18 : 23} /></span>
 	</header>
 	<div class="body" bind:clientHeight={h} style:--mon="{wide}px">
@@ -144,5 +144,10 @@
 	.tight h3,
 	.tight .cap {
 		display: none;
+	}
+	@media (max-height: 540px) and (min-aspect-ratio: 4/3) {
+		.colour {
+			display: none;
+		}
 	}
 </style>
