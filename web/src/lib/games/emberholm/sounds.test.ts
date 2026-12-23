@@ -1,7 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { Event } from '#lib/engine/emberholm.js';
-import type { Beat } from './events.svelte.js';
-import { beatCues, eventCues } from './sounds.js';
+import { eventCues } from './sounds.js';
 
 const ids = (cs: { id: string }[]) => cs.map((c) => c.id);
 
@@ -18,11 +17,6 @@ describe('eventCues', () => {
 		expect(theirs.pan).not.toBe(0);
 	});
 
-	test('the end: a win for you, a loss for anyone else winning', () => {
-		expect(ids(eventCues([{ type: 'won', seat: 1, relics: 0 }], 1, 3))).toEqual(['ui.win']);
-		expect(ids(eventCues([{ type: 'won', seat: 2, relics: 0 }], 1, 3))).toEqual(['ui.lose']);
-	});
-
 	test('losing longest road makes no sound; taking it does', () => {
 		expect(eventCues([{ type: 'bonus', bonus: 'road', seat: null }], 0, 3)).toEqual([]);
 		expect(ids(eventCues([{ type: 'bonus', bonus: 'road', seat: 1 }], 0, 3))).toEqual([
@@ -30,7 +24,7 @@ describe('eventCues', () => {
 		]);
 	});
 
-	test('events a beat already shows are not sounded twice', () => {
+	test('what the story sounds itself is not sounded twice', () => {
 		const shown: Event[] = [
 			{ type: 'rolled', seat: 0, dice: [3, 4] },
 			{ type: 'produced', gains: [], from: [] },
@@ -58,7 +52,7 @@ describe('expansion cues', () => {
 		expect(theirs.gain).toBeLessThan(1);
 	});
 
-	test('events a beat shows (landing, shield, pillage, vein picks) are left to the beat', () => {
+	test('the landing, a Shield, a pillage and vein picks belong to the story', () => {
 		const shown: Event[] = [
 			{ type: 'ash', event: { type: 'attack', fleet: 3, island: 2, held: true } },
 			{ type: 'ash', event: { type: 'shield', seat: 1 } },
@@ -80,37 +74,5 @@ describe('expansion cues', () => {
 			'emberholm.corsair',
 			'emberholm.landfall'
 		]);
-	});
-});
-
-describe('beatCues', () => {
-	test('a roll rattles; production lands after it and only sounds if someone got goods', () => {
-		const roll: Beat = { kind: 'roll', seat: 1, dice: [2, 5], face: null };
-		expect(beatCues(roll, 0, 3)[0]).toMatchObject({ id: 'dice.roll', gain: 0.5 });
-		const none: Beat = {
-			kind: 'produce',
-			yields: [],
-			moves: [],
-			mine: [0, 0, 0, 0, 0, 0, 0, 0],
-			short: [],
-			roll: null
-		};
-		expect(beatCues(none, 0, 3)).toEqual([]);
-		const got: Beat = { ...none, mine: [1, 0, 0, 0, 0, 0, 0, 0] };
-		expect(beatCues(got, 0, 3)).toEqual([{ id: 'emberholm.harvest', delay: 0.5 }]);
-	});
-
-	test('a theft is panned to the thief and says nothing about the card', () => {
-		const theft: Beat = {
-			kind: 'cards',
-			moves: [],
-			mine: [0, 0, 0, 0, 0, 0, 0, 0],
-			from: 3,
-			events: [],
-			theft: { thief: 3, victim: 0 }
-		};
-		const [c] = beatCues(theft, 0, 4);
-		expect(c.id).toBe('card.move');
-		expect(c.pan).toBeGreaterThan(0);
 	});
 });

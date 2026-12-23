@@ -8,6 +8,7 @@ import { takeLapsed } from '#lib/engine/trade.js';
 import {
 	EDITIONS,
 	ZERO,
+	affords,
 	pickCards,
 	total,
 	type Action,
@@ -25,8 +26,6 @@ export interface TradeGet {
 	me: () => number;
 	myTurn: () => boolean;
 	busy: () => boolean;
-	/** The trade form stays open after sending (wide windows show it beside the board). */
-	wide: () => boolean;
 	goods: () => readonly string[];
 	name: (s: number) => string;
 	send: (a: Action) => void;
@@ -36,6 +35,12 @@ const none = (): Counts => [...ZERO];
 
 export class Trade {
 	open = $state(false);
+	/** The form trades with the bank rather than a player. */
+	bank = $state(false);
+	/** Your offers someone turned down, kept until you act on them. */
+	refused = $state<Offer[]>([]);
+	/** Told when someone turns an offer of yours down (a word on their card). */
+	onrefused: ((seat: number) => void) | null = null;
 	partner = $state<number | null>(null);
 	give = $state<Counts>(none());
 	want = $state<Counts>(none());
@@ -47,6 +52,11 @@ export class Trade {
 		this.book = new Trading<Offer>(() => ({ offers: g.pub()?.offers ?? [], me: g.me() }), g.name);
 		$effect(() => {
 			if (!this.canTrade) this.open = false;
+		});
+		$effect(() => {
+			// turned-down offers last the turn they were made in
+			void g.pub()?.turn;
+			untrack(() => (this.refused = []));
 		});
 		$effect(() => {
 			const list = this.partners;
@@ -89,7 +99,52 @@ export class Trade {
 		this.want = w;
 		this.bankGive = null;
 		this.bankTake = null;
+		this.bank = this.second;
 		this.open = true;
+	}
+	/** Straight to a trade with the bank. */
+	startBank() {
+		this.start();
+		this.bank = true;
+	}
+	/** Drops what the form was putting together. */
+	cancel() {
+		this.open = false;
+	}
+	/** One more of good `r` on a side of the offer (or that set, or that card, with the bank). */
+	add(side: 'give' | 'want', r: number) {
+		if (this.bank) {
+			if (side === 'give') {
+				this.bankGive = r;
+				if (this.bankTake === r) this.bankTake = null;
+			} else this.bankTake = r;
+			return;
+		}
+		const now = side === 'give' ? this.give : this.want;
+		const max = side === 'give' ? this.have[r] : this.wantMax[r];
+		if (now[r] >= max) return;
+		this.setSide(side, now.map((n, k) => (k === r ? n + 1 : n)) as Counts);
+	}
+	less(side: 'give' | 'want', r: number) {
+		if (this.bank) {
+			if (side === 'give') this.bankGive = null;
+			else this.bankTake = null;
+			return;
+		}
+		const now = side === 'give' ? this.give : this.want;
+		this.setSide(side, now.map((n, k) => (k === r ? Math.max(0, n - 1) : n)) as Counts);
+	}
+	/** Back into the form with a turned-down offer, to change it. */
+	again(o: Offer) {
+		this.dismiss(o.id);
+		this.start(
+			o.to,
+			[...o.want] as Counts,
+			o.gives.map((n, r) => Math.min(n, this.have[r])) as Counts
+		);
+	}
+	dismiss(id: number) {
+		this.refused = this.refused.filter((o) => o.id !== id);
 	}
 	/** A side of the offer changed in its picker. R5.2: never the same resource on both sides. */
 	setSide(which: 'give' | 'want', next: Counts) {
@@ -110,7 +165,7 @@ export class Trade {
 		this.g.send({ type: 'offer', to: this.partner, give: cards, want: [...this.want] as Counts });
 		this.give = none();
 		this.want = none();
-		if (!this.g.wide()) this.open = false;
+		this.open = false;
 	}
 
 	// ---- the bank ----
@@ -135,7 +190,10 @@ export class Trade {
 		const w = none();
 		w[bankGive] = this.ratios[bankGive];
 		const cards = pickCards(priv.hand, w);
-		if (cards) this.g.send({ type: 'bank', good: bankGive, give: cards, take: bankTake });
+		if (cards) {
+			this.g.send({ type: 'bank', good: bankGive, give: cards, take: bankTake });
+			this.open = false;
+		}
 		this.bankGive = null;
 		this.bankTake = null;
 	}
@@ -151,15 +209,15 @@ export class Trade {
 		this.g.send({ type: 'decline', id: o.id });
 		this.start(o.from, o.gives, o.want.map((n, r) => Math.min(n, this.have[r])) as Counts);
 	}
-	/** Offers that belong on a player's side of the table: theirs, and yours to them. */
+	/** Why you can't take an offer (null: you can). */
+	cannot(o: Offer): string | null {
+		return affords(this.have, o.want) ? null : "You don't hold what it asks for.";
+	}
+	/** Offers between you and a player, or theirs to anyone: a badge on their card. */
 	offersOf(s: number) {
 		const me = this.g.me();
 		return this.book.ordered.filter((o) => o.from === s || (o.from === me && o.to === s));
 	}
-	/** Your offers to anyone: they belong to nobody else's side. */
-	readonly openOffers = $derived.by(() =>
-		this.book.ordered.filter((o) => o.from === this.g.me() && o.to === null)
-	);
 	canOffer(s: number) {
 		const pub = this.g.pub();
 		return (
@@ -189,8 +247,7 @@ export class Trade {
 				if (last && this.phase === 'main') {
 					for (const s of newTakers(last, offers, me))
 						toast(`${g.name(s)} would take your offer`, 'good');
-					for (const s of newDecliners(last, offers, me))
-						toast(`${g.name(s)} declined your offer`, 'warn', 4000);
+					for (const s of newDecliners(last, offers, me)) this.onrefused?.(s);
 					for (const o of last) {
 						if (o.from !== me || offers.some((x) => x.id === o.id)) continue;
 						if (takeLapsed(o.id)) {
@@ -204,8 +261,10 @@ export class Trade {
 							// You chose them: no news.
 						} else if (traded?.type === 'traded')
 							toast(`${g.name(traded.to)} accepted your offer`, 'good');
-						else if (o.to !== null && o.give.every((c) => hand.has(c)))
-							toast(`${g.name(o.to)} turned down your offer`, 'warn', 4000);
+						else if (o.to !== null && o.give.every((c) => hand.has(c))) {
+							this.refused = [o, ...this.refused];
+							this.onrefused?.(o.to);
+						}
 					}
 				}
 				last = offers;

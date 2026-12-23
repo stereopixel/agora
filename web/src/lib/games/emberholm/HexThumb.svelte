@@ -77,7 +77,7 @@
 	{#each buildings as b (b.corner)}
 		{@const p = corner(b.corner)}
 		{@const id = b.city ? 'city' : 'settlement'}
-		<ellipse cx={p.x} cy={p.y + 0.13} rx={(b.city ? 0.24 : 0.19) * BIG} ry="0.08" class="shadow" />
+		<ellipse cx={p.x} cy={p.y + 0.13} rx={(b.city ? 0.24 : 0.19) * BIG} ry="0.08" class="cast" />
 		<image href={paint.piece(art(), id, b.seat)} {...big(id, p.x, p.y + 0.14)} />
 	{/each}
 	{#if robber}
@@ -91,7 +91,7 @@
 		height: auto;
 		filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35));
 	}
-	.shadow {
+	.cast {
 		fill: rgb(0 0 0 / 0.35);
 	}
 </style>

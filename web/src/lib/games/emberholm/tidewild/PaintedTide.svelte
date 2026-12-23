@@ -81,7 +81,7 @@
 	{#each tide.ships as owner, s (s)}
 		{#if owner !== null}
 			{@const p = mid(s)}
-			<ellipse cx={p.x} cy={p.y + 0.1} rx="0.2" ry="0.05" class="shadow" />
+			<ellipse cx={p.x} cy={p.y + 0.1} rx="0.2" ry="0.05" class="cast" />
 			<image
 				data-fx-side={s}
 				data-fx-art="24"
@@ -93,7 +93,7 @@
 {:else}
 	{#each spots as sp, i (i)}
 		<g class:gone={sp.gone}>
-			<ellipse cx={sp.x} cy={sp.y - 0.01} rx="0.32" ry="0.08" class="shadow" />
+			<ellipse cx={sp.x} cy={sp.y - 0.01} rx="0.32" ry="0.08" class="cast" />
 			<image data-fx-hex={sp.hex} href={paint.part(root, sp.id)} {...placed(sp.id, sp.x, sp.y)} />
 			{#if sp.count !== null}
 				<circle cx={sp.x + 0.38} cy={sp.y - 0.12} r="0.17" class="pip" />
@@ -103,7 +103,7 @@
 	{/each}
 	{#if map.hexes[tide.corsair]}
 		{@const hex = map.hexes[tide.corsair]}
-		<ellipse cx={hex.x} cy={hex.y + 0.3} rx="0.3" ry="0.07" class="shadow" />
+		<ellipse cx={hex.x} cy={hex.y + 0.3} rx="0.3" ry="0.07" class="cast" />
 		<image
 			data-fx-hex={tide.corsair}
 			href={paint.part(root, 'corsair')}
@@ -113,7 +113,7 @@
 {/if}
 
 <style>
-	.shadow {
+	.cast {
 		fill: rgb(0 0 0 / 0.35);
 	}
 	.pip {

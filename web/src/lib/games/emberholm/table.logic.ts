@@ -8,7 +8,6 @@ import {
 	countsText,
 	total,
 	type Counts,
-	type Dev,
 	type Event,
 	type PublicView,
 	type Terrain
@@ -29,14 +28,6 @@ import { tideText } from './tidewild/log.js';
 export const aGood = (r: number) => `${r === 4 ? 'an' : 'a'} ${GOODS[r]}`;
 export const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-export const DEV_WHEN: Record<Dev, string> = {
-	knight: 'On your turn, before or after rolling. One card a turn, not one bought this turn.',
-	trailblazers: 'On your turn. One card a turn, not one bought this turn.',
-	harvest: 'On your turn. One card a turn, not one bought this turn.',
-	corner: 'On your turn. One card a turn, not one bought this turn.',
-	relic: 'Never played: it counts by itself, and shows when you win.'
-};
-
 /** What the log's lines need to know about the table. */
 export interface LogCtx {
 	who: (seat: number) => string;
@@ -55,6 +46,8 @@ const BUILT: Record<string, string> = {
 
 export function eventText(e: Event, c: LogCtx): string | null {
 	const { who, me } = c;
+	/** Mid-sentence: "you", not "You". */
+	const whom = (s: number) => (s === me ? 'you' : who(s));
 	switch (e.type) {
 		case 'rolled':
 			// A2.2: in Ashfleet the red die opens gates, so it's named.
@@ -71,7 +64,7 @@ export function eventText(e: Event, c: LogCtx): string | null {
 			return `${who(e.seat)} moved the robber to the ${TERRAIN_NAMES[c.terrain[e.hex] ?? 'desert'].toLowerCase()}.`;
 		case 'took':
 			return e.got
-				? `${who(e.seat)} took a hidden card from ${who(e.from)}.`
+				? `${who(e.seat)} took a hidden card from ${whom(e.from)}.`
 				: `${who(e.from)} had nothing to take.`;
 		case 'built':
 			return `${who(e.seat)} built ${BUILT[e.piece]}.`;
@@ -86,7 +79,7 @@ export function eventText(e: Event, c: LogCtx): string | null {
 		case 'banked':
 			return `${who(e.seat)} gave the bank ${countsText(e.gave)} for ${aGood(e.got)}.`;
 		case 'traded':
-			return `${who(e.from)} traded ${countsText(e.gave)} to ${who(e.to)} for ${countsText(e.got)}.`;
+			return `${who(e.from)} traded ${countsText(e.gave)} to ${whom(e.to)} for ${countsText(e.got)}.`;
 		case 'bonus':
 			return e.seat === null
 				? `Nobody holds the ${e.bonus === 'road' ? 'longest road' : 'strongest watch'} now.`
@@ -103,6 +96,8 @@ export function eventText(e: Event, c: LogCtx): string | null {
 
 function ashText(e: Extract<Event, { type: 'ash' }>['event'], c: LogCtx): string | null {
 	const { who, me } = c;
+	/** Mid-sentence: "you", not "You". */
+	const whom = (s: number) => (s === me ? 'you' : who(s));
 	switch (e.type) {
 		case 'event': {
 			const f = eventFace(e.face);
@@ -141,11 +136,11 @@ function ashText(e: Extract<Event, { type: 'ash' }>['event'], c: LogCtx): string
 		case 'moved':
 			return `${who(e.seat)} moved a guard.`;
 		case 'displaced':
-			return `${who(e.seat)} pushed ${who(e.owner)}'s guard off its corner.`;
+			return `${who(e.seat)} pushed ${e.owner === me ? 'your' : `${who(e.owner)}'s`} guard off its corner.`;
 		case 'removed':
 			return `${who(e.seat)} gave up a guard.`;
 		case 'gave':
-			return `${who(e.from)} gave ${who(e.to)} ${countsText(e.cards)}.`;
+			return `${who(e.from)} gave ${whom(e.to)} ${countsText(e.cards)}.`;
 		case 'took':
 			return `${who(e.seat)} took ${countsText(e.cards)} from the bank.`;
 		case 'swapped':
@@ -292,4 +287,22 @@ export interface Moment {
 export function urgency(m: Moment): 'urgent' | 'open' | undefined {
 	if (m.tone !== 'turn' || m.busy) return undefined;
 	return m.phase === 'main' && m.myTurn && !m.confirming && !m.canClaim ? 'open' : 'urgent';
+}
+
+/** The last thing each seat did ("built a settlement"), from the recent events. */
+export function lastDoneOf(
+	events: readonly Event[],
+	who: (seat: number) => string,
+	text: (e: Event) => string | null
+): Map<number, string> {
+	const out = new Map<number, string>();
+	for (const e of events.slice(-40).reverse()) {
+		const s = actor(e);
+		if (s === null || out.has(s)) continue;
+		const t = text(e);
+		if (!t) continue;
+		const lead = `${who(s)} `;
+		out.set(s, (t.startsWith(lead) ? t.slice(lead.length) : t).replace(/\.$/, ''));
+	}
+	return out;
 }

@@ -44,7 +44,6 @@
 		/** What the SVG shows, so the open sea covers all of it. */
 		view: { x: number; y: number; w: number; h: number };
 		rolled: number | null;
-		paying: number[];
 		poly: (h: number, scale: number) => string;
 		/** Ashfleet's pieces, when it's on. */
 		ash?: AshView | null;
@@ -63,7 +62,6 @@
 		piers,
 		view,
 		rolled,
-		paying,
 		poly,
 		ash = null,
 		tide = null
@@ -216,9 +214,6 @@
 			{@const tok = tokens[hex.index]}
 			{@const glow = rolled !== null && tok === rolled && hex.index !== robber}
 			<polygon points={poly(hex.index, 1)} class="seam" class:glow />
-			{#if glow && paying.includes(hex.index)}
-				<polygon points={poly(hex.index, 0.93)} class="paying" />
-			{/if}
 		{/if}
 	{/each}
 
@@ -256,7 +251,7 @@
 					<image href={paint.part(root, 'palisade')} width={r.width} height={r.height} />
 				</svg>
 			{:else}
-				<ellipse cx={p.x} cy={p.y + 0.13} rx={b.city ? 0.24 : 0.19} ry="0.06" class="shadow" />
+				<ellipse cx={p.x} cy={p.y + 0.13} rx={b.city ? 0.24 : 0.19} ry="0.06" class="cast" />
 			{/if}
 			<image
 				data-fx-corner={c}
@@ -293,7 +288,7 @@
 				{#if g.active}
 					<ellipse cx={p.x} cy={p.y + 0.12} rx="0.21" ry="0.095" class="guard-active" />
 				{/if}
-				<ellipse cx={p.x} cy={p.y + 0.12} rx="0.13" ry="0.045" class="shadow" />
+				<ellipse cx={p.x} cy={p.y + 0.12} rx="0.13" ry="0.045" class="cast" />
 				<image
 					data-fx-corner={c}
 					data-fx-art="24"
@@ -305,7 +300,7 @@
 		<!-- the Factor beside its hex's number, on the side the robber doesn't use -->
 		{#if ash.factor && map.hexes[ash.factor[1]]}
 			{@const hex = map.hexes[ash.factor[1]]}
-			<ellipse cx={hex.x - 0.45} cy={hex.y + 0.3} rx="0.14" ry="0.045" class="shadow" />
+			<ellipse cx={hex.x - 0.45} cy={hex.y + 0.3} rx="0.14" ry="0.045" class="cast" />
 			<image href={paint.part(root, 'factor')} {...placed('factor', hex.x - 0.45, hex.y + 0.31)} />
 		{/if}
 	{/if}
@@ -314,7 +309,7 @@
 	{#if map.hexes[robber]}
 		{@const hex = map.hexes[robber]}
 		{@const x = tokens[robber] ? hex.x + 0.45 : hex.x}
-		<ellipse cx={x} cy={hex.y + 0.36} rx="0.16" ry="0.05" class="shadow" />
+		<ellipse cx={x} cy={hex.y + 0.36} rx="0.16" ry="0.05" class="cast" />
 		<image href={paint.part(root, 'robber')} {...placed('robber', x, hex.y + 0.37)} />
 	{/if}
 	{#if tide}<PaintedTide {map} {tide} part="over" />{/if}
@@ -337,25 +332,7 @@
 		stroke: var(--eh-glow);
 		stroke-width: 0.08;
 	}
-	.paying {
-		fill: var(--eh-glow);
-		fill-opacity: 0.18;
-		stroke: none;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.paying {
-			animation: paying 1.1s ease-in-out infinite alternate;
-		}
-	}
-	@keyframes paying {
-		from {
-			fill-opacity: 0.06;
-		}
-		to {
-			fill-opacity: 0.28;
-		}
-	}
-	.shadow {
+	.cast {
 		fill: rgb(0 0 0 / 0.35);
 	}
 	.guard-active {

@@ -137,6 +137,9 @@ cities. The first to 10 points on their own turn wins. Tests cite rules by numbe
   reveal to do it (relics may be revealed the turn they are bought). Reaching 10 on someone
   else's turn doesn't win until your own turn.
 - **R9.2** At the end all development cards are shown and the others are ranked by points.
+- **R9.3** (Agora note) At the end the table can look back: everyone's public points and the cards
+  their hexes had paid them at the end of each turn, and how often each number was rolled. All of
+  it was public as it happened, and none of it affects play.
 
 ## R10 Hidden information (Agora note)
 - **R10.1** Resource hands are hidden cryptographically. Cards coming from the bank (production,

@@ -1,7 +1,11 @@
 /**
- * Emberholm's drawings, original to this game: line glyphs on a 24-unit grid (stroke or fill as
- * noted) for the resources, the development cards and the robber.
+ * Emberholm's symbols (`#lib/design/symbols.ts`): the one drawing of each thing, wherever it
+ * shows. `EH` names the pieces and cards; the goods', tracks' and development cards' glyphs are
+ * below, for the updates you keep and the counts on a card. All original to this game: line
+ * glyphs on a 24-unit grid. The paintings come from the art set (`paint.ts`).
  */
+import { symbolSet } from '#lib/design/symbols.js';
+import type { Glyph } from '#lib/design/table/mat.js';
 
 /** Resource glyphs (stroked), by resource index: lumber, brick, wool, grain, ore. */
 export const RESOURCE_ICONS = [
@@ -35,7 +39,7 @@ export const TRACK_ICONS: Record<string, string> = {
 };
 
 /** The fleet's ship (stroked). */
-export const SHIP = 'M3 15.5h18l-2.5 4.5h-13zM12 3v12.5M12 4l6 9.5h-6M12 6.5 7 13.5h5';
+const SHIP = 'M3 15.5h18l-2.5 4.5h-13zM12 3v12.5M12 4l6 9.5h-6M12 6.5 7 13.5h5';
 
 /** Development card glyphs (stroked). */
 export const DEV_ICONS: Record<string, string> = {
@@ -48,11 +52,11 @@ export const DEV_ICONS: Record<string, string> = {
 };
 
 /** A settlement and a city (filled), centred on the origin. */
-export const SETTLEMENT = 'M-.22.2V-.04L0-.24.22-.04V.2z';
-export const CITY = 'M-.34.24V-.06L-.14-.24.06-.06V-.14L.2-.3.34-.14V.24z';
+const SETTLEMENT = 'M-.22.2V-.04L0-.24.22-.04V.2z';
+const CITY = 'M-.34.24V-.06L-.14-.24.06-.06V-.14L.2-.3.34-.14V.24z';
 
 /** Tidewild's goal spots (T14–T17), in board units around their centre. */
-export const GOAL_ICONS = {
+const GOAL_ICONS = {
 	/** A loom: a frame strung with warp. */
 	weavers: 'M-.15-.15h.3v.3h-.3zM-.07-.15v.3M0-.15v.3M.07-.15v.3',
 	/** Someone waiting: a head and shoulders. */
@@ -74,3 +78,45 @@ export const GOOD_VARS = [
 	'--eh-cloth',
 	'--eh-coin'
 ] as const;
+
+const piece = (d: string, r: number): Glyph => ({
+	d,
+	viewBox: `${-r} ${-r} ${2 * r} ${2 * r}`,
+	fill: true
+});
+const line = (d: string): Glyph => ({ d, viewBox: '0 0 24 24' });
+
+export const EH = symbolSet({
+	of: {
+		settlement: {
+			name: ['settlement', 'settlements'],
+			glyph: piece(SETTLEMENT, 0.3),
+			art: 'settlement'
+		},
+		city: { name: ['city', 'cities'], glyph: piece(CITY, 0.36), art: 'city' },
+		card: {
+			name: ['card', 'cards'],
+			glyph: line(
+				'M7 3.5h10a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z'
+			),
+			art: 'back'
+		},
+		/** A short bar, filled in the seat's colour. */
+		road: {
+			name: ['road', 'roads'],
+			glyph: { d: 'M2 15 20 6l2 3.5L4 18.5z', viewBox: '0 0 24 24', fill: true },
+			art: 'road'
+		},
+		ship: { name: ['ship', 'ships'], glyph: line(SHIP), art: 'ship' },
+		shield: {
+			name: ['Shield', 'Shields'],
+			glyph: line('M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z'),
+			art: 'shield'
+		},
+		knight: { name: ['knight', 'knights'], glyph: line(DEV_ICONS.knight), art: 'knight' },
+		weavers: { name: ['cloth', 'cloth'], glyph: piece(GOAL_ICONS.weavers, 0.22), art: 'loom' },
+		kin: { name: ['kin', 'kin'], glyph: piece(GOAL_ICONS.kin, 0.22), art: 'kin' },
+		works: { name: ['stage', 'stages'], glyph: piece(GOAL_ICONS.works, 0.22), art: 'works-5' },
+		keeps: { name: ['keep', 'keeps'], glyph: piece(GOAL_ICONS.keeps, 0.22), art: 'keep' }
+	}
+});

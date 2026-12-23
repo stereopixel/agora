@@ -2,6 +2,7 @@
  * What Emberholm's prompt bar says: the status line (your move or whose), the hint under it, and
  * the turn's steps. Pure: the table gathers what they read into a {@link PromptCtx}.
  */
+import { HELD_LIMIT } from '#lib/engine/ashfleet.js';
 import type { PublicView } from '#lib/engine/emberholm.js';
 import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 import { turn, wait, work, type Status } from '../watch.svelte.js';
@@ -25,9 +26,14 @@ export interface PromptCtx {
 	routeChoice: boolean;
 	seaRoute: boolean;
 	mode: Mode | null;
+	/** Your guard picked on the board: what it is, and whether it stands active. */
+	guard: { name: string; active: boolean; /** Nothing it can do now. */ idle: boolean } | null;
+	/** A trade is being put together in the panel. */
+	composing: boolean;
+	/** What you can pay for in Build now, as its rows are named ("Road"). */
+	buildable: string[];
 	canClaim: boolean;
 	owe: number;
-	discardPicked: number;
 	handLimit: number;
 	robberPicking: boolean;
 	veinOwed: number;
@@ -35,8 +41,6 @@ export interface PromptCtx {
 	toMe: number;
 	toMeByName: boolean;
 	pickLine: string | null;
-	/** Answering an offer: on wide windows beside the board, else below. */
-	wide: boolean;
 	heldProgress: number;
 	/** The seats the table waits on, as "Ada and Basil". */
 	others: string;
@@ -47,17 +51,31 @@ export interface PromptCtx {
 
 const phaseOf = (c: PromptCtx) => c.pub.phase;
 
+/** "You can afford: road or city"; past three, how many. */
+export function canBuildLine(names: readonly string[]): string {
+	if (!names.length) return 'Nothing you can afford yet';
+	if (names.length > 3) return `${names.length} things you can afford`;
+	const low = names.map((n) => n.toLowerCase());
+	return `You can afford: ${low.length > 1 ? `${low.slice(0, -1).join(', ')} or ${low.at(-1)}` : low[0]}`;
+}
+
 export function hintOf(c: PromptCtx): string {
 	if (c.busy) return '';
-	if (c.pending && c.myTurn) return `Or press ${c.pending}. Cancel to pick another spot.`;
-	if (c.picking && c.myTurn) return 'Tap a glowing spot on the island.';
+	if (c.pending && c.myTurn) return 'Tap it again, or pick another spot.';
+	if (c.picking && c.myTurn) return 'Tap a marked spot on the island.';
+	if (c.guard?.idle) return 'Nothing it can do right now: tap an action to see why.';
+	if (c.guard)
+		return c.guard.active
+			? 'Active: it can move, or chase the robber.'
+			: 'Idle: activate it so it counts when the fleet lands.';
+	if (c.composing) return 'Tap the cards on each side, then send it from the panel.';
 	switch (phaseOf(c)) {
 		case 'opening':
 			if (!c.opening)
 				return 'Each player places a settlement and a road, then a second pair in reverse order.';
 			return c.openingCorner === null
-				? 'Tap a glowing corner. Settlements need at least two sides between them.'
-				: `Tap a glowing side next to your settlement.${c.routeChoice ? ' Switch to a ship with the button.' : ''}`;
+				? 'Tap a marked corner. Settlements need at least two sides between them.'
+				: `Tap a marked side next to your settlement.${c.routeChoice ? ' Switch to a ship with the button.' : ''}`;
 		case 'roll':
 			if (c.myTurn)
 				return c.canClaim
@@ -66,29 +84,28 @@ export function hintOf(c: PromptCtx): string {
 			return 'When they roll, every hex with that number pays its neighbours, you included.';
 		case 'discard':
 			return c.owe
-				? `Over ${c.handLimit} cards: tap ${c.owe} of your resources to give them up.`
+				? `A 7, and you hold over ${c.handLimit}: tap ${c.owe} of your resources to give them up.`
 				: 'Players holding too many cards give up half.';
 		case 'robber':
 			if (!c.myTurn) return 'The robber stops a hex producing and its mover takes a card.';
 			return c.robberPicking
 				? 'Pick whose hand to draw a card from.'
-				: 'Tap a glowing hex: it stops producing, and you take a card from a player beside it.';
+				: 'Tap a marked hex: it stops producing, and you take a card from a player beside it.';
 		case 'roads':
-			return c.myTurn ? 'Tap glowing sides to place them free.' : '';
+			return c.myTurn ? 'Tap marked sides to place them free.' : '';
 		case 'main':
 			if (c.myTurn) {
 				if (c.mode)
-					return `Tap a glowing ${c.mode === 'road' ? 'side' : 'corner'}, or tap ${c.mode === 'road' ? 'Road' : c.mode === 'settlement' ? 'Settlement' : 'City'} again to stop.`;
+					return `Tap a marked ${c.mode === 'road' ? 'side' : 'corner'}, or tap ${c.mode === 'road' ? 'Road' : c.mode === 'settlement' ? 'Settlement' : 'City'} again to stop.`;
 				if (c.second)
 					return c.isAsh
 						? 'No roll and no trades with players: build, improve, use guards, trade with the bank.'
 						: 'No roll and no trades with players: build, or trade with the bank.';
-				return 'Build, trade or play a card, then end your turn.';
+				return c.buildable.length
+					? 'Press it in Build.'
+					: 'Trade for what you need, or end your turn.';
 			}
-			if (c.toMe)
-				return c.wide
-					? 'Answer it on their side of the table, beside the board.'
-					: 'Answer it below: accept, counter or decline.';
+			if (c.toMe) return 'Accept, counter or decline it in Offers.';
 			if (c.second) return 'A second turn: only bank trades.';
 			return `You can offer ${c.name(c.pub.current)} a trade while it is their turn.`;
 		case 'pick':
@@ -114,7 +131,10 @@ export function stepsOf(c: PromptCtx): TrackPhase[] {
 	if (!rolling && !['main', 'roads', 'answer', 'pick'].includes(phase)) return [];
 	return [
 		{ label: 'Roll', state: rolling ? 'now' : 'done' },
-		{ label: c.isAsh ? 'Build, trade, improve' : 'Trade and build', state: rolling ? undefined : 'now' },
+		{
+			label: c.isAsh ? 'Build, trade, improve' : 'Trade and build',
+			state: rolling ? undefined : 'now'
+		},
 		{ label: 'End turn' }
 	];
 }
@@ -122,8 +142,10 @@ export function stepsOf(c: PromptCtx): TrackPhase[] {
 export function statusOf(c: PromptCtx): Status {
 	const { pub, myTurn } = c;
 	const cur = c.name(pub.current);
-	if (c.pending && myTurn) return turn('Tap it again to confirm');
+	if (c.pending && myTurn) return turn('Here?'); // the button names the move
 	if (c.picking && myTurn) return turn(c.picking);
+	if (c.guard) return (myTurn ? turn : wait)(`Your ${c.guard.name}`);
+	if (c.composing) return turn('Make your trade');
 	switch (phaseOf(c)) {
 		case 'opening':
 			if (c.opening)
@@ -143,7 +165,7 @@ export function statusOf(c: PromptCtx): Status {
 			return wait(`${cur}'s turn`);
 		}
 		case 'discard':
-			if (c.owe) return turn(`A 7: discard ${c.owe} (${c.discardPicked} picked)`);
+			if (c.owe) return turn(`Discard ${c.owe} cards`);
 			return wait(`Waiting for ${c.others} to discard`);
 		case 'robber':
 			if (myTurn)
@@ -170,8 +192,9 @@ export function statusOf(c: PromptCtx): Status {
 				if (c.canClaim) return turn('You can win: show your relics');
 				if (c.mode) return turn(`Place a ${c.mode}`);
 				if (c.pickLine) return turn(c.pickLine);
-				if (c.isAsh && c.heldProgress > 4) return turn('Play or put back progress cards down to 4');
-				return turn(c.second ? 'Your second turn' : 'Your turn');
+				if (c.isAsh && c.heldProgress > HELD_LIMIT)
+					return turn(`Play or put back progress cards down to ${HELD_LIMIT}`);
+				return turn(c.second ? 'Your second turn' : canBuildLine(c.buildable));
 			}
 			if (c.second) return wait(`${cur} takes a second turn`);
 			if (c.toMeByName) return turn(`${cur} made you an offer`);

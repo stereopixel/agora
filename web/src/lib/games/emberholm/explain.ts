@@ -41,6 +41,15 @@ export function trackText(t: Track, level: number): string {
 	);
 }
 
+/** What reaching `level` of a track gives, for the moment it happens. */
+export function levelGives(t: Track, level: number): string {
+	const draw = `Its gate draws you a progress card on a red die of 1–${Math.min(6, level + 1)}.`;
+	if (level === 3) return `${ABILITY[t].name}: ${ABILITY[t].text}`;
+	if (level === 4) return `First to level 4 gets the metropolis: 2 points. ${draw}`;
+	if (level === 5) return `The top level: only level 5 can take the metropolis. ${draw}`;
+	return draw;
+}
+
 /** What guards are for (A5): strength, idle and active, what an active one does. */
 export const GUARDS_TEXT =
 	'Guards defend the island against the fleet and block corners: nobody builds there and rivals’ roads don’t pass. ' +

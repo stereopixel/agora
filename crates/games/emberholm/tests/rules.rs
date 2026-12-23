@@ -1099,3 +1099,36 @@ fn r9_1_a_game_ends_on_the_winners_turn_with_everything_shown() {
     }
     assert!(g.active_seats().is_empty());
 }
+
+#[test]
+fn r9_3_how_the_game_went_is_told_at_the_end() {
+    let mut t = opened(4, 31);
+    assert!(t.game().public_view(t.sim.public()).tally.is_none(), "only once it's over");
+    let mut bots: Vec<Box<dyn Bot<Emberholm>>> = (0..4).map(|_| Box::new(Settler) as _).collect();
+    let mut rolls = [0u16; 11];
+    let mut turn = 0;
+    loop {
+        let g = t.game();
+        if let Some([a, b]) = g.dice() {
+            if g.turn() != turn {
+                turn = g.turn();
+                rolls[(a + b - 2) as usize] += 1;
+            }
+        }
+        if !t.sim.step(&mut bots).expect("step") {
+            break;
+        }
+    }
+    let g = t.game();
+    let tally = g.public_view(t.sim.public()).tally.expect("the game is over");
+    assert_eq!(tally.rolls, rolls);
+    assert_eq!(tally.turns.len() as u32, g.turn(), "one entry a turn");
+    let last = tally.turns.last().expect("turns");
+    for s in 0..4u8 {
+        assert_eq!(last.points[s as usize], g.points(s, t.sim.public()));
+    }
+    for w in tally.turns.windows(2) {
+        assert!(w[0].got.iter().zip(&w[1].got).all(|(a, b)| a <= b), "cards only add up");
+    }
+    assert!(last.got.iter().all(|&n| n > 0));
+}

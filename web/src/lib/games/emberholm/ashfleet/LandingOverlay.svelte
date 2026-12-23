@@ -1,46 +1,39 @@
 <!--
-	The fleet lands (A6, `Happenings.landing`): over the middle of the board, like the dice. The
-	fleet's strength and the island's count up and face off; each seat's guard strength shows
-	(from the view before the landing: every guard is idle after it), the strongest ringed when the
+	The fleet lands (A6), told over the middle of the board (`story.ts`): the fleet's strength and the
+	island's count up and face off; each seat's guard strength shows, the strongest ringed when the
 	island holds, the weakest with a city to lose ringed when it falls; then the result is stamped
-	and one line says what it means (a Shield, progress cards, cities lost), with the aftermath
-	(guards idle, the fleet back at sea) underneath.
-
-	Inside the board's box with `pointer-events: none`: the board never moves and stays playable.
-	Decoration (`aria-hidden`): the log says it in words. Under reduced motion it shows its final
-	state at once and simply goes.
+	and one line says what it means. Inside the board's box with `pointer-events: none`; decoration,
+	the bar and the log say it in words.
 -->
 <script lang="ts">
-	import { MediaQuery } from 'svelte/reactivity';
 	import SeatChip from '#lib/design/SeatChip.svelte';
-	import BeatCard from '#lib/design/table/BeatCard.svelte';
 	import Icon from '#lib/design/Icon.svelte';
 	import { useArt } from '#lib/skins/art.js';
 	import { paint } from '../paint.js';
-	import type { Happenings } from '../events.svelte.js';
+	import type { Landing } from '../landing.js';
 
 	interface Props {
-		landing: Happenings['landing'];
+		landing: Landing;
+		/** Who takes the Shield, once it says. */
+		shield: number | null;
+		/** How long it shows (ms), and the story's pace. */
+		ms: number;
+		pace: number;
 		me: number;
 		name: (seat: number) => string;
 	}
 	const art = useArt('emberholm');
-	let { landing, me, name }: Props = $props();
-	const still = new MediaQuery('(prefers-reduced-motion: reduce)');
+	let { landing: b, shield, ms, pace, me, name }: Props = $props();
 
-	/** The numbers count up from 0 (not under reduced motion). */
+	/** The numbers count up from 0. */
 	let shown = $state<[number, number]>([0, 0]);
 	$effect(() => {
-		const l = landing;
-		if (!l) return;
-		const goal: [number, number] = [l.beat.fleet, l.beat.island];
-		if (still.current) return void (shown = goal);
-		shown = [0, 0];
+		const goal: [number, number] = [b.fleet, b.island];
 		const start = performance.now();
-		const ms = 800;
+		const count = 800;
 		let raf = 0;
 		const tick = (now: number) => {
-			const k = Math.min(1, (now - start) / ms);
+			const k = Math.min(1, (now - start) / count);
 			shown = [Math.round(goal[0] * k), Math.round(goal[1] * k)];
 			if (k < 1) raf = requestAnimationFrame(tick);
 		};
@@ -60,11 +53,9 @@
 	const one = (seats: number[]) => seats.length === 1 && seats[0] !== me;
 
 	const result = $derived.by(() => {
-		const b = landing?.beat;
-		if (!b) return '';
 		switch (b.outcome) {
 			case 'shield': {
-				const s = b.shield ?? b.winners[0];
+				const s = shield ?? b.winners[0];
 				return s === undefined
 					? 'The strongest defender takes a Shield'
 					: `${who(s)} ${s === me ? 'take' : 'takes'} a Shield`;
@@ -81,67 +72,75 @@
 	});
 	/** The seats worth showing: anyone with a guard up, and anyone the result names. */
 	const rows = $derived(
-		(landing?.beat.defenders ?? []).filter(
-			(d) =>
-				d.strength > 0 ||
-				landing!.beat.winners.includes(d.seat) ||
-				landing!.beat.losers.includes(d.seat)
+		b.defenders.filter(
+			(d) => d.strength > 0 || b.winners.includes(d.seat) || b.losers.includes(d.seat)
 		)
 	);
 </script>
 
-{#if landing}
-	{@const b = landing.beat}
-	{#key landing.id}
-		<BeatCard ms={5600} width="min(22rem, 100%)" z={21}>
-			{#snippet children(calm)}
-				<div class="landing" class:still={calm} class:won={!b.held}>
-					<span class="head">
-						<img class="ship" src={paint.part(art(), 'fleet')} alt="" />
-						The fleet lands
-					</span>
+<div class="over" aria-hidden="true">
+	<div class="landing" class:won={!b.held} style:--out="{ms / pace - 300}ms">
+		<span class="head">
+			<img class="ship" src={paint.part(art(), 'fleet')} alt="" />
+			The fleet lands
+		</span>
 
-					<span class="face">
-						<span class="side fleet" class:ahead={!b.held}>
-							<span class="n">{shown[0]}</span>
-							<span class="what">fleet</span>
+		<span class="face">
+			<span class="side fleet" class:ahead={!b.held}>
+				<span class="n">{shown[0]}</span>
+				<span class="what">fleet</span>
+			</span>
+			<span class="vs">against</span>
+			<span class="side island" class:ahead={b.held}>
+				<span class="n">{shown[1]}</span>
+				<span class="what"><Icon name="shield" size={12} /> island</span>
+			</span>
+		</span>
+
+		{#if rows.length}
+			<ul class="guards">
+				{#each rows as d (d.seat)}
+					<li class:best={b.winners.includes(d.seat)} class:lost={b.losers.includes(d.seat)}>
+						<SeatChip seat={d.seat} name={name(d.seat)} size="xs" />
+						<span class="who">{d.seat === me ? 'You' : name(d.seat)}</span>
+						<span class="pips" aria-label="{d.strength} guard strength">
+							{#each { length: Math.min(d.strength, 9) } as _, i (i)}<i></i>{/each}
+							{#if !d.strength}<em>none</em>{/if}
 						</span>
-						<span class="vs">against</span>
-						<span class="side island" class:ahead={b.held}>
-							<span class="n">{shown[1]}</span>
-							<span class="what"><Icon name="shield" size={12} /> island</span>
-						</span>
-					</span>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 
-					{#if rows.length}
-						<ul class="guards">
-							{#each rows as d (d.seat)}
-								<li class:best={b.winners.includes(d.seat)} class:lost={b.losers.includes(d.seat)}>
-									<SeatChip seat={d.seat} name={name(d.seat)} size="xs" />
-									<span class="who">{d.seat === me ? 'You' : name(d.seat)}</span>
-									<span class="pips" aria-label="{d.strength} guard strength">
-										{#each { length: Math.min(d.strength, 9) } as _, i (i)}<i></i>{/each}
-										{#if !d.strength}<em>none</em>{/if}
-									</span>
-								</li>
-							{/each}
-						</ul>
-					{/if}
-
-					<span class="stamp">{b.held ? 'The island holds' : 'The fleet wins'}</span>
-					<span class="result">{result}</span>
-					<span class="after">Every guard stands down · the fleet sails back out</span>
-				</div>
-			{/snippet}
-		</BeatCard>
-	{/key}
-{/if}
+		<span class="stamp">{b.held ? 'The island holds' : 'The fleet wins'}</span>
+		<span class="result">{result}</span>
+		<span class="after">Every guard stands down · the fleet sails back out</span>
+	</div>
+</div>
 
 <style>
+	.over {
+		position: absolute;
+		inset: 0;
+		z-index: 21;
+		display: grid;
+		place-items: center;
+		padding: 0.75rem;
+		pointer-events: none;
+	}
 	.landing {
-		--tone: var(--accent);
+		--tone: var(--good);
 		display: flex;
-		width: 100%;
+		width: min(22rem, 100%);
+		border: 2px solid var(--shadow-ink);
+		border-radius: 0.8rem;
+		background: var(--surface);
+		padding: 0.8rem 1.1rem;
+		color: var(--ink);
+		box-shadow: 5px 5px 0 var(--shadow-ink);
+		animation:
+			rise 0.22s ease-out both,
+			leave 0.3s ease-in var(--out) forwards;
 		flex-direction: column;
 		align-items: center;
 		gap: 0.55rem;
@@ -224,7 +223,7 @@
 		font-weight: 600;
 	}
 	.guards li.best {
-		box-shadow: 0 0 0 2px var(--accent);
+		box-shadow: 0 0 0 2px var(--good);
 	}
 	.guards li.lost {
 		box-shadow: 0 0 0 2px var(--ash-danger);
@@ -305,13 +304,10 @@
 			transform: rotate(-3deg);
 		}
 	}
-	.still * {
-		animation: none !important;
-	}
-	.still .side.ahead {
-		transform: scale(1.12);
-	}
-	.still .stamp {
-		transform: rotate(-3deg);
+	@keyframes leave {
+		100% {
+			opacity: 0;
+			transform: scale(0.95);
+		}
 	}
 </style>

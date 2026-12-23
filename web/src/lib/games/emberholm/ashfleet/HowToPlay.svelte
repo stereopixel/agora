@@ -148,9 +148,9 @@
 		{#snippet art()}
 			<div class="walled">
 				<!-- the ring, the city in it, then the ring's front stakes again over the city's foot -->
-				{@render part('palisade', 'ring')}
+				{@render part('palisade', 'stakes')}
 				{@render piece('city', 'piece in-ring')}
-				{@render part('palisade', 'ring front')}
+				{@render part('palisade', 'stakes front')}
 			</div>
 		{/snippet}
 		<p>
@@ -274,13 +274,13 @@
 		width: 8em;
 		height: 7.5em;
 	}
-	.ring {
+	.stakes {
 		position: absolute;
 		bottom: 0;
 		left: 0;
 		width: 100%;
 	}
-	.ring.front {
+	.stakes.front {
 		clip-path: inset(51% 0 0 0);
 	}
 	.in-ring {

@@ -153,6 +153,12 @@ export interface PublicView {
 	events: Event[];
 	/** How many events were ever logged: the last of `events` is number `seq - 1`. */
 	seq: number;
+	/** R9.3: how the game went, once it is over: where everyone stood each turn, and the rolls. */
+	tally: {
+		turns: { points: number[]; got: number[] }[];
+		/** How often 2 to 12 came up. */
+		rolls: number[];
+	} | null;
 	winner: number | null;
 	outcome: Place[] | null;
 	finalPoints: number[] | null;

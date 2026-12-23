@@ -26,13 +26,6 @@ const inside = (spots: Spot[], view: View) =>
 			p.y + p.r <= view.y + view.h + 1e-6
 	);
 
-const square: Spot[] = [
-	{ x: 0, y: 0, r: 1 },
-	{ x: 8, y: 0, r: 1 },
-	{ x: 0, y: 8, r: 1 },
-	{ x: 8, y: 8, r: 1 }
-];
-
 describe('the island in its sea', () => {
 	test('every design state’s island clears the sea’s slots on a phone and a desktop', () => {
 		for (const pub of Object.values(views).flatMap((v) => {

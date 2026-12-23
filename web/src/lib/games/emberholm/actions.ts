@@ -1,11 +1,21 @@
 /**
  * What you can do on your turn in Emberholm, every action with why it's off: the build buttons
- * (road, settlement, city, development card), Ashfleet's guards, Tidewild's ship, sail, stage and
- * raid, and trade. Pure: the table hands in what they read and what a tap does.
+ * (road, settlement, city, development card), Ashfleet's militia and palisade, Tidewild's ship,
+ * sail, stage and raid. Pure: the table hands in what they read and what a tap does.
  */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
-import { COSTS, affords, countsText, total, type Counts } from '#lib/engine/emberholm.js';
+import type { ActionItem } from '#lib/design/action.js';
+import {
+	COSTS,
+	PIECES,
+	affords,
+	countsText,
+	total,
+	type Counts,
+	type PublicView
+} from '#lib/engine/emberholm.js';
+import { ASH_COSTS, PALISADES } from '#lib/engine/ashfleet.js';
 import { RAID_COST, SHIP_COST, STAGE_COST } from '#lib/engine/tidewild.js';
+import { guardsOf, palisadesOut, type AshCtx } from './ashfleet/reasons.js';
 import type { Mode } from './moves.svelte.js';
 import { missingOf, shortReason } from './table.logic.js';
 
@@ -19,13 +29,17 @@ export interface ActionsCtx {
 	canBuy: boolean;
 	isAsh: boolean;
 	isTide: boolean;
-	wide: boolean;
 	mode: Mode | null;
 	targets: (m: Mode) => number[];
 	startMode: (m: Mode) => void;
 	buy: () => void;
-	/** Ashfleet's guards: whether one can act, whether you're raising one, and where they are. */
-	guards: { ready: boolean; raising: boolean; show: () => void };
+	/** Ashfleet's own builds: why each is off, and what a tap does. */
+	ash: null | {
+		raise: { why: string | null; go: () => void };
+		palisade: { why: string | null; go: () => void };
+		raising: boolean;
+		placing: boolean;
+	};
 	/** Tidewild, when on. */
 	tide: null | {
 		canShip: boolean;
@@ -40,13 +54,6 @@ export interface ActionsCtx {
 		work: () => void;
 		raid: () => void;
 	};
-	trade: {
-		why: string | null;
-		open: boolean;
-		offerTo: number | null;
-		name: (s: number) => string;
-		toggle: () => void;
-	};
 }
 
 const BUILDS: { m: Mode | 'card'; label: string }[] = [
@@ -55,8 +62,8 @@ const BUILDS: { m: Mode | 'card'; label: string }[] = [
 	{ m: 'city', label: 'City' },
 	{ m: 'card', label: 'Card' }
 ];
-/** What doesn't fit goes behind "More" from the end: the rarest moves last. */
-const ORDER = ['road', 'settlement', 'city', 'ship', 'sail', 'trade', 'guard', 'card'];
+/** The order the Build list keeps all game. */
+const ORDER = ['road', 'settlement', 'city', 'guard', 'palisade', 'ship', 'sail', 'card'];
 const rank = (id: string) => (ORDER.includes(id) ? ORDER.indexOf(id) : ORDER.length);
 
 export function actionItems(c: ActionsCtx): ActionItem[] {
@@ -68,7 +75,7 @@ export function actionItems(c: ActionsCtx): ActionItem[] {
 	/** Why a build button is off: it stays on the table all game, so it says. */
 	const whyNot = (m: Mode | 'card'): string => {
 		if (!c.myTurn) return 'Not your turn';
-		if (c.phase === 'opening') return 'Once everyone has settled';
+		if (c.phase === 'opening') return 'After the opening';
 		if (c.phase === 'roll') return 'Roll first';
 		if (c.phase !== 'main') return 'Finish this step first';
 		if (c.busy) return 'Sending';
@@ -102,18 +109,25 @@ export function actionItems(c: ActionsCtx): ActionItem[] {
 			onclick: () => (b.m === 'card' ? c.buy() : c.startMode(b.m as Mode))
 		};
 	});
-	// wide screens have the guards on your mat's city aside
-	if (c.isAsh && !c.wide)
+	if (c.ash) {
+		const { raise, palisade, raising, placing } = c.ash;
 		items.push({
 			id: 'guard',
-			label: 'Guards',
-			icon: 'shield',
-			note: c.guards.ready ? 'raise, act' : 'see yours',
-			why: null,
-			opens: true,
-			on: c.guards.raising,
-			onclick: c.guards.show
+			label: 'Militia',
+			cost: ASH_COSTS.guard,
+			why: raise.why,
+			on: raising,
+			onclick: raise.go
 		});
+		items.push({
+			id: 'palisade',
+			label: 'Palisade',
+			cost: ASH_COSTS.palisade,
+			why: palisade.why,
+			on: placing,
+			onclick: palisade.go
+		});
+	}
 	const t = c.tide;
 	if (t) {
 		const shipWhy = (): string => {
@@ -161,17 +175,26 @@ export function actionItems(c: ActionsCtx): ActionItem[] {
 				onclick: t.raid
 			});
 	}
-	const to = c.trade.offerTo;
-	items.push({
-		id: 'trade',
-		label: to !== null ? 'Offer' : 'Trade',
-		icon: 'swap',
-		note: to !== null ? `to ${c.trade.name(to)}` : undefined,
-		why: c.trade.why,
-		aside: true,
-		on: c.trade.open,
-		opens: !c.wide,
-		onclick: c.trade.toggle
-	});
 	return items.sort((x, y) => rank(x.id) - rank(y.id));
+}
+
+/** How many of each piece `me` has left to build. */
+export function leftOf(
+	pub: PublicView,
+	me: number,
+	ash: AshCtx | null
+): Partial<Record<string, number>> {
+	const p = pub.players[me];
+	if (!p) return {};
+	return {
+		road: PIECES.road - p.roads,
+		settlement: PIECES.settlement - p.settlements,
+		city: PIECES.city - p.cities,
+		card: pub.devDeck,
+		...(ash && {
+			guard: 2 - guardsOf(ash).filter((x) => x.g.rank === 1).length,
+			palisade: PALISADES - palisadesOut(ash)
+		}),
+		...(pub.tidewild && { ship: pub.tidewild.shipsLeft[me] })
+	};
 }

@@ -130,9 +130,6 @@ export function placed(id: PieceId, x: number, y: number, width = WIDTH[id]) {
 /** Half the shore halo's side, in units (`compose_emberholm.py`: 1 + SHORE_OUT x 1.2). */
 export const HALO = 1 + 0.62 * 1.2;
 
-/** Thickness of a road and a pier, in map units (they're stretched along their side or run). */
-export const ROAD_THICK = 0.15;
-export const PIER_THICK = 0.22;
 /** A road covers this much of its side, centred. */
 export const ROAD_SPAN = 0.62;
 
@@ -146,18 +143,8 @@ const VARIANTS = new Set<string>([
 	'pasture',
 	'vein'
 ]);
-export const variantOf = (t: Terrain, hex: number) =>
+const variantOf = (t: Terrain, hex: number) =>
 	VARIANTS.has(t) && (hex * 7 + t.length) % 2 === 1 ? `${t}-2` : t;
-export const PAINTED_LAND = new Set<string>([
-	'forest',
-	'hills',
-	'pasture',
-	'fields',
-	'mountain',
-	'desert',
-	'vein',
-	'mist'
-]);
 
 /** The picture URLs under an art root. */
 export const paint = {
@@ -172,6 +159,8 @@ export const paint = {
 	part: (root: string, id: PlainPart) => `${root}/${id}.webp${artVersion(root)}`,
 	/** A good's round picture: the five resources, and Ashfleet's paper, cloth and coin. */
 	res: (root: string, r: number) => `${root}/res-${GOOD_ART[r]}.webp${artVersion(root)}`,
+	/** A good's painted card, large enough for any size it is shown at. */
+	good: (root: string, r: number) => `${root}/cards/${GOOD_ART[r]}@2x.webp${artVersion(root)}`,
 	fleetLane: (root: string) => `${root}/fleet-lane.webp${artVersion(root)}`,
 	card: (root: string, name: string) => `${root}/cards/${name}.webp${artVersion(root)}`,
 	card2x: (root: string, name: string) => `${root}/cards/${name}@2x.webp${artVersion(root)}`,
