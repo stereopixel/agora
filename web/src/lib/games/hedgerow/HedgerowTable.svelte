@@ -203,6 +203,10 @@
 		});
 		if (shared || !pub || !ctx) return shared ?? work('Setting up the table');
 		if (over || pub.phase === 'scoring') return wait('Game over');
+		if (shown !== null)
+			return wait(
+				shown === HIM && pub.twitcher ? 'What the Twitcher has' : `${name(shown)}’s reserve`
+			);
 		if (mine) return turn(headline(ctx));
 		const others = list(watch.waiting.filter((s) => s !== me).map(name));
 		return wait(others ? `Waiting for ${others}` : 'Waiting');
@@ -211,6 +215,7 @@
 		if (telling && director.step) return director.step.sub ?? '';
 		if (director.step?.sub) return director.step.sub;
 		if (director.note) return director.note;
+		if (shown !== null) return mine ? 'It’s your turn: go back to act.' : '';
 		return ctx && mine && !over ? hintFor(ctx) : '';
 	});
 	const news = useDiffNewsFeed({
@@ -322,10 +327,10 @@
 {#snippet answers()}
 	{#if telling}
 		<StoryControls {director} over={!!ending} yours={watch.legal.length > 0} brief={!wide} />
+	{:else if shown !== null}
+		<PromptAction label="Back to yours" onclick={() => (shown = null)} />
 	{:else if mine}
 		<Answers {moves} {who} />
-	{:else if shown !== null}
-		<PromptAction label="Back to your reserve" quiet onclick={() => (shown = null)} />
 	{:else if wide && director.last && watch.motion && !director.playing}
 		<ReplayButton {director} />
 	{/if}
@@ -336,7 +341,7 @@
 		headline={status.text}
 		{hint}
 		tone={status.tone}
-		seats={!telling && status.tone === 'wait' ? watch.waiting : []}
+		seats={!telling && shown === null && status.tone === 'wait' ? watch.waiting : []}
 		stacked={short}
 		low
 		slim={w && !short}
@@ -394,7 +399,6 @@
 							player={pub.players[seat]}
 							{wide}
 							theirs={seat !== me}
-							whose={seat === me ? null : `${name(seat)}’s reserve`}
 							colour={seatVar(seat)}
 							marks={seat === me ? moves.marks : null}
 							picked={moves.habitat}

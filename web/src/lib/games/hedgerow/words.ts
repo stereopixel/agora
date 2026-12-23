@@ -77,10 +77,8 @@ const name = (pub: PublicView, s: Extract<Step, { type: 'move' }>) => {
 };
 
 export function hint(c: Ctx): string {
-	if (c.pub.phase === 'keeping')
-		return 'Five of your birds and foods together: each bird kept costs a food.';
-	if (c.bird !== null)
-		return c.placed ? '' : 'Tap a marked space. Tap the bird again to put it back.';
+	if (c.pub.phase === 'keeping') return 'Birds and foods together make five.';
+	if (c.bird !== null) return c.placed ? '' : 'Tap a marked space.';
 	const s = c.step;
 	const plays = c.legal.some((a) => a.type === 'play');
 	if (!s)
@@ -96,7 +94,7 @@ export function hint(c: Ctx): string {
 			return 'Tap it in your food.';
 		case 'lay':
 			return c.laid < c.toLay
-				? `Tap your birds, one tap an egg.${c.buys ? ' Tap a food for one more.' : ''}`
+				? `Tap your birds.${c.buys ? ' A food buys one more.' : ''}`
 				: 'Then the birds of the Meadow call.';
 		case 'draw':
 			return s.drop

@@ -20,8 +20,7 @@
 		player: PlayerView;
 		wide: boolean;
 		theirs?: boolean;
-		/** Its owner, named over another player's. */
-		whose?: string | null;
+		/** Its owner's colour, round another player's. */
 		colour?: string;
 		marks: Marks | null;
 		/** The habitat picked for the bird in hand. */
@@ -40,7 +39,6 @@
 		player,
 		wide,
 		theirs = false,
-		whose = null,
 		colour,
 		marks,
 		picked = null,
@@ -81,7 +79,6 @@
 	data-mine={theirs ? undefined : ''}
 	style:--owner={colour}
 >
-	{#if whose}<b class="whose">{whose}</b>{/if}
 	{#each HABITATS as h, i (h)}
 		{@const row = player.rows[i]}
 		{@const can = marks?.use.has(h) ?? false}
@@ -174,17 +171,6 @@
 	.theirs .strip {
 		border-color: var(--owner);
 		border-width: 3px;
-	}
-	.whose {
-		z-index: 1;
-		grid-area: 2 / 1 / auto / -1;
-		place-self: start center;
-		margin-top: -0.6rem;
-		border: 2px solid var(--owner);
-		border-radius: 99px;
-		background: var(--hg-paper);
-		padding: 0 0.8rem;
-		font: 800 0.95rem/1.4 var(--font-brand);
 	}
 	.use {
 		position: relative;
