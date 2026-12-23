@@ -1,5 +1,8 @@
 # Briarwood: second blind playtest, four players (2026-12-04)
 
+> Played on the table before its M17 refit (2026-12-22): kept for what players missed, not for how
+> the screen looks now.
+
 Four Haiku agents who knew nothing of the first test or its fixes played one 4-player table
 (standard board, dealt 3) in Chrome from the page alone. No code was changed. Follows
 `briarwood-playability.md`.

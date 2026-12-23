@@ -7,7 +7,7 @@
 	import ActionTile from '#lib/design/ActionTile.svelte';
 	import CostChips from '#lib/design/CostChips.svelte';
 	import Stat from '#lib/design/table/Stat.svelte';
-	import type { ActionItem } from '#lib/design/ActionBar.svelte';
+	import type { ActionItem } from '#lib/design/action.js';
 	import type { CostToken } from '#lib/design/cost-chips.js';
 	import { artRoot } from '#lib/skins/art.js';
 	import { paint as ehPaint } from '#lib/games/emberholm/paint.js';
@@ -42,7 +42,7 @@
 							label: 'grain',
 							need: 2,
 							have: 2,
-							tone: 'var(--eh-grain)'
+							tone: 'var(--eh-fields)'
 						},
 						{
 							id: 'ore',
@@ -50,7 +50,7 @@
 							label: 'ore',
 							need: 3,
 							have: 1,
-							tone: 'var(--eh-ore)'
+							tone: 'var(--eh-mountain)'
 						}
 					],
 					why: 'Need 2 ore',
@@ -67,7 +67,7 @@
 							label: 'wool',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-wool)'
+							tone: 'var(--eh-pasture)'
 						},
 						{
 							id: 'grain',
@@ -75,7 +75,7 @@
 							label: 'grain',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-grain)'
+							tone: 'var(--eh-fields)'
 						},
 						{
 							id: 'ore',
@@ -83,7 +83,7 @@
 							label: 'ore',
 							need: 1,
 							have: 1,
-							tone: 'var(--eh-ore)'
+							tone: 'var(--eh-mountain)'
 						}
 					],
 					why: null,
@@ -97,7 +97,7 @@
 					label: 'brick',
 					need: 1,
 					have: 1,
-					tone: 'var(--eh-brick)'
+					tone: 'var(--eh-hills)'
 				},
 				{
 					id: 'lumber',
@@ -105,7 +105,7 @@
 					label: 'lumber',
 					need: 1,
 					have: 0,
-					tone: 'var(--eh-lumber)'
+					tone: 'var(--eh-forest)'
 				}
 			],
 			stats: [
@@ -320,11 +320,11 @@
 			<div class="grid gap-4 md:grid-cols-3">
 				<div>
 					<p class="mb-1.5 text-xs font-semibold uppercase tracking-wide text-ink-soft">
-						ActionTile (Roomy)
+						ActionTile
 					</p>
 					<div class="grid grid-cols-2 gap-2">
 						{#each sec.tiles as item (item.id)}
-							<ActionTile {item} variant="roomy" grid ontap={noop} />
+							<ActionTile {item} ontap={noop} />
 						{/each}
 					</div>
 				</div>
@@ -343,7 +343,7 @@
 					</p>
 					<div class="flex flex-wrap gap-3 rounded-xl border border-line bg-bg p-3">
 						{#each sec.stats as st (st.id)}
-							<Stat stat={st} seat={0} size="md" />
+							<Stat stat={st} seat={0} />
 						{/each}
 					</div>
 				</div>

@@ -95,9 +95,9 @@ export const WALKS: Record<string, Walks> = {
 			s: 'svg .side[role=button]',
 			x: 'svg .hex[role=button]',
 			r: '[aria-label="Your resources"] button',
-			d: '[aria-label="Your development cards"] button',
+			d: '[data-dev-hand] button',
 			o: '[aria-label="The other players"] button',
-			i: '[aria-label="Improvements"] button'
+			i: '[aria-label="City improvements"] button'
 		},
 		states: {
 			opening: [['c0'], ['c0', 's0'], ['c0', 'c:Cancel']],
@@ -106,6 +106,7 @@ export const WALKS: Record<string, Walks> = {
 				['c:Settlement', 'c0'],
 				['c:City', 'c0'],
 				['c:Trade'],
+				['c:Trade', 'c:Bank'],
 				['c:Dev card'],
 				['d0'],
 				['r0']
@@ -118,7 +119,7 @@ export const WALKS: Record<string, Walks> = {
 			large: [],
 			second: [['c:Road', 's0']],
 			finished: [],
-			ashMain: [['c:Road', 's0'], ['c:City', 'c0'], ['c:Guards'], ['i0']],
+			ashMain: [['c:Road', 's0'], ['c0'], ['c0', 'c:Cancel'], ['d0'], ['i0']],
 			ashNear: [],
 			ashAnswer: [],
 			ashCity: [['i0'], ['i1']],
@@ -128,7 +129,7 @@ export const WALKS: Record<string, Walks> = {
 			tideMain: [['c:Road', 's0'], ['c:Ship', 's0'], ['c:Settlement', 'c0'], ['x0']],
 			tidePick: [['r0']],
 			tideFog: [['c:Ship', 's0']],
-			tideAsh: [['c:Road', 's0'], ['c:Guards']],
+			tideAsh: [['c:Road', 's0'], ['c0'], ['d0']],
 			tideSix: [],
 			tideWeavers: [],
 			tideKin: [['c:Ship', 's0']],
@@ -141,20 +142,16 @@ export const WALKS: Record<string, Walks> = {
 		lists: {
 			s: 'svg [role=button][aria-label^="Place the tile"]',
 			p: 'svg [role=button][aria-label^="Send a"]',
-			t: '[aria-label="Turn your tile"]'
+			t: '[aria-label="Turn your tile"]',
+			f: '[aria-label="Send a follower"] button',
+			h: '[data-tut="claims"] button',
+			r: '[aria-label$="followers on the map"]'
 		},
 		states: {
-			place: [['s0'], ['t0', 't0'], ['s0', 'c:Cancel'], ['s0', 't0'], ['s1', 'c:Next']],
-			closing: [
-				['s0', 'c:Next', 'p0'],
-				['s0', 'c:Next', 'c:No follower']
-			],
-			deploy: [
-				['s0', 'c:Next', 'p0'],
-				['s0', 'c:Next', 'p0', 'c:Pick another'],
-				['s0', 'c:Next', 'c:Move tile']
-			],
-			waiting: [],
+			place: [['s0'], ['t0', 't0'], ['s0', 'c:Take it back'], ['s0', 't0'], ['h0'], ['r0']],
+			closing: [['s0'], ['s0', 'p0']],
+			deploy: [['s0'], ['s0', 'p0'], ['s0', 'f0'], ['s0', 'p0', 'c:Take it back']],
+			waiting: [['h0'], ['r0']],
 			finished: [['c:Look at the map']]
 		}
 	},
@@ -179,67 +176,67 @@ export const WALKS: Record<string, Walks> = {
 	driftwake: {
 		prefix: 'dw',
 		lists: {
-			j: '[aria-label="Jobs on the Board"] button',
-			y: '[aria-label^="The Yard"] button',
-			w: '[aria-label="Crew for hire"] button',
-			h: '[aria-label="Your hand"] button',
-			s: '.choices button'
+			j: '[data-tut^="contract-"]:not([data-tut="contract-now"]) button',
+			y: '[data-tut^="armory-"] button',
+			w: '[data-tut^="crew-"] button',
+			h: '[aria-label="Hand"] button, [data-hand] button',
+			p: '[data-tut="my-ship"] button',
+			s: '[data-tut="chooser"] button',
+			t: '[role="tab"][data-place]',
+			o: '[data-tut="terms"] button'
 		},
 		states: {
 			planning: [
 				['j0'],
 				['j0', 'j1'],
 				['j0', 'j0'],
-				['c:Take a job alone', 'j0'],
-				['c:Negotiate a job', 'j0'],
-				['y0'],
-				['w0'],
-				['c:Hold dock'],
-				['c:Swap a job', 'j0'],
-				['c:Buy'],
-				['c:Swap the Yard', 'y0'],
-				['c:Use a module']
+				['j0', 'c:Take it alone'],
+				['t2'],
+				['c:Stay at base']
 			],
-			holdDock: [['s0'], ['s0', 'c:Undo'], ['y0'], ['w0']],
-			negotiate: [['c:Propose terms'], ['c:Go alone'], ['c:Give up']],
-			invited: [['c:Agree'], ['c:Decline'], ['c:Agree', 'c:Undo']],
-			execute: [['h0'], ['h0', 'h0'], ['c:Hand the floor']],
+			stayAtBase: [['s0'], ['s0', 'c:Undo'], ['t2']],
+			negotiate: [['o0'], ['o0', 'o1'], ['c:Go alone'], ['c:Give up']],
+			invited: [['c:Decline'], ['t0'], ['o1']],
+			execute: [['h0'], ['h0', 'c:Undo'], ['t0'], ['t2']],
 			ally: [['h0']],
 			peek: [['s0']],
 			rewards: [['s0']],
 			refit: [['s0']],
-			buying: [['y0'], ['w0'], ['y0', 'y0']],
-			ambitions: [['c:Claim none'], ['c:Claim none', 'c:Undo']],
+			buying: [['y0'], ['w0'], ['y0', 'y1'], ['t0']],
+			objectives: [['c:Claim none'], ['c:Go on']],
 			over: [],
-			duel: [['h0'], ['c:Hire a hand'], ['c:Hire a hand', 'w3']],
+			duel: [['h0'], ['t0']],
 			duelOver: [],
-			solo: [['h0'], ['c:Hire a hand'], ['c:Clear a module'], ['y0']],
+			solo: [['h0'], ['t2']],
 			soloOver: [],
-			five: [['h0'], ['c:Hand the floor', 's0']],
+			five: [['h0'], ['c:Hand the floor']],
 			long: []
 		}
 	},
 	taproom: {
 		prefix: 'tp',
 		lists: {
-			c: '[aria-label="The coaster in front of you"] button',
-			d: '[aria-label="Your dice"] button',
-			g: '[aria-label="Guests"] button',
-			k: '[aria-label="Tavern cards"] button',
-			s: '[data-board-seat] button'
+			b: '[data-tut^="bonus:"]',
+			c: '[data-tut^="coaster:"]',
+			d: '[data-tut^="die:"]',
+			t: '[data-tut^="table:"]',
+			i: '[data-tut^="improve:"]',
+			k: '[data-tut^="tavern:"]',
+			g: '[data-tut^="guest:"]',
+			n: '[data-tut^="noble:"]',
+			r: '[data-tut^="rival:"]'
 		},
 		states: {
-			draft: [['c0'], ['c0', 'c:Cancel']],
-			plan: [['d0'], ['d0', 's0']],
-			serve: [
-				['c:Buy a card'],
-				['c:Buy a card', 'k0'],
-				['c:Recruit a Guest'],
-				['c:Flip a tile'],
-				['c:Recruit Nobles'],
-				['c:Counter Guest']
-			],
-			waiting: [],
+			bonus: [['b0'], ['b0', 'b1']],
+			draw: [],
+			draft: [['c0'], ['c0', 'c0']],
+			plan: [['d0'], ['d0', 'c:Put it back'], ['t2']],
+			four: [['d0'], ['r0'], ['r0', 'c:Back to yours']],
+			serve: [['c:Move dice'], ['c:Move dice', 't1'], ['k0']],
+			spend: [['k0'], ['k0', 'k0'], ['g1'], ['n0'], ['i5'], ['c:+1 space']],
+			denied: [['t0']],
+			waiting: [['r0']],
+			free: [],
 			finished: []
 		}
 	}

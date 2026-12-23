@@ -29,80 +29,100 @@
 			"start": 3.2707,
 			"dur": 1.345
 		},
-		"emberholm.harvest": {
+		"emberholm.goods": {
 			"start": 4.7357,
-			"dur": 0.6992
+			"dur": 0.5758
+		},
+		"emberholm.haul": {
+			"start": 5.4316,
+			"dur": 0.913
+		},
+		"emberholm.steal": {
+			"start": 6.4646,
+			"dur": 0.6672
+		},
+		"emberholm.trade": {
+			"start": 7.2518,
+			"dur": 0.7598
+		},
+		"emberholm.refused": {
+			"start": 8.1316,
+			"dur": 1.3886
+		},
+		"emberholm.burn": {
+			"start": 9.6402,
+			"dur": 2.0406
 		},
 		"emberholm.honour": {
-			"start": 5.5549,
+			"start": 11.8008,
 			"dur": 1.33
 		},
 		"emberholm.robber#1": {
-			"start": 7.0049,
+			"start": 13.2508,
 			"dur": 0.7733
 		},
 		"emberholm.robber#2": {
-			"start": 7.8982,
+			"start": 14.1441,
 			"dur": 0.7734
 		},
 		"emberholm.fleet": {
-			"start": 8.7916,
+			"start": 15.0375,
 			"dur": 1.966
 		},
 		"emberholm.palisade": {
-			"start": 10.8776,
+			"start": 17.1235,
 			"dur": 0.7628
 		},
 		"emberholm.guard#1": {
-			"start": 11.7604,
+			"start": 18.0063,
 			"dur": 0.5436
 		},
 		"emberholm.guard#2": {
-			"start": 12.424,
+			"start": 18.6699,
 			"dur": 0.4726
 		},
 		"emberholm.improve": {
-			"start": 13.0166,
+			"start": 19.2624,
 			"dur": 0.6174
 		},
 		"emberholm.metropolis": {
-			"start": 13.754,
+			"start": 19.9999,
 			"dur": 3.06
 		},
 		"emberholm.card#1": {
-			"start": 16.934,
+			"start": 23.1798,
 			"dur": 0.676
 		},
 		"emberholm.card#2": {
-			"start": 17.73,
+			"start": 23.9759,
 			"dur": 0.609
 		},
 		"emberholm.ship": {
-			"start": 18.459,
+			"start": 24.7049,
 			"dur": 0.6834
 		},
 		"emberholm.reveal": {
-			"start": 19.2625,
+			"start": 25.5083,
 			"dur": 0.8719
 		},
 		"emberholm.landfall": {
-			"start": 20.2543,
+			"start": 26.5002,
 			"dur": 0.5968
 		},
 		"emberholm.corsair": {
-			"start": 20.9711,
+			"start": 27.217,
 			"dur": 1.1576
 		},
 		"emberholm.cloth": {
-			"start": 22.2487,
+			"start": 28.4946,
 			"dur": 0.7341
 		},
 		"emberholm.stage": {
-			"start": 23.1028,
+			"start": 29.3486,
 			"dur": 0.7003
 		},
 		"emberholm.raid": {
-			"start": 23.923,
+			"start": 30.1689,
 			"dur": 0.5451
 		}
 	}

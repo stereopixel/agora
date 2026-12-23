@@ -124,14 +124,11 @@
 				<div class="flex flex-col gap-2.5">
 					{#each samples as s (s.game)}
 						{@const avatarInMain =
-							opt.id === 'C'
-								? true
-								: opt.id === 'A'
-									? !s.isFactionPrimary
-									: !s.portrait}
+							opt.id === 'C' ? true : opt.id === 'A' ? !s.isFactionPrimary : !s.portrait}
 						{@const showCornerPiece =
 							(opt.id === 'C' || (opt.id === 'A' && !s.isFactionPrimary)) && !!s.portrait}
-						{@const showCornerAvatar = opt.id === 'A' && !!s.isFactionPrimary && (!!s.avatar || s.bot)}
+						{@const showCornerAvatar =
+							opt.id === 'A' && !!s.isFactionPrimary && (!!s.avatar || s.bot)}
 						{@const showInlineAvatar = opt.id === 'B' && !!s.portrait && (!!s.avatar || s.bot)}
 
 						<div class="space-y-1">

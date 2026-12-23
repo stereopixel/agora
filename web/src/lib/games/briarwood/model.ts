@@ -4,7 +4,7 @@
  * only say which glades to offer for a move still being planned (a march's second move, after
  * the first one changes who rules).
  */
-import type { Faction, GladeView, Item, Move, PublicView, WItem } from '#lib/engine/briarwood.js';
+import type { Faction, GladeView, Item, Move, WItem } from '#lib/engine/briarwood.js';
 import { type Board, ITEM_LIMIT, TRACK, WARRIOR_IDX, buildKind } from './data.js';
 
 const TRACKED: Item[] = ['kettle', 'coins', 'bag'];
@@ -81,12 +81,6 @@ export function movesFrom(board: Board, glades: GladeView[], f: Faction): Move[]
 		}
 	}
 	return out;
-}
-
-/** Warriors of `f` in a glade. */
-export function warriorsOf(pub: PublicView, f: Faction, glade: number): number {
-	const i = WARRIOR_IDX[f];
-	return i === undefined ? 0 : pub.glades[glade].warriors[i];
 }
 
 /** A forest's outline: its glades' centres, in order around it. */

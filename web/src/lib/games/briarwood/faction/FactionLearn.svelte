@@ -55,7 +55,7 @@
 		{/if}
 		{#if numbers.length}
 			<section class="span">
-				<h3>The numbers on the mat</h3>
+				<h3>The numbers on its card</h3>
 				<ul class="legend">
 					{#each numbers as n (n.id)}
 						<li>
@@ -92,9 +92,7 @@
 	}
 	h3 {
 		margin-bottom: 0.3rem;
-		font-family: var(--font-display);
-		font-size: 1.15rem;
-		font-weight: 600;
+		font: 750 1.05rem/1.2 var(--font-brand);
 	}
 	p + p {
 		margin-top: 0.35rem;
@@ -130,13 +128,13 @@
 	}
 	.explain {
 		display: block;
-		color: var(--on-paper-soft);
+		color: var(--ink-soft);
 		font-size: 0.8125rem;
 	}
 	.legend li {
 		display: flex;
 		align-items: baseline;
 		gap: 0.5rem;
-		border-bottom: 1px dotted var(--paper-line);
+		border-bottom: 1px solid var(--line);
 	}
 </style>

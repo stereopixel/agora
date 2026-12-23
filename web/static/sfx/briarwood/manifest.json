@@ -68,6 +68,30 @@
 		"briarwood.fall": {
 			"start": 15.8327,
 			"dur": 0.9314
+		},
+		"briarwood.page#1": {
+			"start": 16.8841,
+			"dur": 0.7849
+		},
+		"briarwood.page#2": {
+			"start": 17.789,
+			"dur": 0.6965
+		},
+		"briarwood.craft": {
+			"start": 18.6056,
+			"dur": 0.8938
+		},
+		"briarwood.set": {
+			"start": 19.6193,
+			"dur": 0.4593
+		},
+		"briarwood.point": {
+			"start": 20.1986,
+			"dur": 0.7908
+		},
+		"briarwood.horn": {
+			"start": 21.1094,
+			"dur": 1.3038
 		}
 	}
 }

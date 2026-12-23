@@ -19,12 +19,12 @@
 	}
 
 	let { goals, dock = 'top-right' }: Props = $props();
-	let collapsed = $state(false);
+	let collapsed = $state(window.innerWidth < 640);
 	const completed = $derived(goals.filter((g) => g.done).length);
 </script>
 
 {#if goals.length}
-	<section class="tracker dock-{dock}" aria-label="Tutorial goals" data-tut-goals>
+	<section class="tracker at-{dock}" aria-label="Tutorial goals" data-tut-goals>
 		<button
 			type="button"
 			class="head"
@@ -56,73 +56,55 @@
 <style>
 	.tracker {
 		position: fixed;
-		top: 10.5rem;
-		right: 0.75rem;
+		top: 11.25rem;
+		right: 1.25rem;
 		z-index: 44;
-		width: min(17.5rem, calc(100vw - 1.5rem));
-		border-radius: 0.85rem;
-		border: 1px solid color-mix(in srgb, var(--accent, #f5b942) 40%, var(--plate-edge, #444));
-		background: color-mix(in srgb, var(--plate, #1b1d22) 92%, black);
-		color: var(--on-plate, #f4f1ea);
-		box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+		max-width: 15rem;
 		overflow: hidden;
+		border: 2px solid var(--rule);
+		border-radius: 0.6rem;
+		background: var(--surface);
+		color: var(--ink);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
-	.tracker.dock-mid-right {
-		top: 20rem;
-		right: 0.75rem;
-		width: min(16.25rem, calc(100vw - 1.5rem));
+	/* under a strip along the board's top edge; on a phone, over the board's foot */
+	.at-mid-right {
+		top: 15.5rem;
 	}
-	.tracker.dock-bottom-right {
-		top: auto;
-		bottom: 0.75rem;
-		right: 0.75rem;
-		width: min(16.25rem, calc(100vw - 1.5rem));
-	}
-	@media (max-width: 639px) {
-		.tracker,
-		.tracker.dock-mid-right,
-		.tracker.dock-bottom-right {
+	@media (max-width: 1023px) and (orientation: portrait) {
+		.at-mid-right {
 			top: auto;
-			bottom: 6.25rem;
 			right: 0.5rem;
-			width: min(16rem, calc(100vw - 1rem));
+			bottom: 41dvh;
 		}
 	}
 	.head {
-		width: 100%;
 		display: flex;
+		width: 100%;
+		min-height: 2.75rem;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.55rem 0.75rem;
-		border: 0;
-		background: transparent;
-		color: inherit;
-		cursor: pointer;
+		gap: 0.75rem;
+		padding: 0.4rem 0.75rem;
 		font-size: 0.78rem;
 		font-weight: 700;
-		letter-spacing: 0.02em;
 	}
 	.label {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.35rem;
-		color: var(--accent, #f5b942);
-		text-transform: uppercase;
 	}
 	.count {
 		padding: 0.08rem 0.45rem;
 		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.12);
+		background: var(--surface-2);
 		font-variant-numeric: tabular-nums;
 	}
 	.list {
-		margin: 0;
-		padding: 0 0.75rem 0.65rem;
-		list-style: none;
 		display: grid;
 		gap: 0.4rem;
-		border-top: 1px solid rgba(255, 255, 255, 0.08);
-		padding-top: 0.5rem;
+		border-top: 1px solid var(--line);
+		padding: 0.5rem 0.75rem 0.65rem;
 	}
 	li {
 		display: flex;
@@ -130,22 +112,20 @@
 		gap: 0.45rem;
 		font-size: 0.82rem;
 		line-height: 1.3;
-		opacity: 0.9;
 	}
 	li.done {
-		color: #8ee59b;
-		opacity: 1;
+		color: var(--good);
 	}
 	.check {
-		font-weight: 800;
 		flex: none;
+		font-weight: 800;
 	}
 	.text {
 		flex: 1;
 	}
 	.detail {
+		color: var(--ink-soft);
 		font-size: 0.75rem;
-		opacity: 0.75;
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 	}

@@ -13,7 +13,7 @@ import puppeteer from 'puppeteer-core';
 
 const [out, ...targets] = process.argv.slice(2);
 const ORIGIN = process.env.ORIGIN ?? 'http://localhost:5180';
-/** `SIZES=table`: the windows a game's table is checked at (docs/table-quality.md). */
+/** `SIZES=table`: the windows a game's table is checked at (docs/ui-standard.md). */
 const PRESETS: Record<string, string> = {
 	table: '1920x1080,1440x900,1280x720,1024x768,390x844'
 };

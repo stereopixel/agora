@@ -42,7 +42,7 @@
 			{#if p.faction}
 				<section class="flex flex-col gap-2">
 					<h3 class="text-sm font-semibold">{name(s)}: the {FACTION_NAME[p.faction]}</h3>
-					<Holdings {pub} seat={s} {me} compact={false} {pile} {edictPlan} />
+					<Holdings {pub} seat={s} {me} {pile} {edictPlan} />
 				</section>
 			{/if}
 		{/each}

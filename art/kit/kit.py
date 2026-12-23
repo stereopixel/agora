@@ -29,8 +29,12 @@ DEFAULT_SKIN = "storybook"
 # stands keeps clear of half of it). Low poly paints its walls thick.
 SKIN_TUNING: dict[str, dict[str, float]] = {
     "lowpoly": {"wall_thick": 12.0},
-    # tall steaming houses, a showy clockwork tree and near-black iron paving
-    "steampunk": {"house_gap": 1.3, "apple_tree_share": 0.35, "tex-paving_gain": 1.35},
+    # followers painted in paler cloth than the tint's default expects
+    "storybook": {"cloth_light": 0.66},
+    # tall steaming houses, a showy clockwork tree, and town floor tiles: six to a texture, so 50
+    # units a texture puts a whole number of them (12) across a tile and towns join without a seam;
+    # a laid tramway, so its edge is less ragged than a dirt road's
+    "steampunk": {"house_gap": 1.3, "apple_tree_share": 0.35, "paving_span": 50, "road_rag": 6},
 }
 
 # While a skin's sheets are still being painted, the clean step fills every asset it lacks from
@@ -85,9 +89,17 @@ def key_args() -> dict[str, float]:
 
 
 def workers(jobs: int) -> int:
-    """How many processes a parallel build uses: one per job, leaving two cores free for the rest
-    of the machine, and always at least one."""
-    return max(1, min(jobs, (os.cpu_count() or 1) - 2))
+    """How many processes a parallel build uses: one per job, at most 16 (`ART_JOBS` sets another
+    limit), and no more than free memory holds. Each grows to about 1 GB; builds that filled the
+    memory once made the system kill the desktop, so 4 GB stays free. Build one set at a time."""
+    most = min(jobs, int(os.environ.get("ART_JOBS", 16)), os.cpu_count() or 1)
+    try:
+        info = pathlib.Path("/proc/meminfo").read_text()
+        free = int(info.split("MemAvailable:")[1].split()[0]) / 1024**2
+        most = min(most, int(free - 4))
+    except (OSError, IndexError):  # not Linux: the limit alone
+        pass
+    return max(1, most)
 
 
 def load(path: pathlib.Path) -> np.ndarray:
@@ -146,28 +158,31 @@ def key(img: np.ndarray, lo: float = 0.42, hi: float = 0.82) -> np.ndarray:
     return np.dstack([col, a])
 
 
-def cut(rgba: np.ndarray, count: int, pad: int = 6) -> list[dict]:
+def cut(rgba: np.ndarray, count: int, pad: int = 6, pairs: tuple[int, ...] = ()) -> list[dict]:
     """The sheet's `count` objects, left to right: each `{img, foot: (x, y)}` trimmed to itself.
 
     The biggest `count` pieces of art are the objects; a smaller piece (a loose leaf, a sign on
     a bracket) joins the object whose span it falls in. The foot is the middle of the lowest
-    solid row, where the object meets the ground."""
+    solid row, where the object meets the ground. An object painted in two parts with a gap
+    between them (a pair of boots) is named by its place in `pairs`."""
     a = rgba[..., 3]
     lab, n = ndimage.label(ndimage.binary_dilation(a > 0.05, iterations=2))
-    if n < count:
-        raise ValueError(f"found {n} pieces of art, expected {count}")
+    parts = count + len(pairs)
+    if n < parts:
+        raise ValueError(f"found {n} pieces of art, expected {parts}")
     sizes = ndimage.sum(np.ones_like(a), lab, range(1, n + 1))
-    main = list(1 + np.argsort(sizes)[::-1][:count])
+    main = list(1 + np.argsort(sizes)[::-1][:parts])
     boxes = ndimage.find_objects(lab)
     main.sort(key=lambda i: boxes[i - 1][1].start)
-    owner = {i: k for k, i in enumerate(main)}
+    place = [k for k in range(count) for _ in range(2 if k in pairs else 1)]
+    owner = {i: k for i, k in zip(main, place)}
     for i in range(1, n + 1):
         if i in owner:
             continue
         cx = (boxes[i - 1][1].start + boxes[i - 1][1].stop) / 2
         spans = [
-            (abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), k)
-            for k, m in enumerate(main)
+            (abs((boxes[m - 1][1].start + boxes[m - 1][1].stop) / 2 - cx), owner[m])
+            for m in main
         ]
         owner[i] = min(spans)[1]
     out = []

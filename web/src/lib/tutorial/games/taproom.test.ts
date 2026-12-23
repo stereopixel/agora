@@ -9,6 +9,7 @@ import { describe, expect, it } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { Action, PublicView } from '#lib/engine/taproom.js';
+import { nextToCollect } from '#lib/games/taproom/plan.js';
 import type { Snapshot } from '#lib/engine/index.js';
 import { initSync, ScriptedTable } from '../../engine/pkg/taproom/taproom_wasm.js';
 import { taproomTutorial } from './taproom.js';
@@ -45,6 +46,19 @@ describe('taproom tutorial script', () => {
 
 		const pub = () =>
 			(JSON.parse(eng.snapshot(me)) as Snapshot<PublicView, { seat: number }, Action>).public!;
+
+		/** What the bar's "Collect all" sends, one die at a time. */
+		const collectAll = () => {
+			for (;;) {
+				const p = pub().players[me];
+				const legal = p.dice
+					.filter((d) => d.at)
+					.map((d): Action => ({ type: 'remove', die: d.id }));
+				const next = nextToCollect(legal, p);
+				if (!next) return;
+				human({ type: 'remove', die: next.id });
+			}
+		};
 
 		// Initial state: Evening 1 Draw phase, 3 tables filled (Reg2, Reg2, Reg1)
 		expect(pub().turn).toBe(1);
@@ -83,9 +97,7 @@ describe('taproom tutorial script', () => {
 		expect(pub().serving).toBe(me);
 
 		// Serve: collect all 5 dice
-		for (const d of [...pub().players[me].dice]) {
-			human({ type: 'remove', die: d.id });
-		}
+		collectAll();
 		expect(pub().players[me].thalers).toBe(4);
 		expect(pub().players[me].beer).toBe(4);
 		expect(pub().players[me].monastery).toBe(1);
@@ -129,13 +141,11 @@ describe('taproom tutorial script', () => {
 		expect(pub().phase).toBe('serve');
 		expect(pub().serving).toBe(me);
 
-		for (const d of [...pub().players[me].dice]) {
-			human({ type: 'remove', die: d.id });
-		}
+		collectAll();
 		expect(pub().players[me].thalers).toBe(8);
 		expect(pub().players[me].beer).toBe(3);
 
-		// Flip Safe (6 Thalers -> +10 VP Noble onto top of deck!)
+		// Improve the Safe (6 Thalers -> +10 VP Noble onto top of deck!)
 		human({ type: 'upgrade', tile: 'safe', returns: 0 });
 		expect(pub().players[me].upgraded[5]).toBe(true);
 		expect(pub().nobles).toBe(60);
@@ -178,9 +188,7 @@ describe('taproom tutorial script', () => {
 		expect(pub().phase).toBe('serve');
 		expect(pub().serving).toBe(me);
 
-		for (const d of [...pub().players[me].dice]) {
-			human({ type: 'remove', die: d.id });
-		}
+		collectAll();
 		expect(pub().players[me].beer).toBe(11);
 		expect(pub().players[me].thalers).toBe(6);
 

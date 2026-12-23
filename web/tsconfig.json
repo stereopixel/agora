@@ -2,8 +2,10 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
 		"types": ["$app/types", "bun"]
 	},
 	"include": ["src", "vite.config.ts"],
-	"exclude": ["src/lib/engine/pkg", "src/lib/fx/vendor/**/*.js", "src/lib/fx/effects/*.js"]
+	"exclude": ["src/service-worker.ts", "src/lib/engine/pkg"]
 }

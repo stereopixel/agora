@@ -72,7 +72,11 @@
 								Vote to remove
 							</button>
 						{:else}
-							<button class="btn-ghost btn-sm h-11" onclick={() => (confirming = s)}>
+							<button
+								class="btn-ghost btn-sm h-11"
+								aria-label="Remove {watch.name(s)}…"
+								onclick={() => (confirming = s)}
+							>
 								<Icon name="close" size={15} /> Remove…
 							</button>
 						{/if}

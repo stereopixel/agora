@@ -11,7 +11,17 @@
 	const kick = $derived(watch.kick);
 </script>
 
-{#if kick && !vote}
+{#if watch.rs.paused && watch.away.length}
+	<p class="flex items-center gap-2 font-medium">
+		<span class="size-2 animate-pulse rounded-full bg-warn motion-reduce:animate-none"></span>
+		{list(watch.away.map((a) => watch.name(a.seat)))}
+		{watch.away.length > 1 ? 'have' : 'has'} lost connection
+	</p>
+	<p class="mt-0.5 text-ink-soft">
+		Too few players are left to go on. The game continues by itself once enough are back, or you can
+		leave with the back arrow.
+	</p>
+{:else if kick && !vote}
 	{#if kick.seat === watch.me}
 		<p class="flex items-center gap-2 font-medium">
 			<span class="size-2 animate-pulse rounded-full bg-danger motion-reduce:animate-none"></span>

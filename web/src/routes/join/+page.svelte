@@ -24,6 +24,8 @@
 	let preview = $state.raw<RoomPreview | null>(null);
 	let error = $state<string | null>(null);
 	let attempt = $state(0);
+	/** Tries left on our own: a host reloading its page is back in a few seconds. */
+	let retries = 2;
 	let closePeek: (() => void) | null = null;
 
 	onMount(async () => {
@@ -53,13 +55,18 @@
 		closePeek?.();
 		closePeek = null;
 
+		const again = () => {
+			retries--;
+			setTimeout(() => !gone && attempt++, 1000);
+		};
 		Room.peek(invite.code, new PeerNetwork(), {
 			timeoutMs: 8000,
 			onUpdate: (next) => {
 				if (!gone) preview = next;
 			},
-			onClose: () => {
+			onClose: (over) => {
 				if (gone) return;
+				if (!over) return again();
 				status = 'not-found';
 				error = 'The host closed this table.';
 			}
@@ -69,9 +76,11 @@
 				closePeek = close;
 				preview = first;
 				status = 'ready';
+				retries = 2;
 			},
 			(e) => {
 				if (gone) return;
+				if (retries > 0) return again();
 				if (e instanceof NetError && (e.kind === 'unavailable' || e.kind === 'timeout')) {
 					status = 'not-found';
 					error = `Nobody is hosting ${invite.code} right now. Check the code, or ask the host if the table is still open.`;

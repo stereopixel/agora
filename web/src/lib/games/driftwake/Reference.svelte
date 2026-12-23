@@ -1,7 +1,7 @@
 <!--
 	Driftwake's Play page (M16 rulebook): show first, read second. The turn as `StepCards` (with
 	the live phase lit from `track.ts`), what scores as `PointCards`, then the engine's action
-	card, hazard die, hired hand, solo rank, ship part, crew and objective tables.
+	card, hazard die, hired hand, solo rank, ship part, crew and objective cards.
 -->
 <script lang="ts">
 	import StepCards, { type Step } from '#lib/design/rulebook/StepCards.svelte';
@@ -10,7 +10,8 @@
 	import CardFace from './CardFace.svelte';
 	import Glyph from './Glyph.svelte';
 	import HazardDie from './HazardDie.svelte';
-	import { CREW_BASE, KINDS, KIND_NAME, KIND_TEXT, MAKER_NAME, RULES, reqOfKind } from './data.js';
+	import ShipPartCard from './ShipPartCard.svelte';
+	import { CREW_BASE, KINDS, KIND_NAME, KIND_TEXT, RULES, reqOfKind } from './data.js';
 	import { paint } from './paint.js';
 	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import { PLAY_STEPS, SCORE_POINTS, type ScorePic } from './reference.js';
@@ -46,7 +47,7 @@
 	{#if pic === 'prestige'}
 		<img src={paint.prestige()} alt="" class="tok-big" />
 	{:else if pic === 'objective'}
-		<img src={paint.leader()} alt="" class="tok-big" />
+		<img src={paint.objective()} alt="" class="tok-big" />
 	{:else if pic === 'hazard'}
 		<div class="row">
 			<HazardDie face={2} size={32} />
@@ -74,13 +75,13 @@
 					</div>
 				{:else if i === 2}
 					<div class="fan">
-						<div class="mini-card"><CardFace face={0} /></div>
-						<div class="mini-card"><CardFace face={1} /></div>
+						<div class="mini-card"><CardFace face={0} picture /></div>
+						<div class="mini-card"><CardFace face={1} picture /></div>
 					</div>
 				{:else if i === 3}
 					<div class="row">
 						<img src={paint.maker('kestrel')} alt="" class="tok-md" />
-						<div class="mini-card"><CardFace face={CREW_BASE} /></div>
+						<div class="mini-card"><CardFace face={CREW_BASE} picture /></div>
 					</div>
 				{:else}
 					<img src={paint.prestige()} alt="" class="tok-big" />
@@ -163,29 +164,17 @@
 	</section>
 
 	<section>
-		<h3>Ship Parts</h3>
-		<ul class="ref-list mt-2">
-			{#each sortedShipParts as m (m.id)}
-				<li>
-					<b>{m.name}</b>
-					<span class="text-ink-soft">
-						· {MAKER_NAME[m.maker]} · {m.cost}{#if m.adds.length}
-							· Adds {m.adds.map((k) => KIND_NAME[k]).join(', ')}{/if}
-					</span><br />{m.text}
-				</li>
-			{/each}
+		<h3>Ship parts</h3>
+		<ul class="ref-cards">
+			{#each sortedShipParts as m (m.id)}<li><ShipPartCard id={m.id} shop /></li>{/each}
 		</ul>
 	</section>
 
 	<section>
 		<h3>Crew</h3>
-		<ul class="ref-list mt-2">
+		<ul class="ref-cards">
 			{#each sortedCrew as c (c.id)}
-				<li>
-					<b>{c.name}</b>
-					<span class="text-ink-soft">· {c.role} · {MAKER_NAME[c.maker]} · {c.cost}</span><br
-					/>{c.text}
-				</li>
+				<li><CardFace face={CREW_BASE + c.id} price={{ credits: c.cost }} /></li>
 			{/each}
 		</ul>
 	</section>
@@ -236,11 +225,19 @@
 		justify-content: center;
 	}
 	.mini-card {
-		width: 3rem;
+		width: 3.4rem;
+		height: 4.6rem;
 	}
 	.fan .mini-card + .mini-card {
 		margin-left: -0.75rem;
 		transform: rotate(7deg);
+	}
+	.ref-cards {
+		display: grid;
+		margin-top: 0.6rem;
+		grid-template-columns: repeat(auto-fill, minmax(9.2rem, 1fr));
+		grid-auto-rows: minmax(12.5rem, auto);
+		gap: 0.6rem;
 	}
 	.ref-list {
 		display: grid;

@@ -19,7 +19,9 @@ describe('CostChips helpers', () => {
 	});
 
 	test('summarises only positive needs', () => {
-		expect(costSummary([...road, { id: 'zero', label: 'wool', need: 0 }])).toBe('1 brick, 1 lumber');
+		expect(costSummary([...road, { id: 'zero', label: 'wool', need: 0 }])).toBe(
+			'1 brick, 1 lumber'
+		);
 		expect(costSummary(city)).toBe('2 grain, 3 ore');
 	});
 });

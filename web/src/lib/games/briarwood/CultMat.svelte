@@ -9,7 +9,7 @@
 	import { SUIT_NAME } from './data.js';
 	import SuitGlyph from './SuitGlyph.svelte';
 
-	let { cult, compact = false }: { cult: Cult; compact?: boolean } = $props();
+	let { cult }: { cult: Cult } = $props();
 	const SUITS = ['fox', 'rabbit', 'mouse'] as const;
 	/** Points the Score ritual gives with n gardens of a suit out. */
 	const POINTS = [0, 0, 2, 2, 3, 4];
@@ -38,11 +38,11 @@
 			>
 				<SuitGlyph {suit} size={16} />
 				<b>{cult.gardens[i]}</b>
-				{#if !compact}<span class="text-ink-soft">scores {POINTS[cult.gardens[i]]}</span>{/if}
+				<span class="text-ink-soft">scores {POINTS[cult.gardens[i]]}</span>
 			</li>
 		{/each}
 	</ul>
-	{#if cult.revealed.length && !compact}
+	{#if cult.revealed.length}
 		<ul class="flex flex-wrap gap-1" aria-label="Revealed this Day">
 			{#each cult.revealed as c (c.card)}<li><CardFace face={c.face} small /></li>{/each}
 		</ul>

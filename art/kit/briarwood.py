@@ -49,6 +49,7 @@ ITEMS = {
     "sheet-14-card-views": [f"card-{n}" for n in SUITS],
     "sheet-15-emblems": [f"emblem-{n}" for n in ("ambush", "dominance", "keep", "wrath")],
 }
+PAIRS = {"sheet-11-items": (1,)}  # the boots: two of them, with a gap between
 TEXTURES = {
     "sheet-01-tex-ground": ("ground", 1024),
     "sheet-02-tex-ground-winter": ("ground-winter", 1024),
@@ -95,7 +96,7 @@ def clean_clearings(sheet: str) -> dict:
 
 def clean_items(sheet: str) -> dict:
     names = ITEMS[sheet]
-    pieces = kit.cut(kit.key(kit.load(source(sheet)), **kit.key_args()), len(names))
+    pieces = kit.cut(kit.key(kit.load(source(sheet)), **kit.key_args()), len(names), pairs=PAIRS.get(sheet, ()))
     out = {}
     for id_, piece in zip(names, pieces):
         img = piece["img"]

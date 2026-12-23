@@ -15,10 +15,12 @@
 		fleet: AshView | null;
 		/** The board's width, in CSS pixels. */
 		width: number;
+		/** The fleet under the dice, so the right edge is free for the trade panel (a wide table). */
+		under?: boolean;
 		/** Out: what the slots cover. */
 		keep?: KeepOut[];
 	}
-	let { dice, fleet, width, keep = $bindable([]) }: Props = $props();
+	let { dice, fleet, width, under = false, keep = $bindable([]) }: Props = $props();
 	/** Room for the large dice and fleet side by side. */
 	const large = $derived(width >= 600);
 	/** The slots' distance from the board's edges (their CSS). */
@@ -31,7 +33,13 @@
 	$effect(() => {
 		const out: KeepOut[] = [];
 		if (dw) out.push({ x: INSET, y: INSET, w: dw, h: dh });
-		if (fleet && fw) out.push({ x: width - INSET - fw, y: INSET, w: fw, h: fh });
+		if (fleet && fw)
+			out.push({
+				x: under ? INSET : width - INSET - fw,
+				y: under ? INSET * 2 + dh : INSET,
+				w: fw,
+				h: fh
+			});
 		keep = out;
 	});
 </script>
@@ -40,7 +48,15 @@
 	<SeaDice {...dice} {large} />
 </div>
 {#if fleet}
-	<div class="slot right" class:large bind:offsetWidth={fw} bind:offsetHeight={fh}>
+	<div
+		data-fleet
+		class="slot right"
+		class:large={large && !under}
+		class:under
+		style:top={under ? `${INSET * 2 + dh}px` : null}
+		bind:offsetWidth={fw}
+		bind:offsetHeight={fh}
+	>
 		<FleetBar view={fleet} size={large ? 'lg' : 'md'} stacked={!large} />
 	</div>
 {/if}
@@ -57,6 +73,11 @@
 	.right {
 		right: 8px;
 		width: min(11.5rem, calc(100% - 12rem));
+	}
+	.right.under {
+		right: auto;
+		left: 8px;
+		width: 15.5rem;
 	}
 	.right.large {
 		width: min(20rem, calc(100% - 16.5rem));

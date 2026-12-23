@@ -1,6 +1,6 @@
 """Marchwall's followers in every seat colour, from the clean kit.
 
-The kit's follower wears flat neutral grey cloth; that cloth (low saturation,
+The kit's followers wear flat neutral grey cloth; that cloth (low saturation,
 mid lightness) takes the seat colour, keeping the painting's light and shade, while skin, wood and
 leather keep theirs. Seat colours are read from `web/src/app.css` (`--seat-N`), so the sprites
 follow the design tokens.
@@ -24,7 +24,12 @@ import kit  # noqa: E402
 
 PATHS = kit.paths("marchwall")  # this skin's (`--skin <id>`)
 CLEAN, OUT = PATHS.clean, PATHS.web / "followers"
-WIDTH = {"follower": 128}  # px; drawn about 20 board units wide (a herder is it on its side)
+# The figure for each job (`FIGURE` in `games/marchwall/px.ts`): a traveller on a road, a farmer in a
+# field, a monk at a priory, a knight in a town. Pixels wide; a standing one is about 20 board units.
+WIDTH = {"follower": 128, "farmer": 168, "monk": 128, "knight": 144}
+# Grey things that aren't cloth, as the part of the picture (width, height) from its top left corner
+# they stand in.
+NOT_CLOTH = {("steampunk", "follower"): (0.24, 1), ("storybook", "knight"): (0.24, 0.42)}  # spanner, sword
 
 
 def seat_colours() -> list[np.ndarray]:
@@ -45,7 +50,8 @@ def cloth(img: np.ndarray) -> np.ndarray:
 
 def tint(img: np.ndarray, m: np.ndarray, colour: np.ndarray) -> np.ndarray:
     light = img[..., :3].mean(-1, keepdims=True)
-    col = np.clip(colour * (light / 0.52) ** 1.05, 0, 1)
+    # a seat colour is shown as it is where the cloth has its usual lightness
+    col = np.clip(colour * (light / kit.tune("cloth_light", 0.52)) ** 1.05, 0, 1)
     out = img.copy()
     out[..., :3] = img[..., :3] * (1 - m[..., None]) + col * m[..., None]
     return out
@@ -57,6 +63,8 @@ def main() -> None:
         img = kit.load(CLEAN / f"{name}.png")
         img = kit.resize(img, w, round(img.shape[0] * w / img.shape[1]))
         m = cloth(img)
+        nw, nh = NOT_CLOTH.get((kit.skin(), name), (0, 0))
+        m[: round(m.shape[0] * nh), : round(w * nw)] = 0
         for i, c in enumerate(seats):
             kit.save(tint(img, m, c), OUT / f"{name}.seat-{i}.webp", quality=90)
     print("followers:", len(seats), "seats")

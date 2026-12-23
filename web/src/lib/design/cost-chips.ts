@@ -15,7 +15,7 @@ export interface CostToken {
 	have?: number;
 	/** Explicit lacking override when affordability isn't a simple `have < need` check. */
 	lacking?: boolean;
-	/** CSS colour / token for the chip ring (e.g. `var(--eh-brick)`, `var(--bw-fox)`). */
+	/** CSS colour / token for the chip ring (e.g. `var(--eh-hills)`, `var(--bw-fox)`). */
 	tone?: string;
 	/** `'round'` (default) clips into a ringed circle; `'plain'` draws the painted icon uncropped. */
 	shape?: 'round' | 'plain';

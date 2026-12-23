@@ -1,9 +1,8 @@
 /**
- * The "one symbol per thing" tenet (docs/ui-standard.md). A refit game names each object once in
+ * The "one symbol per thing" tenet (docs/ui-standard.md). A game names each object once in
  * `games/<g>/symbols.ts`; this checks no two of its objects are drawn alike, and that nothing else
  * in its folder draws one of them its own way: no inline glyph paths, no sprite ids of its
  * symbols, no hard-coded art files, no stand-ins (a card back for a tile, the shared "cards" icon).
- * Games not yet refit are listed in `NOT_YET`; take a game off when its `symbols.ts` lands.
  */
 import { describe, expect, test } from 'bun:test';
 import { readdirSync, readFileSync, existsSync, statSync } from 'node:fs';
@@ -13,7 +12,6 @@ import { games } from '#lib/engine/index.js';
 
 const GAME_IDS = games().map((g) => g.id as string);
 
-const NOT_YET = new Set(['briarwood', 'driftwake', 'emberholm', 'hearts', 'marchwall', 'taproom']);
 /** Files that may hold a symbol's drawing: the set itself, and the art set it reads from. */
 const SOURCES = new Set(['symbols.ts', 'px.ts']);
 
@@ -27,15 +25,12 @@ function files(dir: string): string[] {
 	});
 }
 
-test('every game is refit or waiting on the list', () => {
-	for (const id of GAME_IDS) {
-		const has = existsSync(join(DIR, id, 'symbols.ts'));
-		expect({ id, has: has || NOT_YET.has(id) }).toEqual({ id, has: true });
-		expect({ id, listed: has && NOT_YET.has(id) }).toEqual({ id, listed: false });
-	}
+test('every game names its symbols', () => {
+	for (const id of GAME_IDS)
+		expect({ id, has: existsSync(join(DIR, id, 'symbols.ts')) }).toEqual({ id, has: true });
 });
 
-for (const id of GAME_IDS.filter((g) => !NOT_YET.has(g))) {
+for (const id of GAME_IDS) {
 	describe(`${id} symbols`, async () => {
 		const mod = (await import(`./${id}/symbols.ts`)) as Record<string, unknown>;
 		const set = Object.values(mod).find(
@@ -64,8 +59,9 @@ for (const id of GAME_IDS.filter((g) => !NOT_YET.has(g))) {
 						hit(`the "${a}" sprite by name`);
 				}
 				if (/ART\.href\(\s*['"`]/.test(src)) hit('an art file by a literal id');
-				// stand-ins for a symbol
-				if (/\bcard:\s*(true|f\.kind)/.test(src)) hit('a card back standing in for a tile');
+				// stand-ins for a symbol (a game whose things are cards has a `card` symbol)
+				if (!('card' in set.of) && /\bcard:\s*(true|f\.kind)/.test(src))
+					hit('a card back standing in for a tile');
 				if (/icon:\s*'cards'/.test(src)) hit('the "cards" icon standing in for tiles');
 			}
 			expect(found).toEqual([]);

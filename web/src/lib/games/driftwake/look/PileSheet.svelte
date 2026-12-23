@@ -26,7 +26,7 @@
 <Sheet
 	bind:open={() => tab !== null, (v) => (tab = v ? tab : null)}
 	variant="side"
-	title="The piles"
+	title="Card piles"
 	lead="Anyone may look through any discard pile."
 >
 	<div class="flex flex-col gap-3">
@@ -56,18 +56,18 @@
 			<p class="text-sm text-ink-soft">
 				Ship Parts and some crew add cards from here. When a kind runs out, nothing is added.
 			</p>
-			<ul class="grid grid-cols-3 gap-2" aria-label="The supply">
+			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="The supply">
 				{#each supplyRows(pub.supply) as r (r.face)}
 					<li class="flex flex-col items-center gap-1">
-						<div class="w-full"><CardFace face={r.face} /></div>
+						<div class="h-40 w-full"><CardFace face={r.face} /></div>
 						<span class="text-sm tabular-nums"><b>{r.left}</b> of {r.of}</span>
 					</li>
 				{/each}
 			</ul>
 		{:else}
-			<ul class="grid grid-cols-3 gap-2" aria-label="Discards, newest first">
-				{#each cards as face, i (i)}<li><CardFace {face} /></li>{:else}
-					<li class="col-span-3 text-sm text-ink-soft">Nothing discarded.</li>
+			<ul class="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label="Discards, newest first">
+				{#each cards as face, i (i)}<li class="h-40"><CardFace {face} /></li>{:else}
+					<li class="col-span-full text-sm text-ink-soft">Nothing discarded.</li>
 				{/each}
 			</ul>
 		{/if}

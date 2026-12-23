@@ -10,9 +10,11 @@ import { crewOf, kindOf } from './data.js';
 const url = (file: string, root = artRoot('driftwake')) => `${root}/${file}${artVersion(root)}`;
 
 export const paint = {
+	/** A symbol's painting, by its id in `symbols.ts`. */
+	token: (id: string, root?: string) => url(`${id}@2x.webp`, root),
 	surround: (root?: string) => url('surround.webp', root),
+	/** The rules pages' picture ground. */
 	deck: (root?: string) => url('deck.webp', root),
-	shipBay: (root?: string) => url('ship-bay.webp', root),
 	cardBack: (root?: string) => url('card-back@2x.webp', root),
 	action: (kind: Kind, root?: string) => url(`card-${kind}@2x.webp`, root),
 	crew: (id: number, root?: string) => url(`crew-${id}@2x.webp`, root),

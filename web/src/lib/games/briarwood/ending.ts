@@ -10,5 +10,5 @@ export function winRule(pub: PublicView): string {
 		return card.suit === 'bird'
 			? 'Won by dominance: ruled two opposite corners at the start of Dawn'
 			: `Won by dominance: ruled three ${SUIT_NAME[card.suit]} glades at the start of Dawn`;
-	return `First to ${RULES.winPoints} points`;
+	return `First to ${pub.winPoints ?? RULES.winPoints} points`;
 }

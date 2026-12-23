@@ -1,7 +1,8 @@
 <!--
 	A turn as picture cards, for a rulebook's Play page: each step a picture from the game, its
 	number and name, and one line. The step being played is lit (`state: 'now'`), the ones done
-	marked. Three or four in a row on wide pages, stacked on phones. A game sets `--rb-pic` (a
+	marked. Up to four in a row on wide pages (three when
+	there are more, so no picture is squeezed), stacked on phones. A game sets `--rb-pic` (a
 	background) for the ground behind its pictures.
 -->
 <script lang="ts" module>
@@ -23,7 +24,7 @@
 	let { steps, art }: Props = $props();
 </script>
 
-<ol class="steps plain" style:--n={steps.length}>
+<ol class="steps plain" style:--n={steps.length > 4 ? 3 : steps.length}>
 	{#each steps as s, i (i)}
 		<li class="step" class:now={s.state === 'now'} class:done={s.state === 'done'}>
 			{#if art}<div class="pic" aria-hidden="true">{@render art(i)}</div>{/if}

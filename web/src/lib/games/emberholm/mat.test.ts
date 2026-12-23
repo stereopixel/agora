@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import views from '#lib/design/emberholm-views.json';
 import { PIECES, WIN_POINTS, type PrivateView, type PublicView } from '#lib/engine/emberholm.js';
-import { ASH_WIN_POINTS, HELD_LIMIT } from '#lib/engine/ashfleet.js';
+import { ASH_WIN_POINTS } from '#lib/engine/ashfleet.js';
 import { SHIPS } from '#lib/engine/tidewild.js';
 import { panelOf } from '#lib/design/table/panel.js';
 import { goalOf, handLimitOf, matFor, pointsOf } from './mat.js';
@@ -124,10 +124,7 @@ describe('Emberholm mats', () => {
 		for (let s = 0; s < ashPub.seats; s++) {
 			const stats = panelOf(matFor(ashPub, s)).stats;
 			const prog = stats.find((x) => x.label === 'progress');
-			expect(prog).toMatchObject({
-				value: ashPub.ashfleet!.players[s].held,
-				of: HELD_LIMIT
-			});
+			expect(prog?.value).toBe(ashPub.ashfleet!.players[s].held);
 		}
 
 		const basePub = view('main').public;

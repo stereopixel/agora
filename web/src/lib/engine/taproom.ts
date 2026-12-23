@@ -69,6 +69,22 @@ export interface PlayerView {
 	deck: number;
 	discard: number;
 	score: number | null;
+	/** Points so far, by kind of card (T11.2): every card gained or lost is public. */
+	worth: Worth;
+}
+
+export interface Worth {
+	nobles: number;
+	guests: number;
+	/** Tavern cards. */
+	staff: number;
+}
+
+/** One evening, by seat: points as it closed, and what it brought in. */
+export interface Evening {
+	points: number[];
+	thalers: number[];
+	beer: number[];
 }
 
 export interface GuestView {
@@ -97,6 +113,8 @@ export interface PublicView {
 	ready: boolean[];
 	chosen: boolean[];
 	outcome: Place[] | null;
+	/** How the game went, once it is over (T11.2). */
+	tally: { worth: Worth[]; evenings: Evening[] } | null;
 }
 
 export interface PrivateView {

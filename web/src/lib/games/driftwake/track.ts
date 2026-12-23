@@ -5,7 +5,7 @@
 import type { TrackPhase } from '#lib/design/table/PhaseTrack.svelte';
 import type { PhaseName } from '#lib/engine/driftwake.js';
 
-export const TURN_STEPS = ['Plan', 'Terms', 'Fly', 'Buy', 'Claim'] as const;
+export const TURN_STEPS = ['Plan', 'Terms', 'Mission', 'Buy', 'Claim'] as const;
 
 /** Index of the active step in `TURN_STEPS`, or `-1` outside a turn. */
 export function phaseStep(phase: PhaseName): number {

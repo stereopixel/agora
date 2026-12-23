@@ -1,5 +1,6 @@
 <!--
-	An item's picture on a tile: a skin's own swatch (a painted set shows its preview), or a pack's
+	An item's picture on a tile: a skin's own swatch (a painted set shows its preview, with the theme
+	that comes with it laid over its corner), or a pack's
 	skins fanned out like a hand of cards.
 -->
 <script lang="ts">
@@ -11,7 +12,14 @@
 </script>
 
 {#if item.skin}
-	<SkinSwatch skin={item.skin} class="rounded-2xl {item.skin.art ? '' : 'item-art'} {klass}" />
+	<div class="relative {klass}">
+		<SkinSwatch skin={item.skin} class="size-full rounded-2xl {item.skin.art ? '' : 'item-art'}" />
+		{#each item.skins.slice(1) as s (s.id)}
+			<span class="absolute right-0 bottom-0 h-[38%] w-[46%]">
+				<SkinSwatch skin={s} class="item-art size-full" />
+			</span>
+		{/each}
+	</div>
 {:else}
 	<div class="relative {klass}" aria-hidden="true">
 		{#each fan as s, i (s.id)}
@@ -28,6 +36,6 @@
 
 <style>
 	:global(.item-art) {
-		box-shadow: 0 10px 24px color-mix(in srgb, var(--night) 40%, transparent);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 </style>

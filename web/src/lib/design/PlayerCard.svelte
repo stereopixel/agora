@@ -89,8 +89,8 @@
 
 <style>
 	.card {
-		border: 1px solid var(--line);
-		border-radius: 1rem;
+		border: 2px solid var(--rule);
+		border-radius: 0.5rem;
 		background: color-mix(in srgb, var(--c) 10%, var(--surface));
 		overflow: hidden;
 	}
@@ -113,8 +113,9 @@
 		flex-shrink: 0;
 		width: 2.4rem;
 		height: 2.4rem;
-		border-radius: 50%;
-		background: var(--accent-soft);
-		color: var(--accent);
+		border: 2px solid var(--rule);
+		border-radius: 0.375rem;
+		background: var(--ochre-soft);
+		color: var(--ink);
 	}
 </style>

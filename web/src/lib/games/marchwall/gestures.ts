@@ -7,8 +7,6 @@ export interface Gestures {
 	zoom: (sx: number, sy: number, factor: number) => void;
 	/** A tap at a point of the field, in screen pixels from its top left. */
 	tap: (sx: number, sy: number) => void;
-	/** A right-click at a point (a long press is not one): the quick way to confirm. */
-	secondary?: (sx: number, sy: number) => void;
 }
 
 /** A press that moves this far is a drag. */
@@ -57,15 +55,6 @@ export function gestures(g: () => Gestures) {
 			const p = at(e);
 			g().zoom(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
 		};
-		const context = (e: MouseEvent) => {
-			const secondary = g().secondary;
-			if (!secondary) return;
-			e.preventDefault();
-			if (e.detail === 0 && e.button === 0) return;
-			const p = at(e);
-			secondary(p.x, p.y);
-		};
-		node.addEventListener('contextmenu', context);
 		node.addEventListener('pointerdown', press);
 		node.addEventListener('pointermove', drag);
 		node.addEventListener('pointerup', release);
@@ -77,7 +66,6 @@ export function gestures(g: () => Gestures) {
 			node.removeEventListener('pointerup', release);
 			node.removeEventListener('pointercancel', release);
 			node.removeEventListener('wheel', wheel);
-			node.removeEventListener('contextmenu', context);
 		};
 	};
 }

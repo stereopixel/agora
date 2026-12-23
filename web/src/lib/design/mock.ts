@@ -1,3 +1,8 @@
+import type {
+	Event as EhEvent,
+	PrivateView as EhPrivate,
+	PublicView as EhPublic
+} from '#lib/engine/emberholm.js';
 import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 import type { HistoryEntry } from '#lib/profile/history.js';
 /**
@@ -5,7 +10,7 @@ import type { HistoryEntry } from '#lib/profile/history.js';
  * without a network or an engine. Only the prototype imports this.
  */
 import type { Me } from '#lib/account/api.js';
-import { games, type GameId, type Snapshot, type Stage } from '#lib/engine/index.js';
+import { games, type GameId, type Snapshot } from '#lib/engine/index.js';
 import type { NetReport } from '#lib/net/diagnose.js';
 import type { RoomState } from '#lib/protocol/room.js';
 import type { Bundle } from '#lib/screens/shop/CoinBundles.svelte';
@@ -200,6 +205,8 @@ export async function quaysideRoom(state: QuaysideState): Promise<RoomState> {
 	};
 	return {
 		phase: 'playing',
+		awaiting: null,
+		paused: false,
 		code: 'K7QXM',
 		isHost: false,
 		epoch: 0,
@@ -242,11 +249,15 @@ export type EmberholmState =
 	| 'robber'
 	| 'finished'
 	| 'open'
+	| 'rich'
 	| 'taking'
 	| 'large'
 	| 'second'
 	| 'ashMain'
 	| 'ashMaxGuards'
+	| 'ashRoll'
+	| 'rich'
+	| 'ashAway'
 	| 'ashNear'
 	| 'ashAnswer'
 	| 'ashSecond'
@@ -271,26 +282,41 @@ const LARGE_NAMES = [...NAMES, 'Dara', 'Emil'];
  * (`emberholm-views.json`, made by the engine:
  * `DUMP_VIEWS=1 cargo test -p game_emberholm --test sim design_views`).
  */
+/** A free corner to settle and your own settlements to raise, for the `rich` sample. */
+function richSpots(v: { public: unknown }) {
+	const { buildings } = v.public as { buildings: ({ owner: number; city: boolean } | null)[] };
+	return {
+		settlementCorners: [buildings.findIndex((b, c) => c > 20 && !b)],
+		cityCorners: buildings.flatMap((b, c) => (b?.owner === 0 && !b.city ? [c] : []))
+	};
+}
+
 export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 	const views = (await import('./emberholm-views.json')).default as unknown as Record<
-		Exclude<EmberholmState, 'open' | 'taking' | 'ashCity' | 'ashMaxGuards' | 'ashHeld' | 'ashLost'>,
+		Exclude<
+			EmberholmState,
+			'open' | 'taking' | 'ashCity' | 'ashMaxGuards' | 'ashRoll' | 'ashAway' | 'ashHeld' | 'ashLost'
+		>,
 		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
 	>;
 	const rs = await quaysideRoom('trading');
 	let v =
 		views[
-			state === 'open'
+			state === 'open' || state === 'rich'
 				? 'main'
 				: state === 'taking'
 					? 'offer'
-					: state === 'ashCity' || state === 'ashMaxGuards'
+					: state === 'ashCity' ||
+						  state === 'ashMaxGuards' ||
+						  state === 'ashRoll' ||
+						  state === 'ashAway'
 						? 'ashMain'
 						: state === 'ashHeld' || state === 'ashLost'
 							? 'ashNear'
 							: state
 		];
 	const pub = v.public as { offers: unknown[]; current: number };
-	if (state === 'ashMaxGuards') {
+	if (state === 'ashMaxGuards' || state === 'ashRoll' || state === 'ashAway') {
 		// Showcase: all 6 guards (2 Militia, 2 Veterans, 2 Champions) + 4 progress cards in hand.
 		const fullPub = v.public as {
 			buildings: (unknown | null)[];
@@ -329,8 +355,26 @@ export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 				public: { ...fullPub, ashfleet: { ...fullPub.ashfleet, guards, players } },
 				private: { ...fullPriv, ashfleet: { ...fullPriv.ashfleet, held } }
 			};
+			// your roll to make with both hands over their limits; and another player's turn, when your
+			// guards can do nothing but can still be looked at
+			if (state === 'ashRoll')
+				v = {
+					...v,
+					public: { ...(v.public as object), phase: 'roll' },
+					private: {
+						...(v.private as object),
+						counts: [3, 2, 1, 2, 1, 0, 1, 0],
+						ashfleet: { ...fullPriv.ashfleet, held: [...held, { card: 905, kind: 'hoard' }] }
+					},
+					legal: [{ type: 'roll' }]
+				};
+			if (state === 'ashAway')
+				v = { ...v, public: { ...(v.public as object), current: 1 }, legal: [], waitingOn: [1] };
 		}
 	}
+	// rich enough for every kind of build: each mark in its own colour
+	if (state === 'rich')
+		v = { ...v, private: { ...(v.private as object), counts: [3, 3, 2, 3, 4], ...richSpots(v) } };
 	if (state === 'open')
 		// Your offer to anyone, which two players would take.
 		v = {
@@ -420,50 +464,115 @@ export async function emberholmRoom(state: EmberholmState): Promise<RoomState> {
 }
 
 /**
- * A roll and what it pays, for `/design`: your turn (`main`) just before and just after. With
- * `more`, a purchase and a bank trade follow, so several updates queue up. Made-up events.
+ * Something happening, for `/design`: the table (`main`) just before and just after, so the story
+ * plays. `produce`: your roll pays everyone; `news`: a purchase and a bank trade follow in the
+ * same update; `theft`: a 7 by another player, the robber moves and a card is stolen from you;
+ * `turn`: another player's cards change hands (a trade with you, a knight). Made-up events.
  */
-export async function emberholmProduction(
-	more = false
+export async function emberholmHappens(
+	what: 'produce' | 'news' | 'theft' | 'turn'
 ): Promise<{ before: RoomState; after: RoomState }> {
-	const before = await emberholmRoom('main');
-	type Pub = {
-		seq: number;
-		events: unknown[];
-		current: number;
-		buildings: ({ owner: number } | null)[];
-	};
-	const pub = before.snapshot!.public as Pub;
+	let before = await emberholmRoom('main');
 	const { MAPS } = await import('#lib/engine/emberholm.js');
-	// the first building of each seat is paid by a hex beside it
-	const paid = new Map<number, number>();
-	pub.buildings.forEach((b, c) => {
-		if (b && !paid.has(b.owner)) paid.set(b.owner, MAPS.standard.corners[c].hexes[0]);
-	});
-	const one = (good: number) => [0, 1, 2, 3, 4, 5, 6, 7].map((g) => (g === good ? 1 : 0));
-	const from = [...paid].map(([seat, hex]) => ({ seat, hex, counts: one(seat % 5) }));
-	const events = [
-		{ type: 'rolled', seat: pub.current, dice: [3, 5] },
-		{ type: 'produced', gains: from.map((y) => [y.seat, y.counts]), from },
-		...(more
-			? [
-					{ type: 'bought', seat: 1 },
-					{ type: 'banked', seat: 2, gave: one(0).map((n) => n * 4), got: 3 }
-				]
-			: [])
-	];
-	const now: Pub & { dice: number[] } = {
-		...pub,
-		dice: [3, 5],
+	const { transfersOf } = await import('#lib/games/emberholm/flow.js');
+	const pub = before.snapshot!.public as EhPublic;
+	const priv = before.snapshot!.private as EhPrivate;
+	const one = (good: number, n = 1) => [0, 1, 2, 3, 4, 5, 6, 7].map((g) => (g === good ? n : 0));
+	const other = (priv.seat + 1) % pub.seats;
+	if (what === 'theft' || what === 'turn')
+		before = {
+			...before,
+			snapshot: {
+				...before.snapshot!,
+				public: { ...pub, current: other },
+				legal: [],
+				waitingOn: [other]
+			}
+		};
+	const events: EhEvent[] = [];
+	let robber = pub.robber;
+	if (what === 'produce' || what === 'news') {
+		// every building beside a hex that shows the roll is paid, as the rules would
+		const good: Record<string, number> = {
+			forest: 0,
+			hills: 1,
+			pasture: 2,
+			fields: 3,
+			mountain: 4
+		};
+		const best = [...new Set(pub.tokens.filter((t): t is number => t !== null))]
+			.map((t) => ({ t, from: paid(t) }))
+			.sort((a, b) => b.from.length - a.from.length)[0];
+		function paid(token: number) {
+			return pub.buildings.flatMap((b, c) =>
+				b
+					? MAPS.standard.corners[c].hexes.flatMap((hex) =>
+							pub.tokens[hex] === token && hex !== pub.robber
+								? [{ hex, seat: b.owner, counts: one(good[pub.terrain[hex]], b.city ? 2 : 1) }]
+								: []
+						)
+					: []
+			);
+		}
+		const low = Math.max(1, best.t - 6);
+		events.push(
+			{ type: 'rolled', seat: pub.current, dice: [low, best.t - low] },
+			{ type: 'produced', gains: best.from.map((y) => [y.seat, y.counts]), from: best.from }
+		);
+		if (what === 'news')
+			events.push(
+				{ type: 'bought', seat: 1 },
+				{ type: 'banked', seat: 2, gave: one(0, 4), got: 3 }
+			);
+	} else if (what === 'theft') {
+		const mine = pub.buildings.findIndex((b) => b?.owner === priv.seat);
+		robber = MAPS.standard.corners[mine].hexes.find((h) => h !== pub.robber) ?? 0;
+		events.push(
+			{ type: 'rolled', seat: other, dice: [3, 4] },
+			{ type: 'robber', seat: other, hex: robber },
+			{ type: 'took', seat: other, from: priv.seat, got: true }
+		);
+	} else {
+		const give = priv.counts.findIndex((n) => n > 0);
+		events.push(
+			{ type: 'played', seat: other, dev: 'knight' },
+			{ type: 'traded', from: other, to: priv.seat, gave: one(4, 2), got: one(Math.max(0, give)) },
+			{ type: 'bought', seat: other }
+		);
+	}
+	const players = pub.players.map((p) => ({ ...p }));
+	const counts = [...priv.counts];
+	const stolen = priv.counts.findIndex((n) => n > 0);
+	for (const e of events)
+		for (const t of transfersOf(e, { before: [], after: [], named: Math.max(0, stolen) }))
+			for (const part of t.parts) {
+				const field = 'card' in part ? 'devs' : 'cards';
+				if (t.from !== null) players[t.from][field] -= part.n;
+				if (t.to !== null) players[t.to][field] += part.n;
+				if ('good' in part && t.to === priv.seat) counts[part.good] += part.n;
+				if ('good' in part && t.from === priv.seat) counts[part.good] -= part.n;
+			}
+	const rolled = events.find((e) => e.type === 'rolled');
+	const now: EhPublic = {
+		...(before.snapshot!.public as EhPublic),
+		players: players.map((p) => ({ ...p, cards: Math.max(0, p.cards) })),
+		robber,
+		...(rolled?.type === 'rolled' && { dice: rolled.dice, turn: pub.turn + 1 }),
 		seq: pub.seq + events.length,
 		events: [...pub.events, ...events].slice(-80)
 	};
-	return { before, after: { ...before, snapshot: { ...before.snapshot!, public: now } } };
+	return {
+		before,
+		after: {
+			...before,
+			snapshot: { ...before.snapshot!, public: now, private: { ...priv, counts } }
+		}
+	};
 }
 
 /**
  * The fleet landing, for `/design`: the table just before it (`ashNear`, guards up) and just after,
- * with the landing's events, so the table plays them (`LandingOverlay`, `Burning`). `ashHeld`: the
+ * with the landing's events, so the table tells them (`LandingOverlay`, `StoryMarks`). `ashHeld`: the
  * island holds and you take a Shield; `ashLost`: the fleet wins and both players with a city (and
  * no guard up) lose it. Made up from a real view (the engine's own landings are tested in Rust).
  */
@@ -475,6 +584,7 @@ export async function emberholmLanding(
 		seq: number;
 		events: unknown[];
 		current: number;
+		dice: [number, number] | null;
 		buildings: ({ owner: number; city: boolean } | null)[];
 		ashfleet: {
 			fleet: number;
@@ -509,6 +619,7 @@ export async function emberholmLanding(
 	const now: Pub = {
 		...was,
 		seq: pub.seq + events.length,
+		dice: [2, 4],
 		events: [...pub.events, ...events].slice(-80),
 		buildings: held
 			? pub.buildings
@@ -521,6 +632,86 @@ export async function emberholmLanding(
 		}
 	};
 	const at = (p: Pub): RoomState => ({ ...before, snapshot: { ...before.snapshot!, public: p } });
+	return { before: at(was), after: at(now) };
+}
+
+/**
+ * Pieces going up, for `/design`: a rival's turn told by the story. `build`: a road, a settlement,
+ * then a city. `ashGrow`: a city track up a level, a metropolis, a guard raised and one moved.
+ * Made up on a real view: the spots are free ones, not checked against the rules.
+ */
+export async function emberholmBuilds(
+	what: 'build' | 'ashGrow'
+): Promise<{ before: RoomState; after: RoomState }> {
+	const from = await emberholmRoom(what === 'build' ? 'main' : 'ashMain');
+	const pub = from.snapshot!.public as EhPublic;
+	const priv = from.snapshot!.private as EhPrivate;
+	const { MAPS, mapOf } = await import('#lib/engine/emberholm.js');
+	const map = MAPS[mapOf(pub)];
+	const other = (priv.seat + 1) % pub.seats;
+	const ash = pub.ashfleet;
+	const inland = map.corners
+		.filter((c) => c.hexes.length === 3 && !pub.buildings[c.index] && !ash?.guards[c.index])
+		.map((c) => c.index);
+	const buildings = [...pub.buildings];
+	const roads = [...pub.roads];
+	let events: EhEvent[];
+	let ashfleet = ash;
+	if (what === 'build') {
+		const side = roads.findIndex((r, i) => r === null && i > 20);
+		const city = buildings.findIndex((b) => b?.owner === other && !b.city);
+		roads[side] = other;
+		buildings[inland[0]] = { owner: other, city: false };
+		buildings[city] = { owner: other, city: true };
+		events = [
+			{ type: 'built', seat: other, piece: 'road', at: side },
+			{ type: 'banked', seat: other, gave: [4, 0, 0, 0, 0, 0, 0, 0], got: 3 },
+			{ type: 'built', seat: other, piece: 'settlement', at: inland[0] },
+			{ type: 'bought', seat: other },
+			{ type: 'built', seat: other, piece: 'city', at: city }
+		];
+	} else {
+		const at = buildings.findIndex((b) => b?.owner === other);
+		buildings[at] = { owner: other, city: true };
+		const guards = [...ash!.guards];
+		const guard = { owner: other, rank: 1, active: true };
+		guards[inland[1]] = { ...guard, active: false };
+		guards[inland[2]] = guard;
+		const levels = [...ash!.players[other].levels] as [number, number, number];
+		levels[0] = 4;
+		ashfleet = {
+			...ash!,
+			guards,
+			metropolises: [at, ash!.metropolises[1], ash!.metropolises[2]],
+			players: ash!.players.map((p, s) => (s === other ? { ...p, levels } : p))
+		};
+		events = [
+			{ type: 'ash', event: { type: 'improved', seat: other, track: 'trade', level: 4 } },
+			{ type: 'ash', event: { type: 'metropolis', seat: other, track: 'trade', at } },
+			{ type: 'ash', event: { type: 'raised', seat: other, at: inland[1] } },
+			{ type: 'ash', event: { type: 'moved', seat: other, from: inland[3], to: inland[2] } }
+		] as EhEvent[];
+	}
+	const turn = { legal: [], waitingOn: [other] };
+	const was = { ...pub, current: other };
+	if (what === 'ashGrow') {
+		const guards = [...ash!.guards];
+		guards[inland[3]] = { owner: other, rank: 1, active: true };
+		was.buildings = buildings;
+		was.ashfleet = { ...ash!, guards };
+	}
+	const now = {
+		...was,
+		buildings,
+		roads,
+		ashfleet,
+		seq: pub.seq + events.length,
+		events: [...pub.events, ...events].slice(-80)
+	};
+	const at = (p: unknown): RoomState => ({
+		...from,
+		snapshot: { ...from.snapshot!, public: p, ...turn }
+	});
 	return { before: at(was), after: at(now) };
 }
 
@@ -666,7 +857,7 @@ export const HISTORY: HistoryEntry[] = [
 export type MarchwallState = 'place' | 'closing' | 'deploy' | 'waiting' | 'finished';
 
 /**
- * Seat 0 at moments of real three-player games (`marchwall-views.json`, made by the engine:
+ * Seat 0 at moments of real games, three players (`four`: four) (`marchwall-views.json`, made by the engine:
  * `DUMP_VIEWS=1 cargo test -p game_marchwall --test sim design_views`).
  */
 export async function marchwallRoom(state: MarchwallState): Promise<RoomState> {
@@ -695,10 +886,21 @@ export async function marchwallRoom(state: MarchwallState): Promise<RoomState> {
 	};
 }
 
-export type TaproomState = 'draft' | 'plan' | 'serve' | 'waiting' | 'finished';
+export type TaproomState =
+	| 'bonus'
+	| 'draw'
+	| 'draft'
+	| 'plan'
+	| 'four'
+	| 'serve'
+	| 'spend'
+	| 'denied'
+	| 'waiting'
+	| 'free'
+	| 'finished';
 
 /**
- * Seat 0 at moments of real three-player games (`taproom-views.json`, made by the engine:
+ * Seat 0 at moments of real games, three players (`four`: four) (`taproom-views.json`, made by the engine:
  * `DUMP_VIEWS=1 cargo test -p game_taproom --test sim design_views`).
  */
 export async function taproomRoom(state: TaproomState): Promise<RoomState> {
@@ -708,10 +910,11 @@ export async function taproomRoom(state: TaproomState): Promise<RoomState> {
 	>;
 	const rs = await quaysideRoom('trading');
 	const v = views[state];
+	const seats = (v.public as { players: unknown[] }).players.length;
 	return {
 		...rs,
-		room: { ...rs.room!, game: 'taproom', seats: 3, config: {} },
-		players: rs.players.slice(0, 3),
+		room: { ...rs.room!, game: 'taproom', seats, config: {} },
+		players: rs.players.slice(0, seats),
 		snapshot: {
 			...rs.snapshot!,
 			stage:

@@ -237,8 +237,16 @@ export function describeDraft(a: Action, ctx: DraftContext): Description {
 			],
 			{ glades: [g], battle: { glade: g, defender } }
 		);
-	const moveLine = (m: Move) =>
-		`Move ${m.count} of the ${plural(warriors(faction, m.from), 'warrior')} in ${glade(m.from)} to ${glade(m.to)}.`;
+	const moveLine = (m: Move) => {
+		const there = warriors(faction, m.from);
+		const who =
+			there === 1
+				? 'the one warrior'
+				: m.count === there
+					? `all ${there} warriors`
+					: `${m.count} of the ${plural(there, 'warrior')}`;
+		return `Move ${who} in ${glade(m.from)} to ${glade(m.to)}.`;
+	};
 	const edict = (s: EdictSlot) =>
 		`Edict ${COLUMN_NAME[s.column]}: ${s.card === null ? 'a Steward' : cardName(s.card, pub.edict.flatMap((c) => c.cards).find((c) => c.card === s.card)?.face ?? null)}.`;
 	/** What stirring leaves toward an uprising in that glade (R8.4.1.II). */

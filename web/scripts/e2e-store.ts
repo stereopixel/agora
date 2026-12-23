@@ -1,18 +1,16 @@
 // End to end for looks, accounts, purchases and badges, relayed through TURN only.
 //
-// The real API (server/, on the agora_test database) and real Chrome browsers, 4 seats at Quayside
+// The real API (server/, on the agora_test database) and real Chrome browsers, 4 seats at Marchwall
 // with `relayOnly` on, so every connection goes through coturn with /api/turn's credentials.
 //
 // Sales open (default, STORE=true on the API and in /config.js):
 //   1. a player signs in with the code emailed to them (read from the API's log),
-//   2. a signed Polar `order.paid` webhook buys them a *pack*,
-//   3. they pick the pack's card back and table in the lobby; a guest forces the same paid back
-//      without owning it,
-//   4. every browser must show the buyer's back and table, and the guest's default back.
-//
+//   2. a signed Polar `order.paid` webhook buys them Low poly, which unlocks its tiles and its theme,
+//   3. they wear only the theme (Facet) and keep the free tiles; a guest forces tiles they don't own,
+//   4. every browser must show the bought theme over the free tiles, and never the forced ones.
 // Sales closed (`--closed`, STORE=false everywhere):
 //   1. /store, /account and the API's account routes don't exist (404),
-//   2. the creator picks a free table and a guest a free back in the lobby picker,
+//   2. the lobby picker offers only the free tiles and theme,
 //   3. every browser shows them, and nothing about buying appears.
 //
 // Needs: `just db` (Postgres, migrated) and `just turn` (the dev relay), then from web/:
@@ -83,19 +81,20 @@ interface State {
 	looks: string[][];
 }
 
-/** What a page shows: the table's colour and each opponent's card back colour, computed. */
+/** What a page shows: the tile sets its board draws from, and whether it wears the Facet theme. */
+const FACET_BG = '#eef3f7';
 const shows = (p: Page) =>
-	p.evaluate(() => {
-		const surface = document.querySelector('.table-surface');
-		const backs: Record<number, string> = {};
-		for (const el of document.querySelectorAll<HTMLElement>('.mini-fan[data-seat]'))
-			backs[Number(el.dataset.seat)] = getComputedStyle(el).getPropertyValue('--back-a').trim();
-		return {
-			table: surface ? getComputedStyle(surface).getPropertyValue('--table').trim() : null,
-			backs,
-			text: document.body.innerText
-		};
-	});
+	p.evaluate((facet) => {
+		const board = document.querySelector('[data-board]');
+		const tiles = new Set<string>();
+		for (const img of board?.querySelectorAll('img, image') ?? []) {
+			const src = img.getAttribute('src') ?? img.getAttribute('href') ?? '';
+			const set = /marchwall\/(storybook|lowpoly|steampunk)\//.exec(src);
+			if (set) tiles.add(set[1]);
+		}
+		const worn = board?.closest('[style*="--bg"]')?.getAttribute('style') ?? '';
+		return { tiles: [...tiles], facet: worn.includes(facet), text: document.body.innerText };
+	}, FACET_BG);
 
 await run(
 	async () => {
@@ -138,7 +137,7 @@ await run(
 			const page = await newPage(ctx, config);
 			if (look)
 				await page.evaluateOnNewDocument(
-					(v) => localStorage.setItem('agora.look.quayside', v),
+					(v) => localStorage.setItem('agora.look.marchwall', v),
 					JSON.stringify(look)
 				);
 			await page.goto(url);
@@ -151,8 +150,8 @@ await run(
 		let buyer: Page;
 		/** Per seat, the look each guest brings (set in its browser before it opens the table). */
 		let guestLooks: (unknown | undefined)[];
-		/** What every browser must show: the table colour, and seat → card back colour. */
-		let want: { table: string; backs: Record<number, string> };
+		/** What every browser must show. */
+		const want = { tiles: 'storybook', facet: !CLOSED };
 
 		if (CLOSED) {
 			// 1. Nothing about sales exists.
@@ -173,9 +172,11 @@ await run(
 			if (/\b(store|buy|sign in)\b/i.test(home)) throw new Error('the home page mentions buying');
 			await probe.close();
 			log('/store, /account and the account API are 404; the home page never mentions buying');
-			buyer = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall`);
+			buyer = await open(
+				contexts[0],
+				`${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall&seats=4`
+			);
 			guestLooks = [undefined, undefined, undefined, undefined];
-			want = { table: '', backs: {} };
 		} else {
 			// 1. Sign in with an emailed code.
 			const email = `e2e-${randomBytes(4).toString('hex')}@example.test`;
@@ -218,10 +219,9 @@ await run(
 				buyer.evaluate(() => document.body.innerText.includes('Low poly'))
 			);
 			log('order.paid applied; the account owns Marchwall Low poly');
-			await buyer.goto(`${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall`);
+			await buyer.goto(`${ORIGIN}/room?code=${CODE}&host=1&bot=1&game=marchwall&seats=4`);
 			// Seat 3 forces Steampunk without owning it.
 			guestLooks = [undefined, undefined, undefined, { style: 'marchwall-steampunk' }];
-			want = { table: '', backs: {} };
 		}
 
 		// 3. The creator picks in the lobby's look picker.
@@ -230,7 +230,7 @@ await run(
 		const pick = async (p: Page, name: string) => {
 			const clicked = await p.evaluate((n) => {
 				const b = [...document.querySelectorAll('dialog button')].find((x) =>
-					x.textContent?.trim().startsWith(n)
+					x.textContent?.includes(n)
 				) as HTMLButtonElement | undefined;
 				b?.click();
 				return !!b;
@@ -249,13 +249,15 @@ await run(
 		if (CLOSED) {
 			await pick(buyer, 'Storybook');
 			const offered = await buyer.evaluate(() => document.querySelector('dialog')!.innerText);
-			if (/Low poly|Steampunk|More looks/.test(offered))
+			if (/Low poly|Steampunk|Facet|Brass|More looks/.test(offered))
 				throw new Error('the picker offers paid skins with sales closed');
 		} else {
-			await pick(buyer, 'Low poly');
+			await pick(buyer, 'Facet');
 		}
 		await buyer.keyboard.press('Escape');
-		log(`creator picked ${CLOSED ? 'the free Storybook style' : 'the paid Low poly style'}`);
+		log(
+			`creator picked ${CLOSED ? 'the free Storybook style' : 'the paid Facet theme, keeping the free tiles'}`
+		);
 
 		for (let i = 1; i < 4; i++) {
 			pages.push(await open(contexts[i], `${ORIGIN}/room?code=${CODE}&bot=1`, guestLooks[i]));
@@ -285,11 +287,9 @@ await run(
 		await until(
 			'every browser shows the looks',
 			async () => {
-				for (const [i, p] of pages.entries()) {
+				for (const p of pages) {
 					const s = await shows(p);
-					if (s.table !== want.table) return false;
-					for (const [seat, colour] of Object.entries(want.backs))
-						if (Number(seat) !== i && s.backs[Number(seat)] !== colour) return false;
+					if (s.tiles.join() !== want.tiles || s.facet !== want.facet) return false;
 					if (CLOSED && /\b(store|buy)\b/i.test(s.text))
 						throw new Error('the table mentions buying');
 				}
@@ -303,8 +303,8 @@ await run(
 		});
 		log(
 			CLOSED
-				? 'every browser shows the creator’s free table and the guest’s free back'
-				: 'every browser shows the bought back and table; the forced paid back shows the default'
+				? 'every browser shows the free tiles and theme'
+				: 'every browser shows the bought theme over the free tiles; the forced tiles never show'
 		);
 		await until('play goes on through the relay', async () =>
 			(await Promise.all(pages.map(state))).every((s) => (s?.snapshot?.logLen ?? 0) > 30)

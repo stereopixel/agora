@@ -15,7 +15,7 @@ use board::{Board, Feature, FeatureKind, Grid, Placed, placements};
 use serde::{Deserialize, Serialize};
 
 pub use tiles::{LAYOUTS, START};
-pub use view::{Closing, FeatureView, Member, Preview, PrivateView, PublicView};
+pub use view::{Closing, Earned, FeatureView, Member, Preview, PrivateView, PublicView, Tally};
 
 /// Tiles in the box: the start tile and 71 land tiles (R1.3).
 pub const TILE_COUNT: usize = 72;
@@ -200,6 +200,9 @@ pub struct Marchwall {
     /// Events logged ever: `events` keeps only the latest.
     seq: u32,
     outcome: Option<Standings>,
+    /// R10.4: how the game went. Kept outside the state both sides sign: it follows from the log.
+    #[serde(skip)]
+    tally: Tally,
 }
 
 impl Marchwall {
@@ -323,6 +326,7 @@ impl Marchwall {
             }
             self.score(&f, points, seats, returned, false);
         }
+        self.tally.turns.push(self.scores.clone());
         self.turn = (self.turn + 1) % self.seats;
         self.draw(ctx)
     }
@@ -338,6 +342,13 @@ impl Marchwall {
     ) {
         for &s in &seats {
             self.scores[s as usize] += points;
+            let from = &mut self.tally.from[s as usize];
+            match f.kind {
+                FeatureKind::Road => from.road += points,
+                FeatureKind::Town => from.town += points,
+                FeatureKind::Priory => from.priory += points,
+                FeatureKind::Field => from.field += points,
+            }
         }
         let members = view::members(f);
         self.log(Event::Scored { feature: f.kind, members, points, seats, returned, last });
@@ -350,6 +361,7 @@ impl Marchwall {
         for (f, points, seats) in owed {
             self.score(&f, points, seats, Vec::new(), true);
         }
+        self.tally.turns.push(self.scores.clone());
         let scores = (0..self.seats).map(|s| (s, i64::from(self.scores[s as usize])));
         self.outcome = Some(Standings::highest_wins(scores));
         self.log(Event::Finished);
@@ -396,6 +408,7 @@ impl Game for Marchwall {
             events: Vec::new(),
             seq: 0,
             outcome: None,
+            tally: Tally { turns: Vec::new(), from: vec![Earned::default(); seats as usize] },
         })
     }
 

@@ -3,7 +3,7 @@
 	import type { PublicView } from '#lib/engine/briarwood.js';
 	import { RULES, WORKS, WORKS_NAME } from '../data.js';
 	import type { Guide } from '../faction.js';
-	import { GLYPHS } from '../mat.js';
+	import { bwPic } from '../symbols.js';
 	import Space from './Space.svelte';
 	import TurnGuide from './TurnGuide.svelte';
 
@@ -20,9 +20,7 @@
 			<ol class="six">
 				{#each RULES.worksCost as cost, i (i)}
 					<li class="flex items-center justify-center gap-0.5 font-bold tabular-nums">
-						<svg viewBox={GLYPHS.timber.viewBox} class="size-4" aria-hidden="true">
-							<path d={GLYPHS.timber.d} fill="none" stroke="currentColor" stroke-width="2.4" />
-						</svg>
+						<img src={bwPic('timber')} alt="" class="size-4 object-contain" draggable="false" />
 						{cost}
 					</li>
 				{/each}

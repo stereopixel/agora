@@ -1,13 +1,11 @@
 <!--
-	Live table setup card inside the lobby: the host edits player count, options, expansions,
-	scenarios, and room access (private/password, lock); guests see a crisp read-only summary of
-	the active rules.
+	How the table is set up: the host picks players, options, expansions and scenarios; guests read
+	the rules in force.
 -->
 <script lang="ts">
 	import Icon from '#lib/design/Icon.svelte';
 	import ModeTag from '#lib/design/ModeTag.svelte';
 	import Segmented from '#lib/design/Segmented.svelte';
-	import Switch from '#lib/design/Switch.svelte';
 	import {
 		choicesWith,
 		choiceOf,
@@ -22,8 +20,6 @@
 		type GameOption,
 		type OptionValue
 	} from '#lib/engine/index.js';
-	import { makePassword } from '#lib/net/room-code.js';
-	import { MAX_PASSWORD } from '#lib/protocol/messages.js';
 
 	interface Props {
 		info: GameInfo;
@@ -33,15 +29,7 @@
 		practice?: boolean;
 		/** Seated human players: seats cannot shrink below this count. */
 		humanCount?: number;
-		/** Online table privacy & lock (host only). */
-		isPrivate?: boolean;
-		password?: string | null;
-		locked?: boolean;
-		rulesUrl?: string;
-		onRules?: () => void;
 		onConfigure?: (next: { seats?: number; config?: Record<string, unknown> }) => void;
-		onPassword?: (password: string | null) => void;
-		onLock?: (on: boolean) => void;
 	}
 	let {
 		info,
@@ -50,14 +38,7 @@
 		isHost,
 		practice = false,
 		humanCount = 1,
-		isPrivate = false,
-		password = null,
-		locked = false,
-		rulesUrl,
-		onRules,
-		onConfigure,
-		onPassword,
-		onLock
+		onConfigure
 	}: Props = $props();
 
 	const expansions = $derived(info.expansions ?? []);
@@ -79,10 +60,6 @@
 
 	/** Tracks whether a scenario picker with many choices (e.g. Tidewild) is expanded. */
 	let openScenarios = $state<Record<string, boolean>>({});
-	let pwDraft = $state('');
-	$effect(() => {
-		pwDraft = password ?? '';
-	});
 
 	function cleanConfig(
 		nextConfig: Record<string, unknown>,
@@ -144,30 +121,18 @@
 		return active?.hint ?? o.help ?? null;
 	}
 
-	function togglePrivate(on: boolean) {
-		if (!on) {
-			onPassword?.(null);
-			return;
-		}
-		const next = pwDraft.trim() || makePassword();
-		pwDraft = next;
-		onPassword?.(next);
-	}
-
 	const hasAnyControls = $derived(
 		sizes.length > 0 || visibleOptions.length > 0 || expansions.length > 0
 	);
 </script>
 
-<section class="panel p-5 sm:p-6" aria-labelledby="setup-title">
+<section class="p-5" aria-labelledby="setup-title">
 	<div class="flex items-center justify-between gap-2">
-		<h2 id="setup-title" class="font-brand text-lg font-bold">
+		<h2 id="setup-title" class="font-brand text-xl font-extrabold">
 			{isHost ? 'Table setup' : 'Table rules'}
 		</h2>
 		{#if !isHost}
-			<span class="rounded-full bg-surface-2 px-2.5 py-0.5 text-xs font-medium text-ink-soft">
-				Host controlled
-			</span>
+			<span class="text-sm text-ink-soft">The host picks these</span>
 		{/if}
 	</div>
 
@@ -175,8 +140,7 @@
 		<div class="mt-4 space-y-5">
 			{#if !hasAnyControls && practice}
 				<p class="text-sm leading-relaxed text-ink-soft">
-					{info.name} uses standard {seats}-player rules — no extra options needed. Ready whenever
-					you are.
+					{info.name} uses standard {seats}-player rules, with nothing to set.
 				</p>
 			{/if}
 
@@ -216,7 +180,7 @@
 						onchange={(i) => setOption(o, shown[i].value)}
 					/>
 					{#if hint}
-						<p class="mt-1.5 text-xs leading-relaxed text-ink-soft">{hint}</p>
+						<p class="mt-1.5 text-sm leading-relaxed text-ink-soft">{hint}</p>
 					{/if}
 				</div>
 			{/each}
@@ -224,7 +188,7 @@
 			{#if expansions.length}
 				<fieldset class="space-y-3">
 					<legend class="label mb-2 block">Expansions</legend>
-					<div class="grid gap-2.5">
+					<div class="grid items-start gap-3">
 						{#each expansions as x (x.id)}
 							{@const checked = activeIds.includes(x.id)}
 							{@const canUncheck =
@@ -262,7 +226,7 @@
 										</span>
 									{/if}
 								</span>
-								<span class="mt-1.5 block pl-6.5 text-xs leading-relaxed text-ink-soft">
+								<span class="mt-1.5 block pl-6.5 text-sm leading-relaxed text-ink-soft">
 									{x.blurb}
 								</span>
 							</label>
@@ -271,7 +235,7 @@
 								{@const picked =
 									choiceOf(x, config) ?? choicesWith(x, activeIds)[0] ?? x.choices[0]}
 								{@const expanded = !!openScenarios[x.id]}
-								<div class="rounded-xl border border-line bg-surface-2/60 p-3">
+								<div class="rounded-lg border-2 border-line-strong bg-surface-2 p-3">
 									<div class="flex items-center justify-between gap-2">
 										<div class="min-w-0">
 											<span class="text-xs font-medium text-ink-soft">{x.name} scenario</span>
@@ -291,7 +255,7 @@
 											{expanded ? 'Done' : 'Change'}
 										</button>
 									</div>
-									<p class="mt-1 text-xs leading-relaxed text-ink-soft">{picked.blurb}</p>
+									<p class="mt-1 text-sm leading-relaxed text-ink-soft">{picked.blurb}</p>
 
 									{#if expanded}
 										<div
@@ -314,14 +278,14 @@
 													<span class="flex items-center justify-between gap-1.5">
 														<span class="font-semibold text-ink">{c.name}</span>
 														{#if why}
-															<span class="text-[0.7rem] text-ink-soft">{why}</span>
+															<span class="text-xs text-ink-soft">{why}</span>
 														{:else if c.tag}
-															<span class="text-[0.7rem] font-medium text-ink-soft">
+															<span class="text-xs font-medium text-ink-soft">
 																{c.tag(activeIds)}
 															</span>
 														{/if}
 													</span>
-													<span class="mt-0.5 block text-xs leading-snug text-ink-soft">
+													<span class="mt-0.5 block text-sm leading-snug text-ink-soft">
 														{c.blurb}
 													</span>
 												</button>
@@ -334,76 +298,11 @@
 					</div>
 				</fieldset>
 			{/if}
-
-			{#if !practice && (onPassword || onLock)}
-				<div class="space-y-2 border-t border-line pt-4">
-					<span class="label block">Room access</span>
-					{#if onPassword}
-						<div>
-							<Switch
-								checked={isPrivate}
-								label="Private table"
-								hint="Require a password for newcomers joining with just the code."
-								onchange={togglePrivate}
-							/>
-							{#if isPrivate}
-								<div class="mt-2.5 flex items-center gap-2">
-									<label class="sr-only" for="lobby-password">Table password</label>
-									<input
-										id="lobby-password"
-										class="field h-11 flex-1 font-mono text-sm"
-										maxlength={MAX_PASSWORD}
-										autocomplete="off"
-										spellcheck="false"
-										bind:value={pwDraft}
-										onblur={() => {
-											const clean = pwDraft.trim();
-											if (clean) onPassword?.(clean);
-											else pwDraft = password ?? '';
-										}}
-										onkeydown={(e) => {
-											if (e.key === 'Enter') {
-												e.preventDefault();
-												const clean = pwDraft.trim();
-												if (clean) onPassword?.(clean);
-											}
-										}}
-									/>
-									<button
-										type="button"
-										class="btn-secondary btn-sm h-11 shrink-0"
-										onclick={() => {
-											const next = makePassword();
-											pwDraft = next;
-											onPassword?.(next);
-										}}
-									>
-										<Icon name="refresh" size={16} /> New
-									</button>
-								</div>
-								<p class="mt-1.5 text-xs text-ink-soft">
-									Invite links and QR codes include the password automatically.
-								</p>
-							{/if}
-						</div>
-					{/if}
-					{#if onLock}
-						<Switch
-							checked={locked}
-							label="Lock table"
-							hint="Pause new arrivals. Players already seated can still reconnect."
-							onchange={onLock}
-						/>
-					{/if}
-				</div>
-			{/if}
 		</div>
 	{:else}
 		<!-- Guest read-only rules summary -->
 		<div class="mt-4 space-y-4">
-			<p class="text-[0.9375rem] leading-relaxed text-ink-soft">{info.blurb}</p>
-
-			<dl class="divide-y divide-line rounded-xl border border-line bg-surface-2/40 text-sm">
+			<dl class="divide-y-2 divide-line rounded-lg border-2 border-line-strong">
 				<div class="flex items-center justify-between gap-3 px-3.5 py-2.5">
 					<dt class="text-ink-soft">Players</dt>
 					<dd class="font-semibold text-ink">{seats}</dd>
@@ -433,16 +332,6 @@
 					</div>
 				</div>
 			{/if}
-
-			{#if onRules}
-				<button type="button" class="btn-secondary w-full" onclick={onRules}>
-					<Icon name="book" size={18} /> How to play {info.name}
-				</button>
-			{:else if rulesUrl}
-				<a href={rulesUrl} target="_blank" rel="noopener" class="btn-secondary w-full">
-					<Icon name="book" size={18} /> How to play {info.name}
-				</a>
-			{/if}
 		</div>
 	{/if}
 </section>
@@ -451,8 +340,8 @@
 	.exp-card {
 		display: block;
 		cursor: pointer;
-		border-radius: 0.875rem;
-		border: 1px solid var(--line);
+		border-radius: 0.5rem;
+		border: 2px solid var(--line-strong);
 		background: var(--surface);
 		padding: 0.75rem 0.9rem;
 		transition:
@@ -460,11 +349,12 @@
 			box-shadow 0.15s;
 	}
 	.exp-card:hover:not(.locked) {
-		border-color: var(--line-strong);
+		border-color: var(--rule);
 	}
 	.exp-card.on {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 1px var(--accent);
+		border-color: var(--rule);
+		background: var(--ochre-soft);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 	.exp-card.locked {
 		cursor: not-allowed;
@@ -480,16 +370,16 @@
 		flex: none;
 		place-items: center;
 		border-radius: 0.35rem;
-		border: 1.5px solid var(--line-strong);
+		border: 2px solid var(--line-strong);
 		color: transparent;
 		transition:
 			background 0.15s,
 			border-color 0.15s;
 	}
 	.exp-card.on .box {
-		border-color: var(--accent);
-		background: var(--accent);
-		color: var(--accent-ink);
+		border-color: var(--rule);
+		background: var(--ink);
+		color: var(--bg);
 	}
 	.exp-pill {
 		border-radius: 999px;
@@ -506,8 +396,8 @@
 		min-height: 2.75rem;
 		width: 100%;
 		cursor: pointer;
-		border-radius: 0.75rem;
-		border: 1px solid var(--line);
+		border-radius: 0.5rem;
+		border: 2px solid var(--line-strong);
 		background: var(--surface);
 		padding: 0.6rem 0.75rem;
 		text-align: left;
@@ -516,11 +406,12 @@
 			box-shadow 0.15s;
 	}
 	.scenario-btn:hover:not(:disabled) {
-		border-color: var(--line-strong);
+		border-color: var(--rule);
 	}
 	.scenario-btn.on {
-		border-color: var(--accent);
-		box-shadow: 0 0 0 1px var(--accent);
+		border-color: var(--rule);
+		background: var(--ochre-soft);
+		box-shadow: 3px 3px 0 var(--shadow-ink);
 	}
 	.scenario-btn:disabled {
 		cursor: not-allowed;

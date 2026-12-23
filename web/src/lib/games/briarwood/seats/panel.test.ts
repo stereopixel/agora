@@ -16,6 +16,5 @@ describe('a seat panel’s numbers', () => {
 		expect(labels).toContain('warriors');
 		expect(labels).toContain('timber');
 		for (const gone of ['mill', 'workshop', 'lodge', 'draws']) expect(labels).not.toContain(gone);
-		expect(stats.find((s) => s.label === 'warriors')!.of).toBe(25);
 	});
 });

@@ -3,7 +3,7 @@
  * for each faction. Every sprite is painted (the `storybook` art set, the only one,
  * `art/kit/compose_briarwood.py`) and sized in art pixels from its `kit.json` entry.
  */
-import type { Faction } from '#lib/engine/briarwood.js';
+import type { Faction, Suit } from '#lib/engine/briarwood.js';
 import { artRoot, artVersion } from '#lib/skins/art.js';
 import { PxArt, type PxSprite } from '../pixel.js';
 import kit from '../../../../static/art/briarwood/storybook/kit.json';
@@ -43,3 +43,8 @@ export const ANIMAL: Record<Faction, string> = {
 
 /** A faction's portrait sprite id. */
 export const portraitOf = (f: Faction) => `head-${ANIMAL[f]}`;
+/** A suit's painted badge, and the painting on its cards. */
+export const suitPic = (suit: Suit) => ART.href(`suit-${suit}`);
+export const cardArt = (suit: Suit) => ART.href(`cardart-${suit}`);
+/** A card's corner mark: its item, or the emblem of what it is. */
+export const emblemPic = (id: string) => ART.href(id);

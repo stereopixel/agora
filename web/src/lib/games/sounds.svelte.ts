@@ -1,71 +1,36 @@
 /**
- * The sound wiring every table shares, so a game only says which sounds its events make
- * (`games/<g>/sounds.ts`). Call `useSounds` once while the table component initialises.
+ * The sound wiring every table shares. Call `useSounds` once while the table component initialises:
  *
- *  - loads the game's packs (and `ui`);
- *  - plays the shared "your turn" chime when the turn comes to you;
- *  - turns each new batch of events into cues with the game's `map` (the first view only sets
- *    where "new" starts, so a reload is silent), at most a few at once.
+ *  - it loads the game's packs (and `ui`);
+ *  - it plays the shared "your turn" chime when the turn comes to you, and notifies a player who
+ *    is away from an online table (notify/turn.svelte.ts).
  *
- * Events a game already shows as beats play their sounds with the beat instead (so sound and
- * animation line up); `map` covers the rest.
+ * What a move sounds like is the story's (`games/<g>/story.ts`), so sound and animation line up.
  */
 import { sfx } from '#lib/audio/browser.svelte.js';
-import { throttle, type Cue } from '#lib/audio/cue.js';
-import { since, type Eventful } from './beats.js';
+import type { Cue } from '#lib/audio/cue.js';
+import { turnEnded, turnStarted } from '#lib/notify/turn.svelte.js';
 
-export interface SoundOptions<E> {
+export interface SoundOptions {
 	/** Packs beyond the shared `ui` one. */
 	packs: string[];
+	/** The table shows that it waits on you: true only once the story is told. */
 	myTurn: () => boolean;
-	/** The latest public view (null before there is one). */
-	view: () => Eventful<E> | null;
-	/** Cues for events no beat covers, oldest first. Must use public information only. */
-	map: (events: E[]) => Cue[];
-	/** Optional game outcome standings; when they appear, plays `endCue(myRank)`. */
-	outcome?: () => readonly { seat: number; rank: number }[] | null | undefined;
-	/** This player's seat index (used with `outcome`). */
-	me?: () => number;
-	/** Maps the player's final rank to a victory/defeat cue. */
-	endCue?: (rank: number | undefined) => Cue;
 }
 
-export function useSounds<E>(o: SoundOptions<E>) {
+export function useSounds(o: SoundOptions) {
 	const player = sfx();
 	for (const pack of ['ui', ...o.packs]) void player.load(pack);
-
-	let seen = -1;
-	$effect(() => {
-		const v = o.view();
-		if (!v) return;
-		const first = seen < 0 || v.seq < seen;
-		const fresh = first ? [] : since(v, seen);
-		seen = v.seq;
-		if (fresh.length) player.playAll(throttle(o.map(fresh)));
-	});
 
 	let was: boolean | null = null;
 	$effect(() => {
 		const now = o.myTurn();
-		if (was === false && now) player.play({ id: 'ui.turn' });
+		if (was === false && now) {
+			player.play({ id: 'ui.turn' });
+			void turnStarted();
+		} else if (was && !now) void turnEnded();
 		was = now;
 	});
-
-	if (o.outcome && o.endCue) {
-		let ended = false;
-		const getOutcome = o.outcome;
-		const cueFor = o.endCue;
-		$effect(() => {
-			const out = getOutcome();
-			const done = !!out;
-			if (done && !ended) {
-				const me = o.me?.();
-				const rank = me === undefined ? undefined : out.find((p) => p.seat === me)?.rank;
-				player.play(cueFor(rank));
-			}
-			ended = done;
-		});
-	}
 }
 
 /** One-off sound from a handler (a tap, a confirm). */

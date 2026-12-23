@@ -1,9 +1,8 @@
 /**
  * Maps Emberholm (plus Ashfleet & Tidewild) mat stat/pile ids to their painted piece/card URLs
- * for `SeatPanel` via `panelOf(mat, undefined, piecePicFor(...))`.
+ * (a rival's card), and build rows to theirs.
  */
 import type { Dev, PublicView } from '#lib/engine/emberholm.js';
-import { artRoot } from '#lib/skins/art.js';
 import { paint } from './paint.js';
 
 /** Development card kind → painted card art filename. */
@@ -19,11 +18,10 @@ export const DEV_ART: Record<Dev, string> = {
 const GOAL_PIECE = { weavers: 'loom', kin: 'kin', works: 'works-5', keeps: 'keep' } as const;
 
 export function piecePicFor(
-	art: string | undefined,
+	root: string,
 	pub: PublicView | null | undefined,
 	seat: number
 ): (id: string) => string | undefined {
-	const root = artRoot('emberholm', art);
 	const goal = pub?.tidewild?.goal?.goal;
 	return (id: string) => {
 		if (id === 'settlement' || id === 'city' || id === 'road') return paint.piece(root, id, seat);
@@ -40,4 +38,29 @@ export function piecePicFor(
 		if (id === 'goal' && goal) return paint.part(root, GOAL_PIECE[goal]);
 		return undefined;
 	};
+}
+
+/** The painted piece a build row shows; sailing a ship shows the ship, raids and stages their spot. */
+export function buildPic(root: string, id: string, seat: number): string | null {
+	switch (id) {
+		case 'road':
+		case 'settlement':
+		case 'city':
+		case 'ship':
+			return paint.piece(root, id, seat);
+		case 'sail':
+			return paint.piece(root, 'ship', seat);
+		case 'guard':
+			return paint.piece(root, 'militia', seat);
+		case 'palisade':
+			return paint.part(root, 'palisade');
+		case 'card':
+			return paint.card(root, 'back');
+		case 'stage':
+			return paint.part(root, 'works-5');
+		case 'raid':
+			return paint.part(root, 'keep');
+		default:
+			return null;
+	}
 }

@@ -59,21 +59,21 @@
 		rotate: 6deg;
 	}
 	.sea-dice {
-		--die-size: 1.7rem;
+		--die-size: 1.5rem;
 		display: flex;
-		width: 8.5rem;
-		height: 4rem;
+		width: 7.25rem;
+		height: 3.5rem;
 		flex-direction: column;
 		justify-content: center;
 		gap: 0.2rem;
 		border-radius: 0.75rem;
 		background: var(--surface);
-		padding-inline: 0.6rem;
+		padding-inline: 0.5rem;
 		color: var(--ink);
 		box-shadow: var(--shadow-float);
 	}
 	.sea-dice.ash {
-		width: 10.5rem;
+		width: 9.5rem;
 	}
 	.sea-dice.large {
 		--die-size: 2.6rem;

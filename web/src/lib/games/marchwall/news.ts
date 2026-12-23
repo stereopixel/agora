@@ -2,77 +2,69 @@
  * The words for what happened, read from the public events: the log, and the updates players may
  * keep until they dismiss them (`prefs.keepNews`). Pure.
  */
-import { LAYOUTS, type Event } from '#lib/engine/marchwall.js';
+import { seatVar } from '#lib/design/table/seats.js';
+import type { Event } from '#lib/engine/marchwall.js';
 import type { NewsItem } from '../news.js';
+import { capital, KIND_NAME, names, plural } from './features.js';
 import { pieceName } from './geometry.js';
-import { KIND_NAME } from './table.logic.js';
 
-export interface NewsCtx {
-	who: (seat: number) => string;
-}
-
+type Who = (seat: number) => string;
 type Scored = Extract<Event, { kind: 'scored' }>;
 
-const tilesOf = (e: Scored) => new Set(e.members.map((m) => m.tile)).size;
-const names = (seats: number[], c: NewsCtx) => seats.map(c.who).join(' and ');
-
 /** One scoring in words. */
-export function scoreLine(e: Scored, c: NewsCtx): string {
-	const n = tilesOf(e);
+export function scoreLine(e: Scored, who: Who): string {
+	const n = new Set(e.members.map((m) => m.tile)).size;
 	const what =
-		e.feature === 'priory'
-			? 'a priory'
-			: `a ${KIND_NAME[e.feature]} of ${n} tile${n === 1 ? '' : 's'}`;
-	const when = e.last ? 'At the end, ' : '';
-	if (!e.seats.length) {
-		return e.last ? `At the end, ${what} scored for no one.` : `${what} closed with no one on it.`;
-	}
-	const each = e.seats.length > 1 ? ' each' : '';
-	return `${when}${names(e.seats, c)} scored ${e.points}${each} for ${what}.`;
+		e.feature === 'priory' ? 'a priory' : `a ${KIND_NAME[e.feature]} of ${plural(n, 'tile')}`;
+	if (!e.seats.length)
+		return e.last
+			? `${capital(what)} paid no one.`
+			: `${capital(what)} finished with no one on it.`;
+	return `${capital(names(e.seats, who))} scored ${e.points}${e.seats.length > 1 ? ' each' : ''} for ${what}.`;
 }
 
-/** One log line for an event; null for those with nothing to say. */
-export function logLine(e: Event, c: NewsCtx): string | null {
+/** The log's events: each turn headed by who played it, the final count under its own. */
+export type LogEntry = { type: 'turn'; seat: number } | { type: 'did'; event: Event };
+
+export function logEntries(events: readonly Event[]): LogEntry[] {
+	const out: LogEntry[] = [];
+	let open: number | null = null;
+	for (const event of events) {
+		if ((event.kind === 'placed' || event.kind === 'discarded') && open !== event.seat) {
+			open = event.seat;
+			out.push({ type: 'turn', seat: event.seat });
+		}
+		out.push({ type: 'did', event });
+	}
+	return out;
+}
+
+/** One log line under its turn's heading. */
+export function logLine(e: Event, who: Who): string {
 	switch (e.kind) {
 		case 'placed':
-			return `${c.who(e.seat)} laid a tile.`;
+			return 'Laid a tile.';
 		case 'discarded':
-			return `${c.who(e.seat)} drew a tile that fits nowhere (${LAYOUTS[e.tile].id.replaceAll('-', ' ')}); it went back in the box.`;
+			return 'Drew a tile that fits nowhere; it went back in the box.';
 		case 'deployed':
-			return `${c.who(e.seat)} sent a ${pieceName(e.piece)} out.`;
+			return `Sent a ${pieceName(e.piece)}.`;
 		case 'scored':
-			return scoreLine(e, c);
+			return scoreLine(e, who);
 		case 'finished':
-			return 'The tiles are used up: the game is over.';
+			return 'The tiles ran out: the game is over.';
 	}
 }
 
 /** What a seat may keep: a scoring that paid someone. */
-export function newsItem(e: Event, c: NewsCtx): NewsItem | null {
+export function newsItem(e: Event, who: Who): NewsItem | null {
 	if (e.kind !== 'scored' || !e.seats.length) return null;
-	const text = `${e.points} ${e.points === 1 ? 'point' : 'points'}`;
+	const text = plural(e.points, 'point');
 	return {
-		title: `${e.feature[0].toUpperCase()}${e.feature.slice(1)} scored`,
+		title: `${capital(KIND_NAME[e.feature])} scored`,
 		lines: e.seats.map((seat) => ({
 			seat,
-			who: c.who(seat),
-			parts: [{ n: e.points, color: `var(--seat-${seat})`, text, label: text }]
+			who: who(seat),
+			parts: [{ n: e.points, color: seatVar(seat), text, label: text }]
 		}))
 	};
-}
-
-/** The last thing `seat` did, in a few words for its panel ("Scored 4 for a town"); null before. */
-export function lastDone(events: readonly Event[], seat: number): string | null {
-	for (let i = events.length - 1; i >= 0; i--) {
-		const e = events[i];
-		if (e.kind === 'scored' && e.seats.includes(seat)) {
-			const what = e.feature === 'priory' ? 'a priory' : `a ${KIND_NAME[e.feature]}`;
-			return `Scored ${e.points} for ${what}`;
-		}
-		if (!('seat' in e) || e.seat !== seat) continue;
-		if (e.kind === 'deployed') return `Sent a ${pieceName(e.piece)} out`;
-		if (e.kind === 'placed') return 'Laid a tile';
-		if (e.kind === 'discarded') return 'Drew a tile that fits nowhere';
-	}
-	return null;
 }

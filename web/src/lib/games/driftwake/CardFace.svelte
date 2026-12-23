@@ -1,165 +1,68 @@
 <!--
-	A Driftwake card face (M16 Option A — Full-Art Cinema, powered by shared `ArtCard`):
-	full-bleed 2:3 painted artwork, floating glyph & Credits medallions, and centered large
-	typography over a smooth dark gradient scrim. `face` null shows the painted card back.
+	A Driftwake action or crew card on the shared `GameCard`. `picture` is the painting alone, where
+	its name stands beside it; `brief` its painting and name, for a card already played.
 -->
 <script lang="ts">
-	import ArtCard from '#lib/design/ArtCard.svelte';
-	import CardStrip from '#lib/design/CardStrip.svelte';
+	import GameCard from '#lib/design/GameCard.svelte';
+	import { useArt } from '#lib/skins/art.js';
 	import Glyph from './Glyph.svelte';
-	import { KIND_NAME, KIND_TEXT, crewOf, faceColor, kindOf, reqOfKind } from './data.js';
+	import { KIND_TEXT, crewOf, faceColor, faceName, kindOf, reqOfKind } from './data.js';
 	import { paint } from './paint.js';
 
 	interface Props {
+		/** Null: face down. */
 		face: number | null;
-		/** One line: the play area, the discard pile, a chooser. */
-		small?: boolean;
-		glow?: boolean;
+		/** What it costs: Credits, or Prestige for a hired crew card. */
+		price?: { credits?: number; prestige?: number } | null;
+		/** How many of it there are. */
+		n?: number;
+		picture?: boolean;
+		brief?: boolean;
+		on?: boolean;
+		lit?: boolean;
 		dim?: boolean;
-		selected?: boolean;
+		onclick?: () => void;
 	}
-	let { face, small = false, glow = false, dim = false, selected = false }: Props = $props();
+	let {
+		face,
+		price = null,
+		n = 1,
+		picture = false,
+		brief = false,
+		on = false,
+		lit = false,
+		dim = false,
+		onclick
+	}: Props = $props();
+	const art = useArt('driftwake');
 	const kind = $derived(face === null ? null : kindOf(face));
 	const crew = $derived(face === null ? null : crewOf(face));
 	const glyph = $derived(kind ? (reqOfKind(kind) ?? 'miss') : 'crew');
-	const name = $derived(kind ? KIND_NAME[kind] : (crew?.name ?? ''));
-	const color = $derived(face === null ? '' : faceColor(face));
-	const art = $derived(paint.face(face));
+	const full = $derived(!picture && !brief);
 </script>
 
-{#if face === null}
-	<ArtCard back={paint.cardBack()} tone="var(--dw-prestige)" />
-{:else if small}
-	<CardStrip {name} thumb={art} tone={color} {glow} {dim} {selected} class="w-full">
-		{#snippet lead()}
-			<span class="tone"><Glyph name={glyph} size={14} /></span>
-		{/snippet}
-	</CardStrip>
-{:else}
-	<div class="paper w-full" style:--tone={color}>
-		<ArtCard
-			{art}
-			artPos="50% 22%"
-			tone={color}
-			scrim="9 14 24"
-			{glow}
-			{dim}
-			{selected}
-			label={crew ? `${crew.name}, crew: ${crew.text}` : `${name}: ${kind ? KIND_TEXT[kind] : ''}`}
-		>
-			{#snippet topLeft()}
-				<span class="badge-glyph" aria-hidden="true">
-					<Glyph name={glyph} size={14} />
-				</span>
-			{/snippet}
-			{#snippet topRight()}
-				{#if crew}
-					<span class="cost num">
-						<img src={paint.credits()} alt="" class="cost-coin" />{crew.cost}
-					</span>
-				{/if}
-			{/snippet}
-			{#snippet footer()}
-				<p class="name">{name}</p>
-				{#if crew}
-					<p class="role">{crew.role}</p>
-					<p class="text">{crew.text}</p>
-				{:else if kind}
-					<p class="text">{KIND_TEXT[kind]}</p>
-				{/if}
-			{/snippet}
-		</ArtCard>
-	</div>
-{/if}
+{#snippet lead()}<Glyph name={glyph} size={16} />{/snippet}
+{#snippet cost()}
+	{#if price}
+		<img src={price.prestige ? paint.prestige(art()) : paint.credits(art())} alt="" />
+		{price.prestige || price.credits}
+	{:else}×{n}{/if}
+{/snippet}
 
-<style>
-	.badge-glyph {
-		display: grid;
-		place-items: center;
-		width: clamp(1.25rem, 15cqw, 2.5rem);
-		height: clamp(1.25rem, 15cqw, 2.5rem);
-		border-radius: clamp(0.38rem, 4cqw, 0.65rem);
-		background: var(--tone);
-		color: var(--dw-band-ink);
-		box-shadow:
-			0 2px 6px rgb(0 0 0 / 0.6),
-			inset 0 1px 0 rgb(255 255 255 / 0.3);
-	}
-	.badge-glyph :global(svg) {
-		width: clamp(12px, 9.5cqw, 22px);
-		height: clamp(12px, 9.5cqw, 22px);
-	}
-	.cost {
-		min-width: clamp(1.25rem, 16cqw, 2.6rem);
-		height: clamp(1.25rem, 15cqw, 2.35rem);
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		gap: clamp(0.16rem, 1.6cqw, 0.32rem);
-		padding: 0 clamp(0.32rem, 3.2cqw, 0.65rem);
-		border-radius: 999px;
-		font-size: clamp(0.72rem, 10cqw, 1.25rem);
-		font-weight: 800;
-		background: rgb(12 18 30 / 0.92);
-		color: var(--dw-band-ink);
-		border: 1.5px solid var(--dw-prestige);
-		box-shadow: 0 2px 6px rgb(0 0 0 / 0.65);
-	}
-	.cost-coin {
-		width: clamp(0.75rem, 9cqw, 1.3rem);
-		height: clamp(0.75rem, 9cqw, 1.3rem);
-		object-fit: contain;
-	}
-	.name {
-		margin: 0;
-		width: 100%;
-		font-size: clamp(0.68rem, 11cqw, 1.5rem);
-		font-weight: 800;
-		line-height: 1.1;
-		color: var(--dw-band-ink);
-		text-shadow: 0 1px 4px rgb(0 0 0 / 0.95);
-		text-wrap: balance;
-	}
-	.role {
-		margin: 0;
-		width: 100%;
-		font-size: clamp(0.52rem, 6.8cqw, 0.92rem);
-		font-weight: 700;
-		letter-spacing: 0.05em;
-		text-transform: uppercase;
-		line-height: 1.12;
-		color: color-mix(in srgb, var(--tone) 52%, var(--dw-band-ink));
-	}
-	.text {
-		margin: 0.1rem 0 0;
-		width: 100%;
-		font-size: clamp(0.5rem, 7.1cqw, 1.02rem);
-		line-height: 1.18;
-		color: rgb(238 242 248 / 0.94);
-	}
-	@container (max-width: 135px) {
-		.role {
-			display: none;
-		}
-	}
-	@container (max-width: 70px) {
-		.text {
-			display: none;
-		}
-		.name {
-			font-size: clamp(0.62rem, 16cqw, 0.82rem);
-		}
-		.badge-glyph {
-			width: 1.1rem;
-			height: 1.1rem;
-		}
-		.cost {
-			height: 1.1rem;
-			min-width: 1.1rem;
-			padding: 0 0.24rem;
-		}
-	}
-	.tone {
-		color: color-mix(in srgb, var(--tone) 82%, var(--dw-band-ink));
-	}
-</style>
+<GameCard
+	fill
+	art={face === null ? null : paint.face(face, art())}
+	back={face === null ? paint.cardBack(art()) : null}
+	name={face === null || picture ? '' : faceName(face)}
+	{lead}
+	cost={price || n > 1 ? cost : undefined}
+	kind={full ? (kind ? 'Action card' : 'Crew') : ''}
+	text={full ? (kind ? KIND_TEXT[kind] : (crew?.text ?? '')) : ''}
+	tone={face === null ? undefined : faceColor(face)}
+	many={n > 1}
+	label={face === null ? 'Face down' : `${faceName(face)}${n > 1 ? `, ${n} of them` : ''}`}
+	{on}
+	{lit}
+	{dim}
+	{onclick}
+/>

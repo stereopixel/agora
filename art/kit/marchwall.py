@@ -52,7 +52,8 @@ SHEETS = {
     ],
     "sheet-10-fields": [None, None, None, "haystack", "sheep-a", "sheep-b"],
     "sheet-11-props": ["cart", "hay-cart", "signpost", "barrels", None],
-    "sheet-12-followers": ["follower", None, None, None],
+    # the traveller stands for all four jobs in a set without poses (`followers_marchwall.py`)
+    "sheet-12-followers": ["follower", "farmer", "monk", "knight"],
     "sheet-21-banner-tower": ["banner-tower"],
     # the tower on every wall end, one painting stamped on each corner (`compose_marchwall.py`)
     "sheet-22-corner-tower": ["corner-tower"],

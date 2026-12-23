@@ -2,6 +2,7 @@
  * What the prompt says on your turn: the question in a few words, and what to tap. Pure; the table
  * hands over the plan as it stands.
  */
+import { attacks } from './eventText.logic.js';
 import type { Action, Faction, Prompt, PublicView, Stage, Turn } from '#lib/engine/briarwood.js';
 import {
 	COLUMNS,
@@ -26,6 +27,8 @@ export interface Say {
 	turn: Turn | null;
 	myPrompt: Prompt | null;
 	mode: Mode | null;
+	/** The action you pressed, by its button's name. */
+	doing: string | null;
 	draft: Action | null;
 	/** The move Confirm would send, in words. */
 	move: Description | null;
@@ -83,10 +86,14 @@ export function headline(c: Say): string {
 	if (draft && move) {
 		// a faction or character: the card below names it, so a phone's headline is just the question
 		if (!wide && (draft.type === 'pick' || draft.type === 'character')) return 'Play it?';
-		return move.title.length > (wide ? 26 : 16) ? `${move.confirm}?` : `${move.title}?`;
+		// a place on the woods: it is marked, and the button names the move
+		if (c.retap) return 'Here?';
+		return move.title.length > (wide ? 44 : 22) ? `${move.confirm}?` : `${move.title}?`;
 	}
-	if (setup?.type === 'pick') return 'Pick a faction';
-	if (keeping) return 'Put two back';
+	// an action pressed: its name leads, the hint says where to tap
+	if (c.doing) return c.doing;
+	if (setup?.type === 'pick') return 'Pick your faction';
+	if (keeping) return 'Put two cards back';
 	if (setup?.type === 'faction') {
 		if (myPrompt?.type === 'lord' || ofType(legal, 'lord').length) return 'Choose a lord';
 		if (isWanderer(setup.faction)) return w?.character ? 'Pick a forest' : 'Pick a character';
@@ -113,7 +120,7 @@ export function headline(c: Say): string {
 		case 'discard':
 			return `Discard ${discardNeed}`;
 		case 'outcry':
-			return 'Outcry: give a card';
+			return 'You must give a card';
 		case 'purge':
 			return 'A den is lost';
 		case 'trim':
@@ -133,34 +140,37 @@ export function headline(c: Say): string {
 	}
 	if (ofType(legal, 'setOutcast').length) return 'Name the Outcast';
 	if (stage?.type === 'dawn' && ofType(legal, 'buy').length && !draft) return 'Buy a service?';
-	if (faction === 'cult' && stage?.type === 'dawn') return 'Conspiracies?';
+	if (faction === 'cult' && stage?.type === 'dawn') return 'Use your acolytes?';
 	if (faction === 'cult' && stage?.type === 'day')
 		return ofType(legal, 'ritual').length ? 'Perform a ritual' : 'Reveal cards';
 	if (wandering && stage?.type === 'dawn')
-		return stage.step === 0 ? `Refresh ${itemNeed} items` : 'Slink?';
-	if (wandering && stage?.type === 'day') return 'Your Day';
+		return stage.step === 0 ? `Refresh ${itemNeed} items` : 'A free step?';
+	if (wandering && stage?.type === 'day') return 'Use your items';
 	if (faction === 'alliance' && stage?.type === 'dawn') {
-		if (stage.step === 0) return ofType(legal, 'uprising').length ? 'Rise up?' : 'No uprising now';
-		return ofType(legal, 'stir').length ? 'Stir unrest?' : 'No unrest to stir';
+		if (stage.step === 0)
+			return ofType(legal, 'uprising').length ? 'Start an uprising?' : 'No uprising possible';
+		return ofType(legal, 'stir').length ? 'Spread unrest?' : 'No unrest possible';
 	}
 	if (faction === 'alliance' && stage?.type === 'dusk' && stage.step === 0) {
 		const n = Math.max(0, (pub.alliance?.captains ?? 0) - (t?.actions ?? 0));
-		return `${n} night raid${n === 1 ? '' : 's'} left`;
+		return n > 1 ? `Make ${n} night raids` : n ? 'Make your last night raid' : 'End your raids';
 	}
 	if (timberDraft) return 'Place your timber';
 	if (edicting) return 'Add to the Edict';
 	if (faction === 'marquise' && stage?.type === 'day')
-		return actionsLeft
-			? `${actionsLeft} action${actionsLeft > 1 ? 's' : ''} left`
-			: 'No actions left';
+		return actionsLeft > 1
+			? `Take ${actionsLeft} actions`
+			: actionsLeft
+				? 'Take your last action'
+				: 'End your Day';
 	if (faction === 'eyrie' && stage?.type === 'day') {
 		const col = t ? COLUMNS[t.column] : null;
 		return col ? `Edict: ${COLUMN_NAME[col]}` : 'Edict done';
 	}
 	if (stage?.type === 'dawnStart' || stage?.type === 'dayStart' || stage?.type === 'duskStart')
-		return 'Use a card?';
-	if (stage?.type === 'dawnFree') return 'Anything in Dawn?';
-	return 'Your move';
+		return 'Use a kept card?';
+	if (stage?.type === 'dawnFree') return 'Anything else at Dawn?';
+	return 'Choose what to do';
 }
 
 export function hintFor(c: Say): string {
@@ -186,7 +196,6 @@ export function hintFor(c: Say): string {
 		edicting,
 		edictCard,
 		discardNeed,
-		trimNeed,
 		itemNeed,
 		itemMode,
 		timber: timberDraft,
@@ -197,11 +206,13 @@ export function hintFor(c: Say): string {
 	const wandering = isWanderer(faction);
 	const spending = spendCost > 0;
 	if (draft && move && !share && !companions && !targetChoices) {
-		if (fewer) return 'Use − and + for fewer warriors, then confirm.';
-		if (retap) return 'Tap somewhere else to change it.';
+		const facts = move.lines.map((l) => l.replace(/\.$/, '')).join(' · ');
+		if (facts) return facts;
+		if (fewer) return 'Send fewer with −.';
+		if (retap) return 'Or tap another glade.';
 		if (draft.type === 'pick' || draft.type === 'character')
 			return 'Read its card, then confirm. Tap another to compare.';
-		return 'Check the details, then confirm.';
+		return '';
 	}
 	if (setup?.type === 'pick')
 		return pub.seats > 2
@@ -214,15 +225,15 @@ export function hintFor(c: Say): string {
 		if (setup.faction === 'cult')
 			return ofType(legal, 'setOutcast').length
 				? 'The Outcast suit marks where you plot. Pick one.'
-				: 'Tap a ringed corner: four warriors and a garden, and one warrior beside it.';
+				: 'Tap a marked corner: four warriors and a garden, and one warrior beside it.';
 		if (setup.faction === 'company')
 			return 'Tap four glades that touch a river, then confirm: a warrior in each.';
 		if (isWanderer(setup.faction))
 			return w?.character
-				? 'Tap a ringed forest. Items hide under the ruins.'
+				? 'Tap a marked forest. Items hide under the ruins.'
 				: 'Each has its own items and torch action. Tap one to read it.';
 		if (pub.marquise?.dam === null) return 'Tap a corner glade for the dam.';
-		return 'Tap a ringed glade: the dam’s, or one a path away.';
+		return 'Tap a marked glade: the dam’s, or one a path away.';
 	}
 	switch (myPrompt?.type) {
 		case 'ambush':
@@ -238,7 +249,7 @@ export function hintFor(c: Say): string {
 		case 'lord':
 			return 'Your Stewards move to the new lord’s columns.';
 		case 'eyrie':
-			return 'Tap a ringed glade: an eyrie and 3 warriors.';
+			return 'Tap a marked glade: an eyrie and 3 warriors.';
 		case 'discard':
 			return `Hand limit ${RULES.handLimit}: tap ${discardNeed} card${discardNeed > 1 ? 's' : ''} to discard.`;
 		case 'outcry':
@@ -328,7 +339,7 @@ export function hintFor(c: Say): string {
 		const hint = edictHint(c);
 		if (hint) return hint;
 	}
-	if (mode === 'slink') return 'A free step: tap a ringed glade or forest, or stay put.';
+	if (mode === 'slink') return 'A free step: tap a marked glade or forest, or stay put.';
 	if (wandering && stage?.type === 'day' && !mode) return vagabondHint(c);
 	if (spending)
 		return spendCost > 1
@@ -336,13 +347,13 @@ export function hintFor(c: Say): string {
 			: 'Spends a supporter. Tap another to swap, then confirm.';
 	if (edicting)
 		return edictCard
-			? 'Now pick its column. The card stays and repeats every turn.'
-			: 'Add 1 or 2 cards (one Bird at most). They stay and repeat every turn.';
+			? 'Press the column it joins, in your Edict. You repeat it every turn.'
+			: 'Tap 1 or 2 cards to add (one Bird at most). You repeat them every turn.';
 	if (mode === 'march')
 		return from === null
 			? moves
-				? 'Tap where a second move starts, or confirm.'
-				: 'Tap where to move from (rule it or the goal).'
+				? 'Tap where a second move starts, or confirm this one.'
+				: 'Tap the glade you move from. You must rule it or where you go.'
 			: 'Now tap where they go.';
 	if (mode === 'overtime')
 		return mill === null ? 'Tap a glade with a mill.' : 'Tap a card matching that glade.';
@@ -353,23 +364,23 @@ export function hintFor(c: Say): string {
 	if (mode === 'raidMove')
 		return from === null ? 'Tap where to move from.' : 'Now tap where they go.';
 	if (faction === 'alliance' && stage?.type === 'dawn') return allianceHint(c) ?? '';
-	if (mode) return 'Tap a ringed glade, then confirm.';
+	if (mode) return 'Tap a marked glade.';
 	if (faction === 'marquise' && stage?.type === 'day')
 		return t?.crafting
 			? 'Craft first (tap a card), then take actions.'
-			: 'Pick an action below, or end your Day.';
+			: 'Press an action, then tap where. You have three a Day.';
 	if (faction === 'alliance') {
 		const hint = allianceHint(c);
 		if (hint) return hint;
 	}
-	if (stage && stage.type !== 'day') return 'Cards in your play area may act now.';
-	return 'Tap a card to read or craft it.';
+	if (stage && stage.type !== 'day') return 'Your kept cards can be used now.';
+	return 'Press an action, or tap a card to read or craft it.';
 }
 
 /** The line under "Waiting": who is doing what. */
 export function waitingHint(pub: PublicView, name: (seat: number) => string): string {
 	const b = pub.battle;
-	if (b) return `${name(b.attacker)} attacks ${name(b.defender)} in glade ${b.glade + 1}.`;
+	if (b) return `${attacks(name(b.attacker))} ${name(b.defender)} in glade ${b.glade + 1}.`;
 	const w = pub.waiting;
 	if (pub.phase.type === 'setup' && pub.phase.step.type === 'pick')
 		return w === null ? 'Factions are being chosen.' : `${name(w)} is picking a faction.`;

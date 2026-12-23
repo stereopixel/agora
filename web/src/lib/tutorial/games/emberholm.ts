@@ -22,6 +22,7 @@ export interface EmberholmDraft {
 	pending: boolean;
 	viewingDev: Dev | null;
 	tradeOpen: boolean;
+	bank?: boolean;
 	bankGive: number | null;
 	bankTake: number | null;
 }
@@ -124,15 +125,14 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 'intro',
 		kind: 'explain',
 		title: 'Welcome to Emberholm',
-		body: 'Settle a volcanic island, gather resources when the dice roll, trade, and grow settlements into cities. The first player to reach 10 points on their own turn wins.',
-		badge: 'First to 10 pts',
+		body: 'Settle the island, collect resources when the dice roll, and build. The first player to 10 points on their own turn wins.',
 		nextLabel: "Let's play"
 	},
 	{
 		id: 'hud-you',
 		kind: 'explain',
-		title: 'Your status & resources',
-		body: 'Here on the left is your seat: your points toward 10, your settlements, cities, and road length. Below it are your resource cards and build buttons.',
+		title: 'This is you',
+		body: 'Your points, your longest road and your knights. Your hand and what you can build sit just below.',
 		target: 'seat:0',
 		nextLabel: 'Next'
 	},
@@ -140,7 +140,7 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 'hud-rivals',
 		kind: 'explain',
 		title: 'Your rivals',
-		body: 'On the right are Ada and Ben. You can always see their points, how many cards they hold, and any trade offers they send you.',
+		body: 'Ada and Ben. Their card shows points and how many cards they hold, never which ones.',
 		target: 'seat:1',
 		nextLabel: 'Next'
 	},
@@ -149,27 +149,26 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 'open-1-corner',
 		kind: 'action',
-		title: 'Place your 1st settlement',
-		body: 'Everyone starts by placing 2 free settlements and 2 roads. Tap the highlighted intersection where Mountain (10), Pasture (6), and Fields (4) meet — 6 and 8 are the hottest numbers!',
-		badge: 'Settlement = 1 pt',
+		title: 'Place your first settlement',
+		body: 'A settlement collects from the three hexes it touches. This corner touches a 6, one of the numbers rolled most often. Tap it.',
 		target: 'corner:41',
 		guard: {
 			ui: { corner: 41 },
 			allowAction: (a) => a.type === 'settle' && a.corner === 41 && a.side === 60,
-			nudge: 'Tap the highlighted corner between Mountain 10, Pasture 6, and Fields 4.'
+			nudge: 'Tap the marked corner between the 10, the 6 and the 4.'
 		},
 		completeWhen: (c) => c.draft?.openingCorner === 41 || c.ply >= 1
 	},
 	{
 		id: 'open-1-road',
 		kind: 'action',
-		title: 'Place a connecting road',
-		body: 'Each opening settlement gets a free road touching it. Tap the highlighted edge, then confirm "Settle here".',
+		title: 'Add its road',
+		body: 'Each opening settlement comes with a free road. Tap the marked side, then Settle here.',
 		target: (c) => (c.draft?.pending ? 'prompt-confirm' : 'side:60'),
 		guard: {
 			ui: { side: 60 },
 			allowAction: (a) => a.type === 'settle' && a.corner === 41 && a.side === 60,
-			nudge: 'Tap the highlighted road edge and confirm your settlement.'
+			nudge: 'Tap the marked side, then press Settle here.'
 		},
 		completeWhen: (c) => c.ply >= 1
 	},
@@ -177,33 +176,32 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 'open-bots',
 		kind: 'observe',
 		title: 'Ada and Ben settle',
-		body: 'Opening order snakes around the table: Ada places, Ben places twice in a row, and Ada places her second settlement before it comes back to you.',
+		body: 'The second round of placing runs in reverse, so the last player places twice in a row.',
 		completeWhen: (c) => c.ply >= 5
 	},
 	{
 		id: 'open-2-corner',
 		kind: 'action',
-		title: 'Place your 2nd settlement',
-		body: 'Your 2nd settlement immediately gives you 1 starting resource from each touching hex! Tap this intersection of Pasture (9), Hills (5), and Forest (6) to start with Lumber, Brick, and Wool.',
-		badge: 'Starting resources',
+		title: 'Place your second settlement',
+		body: 'This one pays you a card from each hex it touches, right now. Tap the corner for lumber, brick and wool.',
 		target: 'corner:12',
 		guard: {
 			ui: { corner: 12 },
 			allowAction: (a) => a.type === 'settle' && a.corner === 12 && a.side === 12,
-			nudge: 'Tap the highlighted corner between Pasture 9, Hills 5, and Forest 6.'
+			nudge: 'Tap the marked corner between the 9, the 5 and the 6.'
 		},
 		completeWhen: (c) => c.draft?.openingCorner === 12 || c.ply >= 6
 	},
 	{
 		id: 'open-2-road',
 		kind: 'action',
-		title: 'Point your road toward expansion',
-		body: 'Place your second road heading toward the next open intersection (settlements must always stay at least 2 edges apart — the distance rule).',
+		title: 'Point its road somewhere useful',
+		body: 'Settlements need two sides between them, so aim at a corner you can build on later.',
 		target: (c) => (c.draft?.pending ? 'prompt-confirm' : 'side:12'),
 		guard: {
 			ui: { side: 12 },
 			allowAction: (a) => a.type === 'settle' && a.corner === 12 && a.side === 12,
-			nudge: 'Tap the highlighted road edge and confirm.'
+			nudge: 'Tap the marked side, then press Settle here.'
 		},
 		completeWhen: (c) => c.ply >= 6
 	},
@@ -212,47 +210,45 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't1-roll',
 		kind: 'action',
-		title: 'Turn 1: Roll the dice',
-		body: 'Every turn begins by rolling two dice. Any hex matching the total produces resources for every settlement (1) or city (2) on its corners. Click Roll!',
+		title: 'Roll the dice',
+		body: 'Every turn starts here. Each hex showing the number pays everyone beside it: 1 card for a settlement, 2 for a city.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll to start your turn.'
+			nudge: 'Press Roll to start your turn.'
 		},
 		completeWhen: (c) => c.ply >= 7
 	},
 	{
 		id: 't1-ada-offer-wait',
 		kind: 'observe',
-		title: 'Rolled a 6 — Lumber & Wool!',
-		body: 'Both of your 6 hexes paid out (+1 Lumber, +1 Wool). Watch the right rail — Ada is sending you a trade offer!',
+		title: 'A 6 pays you twice',
+		body: 'You sit on both 6 hexes: 1 lumber and 1 wool.',
 		completeWhen: (c) => c.ply >= 8
 	},
 	{
 		id: 't1-accept-trade',
 		kind: 'action',
-		title: 'Accept Ada’s trade offer',
-		body: 'On your turn you can trade with any rival. Ada wants 1 Wool and offers 1 Grain — you have spare Wool and need Grain for a new settlement. Click Accept!',
-		badge: 'Player trading',
+		title: 'Ada offers you a trade',
+		body: 'She wants your spare wool for a grain, and you need grain for a settlement. Accept it.',
 		target: 'offer-accept',
 		guard: {
 			allowAction: (a) => a.type === 'accept',
-			nudge: 'Click Accept on Ada’s trade offer on the right.'
+			nudge: 'Press Accept on Ada’s offer.'
 		},
 		completeWhen: (c) => c.ply >= 9
 	},
 	{
 		id: 't1-road',
 		kind: 'action',
-		title: 'Build a Road',
-		body: 'Roads cost 1 Lumber + 1 Brick and let you reach new building spots. Click Road, tap the highlighted edge, and confirm.',
-		badge: 'Road: 1 Lumber, 1 Brick',
+		title: 'Build a road',
+		body: 'What you can afford lights up in Build. Press Road, tap the marked side, then confirm.',
 		target: (c) =>
 			c.draft?.pending ? 'prompt-confirm' : c.draft?.mode === 'road' ? 'side:13' : 'act:road',
 		guard: {
 			ui: { mode: 'road', side: 13 },
 			allowAction: (a) => a.type === 'road' && a.side === 13,
-			nudge: 'Click Road in the build bar, tap the highlighted edge, and confirm.'
+			nudge: 'Press Road in Build, tap the marked side, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 10
 	},
@@ -260,19 +256,19 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 't1-end',
 		kind: 'action',
 		title: 'End your turn',
-		body: 'You’ve reached a great intersection for your next settlement. Click End turn to pass the dice to Ada.',
+		body: 'Your road reaches a corner for the next settlement. Pass the dice to Ada.',
 		target: 'prompt-end',
 		guard: {
 			allowAction: (a) => a.type === 'end',
-			nudge: 'Click End turn to pass to Ada.'
+			nudge: 'Press End turn.'
 		},
 		completeWhen: (c) => c.ply >= 11
 	},
 	{
 		id: 'rivals-t1',
 		kind: 'observe',
-		title: 'Everyone produces on rivals’ rolls',
-		body: 'Watch your hand as Ada rolls a 5 (+1 Brick for you!) and Ben rolls a 10 (+1 Ore!). You gather resources even when it isn’t your turn.',
+		title: 'Their rolls pay you too',
+		body: 'Every roll pays everyone beside the number, whoever rolled it.',
 		completeWhen: (c) => c.ply >= 15
 	},
 
@@ -280,35 +276,33 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't2-roll',
 		kind: 'action',
-		title: 'Turn 2: Roll the dice',
-		body: 'You now have Lumber, Brick, Wool, and Grain — enough for a new settlement! Roll the dice first.',
+		title: 'Roll again',
+		body: 'You hold everything a settlement costs, but the dice come first.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll to begin Turn 2.'
+			nudge: 'Press Roll.'
 		},
 		completeWhen: (c) => c.ply >= 16
 	},
 	{
 		id: 't2-robber',
 		kind: 'action',
-		title: 'Rolled a 7 — Move the Robber!',
-		body: 'On a 7 nobody produces (and anyone holding more than 7 cards must discard half). Move the Robber onto Ada’s hot Fields (8) hex to block it and steal a random card from her!',
-		badge: 'Robber blocks hex',
+		title: 'A 7: move the robber',
+		body: 'Nothing pays on a 7. Put the robber on Ada’s 8 to stop it paying, and take a card from her. Anyone over 7 cards also loses half.',
 		target: (c) => (c.draft?.pending ? 'prompt-confirm' : 'hex:13'),
 		guard: {
 			ui: { hex: 13 },
 			allowAction: (a) => a.type === 'robber' && a.hex === 13,
-			nudge: 'Tap Ada’s Fields (8) hex and confirm moving the Robber there.'
+			nudge: 'Tap Ada’s 8 hex, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 17
 	},
 	{
 		id: 't2-settlement',
 		kind: 'action',
-		title: 'Build your 3rd Settlement',
-		body: 'You stole an Ore from Ada! Now click Settlement and build on the highlighted corner (Fields 10, Forest 6, Mountain 3) to reach 3 points.',
-		badge: 'Settlement = +1 pt',
+		title: 'Build a settlement',
+		body: 'It’s lit in Build. Press Settlement, tap the marked corner, then confirm.',
 		target: (c) =>
 			c.draft?.pending
 				? 'prompt-confirm'
@@ -318,7 +312,7 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		guard: {
 			ui: { mode: 'settlement', corner: 13 },
 			allowAction: (a) => a.type === 'settlement' && a.corner === 13,
-			nudge: 'Click Settlement, tap the highlighted corner, and confirm.'
+			nudge: 'Press Settlement in Build, tap the marked corner, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 18
 	},
@@ -326,19 +320,19 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 't2-end',
 		kind: 'action',
 		title: 'End your turn',
-		body: 'You’re up to 3 points and now produce on two 10s (Fields + Mountain). End your turn.',
+		body: '3 points, and two of your hexes now pay on a 10.',
 		target: 'prompt-end',
 		guard: {
 			allowAction: (a) => a.type === 'end',
-			nudge: 'Click End turn.'
+			nudge: 'Press End turn.'
 		},
 		completeWhen: (c) => c.ply >= 19
 	},
 	{
 		id: 'rivals-t2',
 		kind: 'observe',
-		title: 'Rivals roll double 10s!',
-		body: 'Both Ada and Ben roll 10 — your new Fields (10) and Mountain (10) flood your hand with Grain and Ore!',
+		title: 'Two 10s in a row',
+		body: 'Both your 10 hexes pay each time: grain and ore.',
 		completeWhen: (c) => c.ply >= 23
 	},
 
@@ -346,27 +340,26 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't3-roll',
 		kind: 'action',
-		title: 'Turn 3: Roll the dice',
-		body: 'You have 4 Ore and 2 Grain — enough to upgrade a settlement into a City! Roll the dice.',
+		title: 'Roll',
+		body: 'You have the ore and grain for a city.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll.'
+			nudge: 'Press Roll.'
 		},
 		completeWhen: (c) => c.ply >= 24
 	},
 	{
 		id: 't3-city',
 		kind: 'action',
-		title: 'Upgrade to a City',
-		body: 'A City costs 3 Ore + 2 Grain, replaces a settlement, is worth 2 points (so +1 pt), and yields DOUBLE resources on every roll! Upgrade your southern settlement on Mountain (10).',
-		badge: 'City = 2 pts · 2× yield',
+		title: 'Upgrade to a city',
+		body: 'A city replaces a settlement. It’s worth 2 points instead of 1, and every hex pays it double.',
 		target: (c) =>
 			c.draft?.pending ? 'prompt-confirm' : c.draft?.mode === 'city' ? 'corner:41' : 'act:city',
 		guard: {
 			ui: { mode: 'city', corner: 41 },
 			allowAction: (a) => a.type === 'city' && a.corner === 41,
-			nudge: 'Click City, tap your southern settlement on Mountain 10, and confirm.'
+			nudge: 'Press City in Build, tap the marked settlement, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 25
 	},
@@ -374,19 +367,19 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 't3-end',
 		kind: 'action',
 		title: 'End your turn',
-		body: 'You’re at 4 points, and your new City will double every 10, 6, and 4 rolled. End your turn.',
+		body: '4 points. That city now doubles every 10, 6 and 4.',
 		target: 'prompt-end',
 		guard: {
 			allowAction: (a) => a.type === 'end',
-			nudge: 'Click End turn.'
+			nudge: 'Press End turn.'
 		},
 		completeWhen: (c) => c.ply >= 26
 	},
 	{
 		id: 'rivals-t3',
 		kind: 'observe',
-		title: 'City double-yield in action',
-		body: 'Watch your City pay out +2 Ore on Ada’s 10 and +2 Grain on Ben’s 4!',
+		title: 'Your city pays double',
+		body: 'Two cards from each hex instead of one.',
 		completeWhen: (c) => c.ply >= 30
 	},
 
@@ -394,61 +387,59 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't4-roll',
 		kind: 'action',
-		title: 'Turn 4: Roll the dice',
-		body: 'Your economy is humming. Roll the dice to start Turn 4!',
+		title: 'Roll',
+		body: 'Another city is close.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll.'
+			nudge: 'Press Roll.'
 		},
 		completeWhen: (c) => c.ply >= 31
 	},
 	{
 		id: 't4-city',
 		kind: 'action',
-		title: 'Build your 2nd City',
-		body: 'Upgrade your settlement on Pasture (9), Hills (5), and Forest (6) into a 2nd City to reach 5 points.',
-		badge: '5 points',
+		title: 'Build your second city',
+		body: 'Upgrade the marked settlement to reach 5 points.',
 		target: (c) =>
 			c.draft?.pending ? 'prompt-confirm' : c.draft?.mode === 'city' ? 'corner:12' : 'act:city',
 		guard: {
 			ui: { mode: 'city', corner: 12 },
 			allowAction: (a) => a.type === 'city' && a.corner === 12,
-			nudge: 'Click City, tap your settlement on Forest 6 / Hills 5, and confirm.'
+			nudge: 'Press City in Build, tap the marked settlement, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 32
 	},
 	{
 		id: 't4-buy-dev',
 		kind: 'action',
-		title: 'Buy a Development Card',
-		body: 'Development cards cost 1 Ore, 1 Wool, and 1 Grain. They grant Knights, progress powers, or hidden Relic points. Click Dev card to draw one!',
-		badge: '1 Ore, 1 Wool, 1 Grain',
+		title: 'Buy a development card',
+		body: 'You draw one unseen: a knight, a one-off power, or a relic worth a hidden point.',
 		target: 'act:card',
 		guard: {
 			ui: { buy: true },
 			allowAction: (a) => a.type === 'buy',
-			nudge: 'Click Dev card in the build bar.'
+			nudge: 'Press Dev card in Build.'
 		},
 		completeWhen: (c) => c.ply >= 33
 	},
 	{
 		id: 't4-end',
 		kind: 'action',
-		title: 'Wait one turn to play it',
-		body: 'You drew Trailblazers (place 2 free roads!). Development cards cannot be played on the turn you buy them, so click End turn — you’ll unleash it next turn!',
+		title: 'Save it for next turn',
+		body: 'You drew Trailblazers: two free roads. A card can’t be played on the turn you buy it.',
 		target: 'prompt-end',
 		guard: {
 			allowAction: (a) => a.type === 'end',
-			nudge: 'Click End turn.'
+			nudge: 'Press End turn.'
 		},
 		completeWhen: (c) => c.ply >= 34
 	},
 	{
 		id: 'rivals-t4',
 		kind: 'observe',
-		title: 'Preparing the final push',
-		body: 'Ada rolls a 5 (+2 Brick from your new City!) and Ben rolls a 10 (+1 Grain, +2 Ore).',
+		title: 'Stocking up',
+		body: 'Their rolls fill your hand for the last push.',
 		completeWhen: (c) => c.ply >= 38
 	},
 
@@ -456,35 +447,34 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't5-goals-intro',
 		kind: 'explain',
-		title: 'Final stretch: Race to 10 points!',
-		body: 'You’re halfway to victory at 5 points. Watch the Goal Tracker on the right — complete all three goals over the next two turns to win the island!',
+		title: 'Halfway: 5 of 10 points',
+		body: 'These three goals get you the other five in two turns. The list ticks itself off as you go.',
 		showGoals: true,
 		nextLabel: 'Let’s win'
 	},
 	{
 		id: 't5-roll',
 		kind: 'action',
-		title: 'Turn 5: Roll the dice',
-		body: 'Roll the dice to fuel your final expansion.',
+		title: 'Roll',
+		body: 'Start the push.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll.'
+			nudge: 'Press Roll.'
 		},
 		completeWhen: (c) => c.ply >= 39
 	},
 	{
 		id: 't5-road',
 		kind: 'action',
-		title: 'Extend your road chain',
-		body: 'The first player to connect 5 roads claims Longest Road (+2 points!). You have 2 connected roads now — build a 3rd road heading toward the coast.',
-		badge: 'Longest Road = +2 pts',
+		title: 'Go for the longest road',
+		body: 'The first unbroken line of 5 roads is worth 2 points. Add your third.',
 		target: (c) =>
 			c.draft?.pending ? 'prompt-confirm' : c.draft?.mode === 'road' ? 'side:11' : 'act:road',
 		guard: {
 			ui: { mode: 'road', side: 11 },
 			allowAction: (a) => a.type === 'road' && a.side === 11,
-			nudge: 'Click Road, tap the highlighted edge heading northwest, and confirm.'
+			nudge: 'Press Road in Build, tap the marked side, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 40
 	},
@@ -492,49 +482,46 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 't5-play-trail',
 		kind: 'action',
 		title: 'Play Trailblazers',
-		body: 'Now play your Trailblazers card! Click Trailblazers in your hand on the left, then click Play Trailblazers.',
-		badge: '2 free roads',
+		body: 'Open the card in your hand, then press Play.',
 		target: (c) => (c.draft?.viewingDev === 'trailblazers' ? 'play-card' : 'dev:trailblazers'),
 		guard: {
 			ui: { dev: 'trailblazers' },
 			allowAction: (a) => a.type === 'play' && a.dev === 'trailblazers',
-			nudge: 'Click Trailblazers in your hand, then click Play Trailblazers.'
+			nudge: 'Open Trailblazers in your hand, then press Play.'
 		},
 		completeWhen: (c) => c.ply >= 41
 	},
 	{
 		id: 't5-free-road-1',
 		kind: 'action',
-		title: 'Place free road 1 of 2',
-		body: 'Tap the highlighted coastal edge to place your 4th connected road for free.',
+		title: 'First free road',
+		body: 'Keep the line going toward the coast.',
 		target: (c) => (c.draft?.pending ? 'prompt-confirm' : 'side:6'),
 		guard: {
 			ui: { side: 6 },
 			allowAction: (a) => a.type === 'road' && a.side === 6,
-			nudge: 'Tap the highlighted edge toward the coast and confirm.'
+			nudge: 'Tap the marked side, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 42
 	},
 	{
 		id: 't5-free-road-2',
 		kind: 'action',
-		title: 'Place free road 2 — Claim Longest Road!',
-		body: 'Tap the 2:1 Lumber Harbour edge to complete a 5-road chain and claim the +2 point Longest Road bonus!',
-		badge: '+2 pts!',
+		title: 'Second free road',
+		body: 'The fifth in a row takes Longest road.',
 		target: (c) => (c.draft?.pending ? 'prompt-confirm' : 'side:0'),
 		guard: {
 			ui: { side: 0 },
 			allowAction: (a) => a.type === 'road' && a.side === 0,
-			nudge: 'Tap the highlighted harbour edge and confirm.'
+			nudge: 'Tap the marked side, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 43
 	},
 	{
 		id: 't5-settlement',
 		kind: 'action',
-		title: 'Settle the 2:1 Lumber Harbour',
-		body: 'Longest Road jumped you to 7 points! Now build a Settlement on the 2:1 Lumber Harbour — that gives you 8 points AND lets you trade 2 Lumber for any resource from the bank.',
-		badge: '8 pts · 2:1 Lumber',
+		title: 'Settle the harbour',
+		body: '7 points. A settlement here adds one, and its harbour trades 2 lumber for any card.',
 		target: (c) =>
 			c.draft?.pending
 				? 'prompt-confirm'
@@ -544,7 +531,7 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		guard: {
 			ui: { mode: 'settlement', corner: 3 },
 			allowAction: (a) => a.type === 'settlement' && a.corner === 3,
-			nudge: 'Click Settlement, tap the highlighted 2:1 Lumber Harbour corner, and confirm.'
+			nudge: 'Press Settlement in Build, tap the marked corner, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 44
 	},
@@ -552,19 +539,19 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 		id: 't5-end',
 		kind: 'action',
 		title: 'End your turn',
-		body: 'Just 2 points left to win! End your turn and get ready to close out the match.',
+		body: '8 points, two to go.',
 		target: 'prompt-end',
 		guard: {
 			allowAction: (a) => a.type === 'end',
-			nudge: 'Click End turn.'
+			nudge: 'Press End turn.'
 		},
 		completeWhen: (c) => c.ply >= 45
 	},
 	{
 		id: 'rivals-t5',
 		kind: 'observe',
-		title: 'Your Robber blocks Ada!',
-		body: 'Ada rolls an 8, but your Robber on her Fields (8) blocks her Grain! Then Ben rolls a 10 (+1 Grain, +2 Ore for you).',
+		title: 'Your robber at work',
+		body: 'Ada’s 8 comes up, and the robber stops it paying her.',
 		completeWhen: (c) => c.ply >= 49
 	},
 
@@ -572,84 +559,81 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 	{
 		id: 't6-roll',
 		kind: 'action',
-		title: 'Turn 6: Final roll!',
-		body: 'Roll the dice for your winning turn!',
+		title: 'Roll for the win',
+		body: 'Your last turn, if all goes well.',
 		target: 'prompt-roll',
 		guard: {
 			allowAction: (a) => a.type === 'roll',
-			nudge: 'Click Roll.'
+			nudge: 'Press Roll.'
 		},
 		completeWhen: (c) => c.ply >= 50
 	},
 	{
 		id: 't6-city',
 		kind: 'action',
-		title: 'Build your 3rd City (9 points!)',
-		body: 'Upgrade your settlement on Fields (10) & Forest (6) into a 3rd City to reach 9 points!',
-		badge: '9 points',
+		title: 'Build your third city',
+		body: 'Upgrade the marked settlement for 9 points.',
 		target: (c) =>
 			c.draft?.pending ? 'prompt-confirm' : c.draft?.mode === 'city' ? 'corner:13' : 'act:city',
 		guard: {
 			ui: { mode: 'city', corner: 13 },
 			allowAction: (a) => a.type === 'city' && a.corner === 13,
-			nudge: 'Click City, tap your settlement on Fields 10, and confirm.'
+			nudge: 'Press City in Build, tap the marked settlement, then confirm.'
 		},
 		completeWhen: (c) => c.ply >= 51
 	},
 	{
 		id: 't6-harbour-trade',
 		kind: 'action',
-		title: 'Trade at your 2:1 Lumber Harbour',
-		body: 'You need 1 Grain to buy a Dev card, and you have 6 Lumber! Open Trade, scroll to "Trade with the bank", pick 2 Lumber (harbour) → 1 Grain, and confirm.',
-		badge: '2:1 Harbour trade',
+		title: 'Trade with the bank',
+		body: 'You’re one grain short of a development card. Your harbour gives 1 grain for 2 lumber.',
 		target: (c) =>
 			!c.draft?.tradeOpen
-				? 'act:trade'
-				: c.draft.bankGive !== 0
-					? 'bank-give:0'
-					: c.draft.bankTake !== 3
-						? 'bank-take:3'
-						: 'bank-confirm',
+				? 'act:bank'
+				: !c.draft.bank
+					? 'trade-bank'
+					: c.draft.bankGive !== 0
+						? 'bank-give:0'
+						: c.draft.bankTake !== 3
+							? 'bank-take:3'
+							: 'bank-confirm',
 		guard: {
 			ui: { trade: true },
 			allowAction: (a) => a.type === 'bank' && a.good === 0 && a.take === 3,
-			nudge:
-				'Open Trade, pick 2 Lumber under "Trade with the bank", pick Grain to get, and confirm.'
+			nudge: 'Press Bank, then Lumber to give, Grain to get, and confirm.'
 		},
 		completeWhen: (c) => c.ply >= 52
 	},
 	{
 		id: 't6-buy-relic',
 		kind: 'action',
-		title: 'Buy a Development Card for point #10!',
-		body: 'Now you have Ore, Wool, and Grain. Click Dev card to draw!',
+		title: 'Buy one more card',
+		body: 'A relic would be your tenth point.',
 		target: 'act:card',
 		guard: {
 			ui: { buy: true },
 			allowAction: (a) => a.type === 'buy',
-			nudge: 'Click Dev card in the build bar.'
+			nudge: 'Press Dev card in Build.'
 		},
 		completeWhen: (c) => c.ply >= 53
 	},
 	{
 		id: 't6-claim-win',
 		kind: 'action',
-		title: 'Reveal your Relic & claim victory!',
-		body: 'You drew a Relic (+1 hidden point)! Unlike other development cards, Relics can be revealed the same turn you buy them when they reach 10 points. Click Win!',
-		badge: '10 points!',
+		title: 'Show your relic and win',
+		body: 'A relic counts the moment it takes you to 10, even on the turn you buy it.',
 		target: 'prompt-win',
 		guard: {
 			allowAction: (a) => a.type === 'claim',
-			nudge: 'Click Win to reveal your Relic and win the game!'
+			nudge: 'Press Win.'
 		},
 		completeWhen: (c) => c.pub.phase === 'over'
 	},
 	{
 		id: 'outro',
 		kind: 'explain',
-		title: 'Victory — 10 points!',
-		body: 'You won 10–2–2! Three Cities (6 pts), a Harbour Settlement (1 pt), Longest Road (2 pts), and your revealed Relic (1 pt). Take a look at your island, then wrap up.',
-		badge: 'Final: 10–2–2',
+		title: 'You win, 10 to 2 to 2',
+		body: 'Three cities (6), a settlement (1), Longest road (2) and a relic (1). Look over your island, then finish.',
 		nextLabel: 'Finish tutorial'
 	}
 ];
@@ -657,7 +641,7 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, EmberholmDraft>[] = [
 const GOALS: TutorialGoal<PublicView>[] = [
 	{
 		id: 'longest-road',
-		label: 'Claim Longest Road (+2 pts)',
+		label: 'Take Longest road (+2)',
 		progress: (pub, me) => ({
 			done: pub.longest === me,
 			detail: `${pub.players[me]?.roadLen ?? 0}/5 roads`
@@ -665,7 +649,7 @@ const GOALS: TutorialGoal<PublicView>[] = [
 	},
 	{
 		id: 'harbour-and-cities',
-		label: 'Settle the 2:1 Harbour & build 3 Cities',
+		label: '3 cities and a harbour',
 		progress: (pub, me) => {
 			const cities = pub.players[me]?.cities ?? 0;
 			const hasHarbour = pub.buildings[3]?.owner === me;
@@ -677,7 +661,7 @@ const GOALS: TutorialGoal<PublicView>[] = [
 	},
 	{
 		id: 'win-10',
-		label: 'Reach 10 points & win',
+		label: 'Reach 10 points',
 		progress: (pub, me) => ({
 			done: pub.phase === 'over' && pub.winner === me,
 			detail: `${pub.players[me]?.points ?? 0}/10 pts`
@@ -689,13 +673,12 @@ export const emberholmTutorial: TutorialDef<PublicView, PrivateView, Action, Emb
 	id: 'emberholm-basics',
 	game: 'emberholm',
 	title: 'Learn Emberholm',
-	summary:
-		'Settle the island, trade resources, move the robber, build cities, claim Longest Road, and reach 10 points.',
+	summary: 'Settle, trade, move the robber, build cities and race to 10 points.',
 	duration: '7 min',
 	seats: 3,
 	humanSeat: 0,
 	botNames: ['Ada', 'Ben'],
-	dock: { coach: 'bottom-right', goals: 'mid-right' },
+	goalsDock: 'mid-right',
 	config: { ashfleet: false, tidewild: null },
 	script: {
 		shuffles: [DEV_SHUFFLE],
@@ -705,11 +688,11 @@ export const emberholmTutorial: TutorialDef<PublicView, PrivateView, Action, Emb
 	steps: STEPS,
 	goals: GOALS,
 	learned: [
-		'Placing opening settlements & roads in snake order for starting resources',
-		'Rolling dice and gathering resources on every player’s turn',
-		'Trading with rivals and at 2:1 coastal harbours',
-		'Moving the Robber on a 7 to block a hex and steal a card',
-		'Upgrading Settlements to Cities for 2 points and double production',
-		'Playing Development Cards, claiming Longest Road (+2), and winning at 10 points'
+		'Each roll pays everyone beside the number, whoever rolled it',
+		'What you can afford lights up in Build; press it to see where it can go',
+		'A 7 moves the robber, and costs anyone over 7 cards half their hand',
+		'Cities are worth 2 points and pay double',
+		'Harbours make bank trades cheaper',
+		'Longest road is worth 2 points, and a relic can win on the turn you buy it'
 	]
 };

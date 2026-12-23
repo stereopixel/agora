@@ -4,6 +4,7 @@
  */
 import type { Engine, Receipt, Snapshot } from '#lib/engine/index.js';
 import { frame, sameBytes, toBase64, unframe } from './bytes.js';
+import type { Proposal } from './messages.js';
 import type { SeatStore } from './store.js';
 
 /** A message's signature (its last 64 bytes) identifies it. */
@@ -17,6 +18,8 @@ const MAX_INCIDENTS = 100;
 export class Replica {
 	readonly log: Uint8Array[] = [];
 	outbox: Uint8Array[] = [];
+	/** The last proposal stored for a host: perhaps the log's next entries, perhaps never. */
+	held: Proposal | null = null;
 	private keys = new Set<string>();
 	/** The engine's snapshot is rebuilt only after something changed. */
 	private cached: Snapshot | null = null;
@@ -38,7 +41,8 @@ export class Replica {
 		store: SeatStore | null,
 		code: string,
 		log: Uint8Array[],
-		outbox: Uint8Array[]
+		outbox: Uint8Array[],
+		held: Proposal | null = null
 	): Replica {
 		const r = new Replica(engine, null, code);
 		for (const entry of log) r.ingest(r.log.length, entry);
@@ -46,6 +50,7 @@ export class Replica {
 		const taken = engine.restoreOutbox(frame(pending));
 		r.outbox = pending.slice(0, taken);
 		r.store = store;
+		r.held = held;
 		void store?.setOutbox(code, r.outbox);
 		return r;
 	}
@@ -73,6 +78,13 @@ export class Replica {
 		this.outbox = this.outbox.filter((m) => !sameBytes(m, entry));
 		if (this.outbox.length !== before) void this.store?.setOutbox(this.code, this.outbox);
 		return receipt;
+	}
+
+	/** Stores a proposal without applying it; resolves once it would survive a reload. */
+	async hold(p: Proposal): Promise<void> {
+		this.held = p;
+		// A browser that can't save (private mode) still votes: only its own reload loses it.
+		await this.store?.setPending(this.code, p).catch(() => {});
 	}
 
 	/** Messages the seat owes now; they join the outbox (persisted before this resolves). */

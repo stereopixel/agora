@@ -68,7 +68,7 @@ A skin is one whole art set and a table theme, for the room (everyone at the tab
   clean and compose steps cut and place a new skin's sheets exactly as the default's.
 - **Building:** every kit script takes `--skin <id>` (`kit.paths`): sheets in
   `art/kit/src/<game>/<skin>/`, game files in `web/static/art/<game>/<skin>/`. `just art-<game>
-  <skin>` builds one. Guides are shared: shapes don't depend on style. A style that keys badly
+<skin>` builds one. Guides are shared: shapes don't depend on style. A style that keys badly
   gets its own thresholds in `kit.SKIN_TUNING`, never a fork of the scripts.
 - **One object where tiles meet:** every wall ends on a tile corner, where the next tile's wall
   ends too. Two paintings of one tower never match, however well placed, so a wall is painted
@@ -92,7 +92,7 @@ A skin is one whole art set and a table theme, for the room (everyone at the tab
   `[[key|default]]` slots, and `SUBJECTS[game][skin]` in `brief.py` fills them (`sheet-NN-name/key`
   for one sheet, `key` for all). Rules: the same item count and order, about the same size and
   footprint, the grey follower cloth (and no other grey: steel the seat colour shouldn't take is
-  brass or dark), and only *solid* effects: steam is opaque ink-outlined curls, never see-through
+  brass or dark), and only _solid_ effects: steam is opaque ink-outlined curls, never see-through
   wisps, which keep a magenta fringe. Taller or showier art is evened out in `kit.SKIN_TUNING`, not
   by repainting: `house_gap` (town spacing), `apple_tree_share` (a showpiece tree used less) and
   `<texture>_gain` (a dark ground lightened). Unpainted sheets get `kit.PLACEHOLDER` stand-ins
@@ -182,7 +182,7 @@ painted parts from `maps/*.json` (hexes, corners, sides, coast, landings). Signe
 rounds; the rules the user held it to:
 
 1. **Ownership at a glance.** Settlements, cities and roads are painted in plain grey all over and
-   tinted *whole* to the seat colour, with a dark outline. Never tint only a roof or a banner:
+   tinted _whole_ to the seat colour, with a dark outline. Never tint only a roof or a banner:
    shared white walls hide who owns what.
 2. **Quiet tiles.** No painted rim or bevel: terrain runs to the hex edge (guide hexes are flat
    grey) and a thin dark outline is drawn between hexes. Standing things on a tile stay small and
@@ -221,10 +221,9 @@ tiles, ship, corsair, kin, loom, keeps and the works' five stages). Clean step:
   - seat colours side by side;
   - that the 1× and 2× files match.
 
-## Effects
+## Motion
 
-Moments (a battle, a building, points) play as effects over the art: `docs/fx.md`. Their material
-colours live in `web/src/lib/fx/palettes.ts`.
+Moments (a battle, a building, points) are told by the Director over the art: `docs/motion.md`.
 
 ## Briarwood's painted base game
 
@@ -245,6 +244,7 @@ per seat), the claim post, a number plate and props.
 
 How the town is put together (`town.ts`, `townScenery.ts`, `PaintedTown.svelte`), so its parts
 meet in one scene:
+
 - each quarter, the town square and the park is one raised block: a kerbed top, a brick face and
   one soft shadow on the lane, light from the top left;
 - lots are sandstone pavers whose paving lines up with their block, one repeat per lot; gardens

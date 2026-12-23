@@ -146,10 +146,18 @@ SUBJECTS: dict[str, dict[str, dict[str, str]]] = {
                 "a knight wearing a long flat neutral grey surcoat and cloak over dark riveted iron "
                 "armour with a round-topped helmet, holding a sword."
             ),
-            "sheet-14-tex-grass/subject": "Short sooty olive and moss-green grass, calm and even.",
-            "sheet-15-tex-road/subject": "Packed dark cinder and ash road with small clinkers and cart ruts.",
+            "sheet-14-tex-grass/subject": "Moss-green grass, medium brightness, calm and even, only faintly sooty.",
+            "sheet-15-tex-road/subject": (
+                "Pale crushed limestone road, light warm grey, clearly lighter than grass, with two "
+                "thin polished brass tram rails set flush along it. The rails are perfectly straight "
+                "and parallel and run from the top edge to the bottom edge, one a third of the way "
+                "in from each side."
+            ),
             "sheet-16-tex-cobble/subject": "Worn dark red brick pavers in a herringbone pattern.",
-            "sheet-17-tex-paving/subject": "Riveted dark iron floor plates with a worn diamond grip pattern.",
+            "sheet-17-tex-paving/subject": (
+                "Worn ivory and dusty-rose encaustic floor tiles with thin brass joints, light and "
+                "even, low contrast."
+            ),
             "sheet-21-banner-tower/subject": (
                 "a tall square ivory stone clock tower with iron bands, a large ornate clock face, "
                 "bundles of copper tubes climbing its corners and spiralling round it, and a small brass dome, rising well above "

@@ -18,7 +18,7 @@
 
 <script lang="ts">
 	import { prefersReducedMotion } from 'svelte/motion';
-	import { niceRange, niceTicks, spreadLabels } from './trend.js';
+	import { niceRange, niceTicks, spacedLabels, spreadLabels } from './trend.js';
 
 	interface Props {
 		/** What it shows, for screen readers ("Money at the end of each year"). */
@@ -64,6 +64,9 @@
 			? niceRange(Math.min(...all), Math.max(...all))
 			: niceTicks(Math.max(0, ...all))
 	);
+	const written = $derived(new Set(spacedLabels(L.length, w - pad.l - pad.r, 24)));
+	/** Too many rounds for a dot at each: the line alone, with its end. */
+	const dotted = $derived((w - pad.l - pad.r) / Math.max(1, L.length - 1) >= 14);
 	const lo = $derived(ticks[0] ?? 0);
 	const top = $derived(ticks.at(-1) || 1);
 	const x = (i: number) => pad.l + (L.length > 1 ? (i / (L.length - 1)) * (w - pad.l - pad.r) : 0);
@@ -163,11 +166,18 @@
 				: undefined}
 		>
 			{#each ticks as t (t)}
-				<line class="grid" class:base={t === 0} x1={pad.l} x2={w - pad.r} y1={y(t)} y2={y(t)} />
+				<line
+					class="rule-line"
+					class:base={t === 0}
+					x1={pad.l}
+					x2={w - pad.r}
+					y1={y(t)}
+					y2={y(t)}
+				/>
 				<text class="tick" x={pad.l - 8} y={y(t)}>{format(t)}</text>
 			{/each}
 			{#each L as l, i (i)}
-				<text class="round" x={x(i)} y={h - 8}>{l}</text>
+				{#if written.has(i)}<text class="round" x={x(i)} y={h - 8}>{l}</text>{/if}
 			{/each}
 			{#if drag && drag.a !== drag.b}
 				{@const a = x(Math.min(drag.a, drag.b))}
@@ -188,16 +198,16 @@
 					<path class="halo line" {d} pathLength="1" />
 					<path class="line ink" class:you={s.you} {d} pathLength="1" />
 					{#each s.values as v, i (i)}
-						<circle
-							class="dot"
-							class:end={i === s.values.length - 1}
-							cx={x(i)}
-							cy={y(v)}
-							r={i === s.values.length - 1 ? 5 : 3}
-							style="--at: {(i / Math.max(1, s.values.length - 1)) * duration}ms"
-						>
-							<title>{s.name}, {L[i]}: {format(v)}</title>
-						</circle>
+						{#if dotted || i === s.values.length - 1}<circle
+								class="dot"
+								class:end={i === s.values.length - 1}
+								cx={x(i)}
+								cy={y(v)}
+								r={i === s.values.length - 1 ? 5 : 3}
+								style="--at: {(i / Math.max(1, s.values.length - 1)) * duration}ms"
+							>
+								<title>{s.name}, {L[i]}: {format(v)}</title>
+							</circle>{/if}
 					{/each}
 					<text class="name" class:you={s.you} x={w - pad.r + 10} y={ends[k]}>
 						{s.you ? 'You' : short(s.name)}
@@ -324,12 +334,12 @@
 		display: block;
 		overflow: visible;
 	}
-	.grid {
+	.rule-line {
 		stroke: var(--line);
 		stroke-width: 1;
 		stroke-dasharray: 2 4;
 	}
-	.grid.base {
+	.rule-line.base {
 		stroke: var(--rule, var(--ink));
 		stroke-width: 2;
 		stroke-dasharray: none;

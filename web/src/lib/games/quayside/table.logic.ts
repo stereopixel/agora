@@ -1,10 +1,9 @@
-// Pure reading of a Quayside view for the table: offers, deals and what changed. No state.
+// Pure reading of a Quayside view for the table: offers, deals and the prompt. No state.
 import {
 	MAP,
 	TRADES,
 	marks,
 	type Bundle,
-	type LotState,
 	type Offer,
 	type PublicView
 } from '#lib/engine/quayside.js';
@@ -14,6 +13,23 @@ import type { Status } from '../watch.svelte.js';
 export interface Refused {
 	offer: Offer;
 	year: number;
+}
+
+/**
+ * What became of one of your offers that vanished while trading: it ran out of time, went through,
+ * can't be met any more (or was open to anyone and nobody took it), or the player it was to turned
+ * it down. The game keeps no record of declines, so a valid offer to one player that vanished
+ * without a deal was refused: that one is kept in your Offers, stamped, until you act on it.
+ */
+export type Fate = 'expired' | 'accepted' | 'lapsed' | 'refused';
+export function fateOf(
+	o: Pick<Offer, 'to'>,
+	seen: { timedOut: boolean; dealt: boolean; valid: boolean }
+): Fate {
+	if (seen.timedOut) return 'expired';
+	if (seen.dealt) return 'accepted';
+	if (!seen.valid || o.to === null) return 'lapsed';
+	return 'refused';
 }
 
 /** Whether `seat` still has everything in `b`. */
@@ -43,28 +59,6 @@ export function cannotAccept(
 	return null;
 }
 
-/** Under the offer floating over the board on phones: what else is waiting in Table. */
-export function offersLine(book: {
-	toMe: readonly unknown[];
-	toPick: readonly { takers: readonly unknown[] }[];
-	mine: readonly unknown[];
-}): string {
-	return (
-		[
-			book.toMe.length > 1
-				? `${book.toMe.length - 1} more ${book.toMe.length === 2 ? 'offer' : 'offers'} to you`
-				: '',
-			book.toPick.length && book.toMe.length
-				? `${book.toPick[0].takers.length} would take your offer`
-				: book.mine.length
-					? `${book.mine.length} open ${book.mine.length === 1 ? 'offer' : 'offers'} of yours`
-					: ''
-		]
-			.filter(Boolean)
-			.join(' · ') + ' · see Table'
-	);
-}
-
 /** "a, b and c" (watch.svelte's `list`, which a plain test can't load). */
 function list(names: string[]): string {
 	if (names.length <= 1) return names[0] ?? '';
@@ -82,21 +76,6 @@ export function bundleText(b: Bundle, tileTrades: readonly [number, number | nul
 		...(b.money ? [marks(b.money)] : [])
 	];
 	return parts.length ? list(parts) : 'nothing';
-}
-
-/** Each seat's public tallies, in the order of the mat's stats (lots, shops, tiles). */
-export const tallies = (pub: PublicView | null, s: number): number[] => [
-	pub?.lots.filter((l) => l.owner === s).length ?? 0,
-	pub?.shops[s] ?? 0,
-	pub?.tiles[s]?.length ?? 0
-];
-
-/** Lots that changed owner or got built, in the order they land (by owner, then lot). */
-export function changedLots(prev: readonly LotState[], lots: readonly LotState[]): number[] {
-	const changed = lots.flatMap((l, i) =>
-		l.owner !== prev[i]?.owner || l.shop !== prev[i]?.shop ? [i] : []
-	);
-	return changed.sort((a, b) => (lots[a].owner ?? -1) - (lots[b].owner ?? -1) || a - b);
 }
 
 /** The quarter a lot lies in. */

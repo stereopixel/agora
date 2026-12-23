@@ -50,6 +50,12 @@
 		},
 		nudge(message?: string) {
 			session?.bridge.nudge(message);
+		},
+		catchUp() {
+			session?.bridge.catchUp?.();
+		},
+		reportStory(playing: boolean) {
+			session?.bridge.reportStory?.(playing);
 		}
 	});
 

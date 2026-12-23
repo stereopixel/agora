@@ -17,6 +17,7 @@ import { prefs } from '#lib/prefs.svelte.js';
 import { Staged } from '../staged.svelte.js';
 import type { AshUi } from './ashfleet/controller.svelte.js';
 import type { Ghost } from './Board.types.js';
+import { readyGuards } from './marks.js';
 import type { TableUi } from './table-ui.js';
 import type { TideUi } from './tidewild/controller.svelte.js';
 
@@ -30,6 +31,12 @@ export interface MovesGet {
 	me: () => number;
 	myTurn: () => boolean;
 	busy: () => boolean;
+	/** The wide layout, where guards are used from the board (a phone lists them). */
+	wide: () => boolean;
+	/** A trade is being put together: the board waits. */
+	composing: () => boolean;
+	/** A phone's list of your guards, opened by tapping one on the board. */
+	listGuards: () => void;
 	send: (a: Action) => void;
 }
 
@@ -89,7 +96,13 @@ export class Moves {
 		$effect(() => {
 			// A pick or choice for a turn or question that's over is dropped.
 			void this.phase;
-			if (!g.myTurn() && !ash.ask) untrack(() => ash.clear());
+			if (!g.myTurn() && !ash.ask) untrack(() => ((ash.target = null), (ash.choice = null)));
+		});
+		$effect(() => {
+			// a guard you were looking at is put back when the table moves on
+			void this.phase;
+			void g.pub()?.turn;
+			untrack(() => (ash.picked = null));
 		});
 		$effect(() => {
 			void this.phase;
@@ -105,6 +118,22 @@ export class Moves {
 		() =>
 			!!this.ash.ask && ['pillage', 'retreat', 'surrender', 'recruit'].includes(this.ash.ask.type)
 	);
+	/**
+	 * Your guards, to tap for what they can do: any time the board isn't asking for something else,
+	 * even when they can do nothing now (the bar shows their actions faded, and why).
+	 */
+	readonly guards = $derived.by((): number[] => {
+		const { phase } = this;
+		if ((phase !== 'main' && phase !== 'roll') || this.g.busy() || this.g.composing()) return [];
+		if (this.mode || this.picking || this.boardAsk || this.pending.last) return [];
+		const me = this.g.me();
+		return (this.ash.view?.guards ?? []).flatMap((x, c) => (x?.owner === me ? [c] : []));
+	});
+	/** Which of them have something to do now: only these wear a ring at rest. */
+	readonly ready = $derived.by((): number[] => {
+		const able = readyGuards(this.ash.moves);
+		return this.main ? this.guards.filter((c) => able.includes(c)) : [];
+	});
 	/** Clears every controller's pick but `keep`'s (one pick at a time). */
 	only(keep: TableUi | null) {
 		for (const u of this.uis) if (u !== keep) u.clear();
@@ -275,6 +304,13 @@ export class Moves {
 			const sides = uniq([...r.roads, ...r.ships]);
 			if (sides.length === 1) this.settleOn(c, sides[0]);
 		} else if (this.mode === 'settlement' || this.mode === 'city') this.build(this.mode, c);
+		else if (this.guards.includes(c)) {
+			if (this.g.wide()) this.ash.pick(c);
+			else {
+				this.ash.spot = c;
+				this.g.listGuards();
+			}
+		}
 	}
 	onside(s: number) {
 		if (this.picking) return this.picking.onside(s);

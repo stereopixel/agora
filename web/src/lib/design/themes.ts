@@ -1,47 +1,58 @@
 /**
- * Table themes (M16): how a table's panels and rulebook look, as nothing but token values. A
- * theme sets only the plate, paper and rulebook tokens of `app.css`; components read those and
- * never a theme. Smoke is the default (its values are app.css's own); a room skin names its
- * theme (`Skin.theme`), so a skin restyles the whole table. `contrast.test.ts` checks every theme's text pairs.
+ * Table themes: how a table's panels, bar, overlays and rulebook look, as nothing but token
+ * values. A theme sets the design system's own colour tokens (`app.css`), each a light and a dark
+ * value, so it follows the player's light or dark setting; `table-theme` in app.css works out the
+ * rest from them (rules, shadows, the rulebook's page). Components never read a theme.
+ *
+ * No theme is the site's own look, the zine: that is the free default. A theme is a skin of its
+ * own (`Skin.theme`, the `theme` slot of `skins/catalog.ts`), equipped apart from the art, so any
+ * tiles go with any theme. `contrast.test.ts` checks every theme's text in both modes.
  */
+
+/** A value for light and for dark, or one for both. */
+export type ThemeValue = string | readonly [light: string, dark: string];
 
 export interface TableTheme {
 	id: string;
 	label: string;
-	/** Token name (`--plate-fill`) to value. Empty for the default, whose values are app.css's. */
-	vars: Record<string, string>;
+	/** Token name (`--surface`) to its value. */
+	vars: Record<string, ThemeValue>;
 }
 
 /** The tokens a theme may set: anything else (a seat colour, a game's own colours) is refused. */
 const THEME_TOKENS = [
-	'--plate',
-	'--plate-2',
-	'--plate-sunk',
-	'--plate-edge',
-	'--plate-line',
-	'--on-plate',
-	'--on-plate-soft',
-	'--on-plate-hot',
-	'--on-plate-good',
-	'--on-plate-danger',
-	'--plate-fill',
-	'--plate-frame',
-	'--plate-radius',
-	'--plate-radius-sm',
-	'--plate-shadow',
-	'--plate-blur',
-	'--font-table',
-	'--rule-bg',
-	'--rule-card',
-	'--rule-line',
-	'--rule-ink',
-	'--rule-soft',
-	'--rule-accent',
-	'--rule-accent-ink',
-	// props: what a premium theme draws on its plates (`Deco.svelte`); unset draws nothing
+	'--bg',
+	'--surface',
+	'--surface-2',
+	'--sunken',
+	'--ink',
+	'--ink-soft',
+	'--ink-faint',
+	'--line',
+	'--line-strong',
+	'--rule',
+	'--shadow-ink',
+	'--kraft',
+	'--ochre-soft',
+	'--accent',
+	'--accent-hover',
+	'--accent-ink',
+	'--accent-soft',
+	'--link',
+	'--danger',
+	'--danger-soft',
+	'--good',
+	'--good-soft',
+	// shape
+	'--ui-radius',
+	'--ui-radius-lg',
+	'--ui-radius-panel',
+	'--face-head',
+	// props: what a premium theme draws on its panels (`Deco.svelte`); unset draws nothing
 	'--deco-bar',
 	'--deco-bar-h',
 	'--deco-bar-box',
+	'--deco-bar-pad',
 	'--deco-panel',
 	'--deco-panel-size',
 	'--deco-rule',
@@ -54,10 +65,11 @@ const UI = '/art/ui/steampunk';
 const BRASS_PROPS: Record<string, string> = {
 	// the elbows hang down past the pipe (the box is taller than the pipe; their arm is the pipe's thickness)
 	'--deco-bar': `url(${UI}/elbow-left.webp) left top / auto 100% no-repeat, url(${UI}/elbow-right.webp) right top / auto 100% no-repeat, url(${UI}/pipe.webp) left top / auto var(--deco-bar-h) repeat-x`,
-	'--deco-bar-h': '22px',
-	'--deco-bar-box': '55px',
+	'--deco-bar-h': '16px',
+	'--deco-bar-box': '40px',
+	'--deco-bar-pad': '12px',
 	'--deco-panel': `url(${UI}/gauge.webp) center / contain no-repeat`,
-	'--deco-panel-size': '34px',
+	'--deco-panel-size': '28px',
 	'--deco-rule': ['tl', 'tr', 'bl', 'br']
 		.map(
 			(c, i) =>
@@ -69,146 +81,88 @@ const BRASS_PROPS: Record<string, string> = {
 };
 
 export const THEMES: TableTheme[] = [
-	{ id: 'smoke', label: 'Smoke', vars: {} },
 	{
-		id: 'paper',
-		label: 'Paper',
-		vars: {
-			'--plate': '#f3ead6',
-			'--plate-2': '#e8dcc0',
-			'--plate-sunk': '#dccdab',
-			'--plate-edge': '#8a7048',
-			'--plate-line': '#b99d6b',
-			'--on-plate': '#2b2118',
-			'--on-plate-soft': '#5a4633',
-			'--on-plate-hot': '#7a3a0e',
-			'--on-plate-good': '#1d5f31',
-			'--on-plate-danger': '#9c2414',
-			'--plate-fill': 'rgb(246 238 220 / 0.95)',
-			'--plate-frame': '#b99d6b',
-			'--plate-radius': '8px',
-			'--plate-radius-sm': '4px',
-			'--plate-shadow': '0 3px 0 rgb(60 40 15 / 0.35), 0 10px 22px rgb(0 0 0 / 0.25)',
-			'--plate-blur': '0px',
-			'--rule-bg': '#f6eedb',
-			'--rule-card': '#ebdfc2',
-			'--rule-line': '#cdb68a',
-			'--rule-ink': '#2b2118',
-			'--rule-soft': '#614c38',
-			'--rule-accent': '#7a3a0e',
-			'--rule-accent-ink': '#fff8ea'
-		}
-	},
-	{
-		id: 'slate',
-		label: 'Slate',
-		vars: {
-			'--plate': '#121a21',
-			'--plate-2': '#1c2832',
-			'--plate-sunk': '#0b1116',
-			'--plate-edge': '#05090c',
-			'--plate-line': '#33505c',
-			'--on-plate': '#eaf2f4',
-			'--on-plate-soft': '#a6b8c0',
-			'--on-plate-hot': '#53d2c6',
-			'--on-plate-good': '#8fd18a',
-			'--on-plate-danger': '#ff9a85',
-			'--plate-fill': 'rgb(18 26 33 / 0.84)',
-			'--plate-frame': 'rgb(150 210 220 / 0.28)',
-			'--plate-radius': '4px',
-			'--plate-radius-sm': '2px',
-			'--plate-shadow': '0 0 0 1px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.4)',
-			'--plate-blur': '6px',
-			'--font-table': 'var(--font-sans)',
-			'--rule-bg': '#eef2f3',
-			'--rule-card': '#dde6e9',
-			'--rule-line': '#c3d0d5',
-			'--rule-ink': '#17222a',
-			'--rule-soft': '#4b5d66',
-			'--rule-accent': '#0f6560',
-			'--rule-accent-ink': '#eef2f3'
-		}
-	},
-	{
-		// the Low poly skin's: frosted white panels, round corners, sans type, a cool accent
+		// cool paper and glass, round corners, a teal accent: made to go with the Low poly tiles
 		id: 'facet',
 		label: 'Facet',
 		vars: {
-			'--plate': '#f7f9fb',
-			'--plate-2': '#e9eef3',
-			'--plate-sunk': '#dde4eb',
-			'--plate-edge': '#9aa9b8',
-			'--plate-line': '#c5d0da',
-			'--on-plate': '#1b2633',
-			'--on-plate-soft': '#4a5a6b',
-			'--on-plate-hot': '#0d6b78',
-			'--on-plate-good': '#1f6b3a',
-			'--on-plate-danger': '#a8281a',
-			'--plate-fill': 'rgb(250 252 254 / 0.88)',
-			'--plate-frame': 'rgb(255 255 255 / 0.9)',
-			'--plate-radius': '16px',
-			'--plate-radius-sm': '10px',
-			'--plate-shadow': '0 1px 0 rgb(255 255 255 / 0.6) inset, 0 10px 28px rgb(20 40 60 / 0.25)',
-			'--plate-blur': '14px',
-			'--font-table': 'var(--font-sans)',
-			'--rule-bg': '#f5f8fa',
-			'--rule-card': '#e6edf2',
-			'--rule-line': '#cdd8e0',
-			'--rule-ink': '#1b2633',
-			'--rule-soft': '#4a5a6b',
-			'--rule-accent': '#0d6b78',
-			'--rule-accent-ink': '#f5f8fa'
+			'--bg': ['#eef3f7', '#0f1720'],
+			'--surface': ['#fcfdff', '#182431'],
+			'--surface-2': ['#dfe8ef', '#223241'],
+			'--sunken': ['#cfdbe5', '#0a1017'],
+			'--ink': ['#16222e', '#eaf2f8'],
+			'--ink-soft': ['#44566a', '#b3c3d1'],
+			'--ink-faint': ['#4d5f73', '#9fb1c0'],
+			'--line': ['#cbd7e1', '#2b3c4c'],
+			'--line-strong': ['#8fa2b4', '#4c6377'],
+			'--rule': ['#2b4257', '#9fc4d6'],
+			'--shadow-ink': ['#a9bfd0', '#04080c'],
+			'--kraft': ['#dfe8ef', '#223241'],
+			'--ochre-soft': ['#d9f2f1', '#12383f'],
+			'--accent': ['#0d6b78', '#4fd0dc'],
+			'--accent-hover': ['#095460', '#7fe0e8'],
+			'--accent-ink': ['#ffffff', '#04252a'],
+			'--accent-soft': ['#d5eef0', '#12383f'],
+			'--link': ['#2456c4', '#8fb8ff'],
+			'--danger': ['#b3261e', '#ff8a78'],
+			'--danger-soft': ['#fbe4e1', '#3d1d1a'],
+			'--good': ['#1a6640', '#5fd39a'],
+			'--good-soft': ['#dcf3e6', '#12342a'],
+			'--ui-radius': '0.75rem',
+			'--ui-radius-lg': '0.9rem',
+			'--ui-radius-panel': '1rem',
+			'--face-head': 'var(--font-sans)'
 		}
 	},
 	{
-		// the Steampunk skin's: dark walnut and leather plates, brass frames, copper accent, props
+		// parchment by day, walnut and brass by night, with painted props: for the Steampunk tiles
 		id: 'brass',
 		label: 'Brass',
 		vars: {
-			'--plate': '#24170f',
-			'--plate-2': '#33221a',
-			'--plate-sunk': '#170e08',
-			'--plate-edge': '#0c0704',
-			'--plate-line': '#7a5a2c',
-			'--on-plate': '#f5e8cc',
-			'--on-plate-soft': '#d4bf95',
-			'--on-plate-hot': '#f0b35a',
-			'--on-plate-good': '#a3d48c',
-			'--on-plate-danger': '#ff9f88',
-			'--plate-fill': 'rgb(36 23 15 / 0.92)',
-			'--plate-frame': 'rgb(201 158 82 / 0.85)',
-			'--plate-radius': '6px',
-			'--plate-radius-sm': '3px',
-			'--plate-shadow':
-				'inset 0 1px 0 rgb(255 220 150 / 0.22), inset 0 0 0 2px rgb(30 18 8 / 0.7), 0 10px 26px rgb(0 0 0 / 0.45)',
-			'--plate-blur': '4px',
-			'--rule-bg': '#f2e7cf',
-			'--rule-card': '#e6d6b2',
-			'--rule-line': '#c3a771',
-			'--rule-ink': '#2a1c10',
-			'--rule-soft': '#5a4228',
-			'--rule-accent': '#7c3612',
-			'--rule-accent-ink': '#f8efdc',
+			'--bg': ['#f0e3c8', '#1a100a'],
+			'--surface': ['#fbf3df', '#281a11'],
+			'--surface-2': ['#e6d3ab', '#35241a'],
+			'--sunken': ['#d8c08e', '#100906'],
+			'--ink': ['#2a1a0e', '#f7ead0'],
+			'--ink-soft': ['#5c432a', '#d6c199'],
+			'--ink-faint': ['#674d32', '#bca77e'],
+			'--line': ['#d3bd91', '#47321f'],
+			'--line-strong': ['#a08352', '#7a5a2c'],
+			'--rule': ['#5a3a1c', '#c99e52'],
+			'--shadow-ink': ['#5a3a1c', '#080402'],
+			'--kraft': ['#e6d3ab', '#35241a'],
+			'--ochre-soft': ['#f6dfa0', '#4a3210'],
+			'--accent': ['#8f3d12', '#f0a24a'],
+			'--accent-hover': ['#732e0a', '#ffba6e'],
+			'--accent-ink': ['#fff7e6', '#2a1404'],
+			'--accent-soft': ['#f1d9bd', '#4a2c12'],
+			'--link': ['#1f5560', '#8fc7d0'],
+			'--danger': ['#a3210f', '#ff9a80'],
+			'--danger-soft': ['#f6dacd', '#43190f'],
+			'--good': ['#2c5a24', '#a3d48c'],
+			'--good-soft': ['#e2ecc9', '#24331a'],
+			'--ui-radius': '0.25rem',
+			'--ui-radius-lg': '0.3rem',
+			'--ui-radius-panel': '0.375rem',
+			'--face-head': 'var(--font-display)',
 			...BRASS_PROPS
 		}
 	}
 ];
 
-export const DEFAULT_THEME = THEMES[0];
-
-export function themeById(id: string | null | undefined): TableTheme {
-	return THEMES.find((t) => t.id === id) ?? DEFAULT_THEME;
-}
+export const themeById = (id: string | null | undefined): TableTheme | undefined =>
+	THEMES.find((t) => t.id === id);
 
 const ALLOWED = new Set<string>(THEME_TOKENS);
 
 /** The inline style that applies a theme; a token outside `THEME_TOKENS` throws. */
-export function themeStyle(theme: TableTheme): string {
-	return Object.entries(theme.vars)
+export function themeStyle(theme: TableTheme | undefined): string {
+	return Object.entries(theme?.vars ?? {})
 		.map(([k, v]) => {
-			if (!ALLOWED.has(k)) throw new Error(`theme ${theme.id} sets ${k}, not a theme token`);
-			if (/[;{}]/.test(v)) throw new Error(`theme ${theme.id}: bad value for ${k}`);
-			return `${k}: ${v}`;
+			if (!ALLOWED.has(k)) throw new Error(`theme ${theme!.id} sets ${k}, not a theme token`);
+			const value = typeof v === 'string' ? v : `light-dark(${v[0]}, ${v[1]})`;
+			if (/[;{}]/.test(value)) throw new Error(`theme ${theme!.id}: bad value for ${k}`);
+			return `${k}: ${value}`;
 		})
 		.join('; ');
 }

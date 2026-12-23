@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
 	import type { Suit } from '#lib/engine/briarwood.js';
-	import { ART } from './px.js';
+	import { suitPic } from './px.js';
 
 	interface Props {
 		suit: Suit;
@@ -17,7 +17,7 @@
 		class?: string;
 	}
 	let { suit, x = 0, y = 0, r = 12, size, class: klass = '' }: Props = $props();
-	const href = $derived(ART.href(`suit-${suit}`));
+	const href = $derived(suitPic(suit));
 </script>
 
 {#if size}

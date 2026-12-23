@@ -52,21 +52,3 @@ export function readWhy(c: {
 	const kept = kind.type === 'persistent' ? ', and no copy of it already kept' : '';
 	return `Needs unused ${(faction && piece[faction]) || 'crafting pieces'} in glades matching its cost (${costText(def.cost)})${kept}`;
 }
-
-export function readWhen(def: Card, faction: Faction | null): string {
-	if (def.kind.type === 'ambush') return 'When you are attacked (or to foil one).';
-	if (def.kind.type === 'dominance')
-		return isWanderer(faction)
-			? `In your Day, with ${RULES.dominancePoints} or more points: join the player with the fewest (four players).`
-			: `In your Day, with ${RULES.dominancePoints} or more points.`;
-	switch (faction) {
-		case 'vagabond':
-			return 'In your Day, exhausting a hammer for each icon, in a glade matching them all.';
-		case 'eyrie':
-			return 'In your Day, before the Edict, with eyries matching its cost.';
-		case 'alliance':
-			return 'In your Day, with unrest in glades matching its cost.';
-		default:
-			return 'In your Day, before your actions, with workshops matching its cost.';
-	}
-}

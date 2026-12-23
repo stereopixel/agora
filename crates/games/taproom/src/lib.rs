@@ -11,6 +11,7 @@ pub mod cards;
 mod flow;
 pub mod rules;
 mod serve;
+pub mod tally;
 pub mod view;
 
 use agora_core::{
@@ -257,11 +258,24 @@ pub struct Taproom {
     /// Optional turn-count override from `Config::turns` (skipped in serialization to preserve state hashes).
     #[serde(skip, default)]
     pub(crate) turns_override: Option<u8>,
+    /// How it is going, for the table only (T11.2).
+    #[serde(skip, default)]
+    pub(crate) tally: tally::Tally,
 }
 
 impl Taproom {
     pub fn total_turns(&self) -> u8 {
         self.turns_override.unwrap_or(cards::TURNS)
+    }
+
+    /// `seat`'s points so far, by kind of card (T11.2).
+    pub fn worth(&self, seat: Seat) -> tally::Worth {
+        self.tally.worth[seat as usize]
+    }
+
+    /// Thalers and Beer `seat` has earned this evening.
+    pub fn earned(&self, seat: Seat) -> (u16, u16) {
+        self.tally.earned[seat as usize]
     }
 
     pub fn top(&self, z: Zone) -> Option<CardRef> {
@@ -363,6 +377,7 @@ impl Game for Taproom {
             scores: vec![0; seats as usize],
             outcome: None,
             turns_override: cfg.turns,
+            tally: tally::Tally::new(seats),
         })
     }
 

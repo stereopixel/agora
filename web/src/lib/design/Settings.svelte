@@ -13,6 +13,7 @@
 		setConfirmMoves,
 		setHideMottos,
 		setKeepNews,
+		setNotifyTurns,
 		setRelayOnly,
 		setSeatShapes,
 		setSound,
@@ -30,8 +31,19 @@
 	import { bedNow } from '#lib/audio/beds.svelte.js';
 	import Icon, { type IconName } from './Icon.svelte';
 	import ViewPicker from './ViewPicker.svelte';
+	import { notifyBlocker, permission } from '#lib/notify/turn.svelte.js';
 
 	let { open = $bindable() }: { open: boolean } = $props();
+
+	/** Read when Settings opens, so a permission changed in the browser shows. */
+	const blocker = $derived(open ? notifyBlocker() : null);
+	let refused = $state(false);
+	const notifyHint = $derived(
+		blocker ??
+			(refused || (open && permission() === 'denied')
+				? "Notifications are blocked for this site. Allow them in your browser's site settings, then turn this on."
+				: 'Only for online games, when this tab is in the background.')
+	);
 
 	type Tab = 'display' | 'play' | 'sound' | 'privacy';
 	let tab = $state<Tab>('display');
@@ -110,6 +122,17 @@
 						label="Confirm each move"
 						hint="Tapping a card or a spot shows where it would go; tap again, or press the button, to make the move. Off: one tap plays it. Secret plans (like building in Quayside) always wait for Done."
 						onchange={setConfirmMoves}
+					/>
+					<Switch
+						bind:checked={prefs.notifyTurns}
+						label="Notify me when it's my move"
+						hint={notifyHint}
+						disabled={!!blocker}
+						onchange={async (on) => {
+							// the switch shows the answer: back off when the browser refuses
+							const now = await setNotifyTurns(on);
+							refused = on && !now;
+						}}
 					/>
 					<Switch
 						checked={prefs.keepNews}

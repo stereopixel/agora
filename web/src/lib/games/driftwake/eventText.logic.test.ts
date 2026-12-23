@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RULES } from './data.js';
-import { eventText, lastLine } from './eventText.logic.js';
+import { eventText } from './eventText.logic.js';
 
 const name = (s: number) => ['You', 'Ada', 'Basil'][s];
 
@@ -33,17 +33,5 @@ describe('the log in words', () => {
 		expect(eventText({ type: 'paid', seat: 0, prestige: 1, credits: 3 }, 0, name)).toBe(
 			'You got 1 Prestige, 3 Credits'
 		);
-	});
-
-	test('the last thing a seat did, without their name', () => {
-		const events = [
-			{ type: 'played', seat: 1, face: 0, kind: 'reactor' },
-			{ type: 'drew', seat: 2, count: 2 },
-			{ type: 'done', contract: 0, success: true }
-		] as const;
-		expect(lastLine([...events], 1)).toMatch(/^Played /);
-		// everyone draws as a turn ends: that is no news on a mat
-		expect(lastLine([...events], 2)).toBeNull();
-		expect(lastLine([...events], 0)).toBeNull();
 	});
 });

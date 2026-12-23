@@ -17,36 +17,48 @@
 			"start": 1.6341,
 			"dur": 0.6235
 		},
-		"marchwall.follower#1": {
+		"marchwall.turn": {
 			"start": 2.3776,
+			"dur": 0.5455
+		},
+		"marchwall.follower#1": {
+			"start": 3.0431,
 			"dur": 0.4343
 		},
 		"marchwall.follower#2": {
-			"start": 2.932,
+			"start": 3.5975,
 			"dur": 0.424
 		},
 		"marchwall.follower#3": {
-			"start": 3.4759,
+			"start": 4.1415,
 			"dur": 0.4405
 		},
+		"marchwall.home": {
+			"start": 4.702,
+			"dur": 0.709
+		},
+		"marchwall.point": {
+			"start": 5.531,
+			"dur": 0.7625
+		},
 		"marchwall.town": {
-			"start": 4.0365,
+			"start": 6.4135,
 			"dur": 1.2856
 		},
 		"marchwall.road": {
-			"start": 5.4421,
+			"start": 7.8192,
 			"dur": 0.6765
 		},
 		"marchwall.priory": {
-			"start": 6.2386,
+			"start": 8.6157,
 			"dur": 3.0127
 		},
 		"marchwall.field": {
-			"start": 9.3713,
+			"start": 11.7484,
 			"dur": 1.6957
 		},
 		"marchwall.discard": {
-			"start": 11.187,
+			"start": 13.564,
 			"dur": 0.8167
 		}
 	}

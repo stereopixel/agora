@@ -5,7 +5,7 @@
 // failing on any console or page error.
 import { launch, log, newPage, run, sleep, startWeb, until } from './e2e-lib.js';
 
-const PORT = 4197;
+const PORT = 4197 + 10 * Number(process.env.E2E_SLOT ?? 0);
 
 async function clickVisible(page: import('puppeteer-core').Page, selector: string) {
 	let prev: { x: number; y: number; width: number; height: number } | null = null;
@@ -33,7 +33,7 @@ async function clickVisible(page: import('puppeteer-core').Page, selector: strin
 	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
 }
 
-/** Click a DOM button inside a scrollable rail (e.g. OfferForm / SeatPanel). */
+/** Click a DOM button inside a scrollable rail (the offer form). */
 async function scrollAndClick(page: import('puppeteer-core').Page, selector: string) {
 	await until(
 		`enabled ${selector}`,
@@ -72,9 +72,36 @@ async function main() {
 	await page.goto(`${origin}/tutorial?game=quayside`, { waitUntil: 'networkidle0' });
 
 	await until('welcome card', () => page.$('[data-tut-coach]'), 15_000);
-	log('tutorial loaded with CoachCard');
+	log('tutorial loaded');
 
+	/**
+	 * The card never sits on what it points at (docs/ui-standard.md tenet 17): once it has settled,
+	 * its box and its target's box don't meet.
+	 */
+	const clear = async (where: string) => {
+		await sleep(450);
+		const hit = await page.evaluate(() => {
+			const coach = document.querySelector<HTMLElement>('[data-tut-coach]');
+			const id = coach?.dataset.tutTarget;
+			if (!coach || !id) return null;
+			const c = coach.getBoundingClientRect();
+			const t = [...document.querySelectorAll(`[data-tut="${CSS.escape(id)}"]`)]
+				.map((e) => e.getBoundingClientRect())
+				.find((r) => r.width > 0 || r.height > 0);
+			if (!t) return null;
+			const meet = c.left < t.right && c.right > t.left && c.top < t.bottom && c.bottom > t.top;
+			return meet
+				? {
+						id,
+						coach: [c.left, c.top, c.right, c.bottom].map(Math.round),
+						target: [t.left, t.top, t.right, t.bottom].map(Math.round)
+					}
+				: null;
+		});
+		if (hit) throw new Error(`tutorial card covers its target at ${where}: ${JSON.stringify(hit)}`);
+	};
 	const next = async () => {
+		await clear('an explain step');
 		await clickVisible(page, '[data-tut-next]');
 		await sleep(150);
 	};
@@ -86,6 +113,22 @@ async function main() {
 					.$eval('[data-tut-coach]', (el) => el.textContent ?? '')
 					.then((t) => t.includes(substr)),
 			15_000
+		);
+		// the card glides to its new place: wait until it stands still
+		let last = '';
+		await until(
+			'coach settled',
+			async () => {
+				const r = await page.$eval('[data-tut-coach]', (el) => {
+					const b = el.getBoundingClientRect();
+					return `${Math.round(b.left)},${Math.round(b.top)},${Math.round(b.width)}`;
+				});
+				const same = r === last;
+				last = r;
+				if (!same) await sleep(120);
+				return same;
+			},
+			5_000
 		);
 	};
 
@@ -99,6 +142,7 @@ async function main() {
 	log('intro + Back verified');
 
 	// Year 1 Keeping: Lots 16, 17, 22, 23, 24 (0-based 15, 16, 21, 22, 23) + Keep 5/5
+	await clear('keeping');
 	for (const lot of [15, 16, 21, 22, 23]) {
 		await scrollAndClick(page, `[data-tut="deed:${lot}"]`);
 	}
@@ -110,6 +154,8 @@ async function main() {
 	log('Year 1 tiles explained');
 
 	// Year 1 Trading: Accept Ada's offer (id 0)
+	await waitCoach('Accept Ada');
+	await clear('an offer to answer');
 	await scrollAndClick(page, '[data-tut="offer-accept"]');
 	log('Ada offer accepted');
 
@@ -129,6 +175,7 @@ async function main() {
 	// Year 1 Building: 3 Chandlers on Lots 16-18 (15, 16, 17), 3 Bakeries on Lots 22-24 (21, 22, 23)
 	await waitCoach('Build two businesses');
 	await scrollAndClick(page, '[data-tut="tile:0"]');
+	await clear('building');
 	for (const lot of [15, 16, 17]) {
 		await clickVisible(page, `[data-tut="lot:${lot}"]`);
 	}
@@ -138,6 +185,16 @@ async function main() {
 	}
 	await clickVisible(page, '[data-tut="prompt-confirm"]');
 	log('Year 1 shops built');
+	// the payout story plays: the card steps aside to one line and the tutorial waits for its end
+	await until(
+		'card waiting on the story',
+		() =>
+			page.$eval('[data-tut-coach]', (e) => e.classList.contains('watching')).catch(() => false),
+		15_000
+	);
+	if (await page.$('[data-tut-next]'))
+		throw new Error('an explain step showed while the story played');
+	log('tutorial waits for the payout story');
 
 	// Year 1 Income explain step
 	await next();
@@ -195,7 +252,15 @@ async function main() {
 	await clickVisible(page, '[data-tut="prompt-confirm"]');
 	log('Year 2 shops built');
 
-	// Victory explain step -> Finish -> TutorialComplete
+	// Victory explain step (after the final year's story) -> Finish -> TutorialComplete
+	await until(
+		'victory card after the final story',
+		() =>
+			page
+				.$eval('[data-tut-coach]', (el) => el.textContent ?? '')
+				.then((t) => t.includes('You won')),
+		90_000
+	);
 	await next();
 	await until('complete modal', () => page.$('[data-tut-complete]'), 15_000);
 	log('TutorialComplete modal shown');

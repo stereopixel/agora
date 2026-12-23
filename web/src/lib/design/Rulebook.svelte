@@ -264,7 +264,9 @@
 			{#if crest}<div class="crest" aria-hidden="true">{@render crest()}</div>{/if}
 			<div class="min-w-0 flex-1">
 				<p class="label">{kicker}</p>
-				<h2 class="title" id="{uid}-title">{game}</h2>
+				<svelte:element this={inline ? 'h1' : 'h2'} class="title" id="{uid}-title">
+					{game}
+				</svelte:element>
 			</div>
 			{#if pages.length > 1}
 				<Segmented

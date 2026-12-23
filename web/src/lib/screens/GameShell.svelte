@@ -1,8 +1,7 @@
 <!--
-	The frame every game sits in. A slim top bar (back asks before leaving: walking away silently
-	leaves the others waiting), the game's table as the stage, and the game's panels (players,
-	scores, log): a rail beside the table on wide screens, a sheet on smaller ones. The game draws
-	the stage.
+	The frame every game sits in: a slim top bar (back asks before leaving: walking away silently
+	leaves the others waiting), and under it the game's own layout (`design/table/TableFrame.svelte`,
+	docs/ui-standard.md). The game's panels (the log) and the rules open over it from header buttons.
 -->
 <script lang="ts" module>
 	import type { IconName } from '#lib/design/Icon.svelte';
@@ -23,7 +22,6 @@
 	import Segmented from '#lib/design/Segmented.svelte';
 	import Settings from '#lib/design/Settings.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
-	import RulesReader from '#lib/design/RulesReader.svelte';
 	import Rulebook from '#lib/design/Rulebook.svelte';
 	import ModeTag from '#lib/design/ModeTag.svelte';
 
@@ -43,78 +41,26 @@
 		/** Leaving needs no confirmation once the game is over. */
 		over?: boolean;
 		home?: string;
-		/** How to play: a header button opens it in a sheet. */
-		rules?: Snippet;
-		/**
-		 * The game's quick reference (the turn, what scores): with it the header's one button opens
-		 * the `Rulebook` on two pages, Play (this) and Learn (`rules`), and there is no `aid`.
-		 */
-		reference?: Snippet;
-		/** Open `rules` in the `Rulebook` frame (search, pictures) rather than the plain reader. */
-		rulebook?: boolean;
+		/** How to play: the rulebook's Learn page. */
+		rules: Snippet;
+		/** The game's quick reference: the rulebook's Play page, beside Learn (`rules`). */
+		reference: Snippet;
 		/** The game's picture beside the rulebook's title. */
 		crest?: Snippet;
-		/**
-		 * The game's player aid (costs, income tables): a Summary panel after the game's own,
-		 * so nobody has to open the rules for a number.
-		 */
-		aid?: Snippet;
-		/** Width of the rail on wide screens (default `w-80`). */
-		railClass?: string;
-		/**
-		 * `false`: no rail at any width, for a board that grows all game (Marchwall): the panels
-		 * open in a sheet from header buttons, as on phones, and the board takes the width.
-		 */
-		rail?: boolean;
-		/**
-		 * `false`: the rail holds only `side` (the other players), and the panels (log, players)
-		 * open in the sheet from header buttons at every width, as with `rail={false}`.
-		 */
-		railPanels?: boolean;
-		/** The header button and tab for `aid` (default "Summary"). */
-		aidLabel?: string;
 		/** The expansions the table plays ("Ashfleet"), tagged next to the title. */
 		expansions?: string[];
-		/**
-		 * The other players' mats: on wide screens they fill the rail beside the board, above the
-		 * panels. (Below that the game draws them as a strip above its board.)
-		 */
-		side?: Snippet;
-		/**
-		 * Your mat as a column left of the board (`PlayerMat placement="side"`): pass it only
-		 * while `sideMat` matches (wide landscape windows); the game draws it below the board
-		 * otherwise.
-		 */
-		mine?: Snippet;
-		/** Width of that column (default `w-[22rem]`). */
-		mineClass?: string;
-		/**
-		 * `plate`: the M16 table frame, dark wood with its own ink in light and dark (every panel,
-		 * sheet and button in it reads on it). `zine`: a table refit to the site's zine
-		 * (`zine-table` in app.css): its plates are paper cards ruled in ink, and the painted board
-		 * stays as it is.
-		 */
-		tone?: 'plate' | 'zine';
-		/**
-		 * The table theme on a `plate` table (`design/themes.ts`); Smoke by default. `?theme=<id>`
-		 * in the address previews another.
-		 */
+		/** The table's theme (`design/themes.ts`); none is the site's own look. `?theme=<id>` in the
+		 * address previews another. */
 		theme?: TableTheme;
-		/**
-		 * `frame`: the refit layout (`design/table/TableFrame.svelte`, `docs/ui-standard.md`). The
-		 * game draws every region itself, so there is no rail, `side` or `mine`: the panels open in
-		 * the sheet from header buttons at every width.
-		 */
-		layout?: 'rail' | 'frame';
-		/** `frame`: where the game stands ("Year 2 of 6 · Trading"), centred in the header. */
+		/** Where the game stands ("Year 2 of 6 · Trading"), centred in the header. */
 		phase?: Snippet;
 	}
 	let {
 		title,
 		subtitle,
 		code = true,
-		panels: own,
-		panel: ownPanel,
+		panels,
+		panel,
 		children,
 		onLeave,
 		practice = false,
@@ -122,32 +68,18 @@
 		home = '/',
 		rules,
 		reference,
-		rulebook = false,
 		crest,
-		aid,
-		railClass = 'w-80',
-		rail = true,
-		railPanels = false,
-		aidLabel = 'Summary',
 		expansions = [],
-		side,
-		mine,
-		mineClass = 'w-[22rem]',
-		tone,
 		theme,
-		layout = 'rail',
 		phase
 	}: Props = $props();
-	const framed = $derived(layout === 'frame');
-	const themed = $derived(
-		tone
-			? themeStyle(
-					page.url.searchParams.has('theme')
-						? themeById(page.url.searchParams.get('theme'))
-						: (theme ?? themeById(null))
-				)
-			: ''
+	// dev only: `?theme=<id>` wears a theme as if owned, as `?skin=` does for tiles
+	const worn = $derived(
+		import.meta.env.DEV && page.url.searchParams.has('theme')
+			? themeById(page.url.searchParams.get('theme'))
+			: theme
 	);
+	const themed = $derived(themeStyle(worn));
 
 	let sheet = $state(false);
 	let tab = $state('');
@@ -163,10 +95,6 @@
 	let bookPage = $state('play');
 	const bookTitle = $derived(expansions.length ? `${title} · ${expansions.join(' + ')}` : title);
 
-	const AID = 'aid';
-	const panels = $derived<ShellPanel[]>(
-		aid ? [...own, { id: AID, label: aidLabel, icon: 'info' }] : own
-	);
 	/** Phones show one header button per panel, or one "more" button when that's too many. */
 	const many = $derived(panels.length > 2);
 
@@ -191,10 +119,6 @@
 	});
 </script>
 
-{#snippet panel(id: string)}
-	{#if id === AID && aid}{@render aid()}{:else}{@render ownPanel(id)}{/if}
-{/snippet}
-
 {#snippet tabs()}
 	{#if panels.length > 1}
 		<Segmented
@@ -207,11 +131,7 @@
 {/snippet}
 
 <div
-	class="flex h-dvh flex-col overflow-hidden bg-bg {tone === 'plate'
-		? 'plate-ink text-ink'
-		: tone === 'zine'
-			? 'zine-table text-ink'
-			: ''}"
+	class="zine-table flex h-dvh flex-col overflow-hidden bg-bg text-ink {worn ? 'table-theme' : ''}"
 	style={themed || undefined}
 >
 	<header
@@ -221,12 +141,8 @@
 		<button class="btn-icon" onclick={exit} aria-label="Leave the table" title="Leave the table">
 			<Icon name="back" size={22} />
 		</button>
-		<p class="flex min-w-0 items-center gap-1.5">
-			<span
-				class="shrink-0 {tone === 'zine' ? 'font-brand text-lg font-extrabold' : 'font-semibold'}"
-			>
-				{title}
-			</span>
+		<div class="flex min-w-0 items-center gap-1.5">
+			<h1 class="shrink-0 font-brand text-lg font-extrabold">{title}</h1>
 			{#if expansions.length > 1}
 				<span class="flex sm:hidden">
 					<ModeTag name="+{expansions.length}" label={expansions.join(' + ')} />
@@ -236,23 +152,20 @@
 				{#each expansions as x (x)}<ModeTag name={x} compact />{/each}
 			</span>
 			<span
-				class="truncate text-sm text-ink-soft {code ? 'font-mono tracking-wider' : ''} {framed &&
-				phase
+				class="truncate text-sm text-ink-soft {code ? 'font-mono tracking-wider' : ''} {phase
 					? 'max-sm:hidden'
 					: ''}"
 			>
 				{subtitle}
 			</span>
-		</p>
-		{#if framed && phase}
+		</div>
+		{#if phase}
 			<div class="mx-auto flex min-w-0 justify-center px-2">{@render phase()}</div>
 		{/if}
-		<nav class="{framed && phase ? '' : 'ml-auto'} flex items-center" aria-label="Table">
+		<nav class="{phase ? '' : 'ml-auto'} flex items-center" aria-label="Table">
 			{#each panels as p (p.id)}
 				<button
-					class="head-btn inline-flex {rail && railPanels && !framed ? 'lg:hidden' : ''} {many
-						? 'max-sm:hidden'
-						: ''}"
+					class="head-btn inline-flex {many ? 'max-sm:hidden' : ''}"
 					onclick={() => show(p.id)}
 					title={p.label}
 				>
@@ -270,21 +183,14 @@
 					<span>Details</span>
 				</button>
 			{/if}
-			{#if rules && reference}
-				<button
-					class="head-btn inline-flex"
-					onclick={() => (reading = true)}
-					title="The quick reference and the rules"
-				>
-					<Icon name="book" size={20} />
-					<span class="max-md:sr-only">Play · Learn</span>
-				</button>
-			{:else if rules}
-				<button class="head-btn inline-flex" onclick={() => (reading = true)} title="How to play">
-					<Icon name="book" size={20} />
-					<span class="max-xl:sr-only">Rules</span>
-				</button>
-			{/if}
+			<button
+				class="head-btn inline-flex"
+				onclick={() => (reading = true)}
+				title="The quick reference and the rules"
+			>
+				<Icon name="book" size={20} />
+				<span class="max-md:sr-only">Play · Learn</span>
+			</button>
 			<button
 				class="btn-icon"
 				onclick={() => (settings = true)}
@@ -296,48 +202,7 @@
 		</nav>
 	</header>
 
-	{#if framed}
-		<div class="flex min-h-0 flex-1 flex-col select-none">{@render children()}</div>
-	{:else}
-		<div class="flex min-h-0 flex-1">
-			{#if mine}
-				<!-- your side of the table, left of the board -->
-				<div class="{mineClass} flex shrink-0 flex-col px-2 lg:px-3">{@render mine()}</div>
-			{/if}
-			<div
-				class="table-surface relative flex min-w-0 flex-1 flex-col overflow-hidden select-none lg:mb-3 lg:rounded-3xl {mine
-					? ''
-					: 'lg:ml-3'} {rail && (side || railPanels) ? '' : 'lg:mr-3'}"
-			>
-				{@render children()}
-			</div>
-			{#if !rail || (!side && !railPanels)}
-				<!-- no rail: the log and panels open in the centered overlay from the header -->
-			{:else if side}
-				<!-- the other players' side of the table, then the panels if enabled -->
-				<aside
-					class="hidden {railClass} shrink-0 flex-col overflow-y-auto px-3 pb-3 lg:flex"
-					aria-label="The other players"
-				>
-					<div class="flex flex-col gap-2">{@render side()}</div>
-					{#if railPanels}
-						<div class="sticky top-0 z-10 mt-4 bg-bg pt-1 pb-3">{@render tabs()}</div>
-						<div class="px-1" role="tabpanel">{@render panel(current?.id ?? '')}</div>
-					{/if}
-				</aside>
-			{:else}
-				<aside
-					class="hidden {railClass} shrink-0 flex-col px-3 pb-3 lg:flex"
-					aria-label="Table details"
-				>
-					{@render tabs()}
-					<div class="mt-3 min-h-0 flex-1 overflow-y-auto px-1" role="tabpanel">
-						{@render panel(current?.id ?? '')}
-					</div>
-				</aside>
-			{/if}
-		</div>
-	{/if}
+	<div class="flex min-h-0 flex-1 flex-col select-none">{@render children()}</div>
 </div>
 
 <Sheet bind:open={sheet} title={current?.label ?? ''} variant="center">
@@ -349,25 +214,17 @@
 
 <!-- the rulebook sits outside the table's box: give it the table's theme (its `--rule-*` page) -->
 <div class="contents" style={themed || undefined}>
-	{#if rules && reference}
-		<Rulebook
-			bind:open={reading}
-			bind:page={bookPage}
-			game={bookTitle}
-			kicker="How to play"
-			{crest}
-			pages={[
-				{ id: 'play', label: 'Play', body: reference },
-				{ id: 'learn', label: 'Learn', body: rules }
-			]}
-		/>
-	{:else if rules && rulebook}
-		<Rulebook bind:open={reading} game={bookTitle} {crest}>{@render rules()}</Rulebook>
-	{:else if rules}
-		<RulesReader bind:open={reading} game={bookTitle}>
-			{@render rules()}
-		</RulesReader>
-	{/if}
+	<Rulebook
+		bind:open={reading}
+		bind:page={bookPage}
+		game={bookTitle}
+		kicker="How to play"
+		{crest}
+		pages={[
+			{ id: 'play', label: 'Play', body: reference },
+			{ id: 'learn', label: 'Learn', body: rules }
+		]}
+	/>
 </div>
 
 <Sheet

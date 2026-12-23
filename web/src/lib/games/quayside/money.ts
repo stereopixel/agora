@@ -4,7 +4,7 @@
  * so the first point is the money everyone started with, whatever it was. Money is secret during
  * play (R9.1); this is for when the game is over and the totals are shown anyway.
  */
-import type { PublicView } from '#lib/engine/quayside.js';
+import { marksShort, type PublicView } from '#lib/engine/quayside.js';
 
 /** `[seat][point]`: point 0 is the start, point y the end of year y (1-based). */
 export function moneyByYear(pub: Pick<PublicView, 'money' | 'history' | 'deals'>): number[][] {
@@ -25,4 +25,28 @@ export function moneyByYear(pub: Pick<PublicView, 'money' | 'history' | 'deals'>
 		for (let y = years - 1; y >= 0; y--) points.unshift(points[0] - gain(y));
 		return points;
 	});
+}
+
+/** The results' rows: what each year paid everyone. */
+export const yearRows = (pub: Pick<PublicView, 'history'>) =>
+	pub.history.map((paid, y) => ({ label: String(y + 1), points: paid }));
+
+/** The results' chart: money each year, with income each year as its second view. */
+export function moneyTrend(pub: Pick<PublicView, 'money' | 'history' | 'deals'>) {
+	return {
+		title: 'Money each year',
+		short: 'Money',
+		labels: ['Start', ...pub.history.map((_, y) => String(y + 1))],
+		values: moneyByYear(pub),
+		// the axis: 1M, not 1000k
+		format: (n: number) => (n >= 1_000_000 ? `${n / 1_000_000}M` : marksShort(n)),
+		more: [
+			{
+				title: 'Income each year',
+				short: 'Income',
+				labels: pub.history.map((_, y) => String(y + 1)),
+				values: pub.money.map((_, seat) => pub.history.map((paid) => paid[seat] ?? 0))
+			}
+		]
+	};
 }

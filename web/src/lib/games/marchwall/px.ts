@@ -3,6 +3,7 @@
  * (`/art/marchwall/<art>/`, `skins/art.ts`): read it with `useArt('marchwall')`.
  * Every URL carries the set's version (`artVersion`), so the browser keeps the files between visits.
  */
+import type { FeatureKind } from '#lib/engine/marchwall.js';
 import { artVersion } from '#lib/skins/art.js';
 
 /** Logical art units across a tile: its ground is `TILE` square, what stands on it rises above. */
@@ -14,9 +15,18 @@ export const UNIT = 100 / TILE;
  * north it reaches half a tile. */
 export const UP_OVER = 12;
 
-/** A follower in a seat's colour (`art/kit/followers_marchwall.py`); a herder is it on its side. */
-export function followerHref(root: string, seat: number): string {
-	return `${root}/followers/follower.seat-${((seat % 8) + 8) % 8}.webp${artVersion(root)}`;
+/** The figure for each job. */
+const FIGURE: Record<FeatureKind, string> = {
+	road: 'follower',
+	field: 'farmer',
+	priory: 'monk',
+	town: 'knight'
+};
+
+/** A follower in a seat's colour (`art/kit/followers_marchwall.py`), as the figure for its `job`;
+ * at home, with none, the traveller. */
+export function followerHref(root: string, seat: number, job: FeatureKind = 'road'): string {
+	return `${root}/followers/${FIGURE[job]}.seat-${((seat % 8) + 8) % 8}.webp${artVersion(root)}`;
 }
 
 /** A tile's painted layer (`art/kit/compose_marchwall.py`): its ground, or what stands on it. */

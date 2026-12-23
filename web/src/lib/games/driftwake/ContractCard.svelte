@@ -1,185 +1,199 @@
 <!--
-	A contract on the Dispatch (M16 Option A — Full-Art Cinema, powered by shared `ArtCard`):
-	full-bleed 3:2 painted artwork, centered kind & bold title over a top scrim, and centered
-	requirement chips, hazard dice and larger painted Prestige/Credits/Bonus tokens over a bottom
-	scrim. `left` (a running contract) shows what is still needed instead; met requirements show
-	hollow with a check.
+	A contract on the shared `GameCard`: its hazard dice on the type line, and in the box what it
+	needs and pays. On the
+	Dispatch the needs are chips; `flown` (the contract the table is on) draws each as a row of pips
+	that fill as cards are played.
 -->
 <script lang="ts">
-	import ArtCard from '#lib/design/ArtCard.svelte';
-	import { tooltip } from '#lib/design/tooltip.js';
+	import type { RunView } from '#lib/engine/driftwake.js';
+	import GameCard from '#lib/design/GameCard.svelte';
+	import { useArt } from '#lib/skins/art.js';
 	import Glyph from './Glyph.svelte';
-	import { CONTRACT_KIND_NAME, REQS, REQ_NAME, contract } from './data.js';
+	import HazardDie from './HazardDie.svelte';
+	import { CONTRACT_KIND_NAME, REQS, REQ_COLOR, REQ_NAME, contract } from './data.js';
 	import { contractHelp } from './explain.js';
 	import { paint } from './paint.js';
 
 	interface Props {
 		id: number;
-		/** Still needed, per requirement, while it runs. */
-		left?: number[] | null;
-		selected?: boolean;
-		/** Tappable now. */
-		active?: boolean;
-		/** Under negotiation or running. */
-		marked?: boolean;
+		on?: boolean;
+		flown?: boolean;
+		run?: RunView | null;
 		onclick?: () => void;
-		/** The click only opens it to read: not a choice, so not pressed or unpressed. */
-		reads?: boolean;
 	}
-	let {
-		id,
-		left = null,
-		selected = false,
-		active = false,
-		marked = false,
-		onclick,
-		reads = false
-	}: Props = $props();
-	const j = $derived(contract(id));
-	const need = $derived(
-		REQS.map((r, i) => ({ r, n: left ? left[i] : j.need[i], printed: j.need[i] })).filter(
-			(x) => x.printed > 0
-		)
+	let { id, on = false, flown = false, run = null, onclick }: Props = $props();
+	const art = useArt('driftwake');
+	const c = $derived(contract(id));
+	const pays = $derived(
+		(
+			[
+				['Prestige', c.prestige, paint.prestige(art())],
+				['Credits', c.credits, paint.credits(art())],
+				['bonus cards', c.bonus, paint.bonus(art())]
+			] as const
+		).filter(([, n]) => n)
 	);
-	const label = $derived(
-		`${j.name}, ${CONTRACT_KIND_NAME[j.kind]}: needs ${need.map((x) => `${x.n} ${REQ_NAME[x.r]}`).join(', ')}; ${j.dice} hazard ${j.dice === 1 ? 'die' : 'dice'}; pays ${j.prestige} Prestige, ${j.credits} Credits${j.bonus ? `, ${j.bonus} bonus card` : ''}`
-	);
+	const left = (i: number) => (run ? Math.max(0, run.left[i]) : c.need[i]);
 </script>
 
-<svelte:element
-	this={onclick ? 'button' : 'div'}
-	type={onclick ? 'button' : undefined}
-	class="contract-wrap block w-full text-center"
-	class:active
-	aria-label={label}
-	aria-pressed={onclick && !reads ? selected : undefined}
-	{@attach tooltip(contractHelp(id))}
-	{onclick}
-	role={onclick ? undefined : 'group'}
->
-	<ArtCard
-		art={paint.contract(j.kind)}
-		artPos="center"
-		aspect="3/2"
-		frame="split"
-		tone="var(--dw-prestige)"
-		scrim="9 14 24"
-		selected={selected || marked}
-		class="contract-card"
-	>
-		{#snippet header()}
-			<span class="kind">{CONTRACT_KIND_NAME[j.kind]}</span>
-			<span class="name">{j.name}</span>
-		{/snippet}
-		{#snippet footer()}
-			<span class="chips flex flex-wrap justify-center gap-1">
-				{#each need as x (x.r)}
-					<span class="chip" class:met={left && x.n === 0} style:--tone="var(--dw-{x.r})">
-						<Glyph name={x.r} size={13} />
-						<span class="num">{left && x.n === 0 ? '✓' : x.n}</span>
+{#snippet rules()}
+	<span class="needs" class:flown>
+		{#each REQS as r, i (r)}
+			{#if c.need[i] > 0}
+				{#if flown}
+					<span class="row" class:met={run && !left(i)} data-need={r} style:--tone={REQ_COLOR[r]}>
+						<i><Glyph name={r} size={20} /></i>
+						<span class="what">
+							<small>{REQ_NAME[r]}</small>
+							<span class="pips">
+								{#each { length: c.need[i] } as _, k (k)}<u class:full={k < c.need[i] - left(i)}
+									></u>{/each}
+							</span>
+						</span>
+						<b class="num">{run ? `${c.need[i] - left(i)}/${c.need[i]}` : c.need[i]}</b>
 					</span>
-				{/each}
-			</span>
-			<span class="meta flex w-full items-center justify-between gap-x-1">
-				<span class="flex items-center gap-0.5">
-					{#each Array(j.dice) as _, i (i)}<Glyph name="hazard" size={14} tone />{/each}
-					{#if !j.dice}<span class="soft">no dice</span>{/if}
-				</span>
-				<span class="rewards flex items-center gap-2 num">
-					{#if j.prestige}
-						<span class="tok"><img src={paint.prestige()} alt="" class="tok-img" />{j.prestige}</span>
-					{/if}
-					<span class="tok"><img src={paint.credits()} alt="" class="tok-img" />{j.credits}</span>
-					{#if j.bonus}
-						<span class="tok"><img src={paint.bonus()} alt="" class="tok-img" />{j.bonus}</span>
-					{/if}
-				</span>
-			</span>
-		{/snippet}
-	</ArtCard>
-</svelte:element>
+				{:else}
+					<span class="need" title="{c.need[i]} {REQ_NAME[r]}" style:--tone={REQ_COLOR[r]}>
+						<Glyph name={r} size={18} /><b class="num">{c.need[i]}</b>
+					</span>
+				{/if}
+			{/if}
+		{/each}
+	</span>
+	<span class="pay">
+		<small>Pays</small>
+		{#each pays as [label, n, src] (label)}<span title="{n} {label}">
+				<img {src} alt={label} /><b class="num">{n}</b>
+			</span>{/each}
+	</span>
+{/snippet}
+{#snippet dice()}
+	<span class="dice" title="{c.dice} hazard dice">
+		{#each { length: c.dice } as _, k (k)}<HazardDie face={0} rolling size={18} />{:else}<small>
+				No dice
+			</small>{/each}
+	</span>
+{/snippet}
+
+<GameCard
+	fill
+	art={paint.contract(c.kind, art())}
+	pos="50% 50%"
+	name={c.name}
+	kind={CONTRACT_KIND_NAME[c.kind]}
+	side={dice}
+	{rules}
+	tone="var(--dw-thruster)"
+	label={contractHelp(id)}
+	{on}
+	{onclick}
+/>
 
 <style>
-	.contract-wrap {
-		border: 0;
-		background: none;
-		padding: 0;
-		color: var(--dw-band-ink);
+	small {
+		font-size: 0.74rem;
 	}
-	.contract-wrap.active {
-		cursor: pointer;
+	.needs {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem;
 	}
-	.contract-wrap.active:hover :global(.card) {
-		outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
-		outline-offset: 2px;
-	}
-	.kind {
-		font-size: clamp(0.5rem, 3cqw, 0.92rem);
-		font-weight: 800;
-		letter-spacing: 0.09em;
-		text-transform: uppercase;
-		color: var(--dw-prestige);
-		text-shadow: 0 1px 3px rgb(0 0 0 / 0.9);
-		line-height: 1.05;
-	}
-	.name {
-		max-width: 100%;
-		text-wrap: balance;
-		font-size: clamp(0.76rem, 5.2cqw, 1.55rem);
-		font-weight: 800;
-		line-height: 1.1;
-		color: var(--dw-band-ink);
-		text-shadow: 0 2px 6px rgb(0 0 0 / 0.95);
-	}
-	.soft {
-		font-size: clamp(0.62rem, 3.8cqw, 1.05rem);
-		color: rgb(238 242 248 / 0.78);
-	}
-	.chip {
-		display: inline-flex;
+	.need {
+		display: flex;
 		align-items: center;
-		gap: clamp(0.18rem, 1.2cqw, 0.35rem);
-		padding: clamp(0.04rem, 0.4cqw, 0.14rem) clamp(0.28rem, 2.2cqw, 0.65rem);
-		border-radius: 999px;
-		font-size: clamp(0.68rem, 4.3cqw, 1.25rem);
-		font-weight: 800;
-		line-height: 1.25;
-		color: var(--dw-band-ink);
-		background: color-mix(in srgb, var(--tone) 34%, rgb(12 18 30 / 0.92));
-		border: 1.5px solid var(--tone);
-		box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+		gap: 0.25rem;
+		border-radius: 0.4rem;
+		/* darkened, so the number on it reads */
+		background: color-mix(in srgb, var(--tone) 66%, var(--dw-space));
+		padding: 0.1rem 0.45rem 0.1rem 0.3rem;
+		font-size: 1.05rem;
 	}
-	.chip :global(svg) {
-		width: clamp(12px, 4.5cqw, 22px);
-		height: clamp(12px, 4.5cqw, 22px);
-		color: color-mix(in srgb, var(--tone) 60%, var(--dw-band-ink));
-	}
-	.meta :global(svg) {
-		width: clamp(13px, 4.8cqw, 24px);
-		height: clamp(13px, 4.8cqw, 24px);
-	}
-	.chip.met {
-		background: rgb(12 18 30 / 0.75);
-		border-style: dashed;
-		opacity: 0.82;
-	}
-	.tok {
-		display: inline-flex;
+	.dice,
+	.pay,
+	.pay span {
+		display: flex;
 		align-items: center;
-		gap: clamp(0.16rem, 1cqw, 0.32rem);
-		font-size: clamp(0.72rem, 4.5cqw, 1.3rem);
-		font-weight: 800;
-		line-height: 1.1;
-		color: var(--dw-band-ink);
+		gap: 0.2rem;
 	}
-	.tok-img {
-		width: clamp(0.82rem, 5.4cqw, 1.55rem);
-		height: clamp(0.82rem, 5.4cqw, 1.55rem);
+	.pay {
+		gap: 0.6rem;
+		border-top: 1px solid color-mix(in srgb, var(--card-ink) 30%, transparent);
+		padding-top: 0.25rem;
+	}
+	.pay small {
+		margin-right: auto;
+	}
+	.pay img {
+		width: 1.35rem;
+		height: 1.35rem;
 		object-fit: contain;
-		filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.65));
 	}
-	@container (max-width: 162px) {
-		.kind {
+	.pay b {
+		font-size: 1.1rem;
+	}
+	.flown {
+		display: grid;
+		gap: 0.5rem;
+	}
+	.row {
+		display: grid;
+		grid-template-columns: 2.1rem 1fr auto;
+		align-items: center;
+		gap: 0.5rem;
+	}
+	.row i {
+		display: grid;
+		width: 2.1rem;
+		height: 2.1rem;
+		place-items: center;
+		border-radius: 0.45rem;
+		background: var(--tone);
+	}
+	.what {
+		display: grid;
+		gap: 0.1rem;
+		line-height: 1.1;
+	}
+	.row b {
+		font-size: 1.1rem;
+	}
+	.met b {
+		color: var(--dw-prestige);
+	}
+	.pips {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.2rem;
+	}
+	u {
+		width: 0.95rem;
+		height: 0.95rem;
+		border: 2px solid var(--tone);
+		border-radius: 0.25rem;
+		transition: background 300ms ease;
+	}
+	u.full {
+		background: var(--tone);
+	}
+	@container card (max-width: 12rem) {
+		.pay small {
+			display: none;
+		}
+	}
+	@container scene (max-width: 44rem) {
+		.flown {
+			grid-template-columns: 1fr 1fr;
+			gap: 0.35rem 0.8rem;
+		}
+		.flown .row {
+			grid-template-columns: 1.6rem 1fr auto;
+			gap: 0.35rem;
+		}
+		.flown .row i {
+			width: 1.6rem;
+			height: 1.6rem;
+		}
+		.flown .what small {
 			display: none;
 		}
 	}

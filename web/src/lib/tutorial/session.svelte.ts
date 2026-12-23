@@ -6,6 +6,8 @@ import type { TutorialBridge } from './context.svelte.js';
 import type { StepContext, TutorialDef, TutorialGuard, TutorialStep } from './types.js';
 
 const BOT_DELAY_MS = 650;
+/** How long an observe step waits for the table to start the story its update tells. */
+const SETTLE_MS = 350;
 const DONE_KEY = 'agora.tutorials.done';
 
 export function completedTutorials(): Set<string> {
@@ -40,6 +42,9 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 	private appliedActions: { seat: number; action: unknown }[] = [];
 	private history: { stepIndex: number; ply: number; goalsVisible: boolean }[] = [];
 	private stepPly = 0;
+	private settleTimer: ReturnType<typeof setTimeout> | undefined;
+	/** The table reports its stories (`reportStory`): observe steps and bots wait for them. */
+	private storyAware = false;
 
 	snap = $state.raw<Snapshot<Pub, Priv, Act> | null>(null);
 	stepIndex = $state(0);
@@ -47,6 +52,8 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 	draft = $state.raw<Draft | null>(null);
 	goalsVisible = $state(false);
 	finished = $state(false);
+	/** A story is playing on the table (docs/motion.md): the card steps aside, nothing moves on. */
+	storyPlaying = $state(false);
 
 	readonly me: number;
 	readonly playerName: string;
@@ -80,6 +87,10 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 			},
 			nudge: (message?: string) => {
 				session.nudge(message);
+			},
+			catchUp: () => session.catchUp(),
+			reportStory: (playing: boolean) => {
+				session.setStory(playing);
 			}
 		};
 		this.start();
@@ -115,6 +126,8 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 	private cleanup() {
 		clearTimeout(this.botTimer);
 		this.botTimer = undefined;
+		clearTimeout(this.settleTimer);
+		this.settleTimer = undefined;
 		this.engine?.free();
 		this.engine = null;
 	}
@@ -180,6 +193,8 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 		});
 		return {
 			phase: 'playing',
+			awaiting: null,
+			paused: false,
 			code: 'TUTOR',
 			isHost: true,
 			epoch: 0,
@@ -214,6 +229,22 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 		});
 	}
 
+	/**
+	 * The table's story started or ended. When one ends, an observe step waiting on it may finish
+	 * and a scripted opponent may move.
+	 */
+	setStory(playing: boolean) {
+		untrack(() => {
+			this.storyAware = true;
+			if (this.storyPlaying === playing) return;
+			this.storyPlaying = playing;
+			if (!playing) {
+				this.checkAdvance();
+				this.scheduleBotIfNeeded();
+			}
+		});
+	}
+
 	nudge(message?: string) {
 		const now = Date.now();
 		if (now - this.lastNudgeAt < 1200) return;
@@ -235,6 +266,8 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 	back() {
 		clearTimeout(this.botTimer);
 		this.botTimer = undefined;
+		clearTimeout(this.settleTimer);
+		this.settleTimer = undefined;
 		let target: { stepIndex: number; ply: number; goalsVisible: boolean } | undefined;
 		while (this.history.length) {
 			const h = this.history.pop()!;
@@ -276,6 +309,7 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 	/** Human player's action handler passed as `act` to `<ui.Table>`. */
 	act = async (action: Act): Promise<void> => {
 		if (!this.engine) return;
+		this.catchUp();
 		const step = this.step;
 		if (!step || step.kind !== 'action') {
 			this.nudge();
@@ -294,6 +328,20 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 		this.scheduleBotIfNeeded();
 	};
 
+	/**
+	 * What an observe step watched is done and it is only waiting out its last moment: the table
+	 * already asks for the next thing, so a tap on it ends the wait instead of being refused.
+	 */
+	catchUp() {
+		if (this.settleTimer === undefined || this.storyPlaying) return;
+		clearTimeout(this.settleTimer);
+		this.settleTimer = undefined;
+		untrack(() => {
+			this.advance();
+			this.checkAdvance();
+		});
+	}
+
 	private checkAdvance() {
 		// Advance through any consecutive steps whose predicate is already satisfied.
 		let guard = 0;
@@ -302,6 +350,21 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 			const c = this.ctx;
 			if (!s || !c || s.kind === 'explain' || !s.completeWhen) break;
 			if (!s.completeWhen(c)) break;
+			if (s.kind === 'observe' && this.storyAware) {
+				// what it watches is told as a story: wait for the table to start it, then for its end
+				if (this.storyPlaying) break;
+				if (this.settleTimer === undefined) {
+					this.settleTimer = setTimeout(() => {
+						this.settleTimer = undefined;
+						untrack(() => {
+							if (this.storyPlaying || this.step !== s) return;
+							this.advance();
+							this.checkAdvance();
+						});
+					}, SETTLE_MS);
+				}
+				break;
+			}
 			this.advance();
 		}
 	}
@@ -325,14 +388,14 @@ export class TutorialSession<Pub = unknown, Priv = unknown, Act = unknown, Draft
 		clearTimeout(this.botTimer);
 		this.botTimer = undefined;
 		if (!this.engine || this.finished) return;
-		// Pause scripted opponent moves while the learner is reading an explanation card.
-		if (this.step?.kind === 'explain') return;
+		// Pause scripted opponent moves while the learner is reading an explanation card, or a story plays.
+		if (this.step?.kind === 'explain' || this.storyPlaying) return;
 		const move = this.def.botMoves.find((m) => m.ply === this.ply);
 		if (!move) return;
 		this.botTimer = setTimeout(() => {
 			untrack(() => {
 				if (!this.engine || this.finished) return;
-				if (this.step?.kind === 'explain') return;
+				if (this.step?.kind === 'explain' || this.storyPlaying) return;
 				const current = this.def.botMoves.find((m) => m.ply === this.ply);
 				if (!current) return;
 				this.engine.act(current.seat, current.action);

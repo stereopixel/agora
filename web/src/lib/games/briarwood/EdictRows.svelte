@@ -24,6 +24,7 @@
 			{#if oncolumn}
 				<button
 					class="btn-secondary h-11 px-2 text-sm font-semibold"
+					data-tut="edict-col:{col.column}"
 					onclick={() => oncolumn(col.column)}
 				>
 					+ {COLUMN_NAME[col.column]}
@@ -115,7 +116,10 @@
 	}
 	.now-tag {
 		margin-left: 0.3rem;
-		color: var(--accent);
+		border-radius: 3px;
+		background: var(--accent);
+		padding: 0 0.3rem;
+		color: var(--accent-ink);
 		font-size: 0.8125rem;
 		font-weight: 750;
 	}

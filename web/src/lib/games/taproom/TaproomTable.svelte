@@ -1,57 +1,56 @@
 <!--
-	A Taproom table (M16): `GameShell tone="plate"`, the market and your tavern on the board,
-	`SeatPanel compact` for rivals in the rail, `TurnBar` + `PhaseTrack` for every evening step
-	and answer, plus `FxLayer` and audio cues driven by public diffs.
+	A Taproom table for one seat, on the shared frame (docs/ui-standard.md): your purse and what it
+	buys down the side, the others in one row, and in the middle your tavern, where every die goes.
+	What you can pay for is lit where it is sold; a pressed thing is confirmed in the bar. Everything
+	shown comes from the engine snapshot; the engine checks every move.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
-	import { MediaQuery } from 'svelte/reactivity';
 	import type { TableProps } from '../registry.js';
-	import Icon from '#lib/design/Icon.svelte';
-	import { earlySideMat } from '#lib/design/table/placement.svelte.js';
+	import { useTutorial } from '#lib/tutorial/context.svelte.js';
+	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import ReplayButton from '#lib/design/motion/ReplayButton.svelte';
+	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import { useStory } from '../story.svelte.js';
+	import PromptAction from '#lib/design/PromptAction.svelte';
+	import { compactLandscape } from '#lib/design/table/placement.svelte.js';
+	import YourCard from '#lib/design/table/YourCard.svelte';
+	import SeatTile from '#lib/design/table/SeatTile.svelte';
 	import Stage from '#lib/design/table/Stage.svelte';
-	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
+	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
-	import FxLayer from '#lib/fx/FxLayer.svelte';
-	import { FxPlayer } from '#lib/fx/fx.svelte.js';
-	import { useBed } from '#lib/audio/beds.svelte.js';
-	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { throttle, voiceOf } from '#lib/audio/cue.js';
-	import { prefs } from '#lib/prefs.svelte.js';
-	import { artRoot, provideArt } from '#lib/skins/art.js';
-	import { artVars } from '#lib/skins/art-vars.svelte.js';
-	import type { Action, PrivateView, PublicView } from '#lib/engine/taproom.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
-	import StallNotice from '../StallNotice.svelte';
+	import { sfx } from '#lib/audio/browser.svelte.js';
+	import type { Action, PrivateView, PublicView } from '#lib/engine/taproom.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
+	import { artVars } from '#lib/skins/art-vars.svelte.js';
 	import { watchChange } from '../changes.svelte.js';
 	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import { useSounds } from '../sounds.svelte.js';
+	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
-	import { useTutorial } from '#lib/tutorial/context.svelte.js';
-	import ReadCard from '../ReadCard.svelte';
-	import Board from './Board.svelte';
-	import CardFace from './CardFace.svelte';
 	import HowToPlay from './HowToPlay.svelte';
-	import Market, { type ReadTarget } from './Market.svelte';
-	import Monastery from './Monastery.svelte';
-	import MyMat from './MyMat.svelte';
-	import PromptMove from './PromptMove.svelte';
-	import Reference from './Reference.svelte';
-	import Rivals from './Rivals.svelte';
-	import SidePanel from './SidePanel.svelte';
-	import { RULES, TURN_TRACK } from './data.js';
-	import { fxForDiff } from './fx.js';
-	import { matFor } from './mat.js';
+	import { matFor, myStats, pools, worthText } from './mat.js';
 	import { newsBetween } from './news.js';
 	import { paint } from './paint.js';
-	import { ofType, spacesFor } from './plan.js';
+	import { keeps } from './plan.js';
 	import { Planner } from './planner.svelte.js';
-	import { cuesFor } from './sounds.js';
+	import Reference from './Reference.svelte';
+	import Rivals from './Rivals.svelte';
+	import Answers from './side/Answers.svelte';
+	import GuestShop from './side/GuestShop.svelte';
+	import Improve from './side/Improve.svelte';
+	import StaffShop from './side/StaffShop.svelte';
+	import SidePanel from './SidePanel.svelte';
+	import { PACK, smallCues } from './sounds.js';
+	import { endCue, settling, storyFor, type Scene } from './story.js';
+	import Tavern from './tavern/Tavern.svelte';
 	import { eveningTrack } from './track.js';
-	import { myTurnText, promptHint, type Ctx } from './words.js';
+	import { breakdownOf, trendOf } from './trend.js';
+	import { headline, hint as hintFor, type Ctx } from './words.js';
 
 	let {
 		rs,
@@ -73,593 +72,380 @@
 		skins
 	}));
 	provideArt(() => artRoot('taproom', watch.art));
-	artVars(() => {
-		const root = artRoot('taproom', watch.art);
-		return {
-			'tp-floor': paint.floor(root),
-			'tp-surround': paint.surround(root),
-			'tp-monastery-board': paint.monasteryBoard(root),
-			'tp-tavern-board': paint.tavernBoard(root),
-			'tp-table-empty': paint.tableEmpty(root),
-			'tp-coaster': paint.coaster(root)
-		};
-	});
+	artVars(() => ({ 'tp-surround': paint.surround(artRoot('taproom', watch.art)) }));
 	const { name, who, avatar } = watch;
-
-	const snap = $derived(rs.snapshot);
-	const pub = $derived(watch.pub);
-	const me = $derived(snap?.me ?? rs.seat ?? 0);
-	const motion = $derived(watch.motion);
-	const wide = new MediaQuery('(min-width: 1024px)');
-	const ultraWide = new MediaQuery('(min-width: 1580px)');
-	const sideMode = $derived(earlySideMat.current);
-	const moonText = $derived(pub ? (TURN_TRACK[pub.turn - 1]?.text ?? '') : '');
-	const mats = $derived(pub ? pub.players.map((_, s) => matFor(pub, s)) : []);
-	const others = $derived(pub ? pub.players.map((_, s) => s).filter((s) => s !== me) : []);
-
-	const plan = new Planner({
-		pub: () => pub,
-		legal: () => watch.legal,
-		me: () => me,
-		busy: () => rs.busy,
-		play: (a) => watch.play(a)
-	});
-
 	const tutorial = useTutorial();
-	$effect(() => {
-		if (!tutorial?.active) return;
-		const snapshot = {
-			selected: plan.selected,
-			pick: plan.pick,
-			mode: plan.mode,
-			draft: plan.draft,
-			choices: plan.choices
-		};
-		untrack(() => tutorial.reportDraft(snapshot));
-	});
+	const me = $derived(watch.snap?.me ?? rs.seat ?? 0);
+	let wide = $state(false);
+	let tab = $state('staff');
 
-	/** Whose tavern is on the board: yours, or one you tapped to look at. */
-	let viewing = $state<number | null>(null);
-	const shown = $derived(viewing ?? me);
-	const look = (seat: number) => (viewing = seat === me || viewing === seat ? null : seat);
+	// ---- what just happened: told a step at a time; the table shows what the story has reached ----
 
-	// A new phase or evening starts afresh: nothing picked up, no mode, back to your own tavern.
-	const key = $derived(pub ? `${pub.turn}:${pub.phase}:${pub.round}` : '');
-	$effect(() => {
-		void key;
-		untrack(() => {
-			plan.clear();
-			viewing = null;
-		});
-	});
-
-	let monastery = $state(false);
-	let reading = $state<ReadTarget | null>(null);
-	let monasteryDialog = $state<HTMLDialogElement>();
-	$effect(() => {
-		if (!monasteryDialog) return;
-		if (monastery && !monasteryDialog.open) monasteryDialog.showModal();
-		else if (!monastery && monasteryDialog.open) monasteryDialog.close();
-	});
-
-	// ---- effects & sound ---------------------------------------------------------------------
-
-	const fx = new FxPlayer((seat) =>
-		seat == null ? {} : voiceOf(seat, me, pub?.players.length ?? 2)
-	);
-	$effect(() => () => fx.clear());
-	let fxSeed = 1;
-
-	useBed('taproom', () => false);
-	useSounds<never>({ packs: [], myTurn: () => plan.myMove, view: () => null, map: () => [] });
+	interface Shown {
+		pub: PublicView | null;
+		legal: Action[];
+	}
+	const story = useStory<Shown>({ game: 'taproom', motion: () => watch.motion });
+	const director = story.director;
+	const live = $derived<Shown>({ pub: watch.pub ?? null, legal: watch.legal });
+	/** The last view with no draw half turned up: guests arrive all at once, not card by card. */
+	let settled = $state.raw<Shown | null>(null);
+	const drawing = $derived(settling(live.pub));
+	const told = $derived(director.scene ?? (drawing && settled ? { ...settled, legal: [] } : live));
+	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
 	watchChange(
-		(): PublicView | null => pub ?? null,
+		(): PublicView | null => watch.pub ?? null,
 		(prev, now) => {
 			if (!now) return;
-			sfx().playAll(throttle(cuesFor(prev, now, me)));
-			if (motion) {
-				const calls = fxForDiff(prev, now, shown);
-				if (calls.length) fx.playAll(calls, ++fxSeed);
+			const before = untrack(() => settled?.pub) ?? (settling(prev) ? null : prev);
+			if (settling(now)) {
+				if (!settled && before) settled = { pub: before, legal: [] };
+				return;
+			}
+			settled = { pub: now, legal: [] };
+			if (before && now.turn < before.turn) return director.skip();
+			// what no story tells: the dice taken and put down, once the table shows them
+			const small = smallCues(prev, now, me);
+			if (small.length) director.whenShown(() => void sfx().playAll(small));
+			const root = artRoot('taproom', watch.art);
+			director.play(
+				storyFor(before, now, { me, who, root }),
+				untrack(() => live)
+			);
+			if (before && !before.outcome && now.outcome) {
+				const won = now.outcome.find((o) => o.seat === me)?.rank === 1;
+				director.whenShown(() => void sfx().playAll([endCue(won)]));
 			}
 		}
 	);
+	/** A scene holds the bar; your own moves leave its answers alone. */
+	const telling = $derived(story.telling);
 
-	// ---- what to say -------------------------------------------------------------------------
-
-	const waitingNames = $derived(watch.waiting.map(name));
-	const ctx = $derived<Ctx | null>(
-		pub
-			? {
-					pub,
-					me,
-					busy: rs.busy,
-					mode: plan.mode,
-					staged: !!plan.draft || !!plan.choices,
-					holding: plan.selected !== null,
-					stuck: plan.selected !== null && spacesFor(plan.legal, plan.selected).length === 0,
-					picked: plan.pick !== null,
-					myMove: plan.myMove,
-					name
-				}
-			: null
-	);
-	const status = $derived.by((): Status => {
-		const shared = watch.activityStatus(!!pub, {
-			setup: 'Setting up',
-			shuffling: 'Shuffling decks',
-			revealing: 'Turning cards over',
-			drawing: 'Rolling the dice'
-		});
-		if (shared || !pub || !ctx) return shared ?? work('Setting up the table');
-		if (pub.phase === 'over' || pub.phase === 'scoring') return wait('Counting the points');
-		if (plan.myMove) return turn(myTurnText(ctx));
-		return wait(waitingNames.length ? `${list(waitingNames)} to act` : '…');
+	const pub = $derived(told.pub);
+	const plan = new Planner({
+		pub: () => told.pub,
+		legal: () => (telling ? [] : told.legal),
+		me: () => me,
+		busy: () => rs.busy,
+		telling: () => director.playing,
+		play: (a) => watch.play(a)
 	});
-	const hint = $derived(ctx ? promptHint(ctx) : '');
-	const phases = $derived(pub ? eveningTrack(pub.phase) : []);
-	const open = $derived(
-		!!pub &&
-			(pub.phase === 'plan' || pub.phase === 'serve') &&
-			!plan.draft &&
-			!plan.choices &&
-			plan.selected === null &&
-			plan.mode === null
-	);
-	const showTray = $derived(
-		!!pub &&
-			plan.myMove &&
-			((pub.phase === 'bonus' &&
-				!TURN_TRACK[pub.turn - 1]?.options &&
-				ofType(plan.legal, 'freeUpgrade').length > 2) ||
-				(pub.phase === 'serve' && !plan.draft && !!plan.choices?.length))
-	);
-
-	// ---- what this browser saw ---------------------------------------------------------------
-
-	let log = $state<{ id: number; text: string }[]>([]);
-	let logId = 0;
-	let was: PublicView | null = null;
-	const flips = (p: PublicView['players'][number]) => p.upgraded.filter(Boolean).length;
 	$effect(() => {
-		const p = pub;
-		if (!p) return;
+		if (!tutorial?.active) return;
+		const inHand = { die: plan.die, aim: plan.aim, pick: plan.pick, staged: plan.staged };
+		untrack(() => tutorial.reportDraft(inHand));
+	});
+
+	/** Whose tavern is on the board: yours, or one you tapped to look at. */
+	let looking = $state<number | null>(null);
+	const shown = $derived(looking ?? me);
+	const look = (seat: number) => (looking = looking === seat ? null : seat);
+	// a new phase, evening or draft round starts afresh: nothing in hand, your own tavern
+	const key = $derived(pub ? `${pub.turn}:${pub.phase}:${pub.round}:${pub.serving === me}` : '');
+	$effect(() => {
+		void key;
 		untrack(() => {
-			const note = (text: string) => (log = [{ id: ++logId, text }, ...log].slice(0, 80));
-			if (p.turn > (was?.turn ?? 0)) note(`Evening ${p.turn}: ${name(p.start)} holds the mug.`);
-			if (was)
-				p.players.forEach((q, s) => {
-					if (flips(q) > flips(was!.players[s])) note(`${who(s)} flipped a tile.`);
+			plan.reset();
+			looking = null;
+		});
+	});
+
+	useSounds({ packs: [PACK], myTurn: () => plan.myMove });
+
+	// ---- your side -------------------------------------------------------------------------------
+
+	const mine = $derived(pub?.players[me] ?? null);
+	const mat = $derived(pub ? matFor(pub, me) : null);
+	const over = $derived(pub?.phase === 'over');
+	const sections = $derived.by<FrameSection[]>(() => {
+		if (!mine) return [];
+		const serving = pub?.phase === 'serve' && pub.serving === me;
+		const max = keeps(mine);
+		const has = pools(pub!, me);
+		const purse = (n: number, most: number) => ({
+			note: `Have ${n}, keep ${most}`,
+			warn: serving && n > most ? `${n}/${most}` : undefined
+		});
+		return [
+			{
+				id: 'staff',
+				label: wide ? 'For Thalers' : 'Thalers',
+				...purse(has.thalers, max.thalers)
+			},
+			{ id: 'guests', label: wide ? 'For Beer' : 'Beer', ...purse(has.beer, max.beer) },
+			// the small tavern has no room for the prices on its tiles
+			...(wide && !compactLandscape.current ? [] : [{ id: 'tiles', label: 'Improve' }])
+		];
+	});
+	/** On a phone, the sheet opens where a tutorial step points. */
+	$effect(() => {
+		const at = tutorial?.target ?? '';
+		if (wide) return;
+		if (/^tavern:|^staff-shop/.test(at)) tab = 'staff';
+		else if (/^guest:|^noble:|^guest-shop/.test(at)) tab = 'guests';
+		else if (/^improve:/.test(at)) tab = 'tiles';
+	});
+	$effect(() => {
+		if (!wide && pub?.phase === 'bonus' && pub.turn === 8) tab = 'tiles';
+	});
+
+	// ---- what to say -----------------------------------------------------------------------------
+
+	/** The results are put away to look at the tavern as it ended. */
+	let atTavern = $state(false);
+	const ending = $derived(watch.ending(pub?.outcome ?? [], 'reported a card they did not hold'));
+	const ctx = $derived<Ctx | null>(
+		pub && {
+			pub,
+			me,
+			legal: plan.legal,
+			busy: rs.busy,
+			myMove: plan.myMove,
+			die: plan.die,
+			aiming: plan.aim !== null,
+			pick: plan.pick,
+			staged: plan.staged,
+			ways: plan.ways,
+			collecting: plan.collecting,
+			moving: plan.moving,
+			others: list(watch.waiting.map(name)),
+			name
+		}
+	);
+	const mineToMove = $derived(plan.myMove || plan.collecting);
+	const status = $derived.by((): Status => {
+		if (looking !== null && !telling) return wait(`${name(looking)}'s tavern`);
+		if (telling && director.step) return { text: director.step.title, tone: 'wait' };
+		if (drawing) return work('The guests are arriving');
+		const shared = plan.collecting
+			? null
+			: watch.activityStatus(!!pub, {
+					setup: 'Setting up',
+					shuffling: 'Shuffling decks',
+					revealing: 'Turning cards over',
+					drawing: 'Rolling the dice'
 				});
-			was = p;
+		if (shared || !pub || !ctx) return shared ?? work('Setting up the table');
+		if (over || pub.phase === 'scoring') return wait('Game over');
+		if (mineToMove) return turn(headline(ctx));
+		return wait(ctx.others ? `Waiting for ${ctx.others}` : 'Waiting');
+	});
+	const hint = $derived.by(() => {
+		if (looking !== null && !telling) return 'Nothing here is yours to move.';
+		if (telling && director.step) return director.step.sub ?? '';
+		if (drawing) return '';
+		// your own dice and buys say what they brought, over your next choice's hint
+		if (director.step?.sub) return director.step.sub;
+		if (director.note) return director.note;
+		return ctx && !over ? hintFor(ctx) : '';
+	});
+
+	// ---- what this browser saw -------------------------------------------------------------------
+
+	let log = $state.raw<{ id: number; text: string }[]>([]);
+	let lastStory: unknown = null;
+	$effect(() => {
+		const story = director.last;
+		if (!story || story === lastStory) return;
+		lastStory = story;
+		untrack(() => {
+			const lines = story.steps.map((s) => (s.sub ? `${s.title}. ${s.sub}` : s.title));
+			const from = log[0]?.id ?? 0;
+			log = [...lines.map((text, i) => ({ id: from + i + 1, text })).reverse(), ...log].slice(
+				0,
+				120
+			);
 		});
 	});
 	const news = useDiffNewsFeed({
-		view: () => pub ?? null,
+		view: () => watch.pub ?? null,
 		resetWhen: (prev, next) => next.turn < prev.turn,
 		diff: (prev, next) => newsBetween(prev, next, { who })
 	});
-
-	const ending = $derived(
-		pub ? watch.ending(pub.outcome ?? [], 'reported a card they did not hold') : null
-	);
 </script>
 
-{#snippet panel(id: string)}
-	<SidePanel {id} {watch} {log} />
-{/snippet}
+{#snippet panel(id: string)}<SidePanel {id} {watch} {log} />{/snippet}
 {#snippet notice()}<StallNotice {watch} />{/snippet}
-{#snippet aid()}<Reference phase={pub?.phase} />{/snippet}
+{#snippet reference()}<Reference phase={pub?.phase} />{/snippet}
 {#snippet rules()}<HowToPlay />{/snippet}
 {#snippet crest()}<img src={paint.mug()} alt="" class="size-10 object-contain" />{/snippet}
-{#snippet action()}
-	{#if pub}<PromptMove {plan} {pub} {me} busy={rs.busy} mode="bar" />{/if}
-{/snippet}
-{#snippet choiceTray()}
-	{#if pub}
-		<ChoiceTray
-			title={status.text}
-			oncancel={pub.phase === 'serve' && plan.choices ? () => plan.cancel() : undefined}
-		>
-			<PromptMove {plan} {pub} {me} busy={rs.busy} mode="tray" />
-		</ChoiceTray>
+
+{#snippet head({ short }: { short: boolean })}
+	{#if pub && mat && mine}
+		<div data-mat-seat={me} data-tut="my-mat">
+			<YourCard
+				seat={me}
+				score={mat.score}
+				scoreLabel={short ? 'points' : mat.scoreLabel}
+				scoreTip={worthText(mine.worth)}
+				stats={myStats(pub, me)}
+				avatar={avatar(me)}
+				profile={watch.publicProfile(me)}
+				turn={mineToMove}
+			/>
+		</div>
 	{/if}
 {/snippet}
-{#snippet side()}
-	<Rivals variant="rail" {watch} seats={others} {mats} viewing={shown} onlook={look} />
+
+{#snippet you()}
+	{#if pub && mat}
+		<SeatTile
+			{mat}
+			name="You"
+			avatar={avatar(me)}
+			profile={watch.publicProfile(me)}
+			you
+			turn={mineToMove}
+			{over}
+			compact
+			points
+			tut="my-mat"
+			action="Your tavern"
+			onclick={() => (looking = null)}
+		/>
+	{/if}
 {/snippet}
-{#snippet whatNow()}
+
+{#snippet opponents({ wide: w, short }: { wide: boolean; short: boolean })}
+	{#if pub}
+		<Rivals
+			{watch}
+			{pub}
+			{me}
+			detail={w && !short}
+			live={!telling && !drawing}
+			{shown}
+			onlook={look}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet section(id: string)}
+	{#if pub}
+		{#if id === 'staff'}<StaffShop {pub} {me} {plan} />{:else if id === 'guests'}<GuestShop
+				{pub}
+				{me}
+				{plan}
+			/>{:else}<Improve {pub} {me} {plan} />{/if}
+	{/if}
+{/snippet}
+
+{#snippet answers()}
+	{#if telling}
+		<StoryControls {director} over={!!ending} yours={live.legal.length > 0} brief={!wide} />
+	{:else if ending && atTavern}
+		<PromptAction label="Back to the results" onclick={() => (atTavern = false)} />
+	{:else if looking !== null}
+		<PromptAction label="Back to yours" onclick={() => (looking = null)} />
+	{:else}
+		<div class="flex items-center gap-2">
+			{#if wide && director.last && watch.motion && !director.playing && !plan.staged && !plan.ways}
+				<ReplayButton {director} />
+			{/if}
+			{#if pub}<Answers
+					{plan}
+					{pub}
+					{me}
+					wide={wide && !compactLandscape.current}
+					busy={rs.busy}
+				/>{/if}
+		</div>
+	{/if}
+{/snippet}
+
+{#snippet bar({ short, wide: w }: { wide: boolean; short: boolean })}
 	<TurnBar
 		headline={status.text}
 		{hint}
 		tone={status.tone}
-		seats={status.tone === 'wait' ? watch.waiting : []}
-		{phases}
-		urgency={urgency({ tone: status.tone, busy: rs.busy, open })}
-		{action}
+		seats={!telling && status.tone === 'wait' && looking === null ? watch.waiting : []}
+		phases={pub ? eveningTrack(pub.phase) : []}
+		stacked={short}
+		slim={w && !short}
+		urgency={telling
+			? undefined
+			: urgency({
+					tone: status.tone,
+					busy: rs.busy,
+					open: (pub?.phase === 'plan' || pub?.phase === 'serve') && !plan.staged
+				})}
+		action={answers}
 		notice={watch.notice ? notice : undefined}
 	/>
 {/snippet}
-{#snippet myMat(placement: 'bottom' | 'side')}
-	<MyMat
-		{placement}
-		{plan}
-		{pub}
-		{me}
-		mat={mats[me] ?? null}
-		name={name(me)}
-		avatar={avatar(me)}
-		profile={watch.publicProfile(me)}
-		prompt={placement === 'bottom' ? whatNow : undefined}
-	/>
-{/snippet}
-{#snippet monasteryCard()}
-	{#if pub}
-		{@const totalTurns = pub.turns ?? RULES.turns}
-		<button
-			type="button"
-			class="monastery-card"
-			data-tut="monastery-card"
-			title="Evening {pub.turn} of {totalTurns}{moonText
-				? ` — ${moonText}`
-				: ''}. Open Monastery & Turn Track"
-			onclick={() => (monastery = true)}
-		>
-			<span class="mc-top">
-				<img class="moon-pic" src={paint.moon()} alt="" />
-				<span class="mc-turn num">Evening {pub.turn}/{totalTurns}</span>
-				<span class="mc-open">Monastery ↗</span>
-			</span>
-			{#if moonText}
-				<span class="mc-bonus">{moonText}</span>
+
+{#snippet board()}
+	<Stage class="tp-stage" {news}>
+		{#snippet children(room)}
+			{#if pub}
+				<Tavern
+					{pub}
+					seat={shown}
+					{me}
+					{plan}
+					{name}
+					{scene}
+					held={director.held}
+					top={room.top}
+					bottom={room.bottom}
+				/>
 			{/if}
-			<span class="mc-track">
-				{#each pub.players as pl, s (s)}
-					<span class="mc-seat" style="--seat-c: var(--seat-{s % 8})">
-						<span class="mc-dot"></span>
-						<span>{name(s)}</span>
-						<b class="num">{pl.monastery}</b>
-					</span>
-				{/each}
-			</span>
-		</button>
-	{/if}
-{/snippet}
-{#snippet matSide()}
-	<div class="flex min-h-0 flex-1 flex-col gap-3">
-		{@render myMat('side')}
-		{#if !ultraWide.current}
-			<div class="mt-auto pb-2">{@render monasteryCard()}</div>
-		{/if}
-	</div>
+		{/snippet}
+	</Stage>
 {/snippet}
 
 <GameShell
 	title="Taproom"
 	subtitle={practice ? 'Practice' : rs.code}
-	tone="plate"
 	theme={watch.theme}
 	code={!practice}
 	panels={[{ id: 'log', label: 'Log', icon: 'list' }]}
 	{panel}
-	reference={aid}
+	{reference}
 	{rules}
 	{crest}
-	{side}
-	mine={sideMode ? matSide : undefined}
-	mineClass="w-[16rem] xl:w-[19rem] 2xl:w-[20rem]"
-	railClass={sideMode ? 'w-[14rem] xl:w-[17rem] 2xl:w-[18rem]' : 'w-96 xl:w-[24rem]'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
 	{home}
 >
-	<div class="flex min-h-0 flex-1 flex-col">
-		{#if !wide.current && pub && others.length}
-			<Rivals variant="strip" {watch} seats={others} {mats} viewing={shown} onlook={look} />
-		{/if}
-		<Stage
-			class="tp-table"
-			{news}
-			prompt={sideMode ? whatNow : undefined}
-			tray={showTray ? choiceTray : undefined}
-		>
-			{#snippet children(room)}
-				{#if pub}
-					<div
-						class="stage-scroll absolute inset-0 overflow-y-auto px-2 sm:px-4"
-						style="padding-top: {room.top + 8}px; padding-bottom: {room.bottom + 10}px"
-					>
-						<div class="table-shell mx-auto flex w-full max-w-[1880px] flex-col gap-3">
-							<Market {pub} {me} {plan} onread={(t) => (reading = t)} />
-							{#if !sideMode}
-								{@render monasteryCard()}
-							{/if}
-							<div class="table-grid" class:split={ultraWide.current}>
-								<div class="board-slot">
-									{#if viewing !== null}
-										<div class="rival-frame" style="--rival-colour: var(--seat-{viewing % 8})">
-											<div class="rival-bar">
-												<span class="rival-dot" aria-hidden="true"></span>
-												<span>Looking at <b>{name(viewing)}’s</b> tavern</span>
-												<button type="button" class="back" onclick={() => (viewing = null)}>
-													Back to yours
-												</button>
-											</div>
-											<Board {pub} seat={shown} {me} {plan} />
-										</div>
-									{:else}
-										<Board {pub} seat={shown} {me} {plan} />
-									{/if}
-								</div>
-								{#if ultraWide.current}
-									<div class="inline-monastery">
-										<Monastery {pub} {name} compact onexpand={() => (monastery = true)} />
-									</div>
-								{/if}
-							</div>
-						</div>
-					</div>
-				{/if}
-				<FxLayer player={fx} contained />
-			{/snippet}
-		</Stage>
-		{#if !sideMode}{@render myMat('bottom')}{/if}
-	</div>
-	{#if pub}
-		<dialog
-			bind:this={monasteryDialog}
-			class="monastery-dialog"
-			aria-label="Monastery & Turn Track"
-			onclose={() => (monastery = false)}
-			onclick={(e) => e.target === monasteryDialog && (monastery = false)}
-		>
-			<div class="monastery-head">
-				<h2>Monastery &amp; Turn Track</h2>
-				<button
-					type="button"
-					class="monastery-close"
-					aria-label="Close Monastery"
-					onclick={() => (monastery = false)}
-				>
-					<Icon name="close" size={20} />
-				</button>
-			</div>
-			<Monastery {pub} {name} />
-		</dialog>
-	{/if}
-	{#if ending && !tutorial?.active}
+	<TableFrame
+		bind:wide
+		bind:tab
+		roomy
+		{opponents}
+		{you}
+		{head}
+		{sections}
+		{section}
+		{board}
+		{bar}
+	/>
+	{#if ending && !director.playing && !tutorial?.active && !atTavern}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
 			tone={ending.tone}
 			standings={ending.standings}
-			rule="Most points wins"
+			rule="Most points wins; a tie goes to the most Thalers and Beer kept"
+			trend={pub ? trendOf(pub) : null}
+			breakdown={pub ? breakdownOf(pub) : []}
+			rowLabel="Cards"
+			breakdownLabel="where the points came from"
+			look={{ label: 'Look at the tavern', onclick: () => (atTavern = true) }}
 			{home}
 			{again}
 		/>
 	{/if}
-	{#if reading}
-		{@const r = reading}
-		{#snippet readFace()}
-			{#if r.type === 'guest'}
-				<CardFace face={r.face} width={260} />
-			{:else}
-				<CardFace kind={r.kind} width={260} />
-			{/if}
-		{/snippet}
-		<ReadCard
-			bind:open={() => reading !== null, (v) => (reading = v ? reading : null)}
-			name={r.name}
-			face={readFace}
-			playable={false}
-		/>
-	{/if}
+	<MotionLayer {director} />
 </GameShell>
 
 <style>
-	/* The game's own setting: painted dark walnut & stone tavern surround. */
-	:global(.tp-table) {
+	/* the game's own setting: the painted walnut of the taproom */
+	:global(.tp-stage) {
 		background:
-			radial-gradient(ellipse at center, rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.42)),
+			radial-gradient(ellipse at center, transparent, rgb(0 0 0 / 0.35)),
 			var(--art-tp-surround) center / 340px repeat;
-		color: var(--on-plate);
-	}
-	.rival-frame {
-		position: relative;
-		display: flex;
-		flex-direction: column;
-		height: 100%;
-		border-radius: 1rem;
-		box-shadow:
-			inset 0 0 0 3px var(--rival-colour),
-			0 10px 28px rgb(0 0 0 / 0.45);
-	}
-	.rival-bar {
-		position: absolute;
-		top: 0.55rem;
-		left: 50%;
-		z-index: 15;
-		translate: -50% 0;
-		display: flex;
-		flex-wrap: nowrap;
-		align-items: center;
-		gap: 0.55rem;
-		padding: 0.3rem 0.65rem;
-		border-radius: 999px;
-		background: color-mix(in srgb, var(--rival-colour) 28%, var(--plate-fill));
-		border: 2px solid var(--rival-colour);
-		box-shadow: 0 6px 20px rgb(0 0 0 / 0.5);
-		font-size: 0.85rem;
-		white-space: nowrap;
-		color: var(--on-plate);
-	}
-	.rival-dot {
-		width: 0.75rem;
-		height: 0.75rem;
-		border-radius: 999px;
-		background: var(--rival-colour);
-		box-shadow: 0 0 0 2px rgb(255 255 255 / 0.35);
-	}
-	.back {
-		margin-left: auto;
-		min-height: 2.75rem;
-		border: 1px solid var(--plate-line);
-		border-radius: 999px;
-		background: var(--plate-sunk);
-		padding: 0 1rem;
-		font-size: 0.8125rem;
-		font-weight: 700;
-		color: var(--on-plate);
-		cursor: pointer;
-	}
-	.back:hover {
-		border-color: var(--rival-colour);
-	}
-	.monastery-dialog {
-		margin: auto;
-		width: min(calc(100vw - 2rem), 64rem);
-		max-width: none;
-		max-height: 94dvh;
-		padding: 0.75rem 0.9rem 0.9rem;
-		border: 1px solid var(--plate-line);
-		border-radius: 1rem;
-		background: var(--plate-fill);
-		color: var(--on-plate);
-		box-shadow: 0 20px 60px rgb(0 0 0 / 0.65);
-		overflow: visible;
-	}
-	.monastery-dialog::backdrop {
-		background: rgb(8 9 12 / 0.68);
-	}
-	.monastery-head {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		margin-bottom: 0.55rem;
-	}
-	.monastery-head h2 {
-		margin: 0;
-		font-size: 1.05rem;
-		font-weight: 750;
-		color: var(--on-plate);
-	}
-	.monastery-close {
-		display: grid;
-		place-items: center;
-		width: 2.5rem;
-		height: 2.5rem;
-		border-radius: 0.6rem;
-		border: 1px solid var(--plate-line);
-		background: var(--plate-sunk);
-		color: var(--on-plate);
-		cursor: pointer;
-	}
-	.monastery-close:hover {
-		border-color: var(--on-plate-hot);
-	}
-	.stage-scroll {
-		display: flex;
-		flex-direction: column;
-	}
-	.table-shell {
-		flex: 1 0 auto;
-	}
-	.table-grid {
-		flex: 1;
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 0.9rem;
-		align-items: stretch;
-		min-height: 0;
-	}
-	.table-grid.split {
-		grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
-	}
-	.board-slot,
-	.inline-monastery {
-		display: flex;
-		flex-direction: column;
-		min-width: 0;
-		min-height: 0;
-	}
-	/* Clickable Monastery & Moon card (left column on desktop, slim strip on phones) */
-	.monastery-card {
-		display: flex;
-		flex-direction: column;
-		gap: 0.35rem;
-		width: 100%;
-		padding: 0.6rem 0.7rem;
-		border-radius: 0.75rem;
-		border: 1px solid rgb(214 176 106 / 0.45);
-		background:
-			linear-gradient(180deg, rgb(14 20 34 / 0.72), rgb(22 15 10 / 0.84)),
-			var(--art-tp-monastery-board) center / cover no-repeat;
-		color: #f6ecd6;
-		text-align: left;
-		cursor: pointer;
-		transition:
-			border-color 120ms ease,
-			transform 120ms ease;
-	}
-	.monastery-card:hover {
-		border-color: var(--on-plate-hot);
-		transform: translateY(-1px);
-	}
-	.monastery-card:focus-visible {
-		outline: 2px solid var(--on-plate-hot);
-		outline-offset: 2px;
-	}
-	.mc-top {
-		display: flex;
-		align-items: center;
-		gap: 0.4rem;
-		width: 100%;
-	}
-	.moon-pic {
-		height: 1.45rem;
-		width: auto;
-		flex: none;
-	}
-	.mc-turn {
-		font-size: 0.875rem;
-		font-weight: 800;
-		color: #f6ecd6;
-	}
-	.mc-open {
-		margin-left: auto;
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: var(--tp-gold);
-	}
-	.mc-bonus {
-		font-size: 0.78rem;
-		line-height: 1.25;
-		color: #e6dcc4;
-	}
-	.mc-track {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.3rem;
-		margin-top: 0.1rem;
-	}
-	.mc-seat {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.25rem;
-		padding: 0.1rem 0.45rem;
-		border-radius: 999px;
-		background: rgb(16 12 9 / 0.76);
-		border: 1px solid color-mix(in srgb, var(--seat-c) 65%, transparent);
-		font-size: 0.72rem;
-		color: #e6dcc4;
-	}
-	.mc-seat b {
-		color: #f6ecd6;
-	}
-	.mc-dot {
-		width: 0.5rem;
-		height: 0.5rem;
-		border-radius: 999px;
-		background: var(--seat-c);
+		color: var(--ink);
 	}
 </style>

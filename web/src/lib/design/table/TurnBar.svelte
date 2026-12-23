@@ -8,6 +8,7 @@
 	`urgency` pulses the edge until you act (none under reduced motion).
 -->
 <script lang="ts">
+	import { seatVar } from './seats.js';
 	import type { Snippet } from 'svelte';
 	import { fly } from 'svelte/transition';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -28,6 +29,8 @@
 		urgency?: 'urgent' | 'open';
 		/** Narrow column layout: stack action controls below the headline/hint. */
 		stacked?: boolean;
+		/** One row on a wide screen (steps, words, answers side by side), so the board gets the height. */
+		slim?: boolean;
 		class?: string;
 	}
 	let {
@@ -40,15 +43,12 @@
 		notice,
 		urgency,
 		stacked = false,
+		slim = false,
 		class: klass = ''
 	}: Props = $props();
 	const motion = $derived(prefersReducedMotion.current ? 0 : 1);
 	const edge = $derived(
-		tone === 'turn'
-			? 'var(--on-plate-hot)'
-			: seats.length
-				? `var(--seat-${seats[0] % 8})`
-				: 'var(--plate-line)'
+		tone === 'turn' ? 'var(--on-plate-hot)' : seats.length ? seatVar(seats[0]) : 'var(--plate-line)'
 	);
 </script>
 
@@ -66,6 +66,7 @@
 	<div
 		class="bar plate {tone} {urgency ?? ''}"
 		class:stacked
+		class:slim={slim && !stacked}
 		style="--edge: {edge}"
 		aria-live="polite"
 	>
@@ -103,6 +104,10 @@
 		container-type: inline-size;
 		overflow: hidden;
 		padding: 0.5rem 0.75rem 0.55rem 1.05rem;
+	}
+	/* clear of what a theme hangs on the bar's ends (`Deco.svelte`) */
+	.main {
+		margin-inline: var(--deco-bar-pad, 0px);
 	}
 	@media (min-width: 1024px) {
 		.bar {
@@ -144,6 +149,20 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
+	/* on a phone a long headline takes a second line, and the hint gives up one of its own */
+	@media (max-width: 1023px) {
+		.words {
+			max-height: 4.05rem;
+			overflow: hidden;
+		}
+		.headline {
+			display: -webkit-box;
+			-webkit-box-orient: vertical;
+			-webkit-line-clamp: 2;
+			line-clamp: 2;
+			white-space: normal;
+		}
+	}
 	@media (min-width: 1024px) {
 		.headline {
 			font-size: 1.4rem;
@@ -169,12 +188,37 @@
 		align-items: center;
 		justify-content: flex-end;
 		gap: 0.4rem;
-		max-width: 55%;
+	}
+	@media (min-width: 1024px) {
+		.bar.slim {
+			height: 4.1rem;
+			flex-direction: row;
+			align-items: center;
+			justify-content: flex-start;
+			gap: 1.1rem;
+		}
+		.bar.slim > .main {
+			flex: 1;
+		}
+		.bar.slim :global(.track-row) {
+			flex: none;
+			border: 0;
+			padding: 0;
+		}
+		.bar.slim .headline {
+			font-size: 1.25rem;
+		}
 	}
 	.bar.stacked {
 		height: auto;
 		min-height: 6.5rem;
 		padding-block: 0.65rem;
+	}
+	/* upright on a phone: two lines of hint and a row of answers, always that tall */
+	@media (max-width: 1023px) and (orientation: portrait) {
+		.bar.stacked {
+			height: 9rem;
+		}
 	}
 	.bar.stacked .main {
 		flex-direction: column;

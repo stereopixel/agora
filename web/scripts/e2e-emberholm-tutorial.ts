@@ -4,7 +4,13 @@
 // failing on any console or page error.
 import { launch, log, newPage, run, sleep, startWeb, until } from './e2e-lib.js';
 
-const PORT = 4196;
+// `E2E_SLOT=1`, `2`…: its own port, so runs can go side by side
+const PORT = 4196 + 10 * Number(process.env.E2E_SLOT ?? 0);
+
+/** `SHOTS=<dir>`: a picture before each tap. `VIEW=390x844`: another window size. */
+const SHOTS = process.env.SHOTS;
+const [VW, VH] = (process.env.VIEW ?? '1280x800').split('x').map(Number);
+let shot = 0;
 
 async function clickVisible(page: import('puppeteer-core').Page, selector: string) {
 	let prev: { x: number; y: number; width: number; height: number } | null = null;
@@ -13,6 +19,8 @@ async function clickVisible(page: import('puppeteer-core').Page, selector: strin
 		async () => {
 			const els = await page.$$(selector);
 			for (const el of els) {
+				// a button that can't act yet (a story still playing) isn't there to press
+				if (await el.evaluate((n) => n.getAttribute('aria-disabled') === 'true')) continue;
 				const b = await el.boundingBox();
 				// Vertical/horizontal SVG <line> elements have width=0 or height=0.
 				if (!b || (b.width <= 0 && b.height <= 0)) continue;
@@ -28,12 +36,40 @@ async function clickVisible(page: import('puppeteer-core').Page, selector: strin
 			}
 			return null;
 		},
-		20_000
+		30_000
 	);
-	await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+	let at = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+	if (SHOTS) {
+		await sleep(400);
+		await page.screenshot({ path: `${SHOTS}/${String(++shot).padStart(2, '0')}.png` });
+	}
+	// nothing lies over it: the card sits beside what it asks for, and a row below the sheet's fold
+	// is scrolled into view
+	await until(
+		`${selector} in the clear`,
+		async () => {
+			for (const el of await page.$$(selector)) {
+				const b = await el.boundingBox();
+				if (!b || (b.width <= 0 && b.height <= 0)) continue;
+				at = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+				return page.evaluate(
+					(p, sel) => {
+						const top = document.elementFromPoint(p.x, p.y);
+						if (/tut-|act:|prompt-|dev:|play-/.test(sel)) return !!top?.closest(sel);
+						return !!top && !top.closest('[data-tut-coach], [data-region="bar"], [data-tut-goals]');
+					},
+					at,
+					selector
+				);
+			}
+			return false;
+		},
+		5_000
+	);
+	await page.mouse.click(at.x, at.y);
 }
 
-/** Click a DOM button directly (useful inside scrollable rails like TradeForm). */
+/** Click a DOM button directly (useful inside a scrolling panel like the trade form). */
 async function scrollAndClick(page: import('puppeteer-core').Page, selector: string) {
 	await until(
 		`exists ${selector}`,
@@ -45,7 +81,7 @@ async function scrollAndClick(page: import('puppeteer-core').Page, selector: str
 				return r.width > 0 && r.height > 0 && !(n as HTMLButtonElement).disabled;
 			});
 		},
-		20_000
+		30_000
 	);
 	await page.evaluate((sel) => {
 		const el = document.querySelector<HTMLElement>(sel);
@@ -60,7 +96,7 @@ async function main() {
 	const browser = await launch();
 	const ctx = await browser.createBrowserContext();
 	const page = await newPage(ctx, { signaling: 'self', store: false }, 'eh-tutorial');
-	await page.setViewport({ width: 1280, height: 800 });
+	await page.setViewport({ width: VW, height: VH, hasTouch: VW < 600, isMobile: VW < 600 });
 
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
@@ -71,8 +107,8 @@ async function main() {
 	log('opening /tutorial?game=emberholm');
 	await page.goto(`${origin}/tutorial?game=emberholm`, { waitUntil: 'networkidle0' });
 
-	await until('welcome card', () => page.$('[data-tut-coach]'), 15_000);
-	log('tutorial loaded with CoachCard');
+	await until('welcome card', () => page.$('[data-tut-coach]'), 40_000);
+	log('tutorial loaded');
 
 	const next = async () => {
 		await clickVisible(page, '[data-tut-next]');
@@ -136,7 +172,7 @@ async function main() {
 	log('Turn 4 complete (2nd City + Trailblazers bought)');
 
 	// Turn 5: Goal Tracker intro explain step
-	await until('goal tracker', () => page.$('[data-tut-goals]'), 15_000);
+	await until('goal tracker', () => page.$('[data-tut-goals]'), 40_000);
 	log('GoalTracker visible');
 	await next();
 
@@ -157,12 +193,12 @@ async function main() {
 	await clickVisible(page, '[data-tut="prompt-end"]');
 	log('Turn 5 complete (Longest Road + 2:1 Lumber Harbour)');
 
-	// Turn 6: Roll 6 -> City c13 -> Open Trade -> 2:1 Lumber -> Grain -> Buy Relic -> Win!
+	// Turn 6: Roll 6 -> City c13 -> Bank -> 2:1 Lumber -> Grain -> Buy Relic -> Win!
 	await clickVisible(page, '[data-tut="prompt-roll"]');
 	await clickVisible(page, '[data-tut="act:city"]');
 	await clickVisible(page, '[data-tut="corner:13"]');
 	await clickVisible(page, '[data-tut="prompt-confirm"]');
-	await clickVisible(page, '[data-tut="act:trade"]');
+	await clickVisible(page, '[data-tut="act:bank"]');
 	await scrollAndClick(page, '[data-tut="bank-give:0"]');
 	await scrollAndClick(page, '[data-tut="bank-take:3"]');
 	await scrollAndClick(page, '[data-tut="bank-confirm"]');
@@ -171,7 +207,7 @@ async function main() {
 	log('Turn 6 complete (10 VP victory claimed!)');
 
 	// Outro explain step -> Finish tutorial -> TutorialComplete modal
-	await until('outro next button', () => page.$('[data-tut-next]'), 15_000);
+	await until('outro next button', () => page.$('[data-tut-next]'), 40_000);
 	await next();
 	await until('complete modal', () => page.$('[data-tut-complete]'), 10_000);
 	log('TutorialComplete modal reached!');

@@ -11,7 +11,7 @@
 	roads, hexes for the robber. Every target is a button (keyboard and screen readers included).
 -->
 <script lang="ts">
-	import { fitView, type KeepOut } from '../fit.js';
+	import { fitView, type KeepOut, type View } from '../fit.js';
 	import type { Snippet } from 'svelte';
 	import type { AshView } from '#lib/engine/ashfleet.js';
 	import type { TideView } from '#lib/engine/tidewild.js';
@@ -59,8 +59,6 @@
 		ghost?: Ghost | null;
 		/** The number just rolled: its hexes glow. */
 		rolled?: number | null;
-		/** Hexes paying out right now: their glow pulses. */
-		paying?: number[];
 		oncorner?: (c: number) => void;
 		onside?: (s: number) => void;
 		onhex?: (h: number) => void;
@@ -70,6 +68,10 @@
 		ash?: AshView | null;
 		/** Tidewild's ships, corsair and spots: the painted island draws them too. */
 		tide?: TideView | null;
+		/** Corners that can be tapped to look at (your guards). */
+		quiet?: number[];
+		/** Which of those can do something now: they wear a faint ring. */
+		ready?: number[];
 		/** Drawn over the island: staged expansion moves, yields. */
 		over?: Snippet<[Geometry]>;
 		/** What an expansion has on a corner, for screen readers ("and a palisade"). */
@@ -77,16 +79,14 @@
 		/** What tapping a highlighted hex or side does, for screen readers. */
 		hexLabel?: string;
 		sideLabel?: string;
-		/** Pieces others just placed: they glow for a moment in their owner's colour. */
-		fresh?: { corners: number[]; sides: number[] };
-		/** Out: the drawing's width over its height (the table sizes the board's box from it). */
-		aspect?: number;
 		/**
 		 * The measured box of a board whose sea fills it (CSS pixels), and what sits in that sea:
 		 * the island is drawn as large as it can be clear of `keep`. Null: the sea ends at the
 		 * drawing's own edge (previews).
 		 */
 		sea?: { w: number; h: number; keep: KeepOut[] } | null;
+		/** The camera (`PanZoom`), on a phone: where in the fitted view it looks. */
+		transformView?: (base: View) => View;
 		class?: string;
 	}
 	let {
@@ -100,10 +100,11 @@
 		corners = [],
 		sides = [],
 		hexes = [],
+		quiet = [],
+		ready = [],
 		picked = null,
 		ghost = null,
 		rolled = null,
-		paying = [],
 		oncorner,
 		onside,
 		onhex,
@@ -114,9 +115,8 @@
 		cornerNote = () => '',
 		hexLabel = 'Move the robber to',
 		sideLabel = 'Road on',
-		fresh = { corners: [], sides: [] },
-		aspect = $bindable(),
 		sea = null,
+		transformView,
 		class: klass = ''
 	}: Props = $props();
 	const art = useArt('emberholm');
@@ -126,12 +126,10 @@
 	const piers = $derived(piersOf(MAP, terrain));
 
 	const box = $derived(boxOf(MAP, piers));
-	$effect(() => {
-		aspect = box.w / box.h;
-	});
 	const spots = $derived(spotsOf(MAP, piers));
 	/** What the `svg` shows: the whole sea when it fills a box. */
-	const view = $derived(sea ? fitView(spots, sea, sea.keep) : box);
+	const fitted = $derived(sea ? fitView(spots, sea, sea.keep, sea.w < 600 ? 0.07 : 0) : box);
+	const view = $derived(transformView ? transformView(fitted) : fitted);
 
 	const poly = (h: number, scale: number) => polyOf(MAP, h, scale);
 
@@ -169,7 +167,10 @@
 		if (!ctm) return;
 		const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse());
 		const targets: Target[] = [
-			...corners.map((c) => ({ distance: atPoint(MAP.corners[c]), hit: () => oncorner?.(c) })),
+			...[...corners, ...lookAt].map((c) => ({
+				distance: atPoint(MAP.corners[c]),
+				hit: () => oncorner?.(c)
+			})),
 			...sides.map((s) => {
 				const { x1, y1, x2, y2 } = ends(s, 0.12);
 				return {
@@ -183,7 +184,11 @@
 		nearest(p, SNAP_PX * unitsPerPixel(ctm), targets)?.hit();
 	}
 
+	/** So many places to go (the opening): small still dots, or the marks would bury the island. */
+	const many = $derived(corners.length > 12);
+	const readySet = $derived(new Set(ready));
 	const cornerSet = $derived(new Set(corners));
+	const lookAt = $derived(quiet.filter((c) => !corners.includes(c)));
 	const sideSet = $derived(new Set(sides));
 	const hexSet = $derived(new Set(hexes));
 </script>
@@ -194,7 +199,7 @@
 	bind:this={svgEl}
 	onclick={snap}
 	viewBox="{view.x} {view.y} {view.w} {view.h}"
-	class={klass}
+	class="{klass} {many ? 'many' : ''}"
 	preserveAspectRatio="xMidYMid meet"
 	role="group"
 	aria-label="The island: {MAP.hexes.length} hexes"
@@ -211,7 +216,6 @@
 		{piers}
 		{view}
 		{rolled}
-		{paying}
 		{poly}
 		{ash}
 		{tide}
@@ -246,28 +250,33 @@
 		</g>
 	{/if}
 
-	<!-- what others just placed -->
-	<g aria-hidden="true">
-		{#each fresh.sides as s (s)}
-			{@const owner = roads[s]}
-			{#if owner !== null && owner !== undefined}
-				<line {...ends(s, 0.1)} class="fresh" stroke="var(--seat-{owner})" stroke-width="0.3" />
-			{/if}
-		{/each}
-		{#each fresh.corners as c (c)}
-			{@const b = buildings[c]}
-			{#if b}
-				{@const q = MAP.corners[c]}
-				<circle cx={q.x} cy={q.y} r="0.4" class="fresh ring" stroke="var(--seat-{b.owner})" />
-			{/if}
+	<!-- where a story's pieces fly to and from (docs/motion.md): unseen, measured live -->
+	<g aria-hidden="true" class="anchors">
+		{#each MAP.hexes as h (h.index)}<polygon
+				data-hex={h.index}
+				data-round
+				points={poly(h.index, 1)}
+			/>{/each}
+		{#each MAP.corners as c (c.index)}<circle
+				data-corner={c.index}
+				data-round
+				cx={c.x}
+				cy={c.y - 0.1}
+				r="0.44"
+			/>{/each}
+		{#each MAP.sides as s (s.index)}
+			{@const e = ends(s.index, 0)}
+			<circle data-side={s.index} cx={(e.x1 + e.x2) / 2} cy={(e.y1 + e.y2) / 2} r="0.24" />
 		{/each}
 	</g>
 
 	<!-- what can be tapped -->
 	{#each [...hexSet] as h (h)}
-		{@const hex = MAP.hexes[h]}
 		<polygon
-			class="target hex"
+			class="target hex act-mark"
+			class:chosen={ghost?.hex === h}
+			class:waiting={!!ghost}
+			pathLength="164"
 			data-tut="hex:{h}"
 			points={poly(h, 0.9)}
 			role="button"
@@ -281,6 +290,8 @@
 		{@const e = ends(s, 0.18)}
 		<g
 			class="target side"
+			class:chosen={ghost?.side === s}
+			class:waiting={!!ghost}
 			data-tut="side:{s}"
 			role="button"
 			tabindex="0"
@@ -289,7 +300,26 @@
 			onkeydown={(ev) => key(ev, () => onside?.(s))}
 		>
 			<line {...e} class="hit" stroke-width="0.42" />
-			<line {...e} class="mark" stroke-width="0.11" stroke-dasharray="0.12 0.1" />
+			<line {...e} class="bed" />
+			<line {...e} class="mark act-mark" pathLength="26" />
+		</g>
+	{/each}
+	{#each lookAt as c (c)}
+		{@const p = MAP.corners[c]}
+		<g
+			class="target look"
+			class:on={picked === c}
+			class:ready={readySet.has(c)}
+			data-look={c}
+			role="button"
+			tabindex="0"
+			aria-label="{cornerText(c)}: see what it can do"
+			aria-pressed={picked === c}
+			onclick={() => oncorner?.(c)}
+			onkeydown={(ev) => key(ev, () => oncorner?.(c))}
+		>
+			<circle cx={p.x} cy={p.y - 0.12} r="0.34" class="hit" />
+			<circle cx={p.x} cy={p.y - 0.12} r="0.34" class="act-ring" />
 		</g>
 	{/each}
 	{#each [...cornerSet] as c (c)}
@@ -297,6 +327,8 @@
 		<g
 			class="target corner"
 			class:on={picked === c}
+			class:chosen={ghost?.corner === c}
+			class:waiting={!!ghost}
 			data-tut="corner:{c}"
 			role="button"
 			tabindex="0"
@@ -306,13 +338,21 @@
 			onkeydown={(ev) => key(ev, () => oncorner?.(c))}
 		>
 			<circle cx={p.x} cy={p.y} r="0.34" class="hit" />
-			<circle cx={p.x} cy={p.y} r="0.17" class="mark" />
+			{#if buildings[c] || ash?.guards[c]}
+				<!-- a piece stands here: ringed, so it stays in view -->
+				<circle cx={p.x} cy={p.y - 0.12} r="0.34" class="bed act-ring" />
+				<circle cx={p.x} cy={p.y - 0.12} r="0.34" class="mark act-mark" pathLength="65.6" />
+			{:else}
+				<circle cx={p.x} cy={p.y} r="0.14" class="spot" />
+				<circle cx={p.x} cy={p.y} r="0.14" class="mark act-mark" pathLength="32.8" />
+			{/if}
 		</g>
 	{/each}
-	{#if picked !== null && !cornerSet.has(picked)}
+	<!-- a guard you tapped is ringed by its own target above: one ring, now in the accent -->
+	{#if picked !== null && !cornerSet.has(picked) && !lookAt.includes(picked)}
 		{@const p = MAP.corners[picked]}
 		{#if buildings[picked] || ash?.guards[picked]}
-			<circle cx={p.x} cy={p.y} r="0.38" class="picked-ring" aria-hidden="true" />
+			<circle cx={p.x} cy={p.y - 0.12} r="0.34" class="picked-ring" aria-hidden="true" />
 		{:else}
 			<circle cx={p.x} cy={p.y} r="0.2" class="picked" aria-hidden="true" />
 		{/if}
@@ -395,11 +435,61 @@
 		cursor: pointer;
 		outline: none;
 	}
-	.target.hex {
-		fill: transparent;
+	/* where you can act: the shared marching dashes (app.css `act-mark`) on a dark bed, so they
+	   read over any land */
+	/* one is picked and waits for its confirm: it shows the piece itself, and the rest step back */
+	.waiting:not(.chosen) {
+		opacity: 0.45;
+	}
+	.chosen > * {
+		opacity: 0;
+	}
+	.target .mark {
+		--act-w: 0.05;
+	}
+	.many .corner .mark {
+		display: none;
+	}
+	.many .corner .spot {
+		r: 0.1;
+		fill-opacity: 1;
+		stroke: var(--eh-token);
+		stroke-width: 0.035;
+	}
+	.many .corner:is(:hover, :focus-visible) .spot {
+		r: 0.17;
+	}
+	.target.look .act-ring {
+		fill: none;
+		stroke: transparent;
+		stroke-width: 0.035;
+	}
+	/* a guard with something to do: a faint, still ring, so the island stays quiet */
+	.target.look.ready .act-ring {
+		stroke: var(--eh-token);
+		stroke-opacity: 0.8;
+	}
+	.target.look:is(:hover, :focus-visible, .on) .act-ring {
 		stroke: var(--accent);
-		stroke-width: 0.06;
-		stroke-dasharray: 0.16 0.1;
+		stroke-opacity: 1;
+		stroke-width: 0.045;
+	}
+	.target .bed {
+		fill: none;
+		stroke: var(--shadow-ink);
+		stroke-width: 0.1;
+		stroke-linecap: round;
+		stroke-opacity: 0.75;
+	}
+	.target .spot {
+		fill: var(--act, var(--accent));
+		fill-opacity: 0.55;
+		stroke: var(--shadow-ink);
+		stroke-width: 0.1;
+	}
+	.target.hex {
+		--act-w: 0.045;
+		fill: transparent;
 	}
 	.target.hex:hover,
 	.target.hex:focus-visible {
@@ -409,61 +499,21 @@
 		stroke: transparent;
 		fill: transparent;
 	}
-	.target.side .mark {
-		stroke: var(--accent);
-		stroke-linecap: round;
-	}
-	.target.side:hover .mark,
-	.target.side:focus-visible .mark {
+	.target:is(:hover, :focus-visible, .on) .mark {
 		stroke-dasharray: none;
-		stroke-width: 0.16;
+		animation: none;
 	}
-	.target.corner .mark {
-		fill: var(--eh-token);
-		stroke: var(--accent);
-		stroke-width: 0.07;
-	}
-	.target.corner:hover .mark,
-	.target.corner:focus-visible .mark,
-	.target.corner.on .mark {
-		fill: var(--accent);
+	.target:is(:hover, :focus-visible, .on) .spot {
+		fill: var(--act, var(--accent));
+		fill-opacity: 1;
 	}
 	.ghost {
-		opacity: 0.6;
-		pointer-events: none;
-	}
-	.fresh {
-		fill: none;
-		stroke-linecap: round;
-		opacity: 0.55;
-		pointer-events: none;
-	}
-	.fresh.ring {
-		stroke-width: 0.09;
 		opacity: 0.9;
+		pointer-events: none;
 	}
-	@media (prefers-reduced-motion: no-preference) {
-		.fresh {
-			animation: fresh 3.2s ease-out forwards;
-			transform-box: fill-box;
-			transform-origin: center;
-		}
-	}
-	@keyframes fresh {
-		0% {
-			opacity: 0;
-			transform: scale(1.8);
-		}
-		15% {
-			opacity: 0.95;
-			transform: scale(1);
-		}
-		70% {
-			opacity: 0.8;
-		}
-		100% {
-			opacity: 0;
-		}
+	.anchors {
+		visibility: hidden;
+		pointer-events: none;
 	}
 	.picked {
 		fill: var(--accent);
@@ -473,20 +523,8 @@
 	.picked-ring {
 		fill: none;
 		stroke: var(--accent);
-		stroke-width: 0.08;
+		stroke-width: 0.045;
 		pointer-events: none;
 		filter: drop-shadow(0 0 0.03px var(--eh-token));
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.target.corner .mark {
-			animation: breathe 1.6s ease-in-out infinite;
-			transform-box: fill-box;
-			transform-origin: center;
-		}
-	}
-	@keyframes breathe {
-		50% {
-			transform: scale(1.18);
-		}
 	}
 </style>

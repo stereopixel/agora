@@ -185,7 +185,19 @@ export class TableWatch {
 	 */
 	activityStatus(ready: boolean, labels: ActivityLabels): Status | null {
 		const snap = this.snap;
-		if (this.rs.phase === 'reconnecting') return work('Finding a new host');
+		if (this.rs.phase === 'reconnecting') {
+			const host = this.rs.players.find((p) => p.seat === this.rs.hostSeat)?.name ?? 'the host';
+			return work(
+				this.rs.awaiting === 'host'
+					? `Waiting for ${host} to come back`
+					: this.rs.awaiting === 'seat'
+						? 'Getting back to the table'
+						: this.rs.awaiting === 'others'
+							? 'Waiting for the others'
+							: 'Finding a new host'
+			);
+		}
+		if (this.rs.paused) return work('Waiting for the others');
 		if (!snap || !ready) {
 			if (snap?.activity === 'joining') return work('Exchanging keys');
 			if (snap?.activity === 'shuffling' && labels.setup) return work(labels.setup);

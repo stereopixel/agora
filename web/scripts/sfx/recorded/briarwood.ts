@@ -99,5 +99,58 @@ export const BRIARWOOD: Record<string, Recipe> = {
 			{ src: 'rubberduck-wood-metal/wood_falling_01.ogg', lp: 3000, pitch: -3 },
 			{ src: 'rubberduck-breaking/bfh1_hit_02.ogg', at: 0.02, pitch: -6, gain: -4 }
 		]
+	},
+	// a card drawn, passed or laid down: paper on paper
+	'briarwood.page': [
+		{
+			kind: 'world',
+			room: 0.05,
+			layers: [{ src: 'rubberduck-100/paper_02.ogg', gain: -4, hp: 250 }]
+		},
+		{
+			kind: 'world',
+			room: 0.05,
+			layers: [{ src: 'rubberduck-100/paper_02.ogg', gain: -5, hp: 250, pitch: 2 }]
+		}
+	],
+	// something made at the bench: two light taps, then the paper set down
+	'briarwood.craft': {
+		kind: 'world',
+		room: 0.1,
+		layers: [
+			{ src: 'rubberduck-wood-metal/hammer_02.ogg', pitch: 3, gain: -8, lp: 7000 },
+			{ src: 'rubberduck-wood-metal/hammer_03.ogg', at: 0.17, pitch: 4, gain: -9, lp: 7000 },
+			{ src: 'kenney-rpg/bookPlace1.ogg', at: 0.36, gain: -5, hp: 150 }
+		]
+	},
+	// a warrior or a token set down on the forest floor: a soft knock in leaves
+	'briarwood.set': {
+		kind: 'world',
+		room: 0.06,
+		layers: [
+			{ src: 'rubberduck-wood-metal/wood_hit_03.ogg', pitch: -2, gain: -5, lp: 3500 },
+			{ src: 'tinyworlds-steps/leaves01.ogg', at: 0.03, to: 0.25, hp: 400, gain: -2, fadeOut: 0.1 }
+		]
+	},
+	// one point: a small bell, played up the scale by `countUp`
+	'briarwood.point': {
+		kind: 'world',
+		room: 0.12,
+		layers: [{ src: 'pwl-bells/ding2.flac', pitch: -5, gain: -7, to: 0.5, fadeOut: 0.3, lp: 5000 }]
+	},
+	// a battle declared: one short call of the horn
+	'briarwood.horn': {
+		kind: 'world',
+		room: 0.2,
+		layers: [
+			{
+				src: 'eldritch-grim-horns/horns-0-8s.flac',
+				from: 0.4,
+				to: 1.35,
+				gain: -3,
+				fadeIn: 0.04,
+				fadeOut: 0.4
+			}
+		]
 	}
 };

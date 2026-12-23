@@ -57,6 +57,8 @@ const ash = (act: AshAction): Action => ({ type: 'ash', act });
 export class AshUi implements TableUi {
 	target = $state<Target | null>(null);
 	choice = $state<Choice | null>(null);
+	/** Your guard tapped on the board: the bar offers what it can do. */
+	picked = $state<number | null>(null);
 	/** A guard of yours pointed out on the board (its row on your mat is hovered or focused). */
 	spot = $state<number | null>(null);
 
@@ -86,6 +88,11 @@ export class AshUi implements TableUi {
 		this.target = null;
 		this.choice = null;
 		this.spot = null;
+		this.picked = null;
+	}
+	/** Picks one of your guards out on the board (again: puts it back). */
+	pick(corner: number) {
+		this.picked = this.picked === corner ? null : corner;
 	}
 
 	/** A held card opened to read (the table shows it, with Play). */
@@ -349,6 +356,7 @@ export class AshUi implements TableUi {
 		const m = this.guardMoves(corner);
 		this.choice = null;
 		this.spot = null;
+		this.picked = null;
 		if (what === 'activate' && m.activate) return this.g.send(ash(m.activate));
 		if (what === 'promote' && m.promote) return this.g.send(ash(m.promote));
 		if (what === 'move') this.target = { kind: 'move', from: corner };
@@ -458,7 +466,7 @@ export class AshUi implements TableUi {
 		if (!t) return null;
 		switch (t.kind) {
 			case 'raise':
-				return 'Tap a glowing corner on your roads for the militia';
+				return 'Tap a marked corner on your roads for the militia';
 			case 'move':
 				return 'Tap where the guard goes';
 			case 'chase':

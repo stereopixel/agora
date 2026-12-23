@@ -48,14 +48,78 @@ export const EMBERHOLM: Record<string, Recipe> = {
 			{ src: 'pwl-bells/ding3.wav', at: 0.3, pitch: 5, gain: -14, fadeOut: 0.6 }
 		]
 	},
-	// goods come in: sacks and bundles set down, a few coins in the purse
-	'emberholm.harvest': {
-		kind: 'world',
-		room: 0.06,
+	// one card of goods landing in a hand: a crate's wooden knock over a sack, pitched up a scale at
+	// play time as a payout grows (`story.ts`)
+	'emberholm.goods': {
+		kind: 'ui',
+		room: 0.08,
 		layers: [
-			{ src: 'kenney-rpg/cloth2.ogg', gain: -2, fadeOut: 0.1 },
-			{ src: 'kenney-casino/card-slide-2.ogg', at: 0.06, gain: -8, hp: 400 },
-			{ src: 'kenney-rpg/handleCoins.ogg', at: 0.12, to: 0.4, gain: -12, hp: 900, fadeOut: 0.1 }
+			{ src: 'rubberduck-100/wooden_02.ogg', gain: -4, to: 0.2, hp: 200, fadeOut: 0.08 },
+			{ src: 'kenney-rpg/cloth2.ogg', gain: -14, to: 0.16, hp: 500, fadeOut: 0.06 }
+		]
+	},
+	// a good haul: a warm bell over goods set down
+	'emberholm.haul': {
+		kind: 'world',
+		room: 0.16,
+		layers: [
+			{ src: 'pwl-bells/ding2.flac', gain: -7, to: 0.9, fadeOut: 0.5 },
+			{ src: 'pwl-bells/ding2.flac', at: 0.09, pitch: 4, gain: -9, to: 0.9, fadeOut: 0.5 },
+			{ src: 'kenney-rpg/cloth1.ogg', gain: -10, hp: 250, fadeOut: 0.1 }
+		]
+	},
+	// a card stolen: a quick swish and a card slipped out of a hand
+	'emberholm.steal': {
+		kind: 'world',
+		room: 0.08,
+		layers: [
+			{ src: 'artisticdude-swishes/swish1.wav', gain: -5, hp: 250, fadeOut: 0.08 },
+			{ src: 'kenney-casino/card-slide-1.ogg', at: 0.06, gain: -6, hp: 300 }
+		]
+	},
+	// a trade struck: goods handed over and an agreed knock on the crate
+	'emberholm.trade': {
+		kind: 'world',
+		room: 0.08,
+		layers: [
+			{ src: 'kenney-rpg/cloth1.ogg', gain: -5, hp: 200 },
+			{ src: 'rubberduck-100/wooden_01.ogg', at: 0.12, gain: -5, to: 0.25, fadeOut: 0.08 },
+			{ src: 'rubberduck-100/wooden_03.ogg', at: 0.24, gain: -7, pitch: 3, to: 0.25, fadeOut: 0.08 }
+		]
+	},
+	// an offer turned down: paper crushed and two falling notes
+	'emberholm.refused': {
+		kind: 'ui',
+		room: 0.1,
+		layers: [
+			{ src: 'luckius-paper/crushed-2.flac', to: 0.45, gain: -6, hp: 250, fadeOut: 0.12 },
+			{
+				src: 'pwl-bells/ding2.flac',
+				at: 0.04,
+				pitch: -10,
+				gain: -5,
+				to: 0.3,
+				fadeOut: 0.12,
+				lp: 3000
+			},
+			{
+				src: 'pwl-bells/ding2.flac',
+				at: 0.2,
+				pitch: -14,
+				gain: -5,
+				to: 0.45,
+				fadeOut: 0.25,
+				lp: 2500
+			}
+		]
+	},
+	// a city burns: stone giving way and the fire taking hold
+	'emberholm.burn': {
+		kind: 'world',
+		room: 0.2,
+		layers: [
+			{ src: 'rubberduck-breaking/bfh1_rock_breaking_01.ogg', gain: -3, lp: 4000, fadeOut: 0.2 },
+			{ src: 'trex0n-fire/a-small-fire-will-do.ogg', at: 0.1, to: 1.8, gain: -2, fadeOut: 0.7 }
 		]
 	},
 	// longest road or strongest watch taken: the first notes of a fanfare

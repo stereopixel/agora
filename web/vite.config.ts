@@ -34,7 +34,8 @@ function peerProxy() {
  * Dev only: serves /config.js from the environment instead of static/config.js.
  * - `DEV_TURN=1` turns on relay credentials from /api/turn (`just api-dev`, which hands out the
  *   relay from `just turn`; set TURN_URLS to your LAN address to test from a phone).
- * - `SIGNALING`, `ICE_SERVERS`, `ENTITLEMENT_KEYS` and `STORE` work as in the Docker image.
+ * - `SIGNALING`, `ICE_SERVERS`, `ENTITLEMENT_KEYS` and `STORE` work as in the Docker image, but
+ *   with no `STORE` the shop is the in-browser demo (`false` closes it).
  * Two browsers on one machine usually can't connect directly: they hide their addresses behind
  * mDNS `.local` names, which nothing resolves without avahi (and the firewall drops the replies).
  */
@@ -44,14 +45,13 @@ function devConfig(): Plugin {
 		apply: 'serve',
 		configureServer(server) {
 			const { DEV_TURN, SIGNALING, ICE_SERVERS, ENTITLEMENT_KEYS, STORE } = process.env;
-			if (!DEV_TURN && !SIGNALING && !ICE_SERVERS && !ENTITLEMENT_KEYS && !STORE) return;
 			server.middlewares.use('/config.js', (_req, res) => {
 				const cfg = {
 					signaling: SIGNALING === 'self' ? 'self' : 'cloud',
 					iceServers: ICE_SERVERS ? JSON.parse(ICE_SERVERS) : [],
 					turn: DEV_TURN ? 'api' : 'none',
 					entitlementKeys: ENTITLEMENT_KEYS ? JSON.parse(ENTITLEMENT_KEYS) : [],
-					store: STORE === 'demo' ? 'demo' : STORE === 'true'
+					store: !STORE || STORE === 'demo' ? 'demo' : STORE === 'true'
 				};
 				res.setHeader('content-type', 'application/javascript');
 				res.setHeader('cache-control', 'no-store');
@@ -84,6 +84,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({ fallback: '404.html' }),
+			// a second build beside the first (`KIT_OUT=.svelte-kit-b`), so two e2e runs don't share one
+			outDir: process.env.KIT_OUT ?? '.svelte-kit',
 			// Written into each page as a <meta> with hashes of SvelteKit's own inline script.
 			// nginx adds what a <meta> can't (frame-ancestors). WebRTC isn't subject to CSP.
 			csp: {

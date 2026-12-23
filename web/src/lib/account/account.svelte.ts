@@ -4,7 +4,7 @@
  */
 import { readStored, writeStored } from '#lib/storage.js';
 import { runtimeConfig } from '#lib/config.js';
-import { PACKS } from '#lib/skins/catalog.js';
+import { itemsFor } from '#lib/skins/catalog.js';
 import { api, ApiError, type Me } from './api.js';
 
 /** A hint that this browser has signed in, so guests never ask the API for tokens. */
@@ -138,14 +138,13 @@ function deviceName(): string {
 
 /**
  * The badge for one seat: the account's token for that seat's signing key (fresh at every
- * table), carrying only what `look` needs (its skins and the packs they come in). Null for
+ * table), carrying only what `look` needs (the items its skins come with, and their packs). Null for
  * guests, when the look needs nothing, and when the API can't be reached. Never throws.
  */
 export async function tableBadge(seatKey: string, look: string[]): Promise<string | null> {
 	if (runtimeConfig().entitlementKeys.length === 0 || !hint.get() || look.length === 0) return null;
-	const packs = PACKS.filter((p) => p.skins.some((s) => look.includes(s))).map((p) => p.id);
 	try {
-		const t = await api.token(seatKey, [...new Set([...look, ...packs])]);
+		const t = await api.token(seatKey, itemsFor(look));
 		return t.items.length ? t.token : null;
 	} catch (e) {
 		if (e instanceof ApiError && e.status === 401) hint.set(false);

@@ -1,11 +1,12 @@
 <!--
-	One seat's faction card, two-faced (M16 `FlipCard`): Play shows its abilities, its turn and
+	One seat's faction card, in two sides: Play shows its abilities, its turn and
 	tracks as they stand now, and what it has crafted; Learn shows how it plays and scores, its
 	pieces, its setup and what its mat's numbers mean. Anyone may read anyone's; only your own shows
 	your supporters.
 -->
 <script lang="ts">
-	import type { CardView, EdictAdd, Faction, PublicView } from '#lib/engine/briarwood.js';
+	import { seatVar } from '#lib/design/table/seats.js';
+	import type { CardView, EdictAdd, PublicView } from '#lib/engine/briarwood.js';
 	import CardFace from '../CardFace.svelte';
 	import ItemGlyph from '../ItemGlyph.svelte';
 	import { EFFECT_TEXT, ITEM_NAME, RULES, asWanderer, cardOf } from '../data.js';
@@ -14,7 +15,6 @@
 	import AllianceBoard from './AllianceBoard.svelte';
 	import EyrieBoard from './EyrieBoard.svelte';
 	import FactionLearn from './FactionLearn.svelte';
-	import FlipCard from '#lib/design/FlipCard.svelte';
 	import PixelSprite from '#lib/games/PixelSprite.svelte';
 	import { ART, portraitOf } from '../px.js';
 	import MarquiseBoard from './MarquiseBoard.svelte';
@@ -40,19 +40,12 @@
 		edictPlan: EdictAdd[];
 	} = $props();
 
-	const CLOTH: Record<Faction, string> = {
-		marquise: 'cats',
-		eyrie: 'eagles',
-		alliance: 'hedgehogs',
-		cult: 'lizards',
-		company: 'otters',
-		corvid: 'crows',
-		duchy: 'moles',
-		vagabond: 'otter',
-		vagabond2: 'otter'
-	};
-	/** Which face shows: Play, or Learn (kept while you switch seats). */
-	let side = $state<'front' | 'back'>('front');
+	const SIDES = [
+		{ id: 'play', label: 'Play' },
+		{ id: 'learn', label: 'Learn' }
+	] as const;
+	/** Which side shows: how it stands now, or how it works (kept while you switch seats). */
+	let side = $state<'play' | 'learn'>('play');
 	const pub = $derived(withBox(view, seat));
 	const guide = $derived(guideFor(pub, seat));
 	const p = $derived(pub.players[seat]);
@@ -68,21 +61,28 @@
 </script>
 
 {#if guide}
-	<FlipCard
-		bind:face={side}
-		title={guide.name}
-		subtitle="{mine ? 'You' : name(seat)} · {p.dominance !== null
-			? 'playing for dominance'
-			: `${p.score} of ${RULES.winPoints} points`} · {p.hand} cards in hand"
-		cloth="var(--bw-{CLOTH[guide.faction]})"
-		onCloth="var(--bw-on-cloth)"
-	>
-		{#snippet crest()}
-			<span class="portrait" style="--c: var(--seat-{seat % 8})">
+	<section class="board" style:--c={seatVar(seat)} aria-label={guide.name}>
+		<header>
+			<span class="portrait">
 				<PixelSprite art={ART} id={portraitOf(guide.faction)} scale={2} />
 			</span>
-		{/snippet}
-		{#snippet front()}
+			<div class="who">
+				<h2>{guide.name}</h2>
+				<p>
+					{mine ? 'You' : name(seat)} · {p.dominance !== null
+						? 'playing for dominance'
+						: `${p.score} of ${pub.winPoints ?? RULES.winPoints} points`} · {p.hand} cards in hand
+				</p>
+			</div>
+			<div class="sides" role="group" aria-label="What to show">
+				{#each SIDES as x (x.id)}
+					<button type="button" aria-pressed={side === x.id} onclick={() => (side = x.id)}>
+						{x.label}
+					</button>
+				{/each}
+			</div>
+		</header>
+		{#if side === 'play'}
 			<div class="play">
 				<section>
 					<h3>Abilities</h3>
@@ -102,7 +102,7 @@
 				{:else if guide.faction === 'alliance'}
 					<AllianceBoard {pub} {seat} {guide} supporters={mine ? pile : null} />
 				{:else if guide.faction === 'cult'}
-					<CultBoard {pub} {seat} {guide} />
+					<CultBoard {pub} {guide} />
 				{:else if guide.faction === 'company'}
 					<CompanyBoard {pub} {seat} {guide} />
 				{:else if guide.faction === 'duchy'}
@@ -115,7 +115,7 @@
 				<section class="crafted">
 					<h3>Crafted</h3>
 					{#if !kept.length && !p.crafted.length}
-						<p class="text-on-paper-soft">Nothing yet.</p>
+						<p class="text-ink-soft">Nothing yet.</p>
 					{/if}
 					{#if p.crafted.length}
 						<ul class="flex flex-wrap gap-x-3 gap-y-1" aria-label="Crafted items">
@@ -140,11 +140,10 @@
 					{/each}
 				</section>
 			</div>
-		{/snippet}
-		{#snippet back()}
+		{:else}
 			<FactionLearn faction={guide.faction} {seat} goal={guide.goal} {numbers} />
-		{/snippet}
-	</FlipCard>
+		{/if}
+	</section>
 {/if}
 
 <style>
@@ -158,9 +157,7 @@
 	}
 	h3 {
 		margin-bottom: 0.3rem;
-		font-family: var(--font-display);
-		font-size: 1.15rem;
-		font-weight: 600;
+		font: 750 1.05rem/1.2 var(--font-brand);
 	}
 	.traits {
 		display: grid;
@@ -175,17 +172,66 @@
 		}
 	}
 	.crafted {
-		border-top: 1px dashed var(--paper-line);
+		border-top: 1px solid var(--line);
 		padding-top: 0.6rem;
+	}
+	.board {
+		display: grid;
+		gap: 0.85rem;
+		min-width: 0;
+		color: var(--ink);
+	}
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.6rem 0.8rem;
+		border-bottom: 2px solid var(--ui-panel-line);
+		padding-bottom: 0.7rem;
+	}
+	.who {
+		min-width: 0;
+		flex: 1 1 12rem;
+		line-height: 1.25;
+	}
+	h2 {
+		font: 800 1.4rem/1.15 var(--font-brand);
+	}
+	.who p {
+		font-size: 0.85rem;
+		color: var(--ink-soft);
+	}
+	.sides {
+		display: flex;
+		overflow: hidden;
+		border: 2px solid var(--ui-panel-line);
+		border-radius: 0.5rem;
+	}
+	.sides button {
+		min-height: 2.75rem;
+		min-width: 4.5rem;
+		padding: 0 0.9rem;
+		font-weight: 700;
+	}
+	.sides button:hover:not([aria-pressed='true']) {
+		background: var(--surface-2);
+	}
+	.sides button:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: -4px;
+	}
+	.sides button[aria-pressed='true'] {
+		background: var(--ink);
+		color: var(--surface);
 	}
 	.portrait {
 		display: grid;
-		width: 4.25rem;
-		height: 4.25rem;
+		width: 3.5rem;
+		height: 3.5rem;
+		flex: none;
 		place-items: center;
-		border: 2px solid var(--plate-edge);
-		border-radius: 6px;
-		background: var(--plate-sunk);
-		box-shadow: inset 0 0 0 2px var(--c);
+		overflow: hidden;
+		border: 2px solid var(--c);
+		border-radius: 0.5rem;
 	}
 </style>

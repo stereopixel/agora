@@ -10,7 +10,7 @@
 	import type { Guide } from '../faction.js';
 	import TurnGuide from './TurnGuide.svelte';
 
-	let { pub, seat, guide }: { pub: PublicView; seat: number; guide: Guide } = $props();
+	let { pub, guide }: { pub: PublicView; guide: Guide } = $props();
 	const c = $derived(pub.cult!);
 	/** Points a Score ritual gives by the gardens of a suit on the map (RV10, Gardens tracks). */
 	const POINTS = [0, 2, 2, 3, 4];

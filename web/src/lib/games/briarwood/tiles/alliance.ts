@@ -1,5 +1,5 @@
 /** The Alliance's tiles: Dawn's rising, Day's actions and Dusk's night raids (RULES.md R8). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { RULES, UNREST } from '../data.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';

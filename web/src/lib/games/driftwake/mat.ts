@@ -3,43 +3,24 @@
  * the hand against its limit and the objectives held face down, then Credits, the deck, ship parts,
  * crew and claimed objectives. Every number comes from the view and the engine's tables.
  */
-import type { Glyph, Mat, MatPoints, MatStat } from '#lib/design/table/mat.js';
+import type { SeatStat } from '#lib/design/table/YourCard.svelte';
+import type { Mat, MatPoints, MatStat } from '#lib/design/table/mat.js';
 import type { PublicView } from '#lib/engine/driftwake.js';
 import { RULES, shipPartDef } from './data.js';
 import { MISSION_LEADER_HELP } from './explain.js';
 import { paint } from './paint.js';
-
-/** One-stroke pictures for the stats, on a 24 grid. */
-export const GLYPHS = {
-	credits: {
-		viewBox: '0 0 24 24',
-		d: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM14.5 9c-.5-1-1.5-1.5-2.5-1.5-1.5 0-2.5.8-2.5 2s1 1.7 2.5 2 2.5.8 2.5 2-1 2-2.5 2c-1 0-2-.5-2.5-1.5M12 6v1.5M12 16.5V18'
-	},
-	deck: { viewBox: '0 0 24 24', d: 'M7 4h10v14H7zM4 7v14h10' },
-	shipPart: {
-		viewBox: '0 0 24 24',
-		d: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3'
-	},
-	crew: {
-		viewBox: '0 0 24 24',
-		d: 'M12 4a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM5 20c0-4 3-7 7-7s7 3 7 7'
-	},
-	objective: {
-		viewBox: '0 0 24 24',
-		d: 'M12 3l2.5 5.5 6 .7-4.5 4 1.2 6-5.2-3-5.2 3 1.2-6-4.5-4 6-.7z'
-	}
-} satisfies Record<string, Glyph>;
+import { DW } from './symbols.js';
 
 const stat = (
 	id: string,
 	label: string,
 	value: number | string,
-	glyph: keyof typeof GLYPHS,
+	glyph: keyof typeof DW.of,
 	more: Partial<MatStat> = {}
-): MatStat => ({ id, label, value, glyph: GLYPHS[glyph], ...more });
+): MatStat => ({ id, label, value, glyph: DW.of[glyph].glyph, ...more });
 
 /** D13.5: the solo score, and where it comes from. */
-export function soloPoints(pub: PublicView, seat: number): MatPoints[] {
+function soloPoints(pub: PublicView, seat: number): MatPoints[] {
 	const p = pub.players[seat];
 	return [
 		{ label: 'Prestige ×10', points: p.prestige * 10 },
@@ -59,11 +40,10 @@ export function matFor(pub: PublicView, seat: number): Mat {
 			explain:
 				'Pays for ship parts, crew, a contract swap and hired hands. Counts toward net worth.'
 		}),
-		stat('deck', 'Cards in deck', deck, 'deck', {
-			pic: paint.deck(),
+		stat('deck', 'Cards in deck', deck, 'card', {
 			explain: `${p.draw} to draw, ${p.discard.length} discarded. Thrusters draw; an empty draw pile is the discard pile shuffled.`
 		}),
-		stat('shipParts', 'Ship Parts installed', p.shipParts.length, 'shipPart', {
+		stat('shipParts', 'Ship Parts installed', p.shipParts.length, 'part', {
 			max: RULES.sockets,
 			explain: p.shipParts.length
 				? p.shipParts.map((m) => shipPartDef(m).name).join(', ')
@@ -106,4 +86,44 @@ export function matFor(pub: PublicView, seat: number): Mat {
 		badges,
 		badgeTips: { 'Mission Leader': MISSION_LEADER_HELP }
 	};
+}
+
+/** Another player's card: their ship parts and crew are drawn on it, so it counts the rest. */
+export function rivalMat(pub: PublicView, seat: number, full = true): Mat {
+	const p = pub.players[seat];
+	const mat = matFor(pub, seat);
+	return {
+		...mat,
+		stats: [
+			...mat.stats.filter((s) => s.id === 'credits'),
+			stat('hand', p.hand === 1 ? 'Card in hand' : 'Cards in hand', p.hand, 'card', {
+				pic: paint.cardBack()
+			}),
+			// a phone's small card has room for the two that change every turn
+			...(full ? mat.stats.filter((s) => ['deck', 'crew', 'claimed'].includes(s.id)) : [])
+		]
+	};
+}
+
+/** Your card's numbers: what the hand and ship beside it don't show. */
+export function myStats(pub: PublicView, seat: number): SeatStat[] {
+	const p = pub.players[seat];
+	return [
+		{
+			id: 'credits',
+			value: p.credits,
+			label: p.credits === 1 ? 'Credit' : 'Credits',
+			pic: paint.credits(),
+			glyph: DW.of.credits.glyph,
+			tip: 'Pays for ship parts, crew, swaps and hired hands. Counts toward net worth.'
+		},
+		{
+			id: 'draw',
+			value: p.draw,
+			label: 'to draw',
+			pic: paint.cardBack(),
+			glyph: DW.of.card.glyph,
+			tip: `${p.discard.length} discarded. An empty draw pile is the discards shuffled.`
+		}
+	];
 }

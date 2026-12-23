@@ -15,7 +15,7 @@
  * Pure. Every anchor is a lot or a card (`[data-lot]`, `[data-mat-seat]`), so motion follows the
  * board as it pans and zooms. The board shows the old state of a lot until its step (`hold`).
  */
-import { voiceOf } from '#lib/audio/cue.js';
+import { countUp, voiceOf, type Count, type Cue } from '#lib/audio/cue.js';
 import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
 import { TRADES, marksShort, type LotState, type PublicView } from '#lib/engine/quayside.js';
 import { ART, tradeSprite } from './px.js';
@@ -97,12 +97,12 @@ export function beats(
 // ---- anchors and pieces ---------------------------------------------------------------------
 
 export const lotAt = (lot: number) => `[data-lot="${lot}"]`;
-export const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
+const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
 /**
  * Where a seat's income shows: on your own card the line under your money, on the others' their
  * whole score (it is their income); else the card.
  */
-export const scoreAt = (seat: number, me: number) => [
+const scoreAt = (seat: number, me: number) => [
 	...(seat === me ? [`${matAt(seat)} .score small`] : []),
 	`${matAt(seat)} .score`,
 	matAt(seat)
@@ -117,7 +117,7 @@ const tilePic = (trade: number) => ART.href(tradeSprite(trade), null);
 const COIN = QS.of.money.glyph.d;
 
 /** Ms one shop takes to land in a build step. */
-export const LAND_MS = 480;
+const LAND_MS = 480;
 /** Ms between the coins of a player's single shops. */
 const COIN_GAP = 140;
 /** Most coins a single-shop step sends, so a big town stays readable. */
@@ -137,6 +137,41 @@ const does = (n: Names, s: number, verb: string, verbs: string) =>
 const whose = (n: Names, s: number) => (isMe(n, s) ? 'Your' : `${n.name(s)}’s`);
 const plural = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
 const voice = (s: number, n: Names, seats: number) => voiceOf(s, n.me, seats);
+/** Income counts up: a tick per 20k, the till's bell from 100k (`countUp`). */
+export const COUNT: Count = {
+	tick: 'quayside.tick',
+	per: 20_000,
+	till: { id: 'quayside.till', from: 100_000 }
+};
+/** When the coin reaches the card and the count starts. */
+const LANDS = 1000;
+
+/**
+ * `amount` counting up on a seat's card from `before`, from `at`: the ticks' sounds and the
+ * card's tag rolling with them. Returns where the count ends.
+ */
+function counted(
+	parts: Part[],
+	at: number,
+	s: number,
+	n: Names,
+	seats: number,
+	before: number,
+	amount: number
+): number {
+	const ticks = countUp(amount, COUNT, voice(s, n, seats));
+	const cues: Cue[] = ticks.map((t) => t.cue);
+	parts.push({ at, kind: 'cue', cues });
+	for (const t of ticks)
+		parts.push({
+			at: at + t.at,
+			kind: 'tag',
+			seat: s,
+			anchor: scoreAt(s, n.me),
+			text: `+${marksShort(before + t.value)}`
+		});
+	return at + (ticks.at(-1)?.at ?? 0);
+}
 
 export type StoryView = Pick<
 	PublicView,
@@ -167,7 +202,7 @@ export function storyFor(was: StoryView | null, now: StoryView, n: Names): Story
 }
 
 /** The held key for the year a story is telling (`heldYear`). */
-export const YEAR = 'year';
+const YEAR = 'year';
 /** The year to show: the one still being told, or the view's. */
 export function heldYear(year: number, held: ReadonlyMap<string, unknown>): number {
 	return (held.get(YEAR) as number | undefined) ?? year;
@@ -191,7 +226,7 @@ function keptSteps(was: StoryView, now: StoryView, order: number[], n: Names): S
 		);
 		if (!lots.length) continue;
 		const parts: Part[] = [
-			{ at: 0, kind: 'cue', cues: [{ id: 'card.flip', ...voice(s, n, now.seats) }] }
+			{ at: 0, kind: 'cue', cues: [{ id: 'quayside.deed', ...voice(s, n, now.seats) }] }
 		];
 		lots.forEach((lot, k) => {
 			const at = 150 + k * 260;
@@ -324,7 +359,7 @@ function buildSteps(was: StoryView, now: StoryView, order: number[], n: Names): 
 			const at = 150 + k * LAND_MS;
 			parts.push({ at, kind: 'reveal', keys: [`lot:${lot}`] });
 			parts.push({ at, kind: 'stamp', anchor: lotAt(lot), seat: s });
-			parts.push({ at, kind: 'cue', cues: [{ id: 'piece.place', ...voice(s, n, now.seats) }] });
+			parts.push({ at, kind: 'cue', cues: [{ id: 'quayside.build', ...voice(s, n, now.seats) }] });
 		});
 		// the businesses these shops grew (more than one shop), biggest first
 		const grown = now.businesses
@@ -338,9 +373,14 @@ function buildSteps(was: StoryView, now: StoryView, order: number[], n: Names): 
 				parts.push({
 					at: t + 200,
 					kind: 'cue',
-					cues: [{ id: 'coin', ...voice(s, n, now.seats), rate: 1.22 }]
+					cues: [{ id: 'quayside.done', ...voice(s, n, now.seats) }]
 				});
-			}
+			} else
+				parts.push({
+					at: t,
+					kind: 'cue',
+					cues: [{ id: 'quayside.grow', ...voice(s, n, now.seats) }]
+				});
 			t += 450;
 		}
 		const names = lots.map((l) => TRADES[now.lots[l].shop!].name);
@@ -373,14 +413,11 @@ function payoutSteps(was: StoryView, now: StoryView, order: number[], n: Names):
 			.filter((b) => b.owner === s)
 			.reduce((t, b) => t + (b.kind === 'business' ? b.income : b.total), 0);
 		for (const beat of all.filter((b) => b.owner === s)) {
-			const v = voice(s, n, now.seats);
 			const parts: Part[] = [{ at: 0, kind: 'board', ms: 1500, data: beat }];
 			let ms: number;
 			let title: string;
 			let lots: number[];
 			if (beat.kind === 'business') {
-				sum += beat.income;
-				const complete = beat.lots.length >= beat.full;
 				parts.push({
 					at: 150,
 					kind: 'fly',
@@ -389,27 +426,13 @@ function payoutSteps(was: StoryView, now: StoryView, order: number[], n: Names):
 					seat: s,
 					icon: COIN
 				});
-				parts.push({
-					at: 150,
-					kind: 'cue',
-					cues: [
-						{ id: 'coin', ...v, delay: 0.85 },
-						...(complete ? [{ id: 'coin', ...v, rate: 1.22, delay: 1 }] : [])
-					]
-				});
-				parts.push({
-					at: 1000,
-					kind: 'tag',
-					seat: s,
-					anchor: scoreAt(s, n.me),
-					text: `+${marksShort(sum)}`
-				});
+				const end = counted(parts, LANDS, s, n, now.seats, sum, beat.income);
+				sum += beat.income;
 				title = `${whose(n, s)} ${TRADES[beat.trade].name} +${marksShort(beat.income)}`;
 				lots = beat.lots;
-				ms = 1350;
+				ms = Math.max(1350, end + 450);
 			} else {
 				const items = beat.items.slice(0, MAX_COINS);
-				let wave = sum;
 				items.forEach((item, k) => {
 					parts.push({
 						at: 150 + k * COIN_GAP,
@@ -419,29 +442,13 @@ function payoutSteps(was: StoryView, now: StoryView, order: number[], n: Names):
 						seat: s,
 						icon: COIN
 					});
-					wave += item.income;
-					parts.push({
-						at: 1000 + k * COIN_GAP,
-						kind: 'tag',
-						seat: s,
-						anchor: scoreAt(s, n.me),
-						text: `+${marksShort(wave)}`
-					});
 				});
+				// the wave's sum counts up as the coins land
+				const end = counted(parts, LANDS, s, n, now.seats, sum, beat.total);
 				sum += beat.total;
-				// any shops past the coins shown still count
-				if (beat.items.length > items.length)
-					parts.push({
-						at: 1000 + items.length * COIN_GAP,
-						kind: 'tag',
-						seat: s,
-						anchor: scoreAt(s, n.me),
-						text: `+${marksShort(sum)}`
-					});
-				parts.push({ at: 150, kind: 'cue', cues: [{ id: 'coin', ...v, delay: 0.85 }] });
 				title = `${whose(n, s)} ${plural(beat.items.length, 'single shop')} +${marksShort(beat.total)}`;
 				lots = beat.items.map((i) => i.lot);
-				ms = 1350 + items.length * COIN_GAP;
+				ms = Math.max(1350 + items.length * COIN_GAP, end + 450);
 			}
 			out.push({
 				id: `pay-${beat.year}-${s}-${out.length}`,
@@ -499,4 +506,46 @@ export function heldBusinesses<B extends { lots: number[] }>(
 	return businesses
 		.map((b) => ({ ...b, lots: b.lots.filter((l) => !held.has(`lot:${l}`)) }))
 		.filter((b) => b.lots.length > 0);
+}
+
+/**
+ * The scene to show while the update from `was` to `now` is told, given the table's latest
+ * (`live`). An update that also deals next year (the last build ends the year at once) tells the
+ * year that ended: still building, last year's kept marks, no deeds in hand and nothing to do, so
+ * next year's deeds and prompt wait for the story's end. Any other update shows as it is.
+ */
+export function sceneFor<
+	P extends Pick<PublicView, 'phase' | 'year' | 'kept'>,
+	V extends { deeds: unknown[] },
+	L extends unknown[]
+>(
+	was: Pick<PublicView, 'year' | 'kept'> | null,
+	now: Pick<PublicView, 'year'>,
+	live: { pub: P | null; priv: V | null; legal: L }
+): { pub: P | null; priv: V | null; legal: L } {
+	if (!was || !live.pub || now.year <= was.year) return live;
+	return {
+		pub: { ...live.pub, phase: 'building', year: was.year, kept: was.kept },
+		priv: live.priv ? { ...live.priv, deeds: [] } : null,
+		legal: [] as unknown as L
+	};
+}
+
+/** The game opens by naming your colour (seats change every game): an aside on your card. */
+export function colourAside(me: number, colour: string): Story {
+	return {
+		aside: true,
+		summary: `You are ${colour} this game`,
+		steps: [
+			{
+				id: 'your-colour',
+				seat: me,
+				title: `You are ${colour}`,
+				sub: 'Your colour this game. Your lots wear your picture.',
+				focus: [],
+				parts: [],
+				ms: 2400
+			}
+		]
+	};
 }

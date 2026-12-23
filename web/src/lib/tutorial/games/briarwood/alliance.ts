@@ -9,7 +9,6 @@
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 import type { BotMove, TutorialDef } from '../../types.js';
 import {
-	BRIARWOOD_DOCK,
 	buildQuestDeck,
 	buildRuinDeck,
 	buildSharedDeck,
@@ -127,7 +126,7 @@ const STEPS: BWStep[] = [
 		id: 'hud-rivals',
 		kind: 'explain',
 		title: 'Two rivals in the woods',
-		body: 'Ada (Marquise) and Bram (Eyrie) are fighting for territory on the right. Whenever an enemy moves into or removes your Unrest, Outrage forces them to hand you a matching card for your Supporters!',
+		body: 'Ada (Marquise) and Bram (Eyrie) are fighting for territory. Whenever an enemy moves into or removes your Unrest, Outrage forces them to hand you a matching card for your Supporters!',
 		target: 'seat:1'
 	},
 	{
@@ -412,7 +411,6 @@ export const allianceTutorial: TutorialDef<PublicView, PrivateView, Action, Bria
 	seats: 3,
 	humanSeat: 0,
 	botNames: ['Ada', 'Bram'],
-	dock: BRIARWOOD_DOCK,
 	config: {
 		board: 'standard',
 		advanced: false,

@@ -27,9 +27,11 @@
 
 <section class="bw-paper">
 	<h4>The Edict</h4>
-	<ul class="mb-1 grid grid-cols-4 gap-1 text-center text-[0.65rem] leading-tight text-ink-soft">
+	<ul class="mb-1 grid grid-cols-4 gap-1 text-center text-xs leading-tight text-ink-soft">
 		{#each COLUMNS as c (c)}<li>
-				<span class="sr-only">{COLUMN_NAME[c]}: </span>{WHERE[c]}
+				<!-- the Edict names its columns once it has any -->
+				<b class={pub.edict.length ? 'sr-only' : 'block text-ink'}>{COLUMN_NAME[c]}</b>
+				{WHERE[c]}
 			</li>{/each}
 	</ul>
 	<Edict
@@ -120,8 +122,7 @@
 	.disgrace {
 		align-self: start;
 		border-radius: 0.6rem;
-		background: var(--bw-dusk);
-		color: var(--bw-on-cloth);
+		border: 2px solid var(--line-strong);
 		padding: 0.6rem 0.75rem;
 		font-size: 0.75rem;
 	}
@@ -131,7 +132,7 @@
 		padding: 0.1rem 0.35rem;
 	}
 	.lord.ruling {
-		border-color: var(--bw-card-ink);
+		border-color: var(--accent);
 		background: var(--surface-2);
 	}
 	.lord.gone {
@@ -139,8 +140,8 @@
 	}
 	.tag {
 		border-radius: 999px;
-		background: var(--bw-card-ink);
-		color: var(--bw-card);
+		background: var(--ink);
+		color: var(--surface);
 		padding: 0 0.4rem;
 		font-size: 0.62rem;
 	}

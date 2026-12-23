@@ -6,7 +6,7 @@ claw shows. Under the game there is an ambience loop, and music for players who 
 the standard. Code: `web/src/lib/audio/` (player), `web/scripts/sfx/` (build). Briarwood is the
 worked example.
 
-Sound is **decoration**, like effects (`docs/fx.md`): it never carries anything the screen and the
+Sound is **decoration**, like motion (`docs/motion.md`): it never carries anything the screen and the
 log don't also show.
 
 ## Sources
@@ -50,9 +50,15 @@ one sprite file (Ogg and MP3) plus `manifest.json`. A sound with variants is sto
 | `fx`     | the shared effects' sounds and the die's clack (`FX_SOUNDS`)              |
 | `<game>` | only what is the game's own (Briarwood's march, horn, uprising)           |
 
+A table uses only its own pack for its moments, recorded to fit them (Quayside: a deed is a
+paper and a stamp, a shop a wooden sign and hammer taps, an offer the shop door's bell, a refusal
+a crumpled page and two low notes, a business growing a rising chime on the same bell). The `ui`
+pack's casino card and chip clips (`piece.place`, `card.flip`) stay for the older tables only
+(`docs/ui-standard.md` tenet 16).
+
 Ids live in TypeScript lists (`audio/ids.ts`, `games/<g>/sound-ids.ts`) that the player, the
-build and `packs.test.ts` share. Driftwake is still synthesised (`recipes.ts`) until its
-refit. Emberholm's pack is recorded, from clips already in `art/audio/src`; it
+build and `packs.test.ts` share. Every pack is recorded; nothing is synthesised. Driftwake's is a ship's own noises (switches,
+hatches, hammers on hull plate). Emberholm's comes from clips already in `art/audio/src`; it
 borrows Quayside's harbour breeze for its shore and the shared medieval tracks for music.
 
 ## Playing
@@ -66,27 +72,23 @@ borrows Quayside's harbour breeze for its shore and the shared medieval tracks f
   `amb` and `music`. Settings has a master volume and a slider per channel. Defaults: master 80%,
   game 100%, interface 70%, ambience 50%, music off. Everything ends in one gentle compressor
   (`graph.ts`).
-- **Throttling:** a burst of events plays at most `MAX_BURST` cues, repeats collapsed. The same id
+- **Amounts climb:** money or points counted in play use `countUp(amount, count)` in
+  `audio/cue.ts`. It gives one tick per `per` (at most 12), 75 ms apart and a little closer as
+  they go, each a note higher up a major pentatonic scale (`CLIMB`, as a `rate`, so no random
+  nudge), and a `till` sound after the last when the sum is at least `till.from`. Quayside counts
+  in 20k steps with its till from 100k (`COUNT` in `games/quayside/story.ts`).
+- **Throttling:** a burst of events plays at most `MAX_BURST` cues, repeats collapsed. A story's
+  cues are not thinned: they are already spaced on its timeline, and a count needs all its ticks. The same id
   doesn't restart within 40 ms unless the cue sets `gap: 0` (two dice landing together).
 
-## Sound with effects
+## Sound with motion
 
-A sound that belongs to an effect lives on the effect, not in the game. `FX[id].sound` lists
-`{ id, at }`, with `at` in seconds on the effect's own clock. `FxPlayer` plays them when the
-effect starts, panned and scaled for the seat that acted. So:
-
-- A game's `beatCues` takes `effects: boolean` (whether its effects are playing) and leaves out
-  what the effects sound. Briarwood's battle is silent in `beatCues` when effects play. With
-  effects off (reduced motion, a hurried queue, a hidden tab), it sounds the clash itself.
-- Dice sound from `DiceRoll`: one `dice.clack` on each frame a die strikes the table (`TOUCHES` in
-  `effects/dice.js`, `dice-cues.ts`), quieter each bounce, the second die from the right. Under
-  reduced motion the dice show already landed and one `dice.roll` plays instead.
-- When a sound is cut for an effect, put its hit at 0 and say in the recipe which frame it meets.
-  `sound.test.ts` checks every effect sound exists and starts while its effect is alive.
+A sound that belongs to a moment is a `cue` part of its story step (`docs/motion.md`), at the time the
+picture lands. What belongs to the latest view (an end fanfare) waits with `Director.whenShown`.
 
 ## Ambience and music
 
-- A game names its loops in `BEDS` (`audio/beds.ts`). `useBed(game, ducked)` plays them for as
+- A game names its loops in `BEDS` (`audio/beds.ts`). `useStory` plays them for as
   long as the table lives.
 - Loops are built by `bun scripts/sfx/loops.ts`. It mixes stretches of recordings in stereo and
   crossfades the overhang into the start, so the seam can't be heard. Ambience is normalised to
@@ -119,11 +121,10 @@ three takes each, a bell for a town, steps for a road, a deep bell for a priory,
 countryside wind and birds; four tracks, one shared with Briarwood).
 
 1. Move the game's pack to `recorded/<game>.ts`. Keep only its own moments; shared things come
-   from `ui` and `fx`.
+   from `ui`.
 2. Give every repeated sound (moves, placing, cards) 2–4 takes.
-3. Make `beatCues` take `effects` and drop what the game's effects already sound.
-4. Throw dice through `DiceRoll` (it sounds them). Remove any separate roll cue.
-5. Add an ambience loop and 3–4 music tracks (auditioned on a listening page) to `BEDS`. Call
-   `useBed` from the game's feeds with `ducked` = a beat is up.
+3. Cue each moment from its story step.
+4. Throw dice with `ThrownDice`, and cue `dice.roll` from the story.
+5. Add an ambience loop and 3–4 music tracks (auditioned on a listening page) to `BEDS`.
 6. Credit every clip in `art/audio/LICENSES.md`. Run `just sfx` and the tests. Listen at the
    table, at 390 px and on desktop.

@@ -3,7 +3,6 @@
  * struck, deeds opened and shop tiles drawn. The view has no event list, so each is read from how
  * it changed. Pure.
  */
-import type { DeltaPart } from '#lib/design/table/Delta.svelte';
 import {
 	TRADES,
 	marksShort,
@@ -11,7 +10,7 @@ import {
 	type Offer,
 	type PublicView
 } from '#lib/engine/quayside.js';
-import type { NewsItem, NewsLine } from '../news.js';
+import type { NewsItem, NewsLine, NewsPart } from '../news.js';
 import { QS } from './symbols.js';
 import { bundleText } from './table.logic.js';
 
@@ -24,20 +23,20 @@ export interface NewsCtx {
 }
 type View = Pick<PublicView, 'history' | 'deals' | 'lots' | 'tiles' | 'tileTrades'>;
 
-const lotsPart = (seat: number, n: number): DeltaPart => ({
+const lotsPart = (seat: number, n: number): NewsPart => ({
 	n,
 	color: `var(--seat-${seat})`,
 	icon: LOT,
 	label: QS.of.lot.name[Math.abs(n) === 1 ? 0 : 1]
 });
-const coinPart = (seat: number, n: number): DeltaPart => ({
+const coinPart = (seat: number, n: number): NewsPart => ({
 	n,
 	text: marksShort(Math.abs(n)),
 	color: `var(--seat-${seat})`,
 	icon: COIN,
 	label: QS.of.money.name[1]
 });
-const tilePart = (n: number): DeltaPart => ({
+const tilePart = (n: number): NewsPart => ({
 	n,
 	color: 'var(--back-a)',
 	icon: TILE,
@@ -46,7 +45,7 @@ const tilePart = (n: number): DeltaPart => ({
 
 function dealNews(o: Offer & { to: number }, pub: View, c: NewsCtx): NewsItem {
 	const side = (seat: number, got: Bundle, gave: Bundle): NewsLine => {
-		const parts: DeltaPart[] = [];
+		const parts: NewsPart[] = [];
 		for (const [b, sign] of [
 			[got, 1],
 			[gave, -1]
@@ -55,7 +54,7 @@ function dealNews(o: Offer & { to: number }, pub: View, c: NewsCtx): NewsItem {
 			if (b.tiles.length) parts.push(tilePart(sign * b.tiles.length));
 			if (b.money) parts.push(coinPart(seat, sign * b.money));
 		}
-		const order = (p: DeltaPart) => (p.icon === LOT ? 0 : p.icon === TILE ? 1 : 2);
+		const order = (p: NewsPart) => (p.icon === LOT ? 0 : p.icon === TILE ? 1 : 2);
 		return { seat, who: c.who(seat), parts: parts.sort((a, b) => order(a) - order(b)) };
 	};
 	const text = (b: Bundle) => bundleText(b, pub.tileTrades);

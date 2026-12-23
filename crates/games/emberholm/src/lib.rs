@@ -367,6 +367,25 @@ pub enum Event {
     },
 }
 
+/// R9.3: how the game went, turn by turn.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Tally {
+    pub turns: Vec<TurnTally>,
+    /// How often 2 to 12 were rolled.
+    pub rolls: [u16; 11],
+}
+
+/// Where everyone stood as a turn ended (a second turn is a turn too).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TurnTally {
+    /// Points everyone could see.
+    pub points: Vec<u8>,
+    /// Cards their hexes had paid so far.
+    pub got: Vec<u16>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Emberholm {
     /// What the host chose: which expansions this game plays.
@@ -402,6 +421,9 @@ pub struct Emberholm {
     /// How many events were ever logged (`events` keeps the last `EVENTS_KEPT`): the table tells
     /// new ones from old by it.
     logged: u32,
+    /// R9.3: how the game went. Kept outside the state both sides sign: it follows from the log.
+    #[serde(skip)]
+    tally: Tally,
     /// Most cards each seat took with one corner the market (for achievements).
     cornered: Vec<u8>,
     winner: Option<Seat>,
@@ -750,6 +772,9 @@ impl Emberholm {
     }
 
     fn log(&mut self, e: Event) {
+        if let Event::Rolled { dice: [a, b], .. } = e {
+            self.tally.rolls[(a + b - 2) as usize] += 1;
+        }
         self.events.push(e);
         self.logged += 1;
         if self.events.len() > EVENTS_KEPT {
@@ -933,6 +958,11 @@ impl Emberholm {
                     from.push(Share { hex, seat, counts });
                 }
             }
+            if let Some(t) = self.tally.turns.last_mut() {
+                for (s, g) in &gains {
+                    t.got[*s as usize] += total(g) as u16;
+                }
+            }
             self.log(Event::Produced { gains, from });
         }
         Ok(got)
@@ -985,6 +1015,11 @@ impl Emberholm {
         self.current = seat;
         self.lead = None;
         self.turn += 1;
+        let got = self.tally.turns.last().map(|t| t.got.clone());
+        self.tally.turns.push(TurnTally {
+            points: vec![0; self.seats as usize],
+            got: got.unwrap_or_else(|| vec![0; self.seats as usize]),
+        });
         self.phase = Phase::Roll;
         self.dice = None;
         self.dev_played = false;
@@ -996,8 +1031,17 @@ impl Emberholm {
         }
     }
 
+    /// R9.3: where everyone stands this turn.
+    fn note_points(&mut self, pk: &PublicKnowledge) {
+        let points = (0..self.seats).map(|s| self.points(s, pk)).collect();
+        if let Some(t) = self.tally.turns.last_mut() {
+            t.points = points;
+        }
+    }
+
     /// R9.1, A10: the player on turn wins at 10 points (13 in Ashfleet).
     fn check_win(&mut self, pk: &PublicKnowledge, ctx: &mut Ctx) {
+        self.note_points(pk);
         let live = !matches!(self.phase, Phase::Over | Phase::Laying | Phase::Opening { .. });
         let need = self.rules().win_points;
         if live && self.pending.is_none() && self.points(self.current, pk) >= need {
@@ -1014,6 +1058,7 @@ impl Emberholm {
     /// R9.2: show every development card, then rank.
     fn finish(&mut self, winner: Seat, pk: &PublicKnowledge, ctx: &mut Ctx) {
         self.winner = Some(winner);
+        self.note_points(pk);
         self.offers.clear();
         self.phase = Phase::Over;
         self.log(Event::Won { seat: winner, relics: self.relics_shown(winner, pk) });
@@ -1639,6 +1684,8 @@ pub struct PublicView {
     pub events: Vec<Event>,
     /// How many events were ever logged: the last of `events` is number `seq - 1`.
     pub seq: u32,
+    /// R9.3: how the game went, once it is over.
+    pub tally: Option<Tally>,
     pub winner: Option<Seat>,
     pub outcome: Option<Standings>,
     /// At the end: everyone's points with every relic shown.
@@ -1747,6 +1794,7 @@ impl Game for Emberholm {
             offers_made: vec![0; n],
             events: Vec::new(),
             logged: 0,
+            tally: Tally::default(),
             cornered: vec![0; n],
             winner: None,
             outcome: None,
@@ -2035,6 +2083,7 @@ impl Game for Emberholm {
             offers: self.offers.to_vec(),
             events: self.events.clone(),
             seq: self.logged,
+            tally: self.outcome.as_ref().map(|_| self.tally.clone()),
             winner: self.winner,
             outcome: self.outcome.clone(),
             final_points: self

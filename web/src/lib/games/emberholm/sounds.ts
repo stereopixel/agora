@@ -1,58 +1,19 @@
 /**
- * What Emberholm sounds like, from public information only (the same events the log and the beats
- * use), so every seat hears the same table. Pure: `useSounds` plays what these return.
- *
- *  - `beatCues` goes with a beat, as it starts (`Happenings`), so sound and animation line up;
- *  - `eventCues` covers events no beat shows (building, the robber, played cards, bonuses, the end).
+ * What Emberholm's events sound like, from public information only, so every seat hears the same
+ * table. Pure: the story plays each at its own moment (`story.ts`), which also has the sounds of
+ * what moves (the dice, goods landing up a scale, a theft, a trade).
  *
  * Your own doings are full volume and centred; others' are quieter and sit left or right of you.
  */
-import { OTHERS, outcomeCue, panFor, voiceOf, type Cue } from '#lib/audio/cue.js';
+import { voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { AshEvent } from '#lib/engine/ashfleet.js';
 import type { Event } from '#lib/engine/emberholm.js';
 import type { TideEvent } from '#lib/engine/tidewild.js';
-import type { Beat } from './events.svelte.js';
 
 /** Emberholm's own pack (besides the shared `ui` one). */
 export const PACK = 'emberholm';
 
 const who = voiceOf;
-
-export function beatCues(beat: Beat, me: number, seats: number): Cue[] {
-	switch (beat.kind) {
-		case 'roll':
-			return [{ id: 'dice.roll', ...who(beat.seat, me, seats) }];
-		case 'produce': {
-			const mine = beat.mine.some((n) => n > 0);
-			const others = beat.moves.some((m) => m.seat !== me && m.delta > 0);
-			const out: Cue[] = [];
-			// goods land once the dice have stopped
-			if (mine) out.push({ id: 'emberholm.harvest', delay: 0.5 });
-			else if (others) out.push({ id: 'emberholm.harvest', gain: OTHERS, delay: 0.5 });
-			return out;
-		}
-		case 'landing':
-			return [
-				{
-					// the island holds: the honour fanfare; it falls: a loss for whoever lost a city
-					id: beat.held ? 'emberholm.honour' : beat.losers.includes(me) ? 'ui.lose' : 'ui.notice'
-				}
-			];
-		case 'pillage':
-			return [{ id: 'ui.error', ...who(beat.seat, me, seats) }];
-		case 'cards': {
-			const t = beat.theft;
-			if (t) return [{ id: 'card.move', pan: panFor(t.thief, me, seats) }];
-			const seat = beat.moves[0]?.seat ?? me;
-			return [
-				{
-					id: beat.from === null && beat.moves.length === 1 ? 'coin' : 'card.deal',
-					...who(seat, me, seats)
-				}
-			];
-		}
-	}
-}
 
 export function eventCues(events: readonly Event[], me: number, seats: number): Cue[] {
 	const out: Cue[] = [];
@@ -65,13 +26,10 @@ export function eventCues(events: readonly Event[], me: number, seats: number): 
 				out.push({ id: 'emberholm.robber', ...who(e.seat, me, seats) });
 				break;
 			case 'played':
-				out.push({ id: 'card.flip', ...who(e.seat, me, seats) });
+				out.push({ id: 'emberholm.card', ...who(e.seat, me, seats) });
 				break;
 			case 'bonus':
 				if (e.seat !== null) out.push({ id: 'emberholm.honour', ...who(e.seat, me, seats) });
-				break;
-			case 'won':
-				out.push(outcomeCue(e.seat === me));
 				break;
 			case 'ash':
 				out.push(...ashCues(e.event, me, seats));
@@ -84,10 +42,7 @@ export function eventCues(events: readonly Event[], me: number, seats: number): 
 	return out;
 }
 
-/**
- * Ashfleet events no beat shows. The landing, its Shield, a pillage, a progress draw, gifts and
- * takings, and the cistern are beats (`beatCues`); the event die sounds with the roll.
- */
+/** Ashfleet's. What moves cards, the landing and a pillage have the story's own sounds. */
 function ashCues(e: AshEvent, me: number, seats: number): Cue[] {
 	const by = (seat: number) => who(seat, me, seats);
 	switch (e.type) {
@@ -123,7 +78,7 @@ function ashCues(e: AshEvent, me: number, seats: number): Cue[] {
 	}
 }
 
-/** Tidewild events no beat shows (a vein pick is a beat). */
+/** Tidewild's. */
 function tideCues(e: TideEvent, me: number, seats: number): Cue[] {
 	const by = (seat: number) => who(seat, me, seats);
 	switch (e.type) {

@@ -1,54 +1,101 @@
 <!--
-	Where the drawn tile may go, and your draft laid on one of those spaces. A space with a small
-	flag closes something in at least one turn of the tile.
+	Where the drawn tile may go, and the tile itself as you try it: a ghost under the pointer, solid
+	once laid. While it is in hand every space it fits wears the moving dashes; once it is laid the
+	others hold still. A flag: some turn of the tile finishes something there.
 -->
 <script lang="ts">
+	import { signOf } from './symbols.js';
 	import TileArt from './TileArt.svelte';
 
 	interface Props {
 		spaces: { x: number; y: number; closes: boolean }[];
+		mark: 'march' | 'still' | 'none';
 		draft: { x: number; y: number; rot: number } | null;
+		/** Layout of the drawn tile. */
 		drawn: number | null;
-		/** What the draft pays you at once. */
-		gain: number;
-		/** Enlarges the number when the board is small. */
-		grow: number;
+		/** The turn it would take on a space. */
+		rotAt: (x: number, y: number) => number | null;
+		/** Screen pixels per board unit. */
+		zoom: number;
 		onpick: (x: number, y: number) => void;
 	}
-	let { spaces, draft, drawn, gain, grow, onpick }: Props = $props();
+	let { spaces, mark, draft, drawn, rotAt, zoom, onpick }: Props = $props();
+	let over = $state.raw<{ x: number; y: number } | null>(null);
+	const ghost = $derived.by(() => {
+		if (!over || drawn === null || mark === 'none') return null;
+		if (draft?.x === over.x && draft.y === over.y) return null;
+		const rot = rotAt(over.x, over.y);
+		return rot === null ? null : { ...over, rot };
+	});
+	const w = $derived(1 / zoom);
+	const FLAG = signOf('town').d;
 </script>
 
-{#each spaces as s (`${s.x},${s.y}`)}
-	<g
-		role="button"
-		tabindex="0"
-		data-tut="space:{s.x},{s.y}"
-		aria-label="Place the tile at {s.x}, {-s.y}{s.closes ? ', closes a feature' : ''}"
-		class="cell"
-		onclick={(e) => e.detail === 0 && onpick(s.x, s.y)}
-		onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(s.x, s.y)}
-	>
-		<rect x={s.x * 100 + 6} y={s.y * 100 + 6} width="88" height="88" rx="10" class="space" />
-		{#if s.closes}
-			<path
-				d="M{s.x * 100 + 18} {s.y * 100 + 34}v-18h16l-5 5 5 5h-13"
-				class="flag"
-				pointer-events="none"
+{#if mark !== 'none'}
+	{#each spaces as s (`${s.x},${s.y}`)}
+		{@const here = draft?.x === s.x && draft.y === s.y}
+		<g
+			role="button"
+			tabindex="0"
+			data-tut="space:{s.x},{s.y}"
+			aria-label="{here ? 'Turn' : 'Place'} the tile at {s.x}, {-s.y}{s.closes
+				? ', can finish something'
+				: ''}"
+			class="cell"
+			onpointerenter={(e) => e.pointerType === 'mouse' && (over = s)}
+			onpointerleave={() => (over = null)}
+			onclick={(e) => e.detail === 0 && onpick(s.x, s.y)}
+			onkeydown={(e) => {
+				if (e.key !== 'Enter' && e.key !== ' ') return;
+				e.preventDefault();
+				e.stopPropagation();
+				onpick(s.x, s.y);
+			}}
+		>
+			<rect
+				x={s.x * 100 + 5}
+				y={s.y * 100 + 5}
+				width="90"
+				height="90"
+				rx="9"
+				class="space"
+				class:still={mark === 'still'}
+				style:stroke-width={1.5 * w}
 			/>
-		{/if}
-	</g>
-{/each}
+			{#if mark === 'march'}
+				<rect
+					x={s.x * 100 + 5}
+					y={s.y * 100 + 5}
+					width="90"
+					height="90"
+					rx="9"
+					pathLength="100"
+					class="act-mark"
+					style="--act-w: {2.6 * w}"
+				/>
+				{#if s.closes}
+					<g transform="translate({s.x * 100 + 50} {s.y * 100 + 50})" class="closes">
+						<circle r="15" />
+						<path d={FLAG} transform="translate(-10.5 -11) scale(0.88)" />
+					</g>
+				{/if}
+			{/if}
+		</g>
+	{/each}
+{/if}
 
+{#if ghost && drawn !== null}
+	<g transform="translate({ghost.x * 100} {ghost.y * 100})" opacity="0.72" pointer-events="none">
+		<TileArt layout={drawn} rot={ghost.rot} />
+	</g>
+{/if}
 {#if draft && drawn !== null}
 	<g transform="translate({draft.x * 100} {draft.y * 100})" pointer-events="none">
-		<rect x="2" y="6" width="100" height="100" class="lift" />
+		<rect x="3" y="7" width="100" height="100" class="lift" />
 		<g transform="translate(0 -3)">
 			<TileArt layout={drawn} rot={draft.rot} />
-			<rect x="1.5" y="1.5" width="97" height="97" class="frame" />
+			<rect x="1" y="1" width="98" height="98" class="frame" style:stroke-width={3 * w} />
 		</g>
-		{#if gain > 0}
-			<text x="50" y="-12" font-size={30 * grow}>+{gain}</text>
-		{/if}
 	</g>
 {/if}
 
@@ -57,43 +104,37 @@
 		cursor: pointer;
 		outline: none;
 	}
-	.cell:focus-visible .space {
-		stroke: var(--accent);
-		stroke-width: 6;
-	}
 	.space {
-		fill: var(--mw-legal);
-		fill-opacity: 0.2;
-		stroke: var(--mw-legal);
-		stroke-width: 3;
-		stroke-dasharray: 10 8;
+		fill: var(--surface);
+		fill-opacity: 0.42;
+		stroke: var(--ink);
+		stroke-opacity: 0.35;
+	}
+	.space.still {
+		fill-opacity: 0.18;
 	}
 	.cell:hover .space,
 	.cell:focus-visible .space {
-		fill-opacity: 0.4;
+		fill-opacity: 0.7;
+		stroke-opacity: 1;
 	}
-	.flag {
-		fill: var(--mw-legal);
-		stroke: var(--mw-priory-ink);
-		stroke-width: 1.5;
-		stroke-linejoin: round;
+	.closes {
+		pointer-events: none;
+	}
+	.closes circle {
+		fill: var(--surface);
+		stroke: var(--accent);
+		stroke-width: 1.8;
+	}
+	.closes path {
+		fill: var(--accent);
 	}
 	.lift {
 		fill: var(--mw-edge);
-		opacity: 0.55;
+		opacity: 0.5;
 	}
 	.frame {
 		fill: none;
-		stroke: var(--mw-legal);
-		stroke-width: 3.5;
-	}
-	text {
-		font-weight: 800;
-		text-anchor: middle;
-		fill: var(--mw-legal);
-		paint-order: stroke;
-		stroke: var(--mw-priory-ink);
-		stroke-width: 6px;
-		stroke-linejoin: round;
+		stroke: var(--accent);
 	}
 </style>

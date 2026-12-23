@@ -1,5 +1,5 @@
 /** The Riverfolk Company's tiles: Day's funded deeds, and the services it sells (RIVERFOLK.md RV11). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';
 

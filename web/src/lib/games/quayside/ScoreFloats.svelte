@@ -5,6 +5,7 @@
 	effortless to read.
 -->
 <script lang="ts">
+	import { seatVar } from '#lib/design/table/seats.js';
 	import { TRADES, marksShort } from '#lib/engine/quayside.js';
 	import type { Beat } from './story.js';
 	import { lotAnchor, lotPerimeter } from './px.js';
@@ -18,7 +19,7 @@
 	}
 	let { beat, lotAt, cellIndex }: Props = $props();
 
-	const seatColor = $derived(`var(--seat-${beat.owner % 8})`);
+	const seatColor = $derived(seatVar(beat.owner));
 </script>
 
 <g class="pointer-events-none" aria-hidden="true">
@@ -33,7 +34,7 @@
 			class="lit-glow"
 			d={path}
 			fill="none"
-			stroke="color-mix(in srgb, {seatColor} 55%, #fffef6)"
+			stroke="color-mix(in srgb, {seatColor} 55%, var(--qs-glow))"
 			stroke-width="0.20"
 			stroke-linecap="round"
 			stroke-linejoin="round"
@@ -42,7 +43,7 @@
 			class="lit-rim"
 			d={path}
 			fill="none"
-			stroke="#fffdf5"
+			stroke="var(--qs-glow)"
 			stroke-width="0.065"
 			stroke-linecap="round"
 			stroke-linejoin="round"
@@ -55,7 +56,7 @@
 				width={pillW}
 				height="0.74"
 				rx="0.18"
-				fill="#0d0a08"
+				fill="var(--qs-plaque-shadow)"
 				opacity="0.45"
 			/>
 			<!-- Refined dark-slate ledger plaque with player-colour rim -->
@@ -65,15 +66,20 @@
 				width={pillW}
 				height="0.74"
 				rx="0.18"
-				fill="#1a1714"
+				fill="var(--qs-plaque)"
 				fill-opacity="0.95"
-				stroke="color-mix(in srgb, {seatColor} 72%, #fff8e6)"
+				stroke="color-mix(in srgb, {seatColor} 72%, var(--qs-glow))"
 				stroke-width="0.055"
 			/>
-			<text class="amount" x={at.x} y={at.y - 0.09} fill="#fff7dc">
+			<text class="amount" x={at.x} y={at.y - 0.09} fill="var(--qs-plaque-ink)">
 				{label}
 			</text>
-			<text class="sub" x={at.x} y={at.y + 0.2} fill="color-mix(in srgb, {seatColor} 45%, #f5ebd4)">
+			<text
+				class="sub"
+				x={at.x}
+				y={at.y + 0.2}
+				fill="color-mix(in srgb, {seatColor} 45%, var(--qs-plaque-ink-soft))"
+			>
 				{sub}
 			</text>
 		</g>
@@ -93,7 +99,7 @@
 					height="0.94"
 					rx="0.08"
 					fill="none"
-					stroke="color-mix(in srgb, {seatColor} 60%, #fffef6)"
+					stroke="color-mix(in srgb, {seatColor} 60%, var(--qs-glow))"
 					stroke-width="0.08"
 					style="animation-delay: {idx * 90}ms"
 				/>
@@ -104,7 +110,7 @@
 						width={pillW}
 						height="0.48"
 						rx="0.14"
-						fill="#0d0a08"
+						fill="var(--qs-plaque-shadow)"
 						opacity="0.42"
 					/>
 					<rect
@@ -113,12 +119,12 @@
 						width={pillW}
 						height="0.48"
 						rx="0.14"
-						fill="#1a1714"
+						fill="var(--qs-plaque)"
 						fill-opacity="0.94"
-						stroke="color-mix(in srgb, {seatColor} 72%, #fff8e6)"
+						stroke="color-mix(in srgb, {seatColor} 72%, var(--qs-glow))"
 						stroke-width="0.048"
 					/>
-					<text class="amount single" x={cx} y={cy + 0.02} fill="#fff7dc">
+					<text class="amount single" x={cx} y={cy + 0.02} fill="var(--qs-plaque-ink)">
 						{label}
 					</text>
 				</g>

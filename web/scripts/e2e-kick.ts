@@ -165,7 +165,7 @@ await run(async () => {
 	const voters = [host, bo, cy];
 	for (const [i, p] of voters.entries()) {
 		await click(p, 'Players');
-		await until(`voter ${i} sees Remove…`, async () => click(p, 'Remove…'));
+		await until(`voter ${i} sees Remove…`, async () => click(p, 'Remove Di…'));
 		await until(`voter ${i} votes`, async () => click(p, 'Vote to remove'));
 		await sleep(300);
 		await p.keyboard.press('Escape');
@@ -197,7 +197,12 @@ await run(async () => {
 	log(`game over: ${digests.size} distinct digest(s), stage ${JSON.stringify(stage)}`);
 	if (digests.size !== 1) throw new Error('browsers disagree about the log');
 	if (stage.cheaters.length || stage.abandoned.length) throw new Error('the game ended badly');
-	const rejected = finals[0]!.snapshot!.rejections.filter((r) => r.seat !== 3);
+	// (Bots answer at once: two may reach for one offer, or trade as the year closes. The engine
+	// turns the later one down on every browser alike.)
+	const late = /^(not_theirs|no_offer|not_yours|this phase is sealed)/;
+	const rejected = finals[0]!.snapshot!.rejections.filter(
+		(r) => r.seat !== 3 && !late.test(r.reason)
+	);
 	if (rejected.length) throw new Error(`moves refused: ${JSON.stringify(rejected)}`);
 
 	// Di's browser only ever offered relayed addresses; Bo's offered his own.

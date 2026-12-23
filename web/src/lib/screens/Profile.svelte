@@ -1,20 +1,20 @@
 <!--
-	The player's profile: a banner with who the others see at the table, then four tabs (in
-	`profile/`):
-	- Overview: the games you play and your recent games.
-	- Achievements: progress and pins.
-	- Collection: the looks for every game.
-	- Edit: name, title, motto, avatar, and this browser's data.
+	The player's profile: their player card, as the others see it, stays on the left (on top on
+	phones); beside it, one of (in `profile/`):
+	- Games: how you do in each game, your recent games, what to go for next.
+	- Achievements: progress and pins, game by game.
+	- Looks: the looks for every game.
+	- Edit, opened from the card itself: name, title, motto, avatar, and this browser's data.
 	It all lives in this browser; export and import move it to another one. Pure view: the route
 	wires it to the profile store and history.
 -->
 <script lang="ts" module>
 	export type ProfileTab = 'overview' | 'achievements' | 'looks' | 'edit';
+	/** The tabs; `edit` opens from the card instead. */
 	export const PROFILE_TABS: { value: ProfileTab; label: string }[] = [
-		{ value: 'overview', label: 'Overview' },
-		{ value: 'achievements', label: 'Achievements' },
-		{ value: 'looks', label: 'Collection' },
-		{ value: 'edit', label: 'Edit' }
+		{ value: 'overview', label: 'Games' },
+		{ value: 'achievements', label: 'Awards' },
+		{ value: 'looks', label: 'Looks' }
 	];
 </script>
 
@@ -24,13 +24,13 @@
 	import SiteFooter from '#lib/design/SiteFooter.svelte';
 	import type { GameId } from '#lib/engine/index.js';
 	import { ACHIEVEMENTS } from '#lib/profile/achievements.js';
-	import type { HistoryEntry } from '#lib/profile/history.js';
+	import { counts, type HistoryEntry } from '#lib/profile/history.js';
 	import type { PublicProfile } from '#lib/profile/clean.js';
 	import Achievements from './profile/Achievements.svelte';
 	import Collection from './profile/Collection.svelte';
 	import EditProfile from './profile/EditProfile.svelte';
-	import Overview from './profile/Overview.svelte';
-	import ProfileBanner from './profile/ProfileBanner.svelte';
+	import Games from './profile/Games.svelte';
+	import PlayerPass from './profile/PlayerPass.svelte';
 
 	interface Props {
 		profile: PublicProfile;
@@ -71,41 +71,65 @@
 		home = '/'
 	}: Props = $props();
 
-	const real = $derived(history.filter((h) => !h.practice && h.result !== 'void'));
+	const real = $derived(history.filter(counts));
 	const numbers = $derived([
 		{ label: 'Games', value: real.length },
 		{ label: 'Wins', value: real.filter((h) => h.result === 'won').length },
-		{ label: 'Achievements', value: `${earned.length}/${ACHIEVEMENTS.length}` }
+		{ label: `of ${ACHIEVEMENTS.length} earned`, value: earned.length }
 	]);
+	function show(t: ProfileTab) {
+		tab = t;
+		onTab?.(t);
+	}
 </script>
 
-<AppHeader {home} />
+<div class="paper-grain flex min-h-dvh flex-col">
+	<AppHeader {home} />
 
-<main class="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8">
-	<div class="pt-2 sm:pt-6"><ProfileBanner {profile} {numbers} /></div>
+	<main
+		class="mx-auto grid w-full max-w-7xl flex-1 grid-cols-1 content-start items-start gap-8 px-4 pt-6 pb-16 md:px-6 lg:grid-cols-[20rem_minmax(0,1fr)] lg:pt-10"
+	>
+		<div class="lg:sticky lg:top-24">
+			<PlayerPass
+				{profile}
+				{numbers}
+				editing={tab === 'edit'}
+				onEdit={() => show(tab === 'edit' ? 'overview' : 'edit')}
+			/>
+		</div>
 
-	<Segmented
-		class="mt-6 max-w-xl"
-		kind="tabs"
-		label="Profile"
-		options={PROFILE_TABS}
-		bind:value={tab}
-		onchange={(v) => onTab?.(v as ProfileTab)}
-	/>
+		<div class="min-w-0">
+			{#if tab === 'edit'}
+				<h2 class="mb-5 font-brand text-3xl font-extrabold">Edit your card</h2>
+				<EditProfile {profile} {earned} {onChange} {onExport} {onImport} {onClear} />
+			{:else}
+				<Segmented
+					class="max-w-xl"
+					kind="tabs"
+					label="Profile"
+					options={PROFILE_TABS}
+					value={tab}
+					onchange={(v) => show(v as ProfileTab)}
+				/>
+				<div class="mt-7" role="tabpanel">
+					{#if tab === 'overview'}
+						<Games {games} {history} {earned} {home} onAchievements={() => show('achievements')} />
+					{:else if tab === 'achievements'}
+						<Achievements
+							{games}
+							{earned}
+							pins={profile.pins}
+							onPins={(pins) => onChange({ pins })}
+						/>
+					{:else}
+						<Collection {games} game={lookGame} {owned} {store} {prices} />
+					{/if}
+				</div>
+			{/if}
+		</div>
+	</main>
 
-	<div class="mt-7" role="tabpanel">
-		{#if tab === 'overview'}
-			<Overview {games} {history} {home} />
-		{:else if tab === 'achievements'}
-			<Achievements {games} {earned} pins={profile.pins} onPins={(pins) => onChange({ pins })} />
-		{:else if tab === 'looks'}
-			<Collection {games} game={lookGame} {owned} {store} {prices} />
-		{:else}
-			<EditProfile {profile} {earned} {onChange} {onExport} {onImport} {onClear} />
-		{/if}
-	</div>
-</main>
-
-<footer class="mx-auto w-full max-w-6xl px-4 sm:px-8">
-	<SiteFooter class="border-t border-line py-6" />
-</footer>
+	<footer class="border-t-2 border-rule">
+		<SiteFooter class="mx-auto w-full max-w-7xl px-4 py-6 md:px-6" />
+	</footer>
+</div>

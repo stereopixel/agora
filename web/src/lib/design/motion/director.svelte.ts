@@ -35,15 +35,16 @@ const realClock: Clock = {
 };
 
 /** How long each drawn part lasts at normal pace (ms). */
-export const PART_MS = { stamp: 1100, ring: 1500, confetti: 2600, fly: 950 } as const;
+const PART_MS = { stamp: 1100, ring: 1500, confetti: 2600, fly: 950 } as const;
 /** How long a revealed key counts as just landed (the board's drop-in). */
-export const LANDED_MS = 900;
+const LANDED_MS = 900;
 /** How long the one-line note shows without motion. */
-export const NOTE_MS = 4500;
+const NOTE_MS = 4500;
 /** How long the tags stay once a story ends. */
-export const TAGS_MS = 2200;
+const TAGS_MS = 2200;
 
-export type DrawnPart = Extract<Part, { kind: 'stamp' | 'ring' | 'confetti' | 'fly' }>;
+export type DrawnPart = Extract<Part, { kind: 'stamp' | 'ring' | 'confetti' | 'fly' | 'callout' }>;
+export type Receipt = Extract<Part, { kind: 'receipt' }>;
 export interface Live {
 	id: number;
 	/** The step it belongs to (seeds confetti). */
@@ -82,6 +83,8 @@ export class Director<S = unknown> {
 	landed = $state.raw<readonly string[]>([]);
 	live = $state.raw<readonly Live[]>([]);
 	tags = $state.raw<Readonly<Record<number, Tag>>>({});
+	/** What each player got in this story, by seat. */
+	receipts = $state.raw<Readonly<Record<number, Receipt>>>({});
 	boardPart = $state.raw<{ id: number; data: unknown } | null>(null);
 	/** The update in one line, shown instead of motion. */
 	note = $state<string | null>(null);
@@ -97,7 +100,6 @@ export class Director<S = unknown> {
 	#waiting: (() => void)[] = [];
 	#steps: Step[] = [];
 	#timers = new Set<unknown>();
-	#stepTimer: unknown = null;
 	#seq = 0;
 	readonly #o: DirectorOptions;
 	readonly #clock: Clock;
@@ -127,8 +129,12 @@ export class Director<S = unknown> {
 			return;
 		}
 		this.note = null;
+		// your next small move while the last one still lands: that one is finished at once, so the
+		// table never leaves the latest view (and your turn's buttons) for moves of your own
+		const over = story.own && this.#current?.story.aside && !this.#queue.length;
 		this.#queue.push({ story, at });
-		if (this.step === null) return this.#nextStory();
+		if (over) this.#halt();
+		if (over || this.step === null) return this.#nextStory();
 		if (at === null) {
 			// no update of its own: the latest view shows meanwhile, so hold its keys from now
 			const held = new Map(this.held);
@@ -188,8 +194,11 @@ export class Director<S = unknown> {
 		if (!next) {
 			this.step = null;
 			this.boardPart = null;
+			// what no step revealed was waiting for the story's end
+			this.#steps = [];
+			this.held = this.#heldNow();
 			this.#after(TAGS_MS, () => {
-				if (this.step === null) this.tags = {};
+				if (this.step === null) this.#untag();
 			});
 			this.#caughtUp();
 			return;
@@ -203,7 +212,7 @@ export class Director<S = unknown> {
 		this.landed = [];
 		this.#steps = story.steps;
 		this.total = story.steps.length;
-		this.tags = {};
+		this.#untag();
 		this.#playStep(0);
 	}
 
@@ -214,11 +223,13 @@ export class Director<S = unknown> {
 		this.index = i;
 		this.step = step;
 		const pace = this.pace;
+		// receipts stay to be compared while players are paid in turn, and go once something else happens
+		if (!step.parts.some((p) => p.kind === 'receipt')) this.receipts = {};
 		for (const part of step.parts) {
 			if (part.at <= 0) this.#run(step, part, pace);
 			else this.#after(part.at / pace, () => this.#run(step, part, pace));
 		}
-		this.#stepTimer = this.#after(step.ms / pace, () => this.#playStep(i + 1));
+		this.#after(step.ms / pace, () => this.#playStep(i + 1));
 	}
 
 	#run(step: Step, part: Part, pace: number) {
@@ -232,6 +243,9 @@ export class Director<S = unknown> {
 				this.tags = { ...this.tags, [part.seat]: { id, text: part.text, anchor: part.anchor } };
 				return;
 			}
+			case 'receipt':
+				this.receipts = { ...this.receipts, [part.seat]: part };
+				return;
 			case 'board': {
 				const id = ++this.#seq;
 				this.boardPart = { id, data: part.data };
@@ -246,10 +260,17 @@ export class Director<S = unknown> {
 				const ms =
 					part.kind === 'ring'
 						? PART_MS.ring + part.anchors.length * 110
-						: PART_MS[part.kind as keyof typeof PART_MS];
+						: part.kind === 'callout'
+							? part.ms
+							: PART_MS[part.kind];
 				this.#after(ms / pace, () => (this.live = this.live.filter((l) => l.id !== id)));
 			}
 		}
+	}
+
+	#untag() {
+		this.tags = {};
+		this.receipts = {};
 	}
 
 	#reveal(keys: string[]) {
@@ -294,7 +315,6 @@ export class Director<S = unknown> {
 	#halt() {
 		for (const t of this.#timers) this.#clock.clear(t);
 		this.#timers.clear();
-		this.#stepTimer = null;
 		this.live = [];
 		this.boardPart = null;
 	}
@@ -303,7 +323,6 @@ export class Director<S = unknown> {
 		this.#current = null;
 		for (const t of this.#timers) this.#clock.clear(t);
 		this.#timers.clear();
-		this.#stepTimer = null;
 		this.#queue = [];
 		this.#steps = [];
 		this.step = null;
@@ -312,7 +331,7 @@ export class Director<S = unknown> {
 		this.held = new Map();
 		this.landed = [];
 		this.live = [];
-		this.tags = {};
+		this.#untag();
 		this.boardPart = null;
 		this.scene = null;
 		this.pace = this.#paceNow();

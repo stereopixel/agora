@@ -1,166 +1,121 @@
 <!--
-	An Emberholm table for one seat: the island in a sea that fills the stage, the dice (and
-	Ashfleet's fleet) afloat in its corners, and along the bottom the prompt bar. Your hand
-	(resources, development cards) and what you can build are below that, or in a column on the
-	left of a wide landscape window. The rail (a sheet on phones) holds the rest in one scroll: a
-	row per player, trading (with players and the bank), the offers and what has happened.
+	An Emberholm table for one seat, on the shared frame (`TableFrame`, docs/ui-standard.md): the
+	rivals along the top (or down the right edge at a five or six player table), your card, hand and
+	builds down the side, the island in a sea that fills the rest, and one bar that says what
+	happens now and holds its answers. Trades are put together and answered in a see-through panel
+	over the sea.
 
 	Hands are hidden: you see your own cards, everyone's card counts, and the cards that came face
 	up from the bank.
 
-	In the Ashfleet expansion (`pub.expansions`) the same table adds what the expansion brings, from
-	`./ashfleet/`: the fleet's track and the event die up top, guards and palisades on the board,
-	commodities in the hand, a City sheet (improvements and progress cards) and the answers the
-	fleet and the cards ask for. Its board picks and choices live in `AshUi`, so this file only
-	routes taps to it.
+	Building starts from the board or the Build list (`moves.svelte.ts`, `spots.ts`). Ashfleet
+	(`./ashfleet/`) and Tidewild (`./tidewild/`) bring their own controllers; a pick of theirs takes
+	the board's taps while it lasts, so this file only wires them together.
 -->
 <script lang="ts">
-	import { fade } from 'svelte/transition';
 	import { untrack } from 'svelte';
 	import type { TableProps } from '../registry.js';
-	import { MediaQuery } from 'svelte/reactivity';
 	import Icon from '#lib/design/Icon.svelte';
-	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
-	import TurnBar from '#lib/design/table/TurnBar.svelte';
-	import PromptAction from '#lib/design/PromptAction.svelte';
-	import ActionBar, { type ActionItem } from '#lib/design/ActionBar.svelte';
-	import PlayerMat from '#lib/design/table/PlayerMat.svelte';
-	import { sideMat } from '#lib/design/table/placement.svelte.js';
-	import OpponentMat from '#lib/design/table/OpponentMat.svelte';
-	import { goalOf, handLimitOf, matFor } from './mat.js';
-	import StagedActions from '#lib/design/StagedActions.svelte';
-	import { prefs } from '#lib/prefs.svelte.js';
-	import SeatMark from '#lib/design/SeatMark.svelte';
+	import PlayerSheet from '#lib/design/table/PlayerSheet.svelte';
 	import Sheet from '#lib/design/Sheet.svelte';
+	import PanZoom from '#lib/design/table/PanZoom.svelte';
+	import Stage, { type StageRoom } from '#lib/design/table/Stage.svelte';
+	import ChoiceTray from '#lib/design/table/ChoiceTray.svelte';
+	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
+	import TurnBar from '#lib/design/table/TurnBar.svelte';
+	import type { ActionItem } from '#lib/design/action.js';
+	import MotionLayer from '#lib/design/motion/MotionLayer.svelte';
+	import StoryControls from '#lib/design/motion/StoryControls.svelte';
+	import OffersChip from '../OffersChip.svelte';
+	import { useStory } from '../story.svelte.js';
+	import { prefs } from '#lib/prefs.svelte.js';
+	import { artRoot, provideArt } from '#lib/skins/art.js';
 	import {
-		COSTS,
 		DEV_NAMES,
-		DEV_TEXT,
-		EDITIONS,
-		MAPS,
-		GOOD_NAMES,
 		GOODS,
-		RESOURCE_NAMES,
 		RESOURCES,
-		TERRAIN_NAMES,
-		HAND_LIMIT,
 		ZERO,
-		affords,
-		countsText,
 		mapOf,
-		pickCards,
 		total,
 		type Action,
 		type Counts,
-		type Dev,
-		type DevCard,
 		type Event,
 		type Offer,
 		type PrivateView,
 		type PublicView
 	} from '#lib/engine/emberholm.js';
+	import { HELD_LIMIT, PROGRESS_NAMES, TRACK_NAMES } from '#lib/engine/ashfleet.js';
+	import { gameInfo } from '#lib/engine/index.js';
 	import GameShell from '#lib/screens/GameShell.svelte';
-	import Results, { type BreakdownRow } from '#lib/screens/Results.svelte';
+	import Results from '#lib/screens/Results.svelte';
+	import { sfx } from '#lib/audio/browser.svelte.js';
+	import { since } from '../events.js';
+	import type { KeepOut, View } from '../fit.js';
+	import { News } from '../news.svelte.js';
+	import { Offers } from '../offers.svelte.js';
 	import PlayersPanel from '../PlayersPanel.svelte';
+	import { useSounds } from '../sounds.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
 	import { GameTable } from '../table.svelte.js';
-	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
+	import { watchChange } from '../changes.svelte.js';
+	import { list, wait, work, type Status } from '../watch.svelte.js';
+	import { actionItems as itemsOf, leftOf } from './actions.js';
+	import Answers from './Answers.svelte';
+	import Chooser from './Chooser.svelte';
+	import Bank from './Bank.svelte';
 	import Board from './Board.svelte';
-	import BuildArt from './BuildArt.svelte';
-	import CostChips from './CostChips.svelte';
-	import OfferCard from './OfferCard.svelte';
-	import TradeForm from './TradeForm.svelte';
+	import type { Geometry } from './Board.types.js';
+	import BuildList from './BuildList.svelte';
+	import { guardName } from './explain.js';
+	import HandCards, { type HeldCard } from './Hand.svelte';
+	import { Hand } from './hand.svelte.js';
+	import { heldView, landedOf } from './held.js';
+	import HexThumb from './HexThumb.svelte';
+	import { partLook } from './looks.js';
+	import { goalOf, handLimitOf, matFor } from './mat.js';
+	import { Moves } from './moves.svelte.js';
+	import { newsOf } from './news.js';
+	import OfferList from './OfferList.svelte';
+	import { DEV_ART } from './panel.js';
+	import { hintOf, statusOf, stepsOf, type PromptCtx } from './prompt.js';
+	import { piecePicFor } from './panel.js';
+	import ReadCards from './ReadCards.svelte';
+	import Reference from './Reference.svelte';
+	import { gateOf, rollKeyOf, rollLabel } from './roll.js';
+	import Rules from './Rules.svelte';
+	import SceneView from './SceneView.svelte';
+	import PlayerTile from './PlayerTile.svelte';
+	import YourSeat from './YourSeat.svelte';
+	import SeaHud from './SeaHud.svelte';
+	import { PACK } from './sounds.js';
+	import { readyGuards } from './marks.js';
+	import StoryMarks from './StoryMarks.svelte';
+	import { isOwn, storyFor, type Scene, type Seen } from './story.js';
 	import {
 		ASK_WAITING,
-		DEV_WHEN,
-		aGood,
 		askTurn,
 		breakdownRows,
 		eventText as eventTextOf,
-		missingOf,
-		plural,
-		shortReason,
+		lastDoneOf,
+		urgency,
 		type LogCtx
 	} from './table.logic.js';
-	import { actor, urgency } from './table.logic.js';
-	import HowToPlay from './HowToPlay.svelte';
-	import Reference from './Reference.svelte';
-	import HexThumb from './HexThumb.svelte';
-	import Resource from './Resource.svelte';
-	import ResourcePicker from './ResourcePicker.svelte';
-	import PartnerPicker from '#lib/design/PartnerPicker.svelte';
-	import Takers from '#lib/design/Takers.svelte';
-	import {
-		PROGRESS_NAMES,
-		PROGRESS_TEXT,
-		RANK_NAMES,
-		TRACK_NAMES,
-		eventFace,
-		gateLevel
-	} from '#lib/engine/ashfleet.js';
-	import { AshUi } from './ashfleet/controller.svelte.js';
-	import AshChoice from './ashfleet/AshChoice.svelte';
-	import AshHowToPlay from './ashfleet/HowToPlay.svelte';
-	import City from './ashfleet/City.svelte';
-	import CityCompact from './ashfleet/CityCompact.svelte';
-	import YieldChips from './YieldChips.svelte';
-	import SeaHud from './SeaHud.svelte';
-	import RollOverlay from './RollOverlay.svelte';
-	import type { KeepOut } from '../fit.js';
-	import NewsSlot from '#lib/design/table/NewsSlot.svelte';
-	import UnderBoard from '#lib/design/table/UnderBoard.svelte';
-	import { News } from '../news.svelte.js';
-	import { newsOf } from './news.js';
-	import Rivals from './Rivals.svelte';
-	import ReadCards from './ReadCards.svelte';
-	import { DEV_ART, piecePicFor } from './panel.js';
-	import EmberCard from './EmberCard.svelte';
-	import { cardWhy } from './ashfleet/reasons.js';
-	import { PROGRESS_TRACK } from './ashfleet/tracks.js';
-	import Flights from '#lib/design/table/Flights.svelte';
-	import { pulseOf as pulse } from '#lib/design/table/pulse.js';
-	import type { DeltaPart, DeltaPulse } from '#lib/design/table/Delta.svelte';
-	import { Happenings, TIMING, type Flight, type Part } from './events.svelte.js';
-	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { throttle } from '#lib/audio/cue.js';
-	import { cue, useSounds } from '#lib/games/sounds.svelte.js';
-	import { useBed } from '#lib/audio/beds.svelte.js';
-	import { eventCues, PACK } from './sounds.js';
-	import FxLayer from '#lib/fx/FxLayer.svelte';
-	import { FxPlayer } from '#lib/fx/fx.svelte.js';
-	import { eventsFx } from '../beats.js';
-	import { fxOfEvents } from './fx.js';
-	import { ashNote } from './ashfleet/note.js';
-	import LandingOverlay from './ashfleet/LandingOverlay.svelte';
-	import Burning from './ashfleet/Burning.svelte';
-	import { gameInfo } from '#lib/engine/index.js';
-	import {
-		GOAL_WORDS,
-		RAID_COST,
-		SHIP_COST,
-		STAGE_COST,
-		goalPoints
-	} from '#lib/engine/tidewild.js';
 	import type { TableUi } from './table-ui.js';
+	import TradeDock from './TradeDock.svelte';
+	import { Trade } from './trade.svelte.js';
+	import { gameTrend } from './trend.js';
+	import { Tutor } from './tutor.svelte.js';
+	import YourBadges from './YourBadges.svelte';
+	import { AshUi } from './ashfleet/controller.svelte.js';
+	import Guards from './ashfleet/Guards.svelte';
+	import { ashNote } from './ashfleet/note.js';
+	import { cardWhy, palisadeWhy, raiseWhy, type AshCtx } from './ashfleet/reasons.js';
+	import Tracks from './ashfleet/Tracks.svelte';
 	import { TideUi } from './tidewild/controller.svelte.js';
 	import SeaLayer from './tidewild/SeaLayer.svelte';
-	import TideHowToPlay from './tidewild/HowToPlay.svelte';
-	import TideWithAsh from './tidewild/WithAshfleet.svelte';
-	import { tideText } from './tidewild/log.js';
 
-	import { Moves, type Mode } from './moves.svelte.js';
-	import { Hand } from './hand.svelte.js';
-	import { Trade } from './trade.svelte.js';
-	import { useTutorial } from '#lib/tutorial/context.svelte.js';
-	import { hintOf, statusOf, stepsOf, type PromptCtx } from './prompt.js';
-	import { actionItems as itemsOf } from './actions.js';
-	import { flightViews, partLook } from './looks.js';
-	import { paint } from './paint.js';
-	import SeatPanel from '#lib/design/table/SeatPanel.svelte';
-	import { panelOf } from '#lib/design/table/panel.js';
-	import { artRoot, provideArt } from '#lib/skins/art.js';
 	interface Props extends TableProps<Action> {
-		/** Ashfleet: open with the City sheet up (the design prototype). */
+		/** Ashfleet, on a phone: open on the Cities tab (the design prototype). */
 		openCity?: boolean;
 	}
 	let {
@@ -183,20 +138,52 @@
 		voteKick,
 		skins
 	}));
-	const { name, who, isBot, online, avatar, seatSkin } = watch;
+	const { name, who, isBot, online, avatar } = watch;
 
 	const snap = $derived(rs.snapshot);
-	const pub = $derived(watch.pub);
-	const priv = $derived(watch.priv);
-	const legal = $derived(watch.legal);
 	const me = $derived(watch.me);
-	const seats = $derived([...Array(pub?.seats ?? rs.players.length).keys()]);
 	const motion = $derived(watch.motion);
+
+	/**
+	 * What just happened, told one step at a time (`story.ts`, docs/motion.md). Everything below
+	 * draws the table as far as the story has told it: the update it tells (`director.scene`) with
+	 * what it hasn't reached yet held back (`heldView`). What you send, and whether the table is
+	 * busy, stay live.
+	 */
+	const story = useStory<Seen>({
+		game: 'emberholm',
+		motion: () => motion,
+		// the bar tells the story, unless it is only your own move landing
+		telling: (d) => d.playing && (!isOwn(d.step) || d.scene !== null)
+	});
+	const director = story.director;
+	const live = $derived<Seen>({ pub: watch.pub ?? null, priv: watch.priv ?? null });
+	const told = $derived(heldView(director.scene ?? live, director.held));
+	const pub = $derived(told.pub);
+	const priv = $derived(told.priv);
+	/**
+	 * What you act with: your real hand, even while a small move of yours is still flying over it
+	 * (only the picture waits), so a quick second tap is never refused for a card already yours.
+	 */
+	const mine = $derived(director.scene ? priv : live.priv);
+	/** The table shows the latest update: you can act. A scene being told comes first. */
+	const caughtUp = $derived(director.scene === null);
+	const legal = $derived(caughtUp ? watch.legal : []);
+	const telling = $derived(story.telling);
+	const scene = $derived((director.boardPart?.data ?? null) as Scene | null);
+	/** The wide layout (`TableFrame`) is in use. */
+	let wide = $state(false);
+	/** The phone sheet's open tab. */
+	let tab = $state(untrack(() => (openCity ? 'city' : 'hand')));
+	const root = $derived(artRoot('emberholm', watch.art));
+	provideArt(() => root);
+	const seats = $derived([...Array(pub?.seats ?? rs.players.length).keys()]);
 	const phase = $derived(pub?.phase ?? 'laying');
 	const settled = $derived(snap?.activity === 'playing' && !rs.busy);
-	const myTurn = $derived(!!pub && pub.current === me && phase !== 'over');
+	const myTurn = $derived(!!pub && caughtUp && pub.current === me && phase !== 'over');
 	const can = (type: Action['type']) => legal.some((a) => a.type === type);
 	const have = $derived<Counts>(priv?.counts ?? ZERO);
+	const purse = $derived<Counts>(mine?.counts ?? ZERO);
 
 	const send = watch.play;
 
@@ -209,60 +196,49 @@
 	const goods = $derived<readonly string[]>(isAsh ? GOODS : RESOURCES);
 	const ashUi = new AshUi({
 		pub: () => pub,
-		priv: () => priv,
+		priv: () => mine,
 		legal: () => legal,
 		me: () => me,
 		send: (a) => void send(a)
 	});
-	let city = $state(untrack(() => openCity));
 	/** The updates you keep until you've read them (`prefs.keepNews`). */
 	const news = new News();
-	/** What just happened, shown where it happened for a moment (`events.svelte.ts`). */
-	const happen = new Happenings(undefined, (cs) => sfx().playAll(throttle(cs)), {
-		beat: (b) => {
-			if (!prefs.keepNews) return;
-			const item = newsOf(b, { me, who, look: partLook, text: eventText });
-			if (item) news.add(item);
-		},
-		reset: () => news.clear()
-	});
 	$effect(() => {
 		if (!prefs.keepNews) untrack(() => news.clear());
 	});
-	// the shore under it all, and the music dipping while the dice are up
-	useBed('emberholm', () => happen.rolling !== null);
-	/** The pixel effects over the board (docs/fx.md, `fx.ts`); `FxLayer` draws them. */
-	const fxPlayer = new FxPlayer();
-	/** A panel's settlement, city, road and card counts show the game's painted pieces. */
-	const piecePic = (seat: number) => piecePicFor(watch.art, pub, seat);
-	$effect(() => () => fxPlayer.clear());
-	/**
-	 * Sounds for what no beat shows (building, the robber, played cards, the end), and your turn;
-	 * with them the same events' effects, unless a catch-up brings too many at once.
-	 */
-	useSounds({
-		packs: [PACK],
-		myTurn: () => myTurn,
-		view: () => pub ?? null,
-		map: (events) => {
-			if (eventsFx(events.length)) fxPlayer.playAll(fxOfEvents(events), pub?.seq ?? 0);
-			return eventCues(events, me, pub?.seats ?? 0);
+	// the pack, and the chime when it's your turn; what happens sounds with its step (`story.ts`)
+	useSounds({ packs: [PACK], myTurn: () => myTurn });
+	watchChange(
+		() => live,
+		(prev, now) => {
+			if (!now.pub) return;
+			const seq = prev?.pub?.seq ?? null;
+			if (seq !== null && now.pub.seq < seq) {
+				director.skip();
+				news.clear();
+				return;
+			}
+			if (!prev?.pub) return;
+			const words = { me, who };
+			const kept =
+				prefs.keepNews && seq !== null
+					? newsOf(since(now.pub, seq), prev.pub, now.pub, {
+							...words,
+							text: eventText,
+							look: partLook
+						})
+					: [];
+			director.play(storyFor(prev, now, { ...words, root }), now);
+			// the story tells it first
+			director.whenShown(() => kept.forEach((item) => news.add(item)));
 		}
-	});
-	$effect(() => {
-		const p = pub;
-		// your hand once every card in it is known: names a card stolen from or by you, for you
-		const hand = priv && priv.hand.every((h) => h.resource !== null) ? priv.counts : null;
-		untrack(() => happen.feed(p, me, hand));
-	});
-	$effect(() => () => happen.stop());
-	/** How your count of good `r` just changed, shown in its tile's pip. */
-	function changeOf(r: number) {
-		const m = happen.mine;
-		return m?.counts[r] ? { n: m.counts[r], key: m.id, delay: m.delay, hold: m.hold } : null;
-	}
-	const pulseOf = (seat: number): DeltaPulse | null => pulse(happen.gains[seat], partLook);
-	const flights = $derived(flightViews(happen.flights, pub, me, artRoot('emberholm', watch.art)));
+	);
+	/** Your hand's change while a step tells it: how much of each good has landed so far. */
+	const landed = $derived(landedOf(director.step?.hold, director.held, me));
+	const changeOf = (r: number) =>
+		landed[r]
+			? { n: landed[r], key: director.index * 100 + landed[r], delay: 0, hold: 2600 }
+			: null;
 
 	// ---- the Tidewild expansion -----------------------------------------------------------------
 
@@ -270,7 +246,7 @@
 	const tide = $derived(pub?.tidewild ?? null);
 	const tideUi = new TideUi({
 		pub: () => pub,
-		priv: () => priv,
+		priv: () => mine,
 		legal: () => legal,
 		me: () => me,
 		propose: (a, label, ghost) => moves.propose(a, label, ghost)
@@ -288,11 +264,14 @@
 	const moves = new Moves(
 		{
 			pub: () => pub,
-			priv: () => priv,
+			priv: () => mine,
 			legal: () => legal,
 			me: () => me,
 			myTurn: () => myTurn,
 			busy: () => rs.busy,
+			wide: () => wide,
+			composing: () => trade.open,
+			listGuards: () => (tab = 'city'),
 			send: (a) => void send(a)
 		},
 		ashUi,
@@ -301,13 +280,12 @@
 	const pending = moves.pending;
 	const main = $derived(moves.main);
 	const picking = $derived(moves.picking);
-	const boardAsk = $derived(moves.boardAsk);
 	const opening = $derived(moves.opening);
 	const routeChoice = $derived(moves.routeChoice);
 	/** Your hand: discards, development cards, ember-vein picks. */
 	const held = new Hand({
 		pub: () => pub,
-		priv: () => priv,
+		priv: () => mine,
 		legal: () => legal,
 		me: () => me,
 		myTurn: () => myTurn,
@@ -317,113 +295,68 @@
 	const canClaim = $derived(held.canClaim);
 	const veinOwed = $derived(held.veinOwed);
 
-	const wide = new MediaQuery('(min-width: 1024px)');
-	/** Your mat in a column left of the board (wide landscape windows), else below it. */
-	const sideMode = $derived(sideMat.current);
 	const trade = new Trade({
 		pub: () => pub,
-		priv: () => priv,
+		priv: () => mine,
 		me: () => me,
 		myTurn: () => myTurn,
 		busy: () => rs.busy,
-		wide: () => wide.current,
 		goods: () => goods,
 		name,
 		send: (a) => void send(a)
 	});
-	const tutorial = useTutorial();
-	const tutUi = $derived(
-		tutorial?.active
-			? (tutorial.guard?.ui as
-					| {
-							corner?: number;
-							side?: number;
-							hex?: number;
-							mode?: Mode;
-							buy?: boolean;
-							trade?: boolean;
-							dev?: Dev;
-					  }
-					| undefined)
-			: undefined
-	);
+	/** Where offers show: the panel over the sea, or a phone's Offers tab (`offers.svelte.ts`). */
+	const offers = new Offers<Offer>(trade, () => ({
+		wide,
+		trading: phase === 'main',
+		busy: rs.busy,
+		composing: trade.open,
+		motion
+	}));
+	/** Someone turned your offer down: "No thanks" on their card, and its sound. */
+	trade.onrefused = (s) => {
+		offers.say(s);
+		void sfx().playAll([{ id: 'emberholm.refused' }]);
+	};
+	/** An offer waiting on you opens the phone's Offers tab. */
 	$effect(() => {
-		if (!tutorial?.active) return;
-		const draft = {
-			openingCorner: moves.openingCorner,
-			mode: moves.mode,
-			pending: !!pending.last,
-			viewingDev: held.openDev?.dev ?? null,
-			tradeOpen: trade.open,
-			bankGive: trade.bankGive,
-			bankTake: trade.bankTake
-		};
-		untrack(() => tutorial.reportDraft(draft));
+		if (offers.waitingOn.size) untrack(() => (tab = 'offers'));
 	});
-	function tutCorner(c: number) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || (tutUi?.corner !== undefined && tutUi.corner !== c)) {
-				tutorial.nudge();
-				return;
-			}
+	/** An offer card you point at. */
+	let pointed = $state<Offer | null>(null);
+	/** What a trade would take from your hand, lit on those cards. */
+	const lit = $derived.by(() => {
+		const out = new Map<number, { seat: number; text: string }>();
+		const mark = (counts: readonly number[], seat: number) =>
+			counts.forEach((n, r) => n && out.set(r, { seat, text: `Give ${n}` }));
+		if (trade.open) {
+			if (!trade.bank) mark(trade.give, trade.partner ?? me);
+			else if (trade.bankGive !== null)
+				out.set(trade.bankGive, { seat: me, text: `Give ${trade.ratios[trade.bankGive]}` });
+			return out;
 		}
-		moves.oncorner(c);
-	}
-	function tutSide(s: number) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || (tutUi?.side !== undefined && tutUi.side !== s)) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		moves.onside(s);
-	}
-	function tutHex(h: number) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || (tutUi?.hex !== undefined && tutUi.hex !== h)) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		moves.onhex(h);
-	}
-	function tutStartMode(m: Mode) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || (tutUi?.mode !== undefined && tutUi.mode !== m)) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		moves.startMode(m);
-	}
-	function tutBuy() {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || !tutUi?.buy) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		moves.buy();
-	}
-	function tutToggleTrade(offerTo: number | null) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || !tutUi?.trade) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		if (trade.open && wide.current) trade.open = false;
-		else trade.start(offerTo);
-	}
-	function tutOpenDev(d: DevCard) {
-		if (tutorial?.active) {
-			if (!tutorial.interactive || (tutUi?.dev !== undefined && tutUi.dev !== d.dev)) {
-				tutorial.nudge();
-				return;
-			}
-		}
-		held.viewingDev = d.card;
-	}
+		const o = pointed ?? (wide ? offers.open : null);
+		if (o && o.from === me) mark(o.gives, o.to ?? me);
+		else if (o && (o.to === me || (o.to === null && offers.waitingOn.has(o.id))))
+			mark(o.want, o.from);
+		return out;
+	});
+
+	const tutor = new Tutor(() => ({
+		openingCorner: moves.openingCorner,
+		mode: moves.mode,
+		pending: !!pending.last,
+		viewingDev: held.openDev?.dev ?? null,
+		tradeOpen: trade.open,
+		bank: trade.bank,
+		bankGive: trade.bankGive,
+		bankTake: trade.bankTake
+	}));
+	/** On a phone, the tutorial's step opens the tab it is about. */
+	$effect(() => {
+		const want = tutor.tab;
+		if (want) untrack(() => (tab = want));
+	});
 
 	const book = trade.book;
 	const second = $derived(trade.second);
@@ -443,49 +376,18 @@
 		if (watch.waiting.includes(s) && s !== pub.current) return 'Choosing';
 		return null;
 	}
-	/** The last thing each seat did ("built a settlement"), from the recent events. */
-	const lastDone = $derived.by(() => {
-		const out = new Map<number, string>();
-		const ev = pub?.events ?? [];
-		for (let i = ev.length - 1; i >= Math.max(0, ev.length - 40); i--) {
-			const s = actor(ev[i]);
-			if (s === null || out.has(s)) continue;
-			const t = eventText(ev[i]);
-			if (!t) continue;
-			const lead = `${who(s)} `;
-			out.set(s, (t.startsWith(lead) ? t.slice(lead.length) : t).replace(/\.$/, ''));
-		}
-		return out;
-	});
-
-	// ---- what just happened: others' new pieces glow for a moment ------------------------------
-
-	let fresh = $state<{ corners: number[]; sides: number[] }>({ corners: [], sides: [] });
-	let seen: { b: PublicView['buildings']; t: PublicView['roads'] } | null = null;
-	let freshTimer: ReturnType<typeof setTimeout> | undefined;
-	$effect(() => {
-		const b = pub?.buildings;
-		const t = pub?.roads;
-		untrack(() => {
-			if (!b || !t) return;
-			if (seen && seen.b.length === b.length) {
-				const was = seen;
-				const corners = b.flatMap((x, i) =>
-					x && x.owner !== me && (!was.b[i] || was.b[i]?.city !== x.city) ? [i] : []
-				);
-				const sides = t.flatMap((x, i) => (x !== null && x !== me && was.t[i] === null ? [i] : []));
-				if (corners.length || sides.length) {
-					fresh = { corners, sides };
-					clearTimeout(freshTimer);
-					freshTimer = setTimeout(() => (fresh = { corners: [], sides: [] }), 3200);
-				}
-			}
-			seen = { b, t };
-		});
-	});
 
 	// ---- what the prompt says (prompt.ts) and what you can do (actions.ts) ------------------------
 
+	/** Your guard tapped on the board, while it can act. */
+	const pickedGuard = $derived(
+		ashUi.picked !== null && moves.guards.includes(ashUi.picked)
+			? (ash?.guards[ashUi.picked] ?? null)
+			: null
+	);
+	const ashCtx = $derived<AshCtx | null>(
+		pub?.ashfleet ? { pub, me, have: purse, busy: rs.busy, myTurn, moves: ashUi.moves } : null
+	);
 	const waitNames = $derived(watch.waiting.map(name));
 	/** A7: what the table waits on in Ashfleet, for you or for others. */
 	function ashStatus(others: string): Status {
@@ -512,25 +414,31 @@
 			routeChoice,
 			seaRoute: moves.seaRoute,
 			mode: moves.mode,
+			guard: pickedGuard
+				? {
+						name: guardName(pickedGuard.rank, pickedGuard.active).toLowerCase(),
+						active: pickedGuard.active,
+						idle: !readyGuards(ashUi.moves).includes(ashUi.picked!)
+					}
+				: null,
+			composing: trade.open,
+			buildable: actionItems.filter((a) => !a.why).map((a) => a.label),
 			canClaim,
 			owe,
-			discardPicked: total(held.discarding),
 			handLimit: handLimitOf(pub, me),
 			robberPicking: moves.robberHex !== null,
 			veinOwed,
 			toMe: book.toMe.length,
 			toMeByName: book.toMe.some((o) => o.to === me),
 			pickLine: book.pickLine,
-			wide: wide.current,
 			heldProgress: priv?.ashfleet?.held.length ?? 0,
 			others,
 			name,
 			ashStatus: () => ashStatus(others)
 		};
 	});
-	const hint = $derived(promptCtx ? hintOf(promptCtx) : '');
 	const steps = $derived(promptCtx ? stepsOf(promptCtx) : []);
-	const status = $derived.by((): Status => {
+	const prompt = $derived.by((): Status => {
 		const shared = watch.activityStatus(!!pub, {
 			shuffling: phase === 'laying' ? 'Shuffling the development cards' : 'Shuffling a hand',
 			revealing: phase === 'laying' ? 'Dealing' : 'Showing cards',
@@ -539,34 +447,41 @@
 		if (shared || !promptCtx) return shared ?? work('Setting up the table');
 		return statusOf(promptCtx);
 	});
-
-	const whyTrade = $derived.by((): string | null => {
-		if (trade.canTrade && !rs.busy) return null;
-		if (rs.busy) return 'Sending';
-		if (second) return myTurn ? 'Only bank trades on a second turn' : 'No trades on a second turn';
-		if (phase === 'roll' || phase === 'opening') return 'Trade after the roll';
-		return 'Finish this step first';
+	/** The bar: the story's step while one is told, else what the table needs now. */
+	const status = $derived.by((): Status => {
+		if (telling && director.step) return wait(director.step.title);
+		return director.note && prompt.tone !== 'turn' ? wait(director.note) : prompt;
 	});
+	const hint = $derived.by(() => {
+		if (telling && director.step) return director.step.sub ?? '';
+		if (director.note) return prompt.tone === 'turn' ? director.note : '';
+		return promptCtx ? hintOf(promptCtx) : '';
+	});
+
 	const actionItems = $derived.by((): ActionItem[] => {
 		if (!pub || !priv) return [];
 		const goal = tide?.goal;
-		const offerTo = trade.canTrade && !myTurn ? pub.current : null;
-		const solo = (keep: typeof tideUi | null, go: () => void) => () => (moves.solo(keep), go());
+		const solo = (keep: TableUi | null, go: () => void) => () => (moves.solo(keep), go());
 		return itemsOf({
-			phase,
-			myTurn,
+			// while a scene is told, what you can build is what it was before the roll
+			phase: caughtUp ? phase : 'roll',
+			myTurn: pub.current === me && phase !== 'over',
 			main,
 			busy: rs.busy,
-			have,
+			have: purse,
 			canBuy: can('buy'),
 			isAsh,
 			isTide,
-			wide: wide.current,
 			mode: moves.mode,
 			targets: (m) => moves.targetsFor(m),
-			startMode: (m) => tutStartMode(m),
-			buy: () => tutBuy(),
-			guards: { ready: guardsReady, raising: ashUi.target?.kind === 'raise', show: showGuards },
+			startMode: (m) => tutor.guard('mode', m, () => moves.startMode(m)),
+			buy: () => tutor.guard('buy', true, () => moves.buy(), true),
+			ash: ashCtx && {
+				raise: { why: raiseWhy(ashCtx), go: solo(ashUi, () => ashUi.raise()) },
+				palisade: { why: palisadeWhy(ashCtx), go: solo(ashUi, () => ashUi.palisade()) },
+				raising: ashUi.target?.kind === 'raise',
+				placing: ashUi.target?.kind === 'palisade'
+			},
 			tide: isTide
 				? {
 						canShip: tideUi.canShip,
@@ -581,16 +496,56 @@
 						work: solo(null, () => tideUi.work()),
 						raid: solo(tideUi, () => tideUi.raid())
 					}
-				: null,
-			trade: {
-				why: whyTrade,
-				open: trade.open,
-				offerTo,
-				name,
-				toggle: () => tutToggleTrade(offerTo)
-			}
+				: null
 		});
 	});
+
+	/** How many of each piece you have left to build. */
+	const left = $derived(pub ? leftOf(pub, me, ashCtx) : {});
+	/** Your development cards, or Ashfleet's progress cards. */
+	const cards = $derived.by((): HeldCard[] => {
+		if (!priv) return [];
+		if (ashCtx)
+			return (priv.ashfleet?.held ?? []).map((h) => {
+				const kind = h.kind;
+				return {
+					id: h.card,
+					art: kind ?? 'back-science',
+					name: kind ? PROGRESS_NAMES[kind] : '?',
+					play: !cardWhy(ashCtx, h.card, kind),
+					onopen: kind ? () => (ashUi.viewing = { card: h.card, kind }) : undefined
+				};
+			});
+		return priv.devs.map((d) => ({
+			id: d.card,
+			art: d.dev ? DEV_ART[d.dev] : 'back',
+			name: d.dev ? DEV_NAMES[d.dev] : '?',
+			play: held.playable(d),
+			fresh: d.fresh,
+			tut: d.dev ? `dev:${d.dev}` : undefined,
+			onopen: d.dev ? () => tutor.guard('dev', d.dev!, () => (held.viewingDev = d.card)) : undefined
+		}));
+	});
+	const sections = $derived<FrameSection[]>([
+		{
+			id: 'hand',
+			label: wide ? 'Your hand' : 'Hand',
+			note: pub ? `${total(have)} cards · ${handLimitOf(pub, me)} max` : undefined,
+			// over it, a 7 takes half
+			warn:
+				pub && total(have) > handLimitOf(pub, me)
+					? `${total(have)}/${handLimitOf(pub, me)}`
+					: undefined
+		},
+		{
+			id: 'build',
+			label: isAsh && wide ? 'Build and improve' : 'Build',
+			// folded behind a phone's tab, it says how many you could pay for
+			count: wide ? undefined : actionItems.filter((a) => !a.why).length
+		},
+		...(isAsh && !wide ? [{ id: 'city', label: 'Cities' }] : []),
+		...(wide ? [] : [{ id: 'offers', label: 'Offers', count: offers.held }])
+	]);
 
 	// ---- the log --------------------------------------------------------------------------------
 
@@ -603,6 +558,7 @@
 		fleetSteps: ash?.fleetSteps ?? 7
 	});
 	const eventText = (e: Event) => eventTextOf(e, logCtx);
+	const lastDone = $derived(lastDoneOf(pub?.events ?? [], who, eventText));
 	const log = $derived(
 		(pub?.events ?? [])
 			.map((e, i) => ({ key: i, text: eventText(e) }))
@@ -614,175 +570,298 @@
 	// ---- the end -------------------------------------------------------------------------------
 
 	const ending = $derived(watch.ending(pub?.outcome ?? [], 'tampered with the cards'));
+	/** The results are put aside to look at the island. */
+	let looking = $state(false);
 	const breakdown = $derived(pub?.finalPoints ? breakdownRows(pub, seats) : []);
 
-	/** The board's measured box, and what floats in its sea. */
-	let seaW = $state(0);
-	let seaH = $state(0);
+	/** What floats in the sea's corners. */
 	let hud = $state<KeepOut[]>([]);
-	let newsW = $state(0);
-	let newsH = $state(0);
-	/** The updates' slot along the bottom of the sea, kept clear while you keep updates. */
-	const keepOut = $derived<KeepOut[]>(
-		prefs.keepNews && newsH
-			? [...hud, { x: (seaW - newsW) / 2, y: seaH - newsH - 8, w: newsW, h: newsH }]
-			: hud
-	);
-
-	const dice = $derived(pub?.dice ?? null);
-	/** Which roll the dice show (a second turn shows its lead's roll), so a new one can shake. */
-	const rollKey = $derived(dice && pub ? (pub.lead != null ? pub.turn - 1 : pub.turn) : null);
 	/** The dice are tumbling over the board: the ones beside it wait for them to land. */
-	const tumbling = $derived(!!happen.rolling && !happen.rolling.landed);
-	/** A2.2: the gate the event die opened, and the level that draws from it at this red die. */
-	const gate = $derived.by(() => {
-		if (!dice || ash?.event == null) return null;
-		const f = eventFace(ash.event);
-		return f.ship ? null : { track: f.track, level: gateLevel(dice[1]) };
-	});
-	const rollLabel = $derived.by(() => {
-		if (!dice) return '';
-		if (!isAsh) return `Rolled ${dice[0]} and ${dice[1]}`;
-		const ev =
-			ash?.event == null
-				? ''
-				: gate
-					? `, and the ${TRACK_NAMES[gate.track]} gate: level ${gate.level} or more draws`
-					: ', and a ship';
-		return `Rolled yellow ${dice[0]} and red ${dice[1]}${ev}`;
-	});
-	/** Ashfleet: a chooser over the hand (a choice in progress, or an answer made off the board). */
+	const tumbling = $derived(scene?.kind === 'roll' && director.held.has('dice'));
+	const gate = $derived(gateOf(pub ?? null));
+	/** Ashfleet asks something that isn't answered on the board. */
 	const ashChooser = $derived(
-		!!ashUi.choice || (!!ashUi.ask && (!boardAsk || ashUi.ask.type === 'recruit'))
+		!!ashUi.choice || (!!ashUi.ask && (!moves.boardAsk || ashUi.ask.type === 'recruit'))
 	);
-	/** Points you to your guards: on your mat (scrolled to, briefly lit), or in the City sheet. */
-	function showGuards() {
-		if (!wide.current) return void (city = true);
-		const el = document.querySelector<HTMLElement>('[data-guards]');
-		el?.scrollIntoView({ block: 'nearest', behavior: motion ? 'smooth' : 'auto' });
-		el?.querySelector<HTMLElement>('button:not(.tip)')?.focus({ preventScroll: true });
-	}
-	const guardsReady = $derived(
-		main &&
-			!rs.busy &&
-			ashUi.moves.some((a) => ['raise', 'promote', 'activate', 'move', 'chase'].includes(a.type))
-	);
-
-	provideArt(() => artRoot('emberholm', watch.art));
-	/** Each development card's painting (`cards/<name>.webp`). */
-
-	/** Something to answer floats over your hand on bottom mats, or in the stage tray on side mats. */
-	const sideTrayOpen = $derived(
-		moves.robberHex !== null || !!held.choosing || veinOwed > 0 || ashChooser
-	);
-	const floatingIn = (placement: 'bottom' | 'side') =>
-		sideTrayOpen || ((book.toMe.length > 0 || book.toPick.length > 0) && !wide.current && placement === 'bottom');
+	/** A pick made off the board is up in the stage's tray. */
+	const choosing = $derived(!!held.choosing || veinOwed > 0 || ashChooser);
+	/** Five rivals or four: they go down the right edge, where a tall island leaves only sea. */
+	const crowded = $derived(others.length > 3);
 </script>
 
-{#snippet costChips(cost: unknown, dense: boolean)}
-	<CostChips cost={cost as Counts} {dense} {have} />
-{/snippet}
-
-{#snippet buildArt(a: ActionItem)}
-	<BuildArt id={a.id} seat={me} />
-{/snippet}
-
-{#snippet offerCard(o: Offer, compact = false)}
-	<OfferCard
-		{o}
-		{me}
-		{have}
-		busy={rs.busy}
-		{compact}
-		{who}
-		send={(a) => send(a)}
-		onaccept={(o) => trade.accept(o)}
-		oncounter={(o) => trade.counter(o)}
-		players={pub?.players.length ?? 0}
-	/>
-{/snippet}
-
-{#snippet tradeForm()}
-	<TradeForm
-		{second}
-		{myTurn}
-		busy={rs.busy}
-		current={pub?.current ?? 0}
-		{name}
-		detail={(s) => `${pub?.players[s].cards ?? 0} cards`}
-		partners={trade.partners}
-		bind:partner={trade.partner}
-		{goods}
-		{have}
-		give={trade.give}
-		want={trade.want}
-		wantMax={trade.wantMax}
-		offerReady={trade.offerReady}
-		ratios={trade.ratios}
-		bank={pub?.bank ?? ZERO}
-		bind:bankGive={trade.bankGive}
-		bind:bankTake={trade.bankTake}
-		bankReady={trade.bankReady}
-		setSide={(w, n) => trade.setSide(w, n)}
-		onsendOffer={() => trade.sendOffer()}
-		onsendBank={() => trade.sendBank()}
-	/>
-{/snippet}
-
-{#snippet seatOffers(s: number)}
-	{#each trade.offersOf(s) as o (o.id)}{@render offerCard(o)}{/each}
-{/snippet}
-
-<!-- the other players' side of the table, beside the board on wide screens -->
-{#snippet side()}
-	{#if pub}
-		<Rivals
-			{pub}
-			art={watch.art}
-			seats={others}
-			{mats}
-			{name}
-			{avatar}
-			profile={watch.publicProfile}
-			{isBot}
-			{online}
-			{seatStatus}
-			{lastDone}
-			hasOffers={(s) => trade.offersOf(s).length > 0}
-			canOffer={(s) => trade.canOffer(s)}
-			onoffer={(s) => trade.start(s)}
-			{seatOffers}
+{#snippet promptAction()}
+	{#if telling}
+		<StoryControls
+			{director}
+			over={!!watch.ending(watch.pub?.outcome ?? [], '')}
+			yours={watch.waiting.includes(me)}
 		/>
-		{#each trade.openOffers as o (o.id)}{@render offerCard(o)}{/each}
+	{:else}<Answers
+			{pub}
+			{moves}
+			{ashUi}
+			{tideUi}
+			{held}
+			{trade}
+			{tutor}
+			guard={pickedGuard ? ashCtx : null}
+			{can}
+			{myTurn}
+			busy={rs.busy}
+			affordable={actionItems.some((a) => !a.why)}
+			onresults={ending && looking ? () => (looking = false) : null}
+			{name}
+			{send}
+		/>{/if}
+{/snippet}
+
+{#snippet notice()}<StallNotice {watch} />{/snippet}
+
+{#snippet bar({ short }: { wide: boolean; short: boolean })}
+	<TurnBar
+		slim
+		stacked={short}
+		headline={status.text}
+		{hint}
+		tone={status.tone}
+		seats={!telling && !director.note && status.tone === 'wait' && !pickedGuard
+			? watch.waiting
+			: []}
+		phases={steps}
+		urgency={urgency({
+			tone: status.tone,
+			phase,
+			myTurn,
+			confirming: !!pending.last || !!picking,
+			canClaim,
+			busy: rs.busy
+		})}
+		action={telling || settled || rs.busy || (ending && looking) ? promptAction : undefined}
+		notice={watch.notice ? notice : undefined}
+	/>
+{/snippet}
+
+{#snippet head({ short }: { short: boolean })}
+	{#if pub && mats[me]}
+		<div data-mat-seat={me} data-tut="seat:{me}">
+			<YourSeat {watch} {pub} mat={mats[me]} {me} {root} compact={short} />
+		</div>
 	{/if}
+{/snippet}
+
+{#snippet tile(s: number, compact: boolean)}
+	{#if pub && mats[s]}
+		<PlayerTile
+			{watch}
+			{pub}
+			mat={mats[s]}
+			seat={s}
+			{root}
+			you={s === me}
+			{compact}
+			few={crowded}
+			status={seatStatus(s)}
+			say={offers.saying[s] ? 'No thanks' : null}
+			notes={s === me ? 0 : trade.offersOf(s).length}
+			onopen={() => (peek = s)}
+			onoffer={caughtUp && trade.canOffer(s) ? () => trade.start(s) : null}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet opponents({ short }: { wide: boolean; short: boolean })}
+	{#each others as s (s)}{@render tile(s, !wide || short)}{/each}
+{/snippet}
+{#snippet you()}{@render tile(me, true)}{/snippet}
+
+{#snippet offerList()}
+	<OfferList
+		{offers}
+		{trade}
+		{me}
+		{who}
+		players={seats.length}
+		busy={rs.busy}
+		dense={wide}
+		{send}
+		onpoint={(o) => (pointed = o)}
+		empty={second
+			? `A second turn: ${name(pub?.current ?? 0)} trades only with the bank.`
+			: phase === 'main'
+				? 'No open offers. Only the player whose turn it is trades with others.'
+				: 'Trading opens after the roll.'}
+	/>
+{/snippet}
+
+{#snippet section(id: string)}
+	{#if pub && priv && phase !== 'laying'}
+		{#if id === 'hand'}
+			<HandCards
+				goods={goods.length}
+				{have}
+				owe={caughtUp ? owe : 0}
+				discarding={held.discarding}
+				busy={rs.busy}
+				ondiscard={(r) => held.toggleDiscard(r)}
+				change={changeOf}
+				lit={(r) => lit.get(r) ?? null}
+				{cards}
+				cardsLabel={isAsh ? 'Progress cards' : 'Development cards'}
+				cardsMax={isAsh ? HELD_LIMIT : null}
+			/>
+		{:else if id === 'build'}
+			<BuildList items={actionItems} {left} have={purse} seat={me} compact={isAsh && wide} />
+			{#if ashCtx && wide}
+				<div class="tracks"><Tracks ui={ashUi} ctx={ashCtx} {name} /></div>
+			{/if}
+		{:else if id === 'city' && ashCtx}
+			<Tracks ui={ashUi} ctx={ashCtx} {name} />
+			<div class="mt-3"><Guards ui={ashUi} {pub} {me} have={purse} busy={rs.busy} {myTurn} /></div>
+		{:else if id === 'offers'}
+			{@render offerList()}
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet dock()}
+	{#if offers.chip}
+		<OffersChip
+			held={offers.held}
+			waiting={offers.waitingOn.size > 0}
+			onclick={() => (offers.folded = false)}
+		/>
+	{:else}
+		<TradeDock
+			{trade}
+			goods={goods.length}
+			have={purse}
+			bank={pub?.bank ?? ZERO}
+			{me}
+			{myTurn}
+			{name}
+			{wide}
+			busy={rs.busy}
+			list={offers.listing ? offerList : null}
+			count={offers.held}
+			onclose={() => offers.close()}
+		/>
+	{/if}
+{/snippet}
+
+{#snippet tray()}
+	{#if pub && priv}
+		<ChoiceTray>
+			<Chooser
+				{held}
+				{ashUi}
+				ash={ashChooser}
+				{pub}
+				{priv}
+				{me}
+				have={purse}
+				busy={rs.busy}
+				{send}
+				{name}
+			/>
+		</ChoiceTray>
+	{/if}
+{/snippet}
+
+{#snippet overBoard()}
+	<span class="bank" data-bank></span>
+	{#if director.boardPart && scene}
+		{#key director.boardPart.id}
+			<SceneView {scene} {me} {who} {name} pace={director.pace} />
+		{/key}
+	{/if}
+{/snippet}
+
+{#snippet pieces(geo: Geometry)}
+	{#if pub}
+		<YourBadges {geo} buildings={pub.buildings} {me} avatar={avatar(me)} />
+		{#key director.boardPart?.id}<StoryMarks {geo} {scene} pace={director.pace} />{/key}
+		{#if tide}<SeaLayer {geo} ghost={pending.last?.ghost ?? null} />{/if}
+	{/if}
+{/snippet}
+
+{#snippet island(room: StageRoom, transformView?: (base: View) => View)}
+	{#if pub && pub.terrain.length}
+		<Board
+			map={mapOf(pub)}
+			terrain={pub.terrain}
+			tokens={pub.tokens}
+			landings={pub.landings}
+			robber={pub.robber}
+			buildings={pub.buildings}
+			roads={pub.roads}
+			{ash}
+			{tide}
+			corners={tutor.only('corner', moves.corners)}
+			sides={tutor.only('side', moves.sides)}
+			hexes={tutor.only('hex', moves.hexes)}
+			quiet={caughtUp ? moves.guards : []}
+			ready={caughtUp ? moves.ready : []}
+			picked={ashUi.picked ?? ashUi.spot ?? moves.openingCorner}
+			cornerNote={(c) => (ash ? ashNote(ash, pub.buildings, name, c) : '')}
+			hexLabel={picking?.hexLabel ??
+				(isTide ? 'Move the robber or corsair to' : 'Move the robber to')}
+			sideLabel={picking?.sideLabel ?? (isTide ? 'Route on' : 'Road on')}
+			ghost={pending.last?.ghost ?? null}
+			rolled={(phase === 'main' || phase === 'roll') && !tumbling ? lastRoll : null}
+			oncorner={(c) => tutor.guard('corner', c, () => moves.oncorner(c))}
+			onside={(x) => tutor.guard('side', x, () => moves.onside(x))}
+			onhex={(h) => tutor.guard('hex', h, () => moves.onhex(h))}
+			{name}
+			sea={{ w: room.w, h: room.h, keep: [...hud, ...room.keep] }}
+			over={pieces}
+			{transformView}
+			class="absolute inset-0 h-full w-full"
+		/>
+	{/if}
+{/snippet}
+
+{#snippet board()}
+	<div class="eh-stage flex min-h-0 flex-1 flex-col">
+		<Stage
+			{news}
+			over={overBoard}
+			tray={choosing && caughtUp ? tray : undefined}
+			dock={offers.dockOpen || offers.chip ? dock : undefined}
+		>
+			{#snippet children(room: StageRoom)}
+				<SeaHud
+					dice={{
+						dice: pub?.dice ?? null,
+						ash: isAsh,
+						face: ash?.event ?? null,
+						gate:
+							gate && pub?.dice
+								? {
+										ring: `var(--ash-${gate.track})`,
+										title: `Red ${pub.dice[1]}: ${TRACK_NAMES[gate.track]} level ${gate.level} or more draws a card`
+									}
+								: null,
+						tumbling,
+						rollKey: rollKeyOf(pub ?? null),
+						caption: phase === 'opening' ? 'Opening' : `Turn ${pub?.turn ?? 0}`,
+						label: rollLabel(pub ?? null)
+					}}
+					fleet={ash}
+					width={room.w}
+					under={wide}
+					bind:keep={hud}
+				/>
+				<PanZoom {room} of="the island" still={wide} buttons={false} children={island} />
+			{/snippet}
+		</Stage>
+	</div>
 {/snippet}
 
 {#snippet panel(id: string)}
 	{#if id === 'players'}
 		<PlayersPanel {watch} {seats} />
-	{:else if !pub}
-		<p class="text-sm text-ink-soft">The table is being set up.</p>
 	{:else}
-		{#if !wide.current}
-			<div class="flex min-h-11 items-center gap-2">
-				<h3 class="flex-1 text-sm font-semibold">Offers</h3>
-			</div>
-			{#if book.ordered.length}
-				<div class="mt-2 space-y-2">
-					{#each book.ordered as o (o.id)}{@render offerCard(o)}{/each}
-				</div>
-			{:else}
-				<p class="mt-1 text-sm text-ink-soft">
-					{second
-						? `A second turn: ${name(pub.current)} trades only with the bank.`
-						: phase === 'main'
-							? 'No open offers. Only the player whose turn it is trades with others.'
-							: 'Trading opens after the roll.'}
-				</p>
-			{/if}
-		{/if}
-
-		<h3 class="text-sm font-semibold" class:mt-6={!wide.current}>What happened</h3>
+		<h3 class="text-sm font-semibold">What happened</h3>
 		{#if log.length}
 			<ol class="mt-2 space-y-0.5 text-sm">
 				{#each log as e (e.key)}
@@ -795,36 +874,15 @@
 	{/if}
 {/snippet}
 
-{#snippet bank()}
-	{#if pub}
-		<section class="mb-6">
-			<h3 class="text-sm font-semibold">The bank</h3>
-			<p class="mt-1 flex flex-wrap items-center gap-2 text-sm">
-				{#each pub.bank.slice(0, goods.length) as n, r (r)}<Resource
-						resource={r}
-						count={n}
-						size="sm"
-					/>{/each}
-				<span class="ml-1 text-xs text-ink-soft">
-					{ash
-						? `Progress decks: Trade ${ash.decks[0]}, Politics ${ash.decks[1]}, Science ${ash.decks[2]} · ${plural(ash.shieldsLeft, 'Shield')} left`
-						: `${pub.devDeck} development cards left`}
-				</span>
-			</p>
-		</section>
-	{/if}
-{/snippet}
-
-<!-- the rulebook's Play page -->
 {#snippet reference()}
 	<Reference
 		track={steps}
 		seat={me}
 		ash={isAsh}
-		tide={pub?.tidewild?.scenario ?? null}
-		win={pub?.tidewild?.winPoints ?? null}
+		tide={tide?.scenario ?? null}
+		win={tide?.winPoints ?? null}
 	/>
-	<div class="mt-8">{@render bank()}</div>
+	{#if pub}<Bank {pub} goods={goods.length} />{/if}
 {/snippet}
 
 {#snippet crest()}
@@ -836,375 +894,7 @@
 	/>
 {/snippet}
 
-{#snippet rules()}
-	{#if isTide && isAsh}
-		<TideWithAsh />
-		<h2 class="mt-10 mb-4 text-xl font-semibold">Tidewild</h2>
-	{/if}
-	{#if isTide}
-		<TideHowToPlay />
-	{/if}
-	{#if isAsh}
-		{#if isTide}<h2 class="mt-10 mb-4 text-xl font-semibold">Ashfleet</h2>{/if}
-		<AshHowToPlay />
-	{/if}
-	{#if isAsh || isTide}
-		<h2 class="mt-10 mb-4 text-xl font-semibold">The base game</h2>
-	{/if}
-	<HowToPlay />
-{/snippet}
-
-{#snippet notice()}
-	<StallNotice {watch} />
-{/snippet}
-
-{#snippet promptAction()}
-	{#if ashUi.target && myTurn}
-		{#if ashUi.target.kind === 'card' && ashUi.target.use === 'armourer' && ashUi.target.picks.length}
-			{@const t = ashUi.target}
-			<PromptAction
-				label="Done"
-				disabled={rs.busy}
-				onclick={() => ashUi.useCard(t.card, 'armourer', t.picks)}
-			/>
-		{:else}
-			<PromptAction label="Cancel" quiet onclick={() => ashUi.clear()} />
-		{/if}
-	{:else if tideUi.target && myTurn}
-		<PromptAction label="Cancel" quiet onclick={() => tideUi.clear()} />
-	{:else if pending.last}
-		<StagedActions
-			label={pending.last.label}
-			disabled={rs.busy}
-			onconfirm={() => moves.confirmPending()}
-			onundo={() => moves.cancelPending()}
-			undo="cancel"
-		/>
-	{:else if routeChoice}
-		<PromptAction
-			label={moves.seaRoute ? 'Road instead' : 'Ship instead'}
-			quiet
-			onclick={() => (moves.seaRoute = !moves.seaRoute)}
-		/>
-	{:else if canClaim}
-		<PromptAction label="Win" tut="prompt-win" disabled={rs.busy} onclick={() => held.claim()} />
-	{:else if can('roll')}
-		<PromptAction
-			label="Roll"
-			tut="prompt-roll"
-			disabled={rs.busy}
-			onclick={() => send({ type: 'roll' })}
-		/>
-	{:else if owe && can('discard')}
-		{#if total(held.discarding)}
-			<PromptAction label="Clear" quiet onclick={() => (held.discarding = [...ZERO])} />
-		{/if}
-		<PromptAction
-			label="Discard {total(held.discarding)}/{owe}"
-			disabled={total(held.discarding) !== owe || rs.busy}
-			onclick={() => held.discard()}
-		/>
-	{:else if can('stopRoads')}
-		<PromptAction label="Done" disabled={rs.busy} onclick={() => send({ type: 'stopRoads' })} />
-	{:else if main && moves.mode}
-		<PromptAction label="Cancel" quiet onclick={() => (moves.mode = null)} />
-	{:else if main && can('end')}
-		<PromptAction
-			label="End turn"
-			tut="prompt-end"
-			disabled={rs.busy}
-			onclick={() => send({ type: 'end' })}
-		/>
-	{:else if moves.openingCorner !== null}
-		<PromptAction label="Back" quiet onclick={() => (moves.openingCorner = null)} />
-	{/if}
-{/snippet}
-
-{#snippet cityAside()}
-	{#if pub && priv && ash}
-		<CityCompact ui={ashUi} {pub} {me} {have} busy={rs.busy} {myTurn} {name} />
-	{/if}
-{/snippet}
-
-{#snippet cityButton()}
-	<button class="city-btn" onclick={() => (city = true)}>
-		<Icon name="shield" size={15} />
-		<span class="text-xs font-semibold">City</span>
-		{#if priv?.ashfleet?.held.length}<span class="badge">{priv.ashfleet.held.length}</span>{/if}
-	</button>
-{/snippet}
-
-<!-- what happens now: under the board beside your column, else at the top of your mat -->
-{#snippet whatNow()}
-	<TurnBar
-		headline={status.text}
-		{hint}
-		tone={status.tone}
-		seats={status.tone === 'wait' ? watch.waiting : []}
-		phases={steps}
-		urgency={urgency({
-			tone: status.tone,
-			phase,
-			myTurn,
-			confirming: !!pending.last || !!picking,
-			canClaim,
-			busy: rs.busy
-		})}
-		action={settled || rs.busy ? promptAction : undefined}
-		notice={watch.notice ? notice : undefined}
-	/>
-{/snippet}
-
-{#snippet floatBody(placement: 'bottom' | 'side')}
-	{#if ashChooser && pub && priv}
-		<AshChoice ui={ashUi} {pub} {priv} {me} {have} busy={rs.busy} {send} {name} />
-	{:else if veinOwed > 0}
-		<div class="chooser">
-			<p class="text-sm font-medium">Ember vein: take {veinOwed}</p>
-			<ResourcePicker
-				goods={RESOURCES.map((_, r) => r)}
-				value={held.veinPicks}
-				onchange={(next) => (held.veinPicks = next)}
-				max={pub?.bank ?? ZERO}
-				cap={veinOwed}
-				tone="in"
-				label="Resources to take"
-				busy={rs.busy}
-			>
-				{#snippet confirm()}
-					<button
-						class="btn-primary h-11"
-						disabled={rs.busy || total(held.veinPicks) !== veinOwed}
-						onclick={() => held.takeVein()}
-					>
-						Take
-					</button>
-				{/snippet}
-			</ResourcePicker>
-		</div>
-	{:else if moves.robberHex !== null}
-		<div class="chooser">
-			<p class="text-sm font-medium">Take a card from</p>
-			<div class="choice-grid">
-				{#each moves.victimsAt(moves.robberHex) as v (v)}
-					<button
-						class="btn-secondary min-h-11 justify-center text-center"
-						disabled={rs.busy}
-						onclick={() => {
-							const h = moves.robberHex as number;
-							moves.robberHex = null;
-							void send(moves.thief(h, v));
-						}}
-					>
-						<SeatMark seat={v} size={12} />{name(v)} · {pub?.players[v].cards ?? 0} cards
-					</button>
-				{/each}
-				<button class="btn-ghost min-h-11 justify-center text-center" onclick={() => (moves.robberHex = null)}>
-					Another hex
-				</button>
-			</div>
-		</div>
-	{:else if held.choosing}
-		{@const c = held.choosing}
-		<div class="chooser">
-			<p class="text-sm font-medium">
-				{c.dev === 'harvest' ? 'Harvest: take two from the bank' : 'Corner: which resource?'}
-			</p>
-			<ResourcePicker
-				goods={RESOURCES.map((_, r) => r)}
-				value={c.picks}
-				onchange={(picks) => (held.choosing = { ...c, picks })}
-				max={c.dev === 'harvest' ? (pub?.bank ?? ZERO) : RESOURCES.map(() => 1)}
-				cap={held.choosingNeed}
-				tone="in"
-				label={c.dev === 'harvest' ? 'Resources to take' : 'Resource to corner'}
-				busy={rs.busy}
-				bare
-			>
-				{#snippet confirm()}
-					<button class="btn-ghost h-11" onclick={() => (held.choosing = null)}>Cancel</button>
-					<button
-						class="btn-primary h-11"
-						disabled={rs.busy || total(c.picks) !== held.choosingNeed}
-						onclick={() => held.confirmChoosing()}
-					>
-						{c.dev === 'harvest'
-							? 'Take'
-							: `Corner ${(RESOURCE_NAMES[c.picks.findIndex((n) => n > 0)] ?? '').toLowerCase()}`.trim()}
-					</button>
-				{/snippet}
-			</ResourcePicker>
-		</div>
-	{:else if book.toMe.length && !wide.current}
-		<div class="w-full max-w-md">{@render offerCard(book.toMe[0], true)}</div>
-	{:else if book.toPick.length && !wide.current}
-		<div class="w-full max-w-md">{@render offerCard(book.toPick[0], true)}</div>
-	{/if}
-{/snippet}
-
-{#snippet handBody(placement: 'bottom' | 'side')}
-	{#if pub && priv && phase !== 'laying'}
-		<!-- what you hold: one row, always (in the column: a grid, then your cards) -->
-		<div
-			class={placement === 'side'
-				? 'flex w-full flex-col items-center gap-2'
-				: 'mx-auto flex w-full max-w-3xl items-end justify-center gap-x-4 px-1'}
-		>
-			<ul
-				class={placement === 'side'
-					? `hand-grid ${isAsh ? 'four' : ''}`
-					: `flex shrink-0 pt-2 ${isAsh ? 'tight gap-1' : 'gap-2'}`}
-				aria-label="Your resources"
-			>
-				{#each goods as _, r (r)}
-					<li data-good={r}>
-						{#if owe}
-							<button
-								class="res-btn"
-								aria-label="Discard {aGood(r)} ({held.discarding[r]} picked of {have[r]})"
-								disabled={rs.busy || have[r] === 0}
-								onclick={() => held.toggleDiscard(r)}
-							>
-								<Resource
-									resource={r}
-									size="md"
-									count={have[r]}
-									faint={have[r] === 0}
-									change={changeOf(r)}
-								/>
-								{#if held.discarding[r]}<span class="drop">−{held.discarding[r]}</span>{/if}
-							</button>
-						{:else}
-							<!-- the same box as the discard button, so a 7 doesn't move the board -->
-							<span class="res-btn">
-								<Resource
-									resource={r}
-									size="md"
-									count={have[r]}
-									faint={have[r] === 0}
-									change={changeOf(r)}
-								/>
-							</span>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-
-			{#if priv.devs.length}
-				<div class={placement === 'side' ? 'dev-section w-full' : 'min-w-0'}>
-					{#if placement === 'side'}
-						<div class="dev-hdr">
-							<span>Development cards</span>
-							<span class="num">{priv.devs.length}</span>
-						</div>
-					{/if}
-					<ul
-						class={placement === 'side'
-							? 'dev-grid'
-							: 'swipe flex min-w-0 gap-2 pt-2'}
-						aria-label="Your development cards"
-						data-dev-hand
-					>
-						{#each priv.devs as d (d.card)}
-							{@const canPlay = held.playable(d)}
-							<li class="shrink-0" class:dealt={d.fresh}>
-								<button
-									type="button"
-									class="dev"
-									class:side={placement === 'side'}
-									class:relic={d.dev === 'relic'}
-									class:blocked={!canPlay}
-									data-tut={d.dev ? `dev:${d.dev}` : undefined}
-									aria-label="{d.dev ? DEV_NAMES[d.dev] : 'Card'}: open card{canPlay
-										? ' (playable now)'
-										: d.fresh
-											? ' (bought this turn)'
-											: ''}"
-									disabled={!d.dev}
-									onclick={() => tutOpenDev(d)}
-								>
-									<EmberCard
-										art={paint.card(artRoot('emberholm', watch.art), d.dev ? DEV_ART[d.dev] : 'back')}
-										art2x={paint.card2x(
-											artRoot('emberholm', watch.art),
-											d.dev ? DEV_ART[d.dev] : 'back'
-										)}
-										name={d.dev ? DEV_NAMES[d.dev as Dev] : '?'}
-										kind={d.dev === 'relic' ? 'Relic' : 'Development'}
-										text={d.dev ? DEV_TEXT[d.dev as Dev] : ''}
-										tone={d.dev === 'relic' ? 'var(--accent)' : 'var(--back-a)'}
-										badge={d.fresh ? 'New' : d.dev === 'relic' ? '+1 VP' : null}
-										glow={canPlay}
-										dim={!canPlay && d.dev !== 'relic'}
-										compact
-									/>
-									{#if d.fresh}<span class="sr-only">(bought this turn)</span>{/if}
-								</button>
-							</li>
-						{/each}
-					</ul>
-				</div>
-			{/if}
-		</div>
-	{/if}
-{/snippet}
-
-{#snippet actionsBody(placement: 'bottom' | 'side')}
-	{#if pub && priv && phase !== 'laying'}
-		<ActionBar
-			items={actionItems}
-			costView={costChips}
-			artView={buildArt}
-			label="What you can do"
-			grid={placement === 'side'}
-		/>
-	{/if}
-{/snippet}
-
-{#snippet myMat(placement: 'bottom' | 'side')}
-	<PlayerMat
-		{placement}
-		prompt={placement === 'bottom' ? whatNow : undefined}
-		floatIn="mat"
-		mat={mats[me] ?? null}
-		name={name(me)}
-		avatar={avatar(me)}
-		aside={isAsh && wide.current ? cityAside : undefined}
-		extra={isAsh && !wide.current ? cityButton : undefined}
-		floating={floatingIn(placement)}
-	>
-		{#snippet float()}{@render floatBody(placement)}{/snippet}
-		{#snippet hand()}{@render handBody(placement)}{/snippet}
-		{#snippet actions()}{@render actionsBody(placement)}{/snippet}
-	</PlayerMat>
-{/snippet}
-
-<!-- your side of the table, left of the board: your panel and hand, what you can do, then the
-	 painted coast filling whatever room is left -->
-{#snippet mine()}
-	<div
-		class="my-rail flex h-full min-h-0 min-w-0 flex-col gap-1.5 overflow-x-hidden overflow-y-auto pb-1"
-	>
-		{#if pub && mats[me]}
-			<div data-mat-seat={me} data-tut="seat:{me}">
-				<SeatPanel
-					{...panelOf(mats[me], undefined, piecePic(me))}
-					you
-					compact
-					name={name(me)}
-					avatar={avatar(me)}
-					profile={watch.publicProfile(me)}
-					portrait={paint.piece(artRoot('emberholm', watch.art), 'settlement', me)}
-					portraitBg="var(--plate-sunk)"
-					turn={myTurn}
-				/>
-			</div>
-			<div class="plate p-1.5" data-tut="hand">{@render handBody('side')}</div>
-		{/if}
-		{@render actionsBody('side')}
-		{#if isAsh && pub && priv}{@render cityAside()}{/if}
-	</div>
-{/snippet}
+{#snippet rules()}<Rules ash={isAsh} tide={isTide} />{/snippet}
 
 <GameShell
 	title="Emberholm"
@@ -1212,233 +902,78 @@
 	subtitle={practice ? 'Practice' : rs.code}
 	code={!practice}
 	panels={[{ id: 'log', label: 'Log', icon: 'list' }]}
-	tone="plate"
-	theme={watch.theme}
 	{panel}
 	{reference}
 	{crest}
 	{rules}
-	{side}
-	mine={sideMode ? mine : undefined}
-	mineClass={isAsh ? 'w-[22rem] 2xl:w-[24rem]' : 'w-[18rem] 2xl:w-[20rem]'}
-	railClass={sideMode ? 'w-[16.5rem] 2xl:w-[18rem]' : 'w-[18rem] xl:w-[20rem]'}
 	onLeave={leave}
 	{practice}
 	over={watch.over}
 	{home}
 >
-	<div class="eh-stage flex min-h-0 flex-1 flex-col">
-		<Flights {flights} />
-		<p class="sr-only" aria-live="polite">{happen.said}</p>
-		{#if !wide.current}
-			<!-- phones: the other players' side of the table, as a strip above the board -->
-			<div class="top flex items-center gap-2 px-2 pt-2">
-				{#if pub}
-					<ul class="strip swipe flex min-w-0 flex-1 gap-2 py-2" aria-label="The other players">
-						{#each others as s (s)}
-							<li data-tut="seat:{s}">
-								<OpponentMat
-									variant="mini"
-									pulse={pulseOf(s)}
-									mat={mats[s]}
-									name={name(s)}
-									avatar={avatar(s)}
-									bot={isBot(s)}
-									online={isBot(s) || online(s)}
-									turn={s === pub.current}
-									over={phase === 'over'}
-									status={seatStatus(s)}
-									notes={trade.offersOf(s).length}
-									onclick={() => (peek = s)}
-								/>
-							</li>
-						{/each}
-					</ul>
-				{/if}
-			</div>
-		{/if}
-
-		<div class="flex min-h-0 flex-1">
-			<!-- the island, in a sea that fills whatever room there is -->
-			<div
-				data-board
-				class="relative min-h-0 min-w-0 flex-1 overflow-hidden"
-				bind:clientWidth={seaW}
-				bind:clientHeight={seaH}
-			>
-				<SeaHud
-					dice={{
-						dice,
-						ash: isAsh,
-						face: ash?.event ?? null,
-						gate:
-							gate && dice
-								? {
-										ring: `var(--ash-${gate.track})`,
-										title: `Red ${dice[1]}: ${TRACK_NAMES[gate.track]} level ${gate.level} or more draws a card`
-									}
-								: null,
-						tumbling,
-						rollKey,
-						caption: phase === 'opening' ? 'Opening' : `Turn ${pub?.turn ?? 0}`,
-						label: rollLabel
-					}}
-					fleet={isAsh ? ash : null}
-					width={seaW}
-					bind:keep={hud}
-				/>
-				<RollOverlay
-					rolling={happen.rolling}
-					ash={isAsh}
-					who={!happen.rolling
-						? ''
-						: happen.rolling.beat.seat === me
-							? 'You'
-							: name(happen.rolling.beat.seat)}
-				/>
-				<LandingOverlay landing={happen.landing} {me} {name} />
-				{#if happen.short.length}
-					<span
-						class="short"
-						style:bottom={prefs.keepNews ? `${newsH + 14}px` : null}
-						aria-hidden="true"
-					>
-						The bank is out of {happen.short.map((g) => GOODS[g]).join(' and ')}
-					</span>
-				{/if}
-				{#if prefs.keepNews}
-					<NewsSlot {news} bind:width={newsW} bind:height={newsH} />
-				{/if}
-				{#if pub && pub.terrain.length}
-					<Board
-						map={mapOf(pub)}
-						terrain={pub.terrain}
-						tokens={pub.tokens}
-						landings={pub.landings}
-						robber={pub.robber}
-						buildings={pub.buildings}
-						roads={pub.roads}
-						{ash}
-						{tide}
-						corners={moves.corners}
-						sides={moves.sides}
-						hexes={moves.hexes}
-						picked={ashUi.spot ?? moves.openingCorner}
-						cornerNote={(c) => (ash ? ashNote(ash, pub.buildings, name, c) : '')}
-						hexLabel={picking?.hexLabel ??
-							(isTide ? 'Move the robber or corsair to' : 'Move the robber to')}
-						sideLabel={picking?.sideLabel ?? (isTide ? 'Route on' : 'Road on')}
-						ghost={pending.last?.ghost ?? null}
-						rolled={(phase === 'main' || phase === 'roll') && !tumbling ? lastRoll : null}
-						paying={happen.paying}
-						{fresh}
-						oncorner={(c) => tutCorner(c)}
-						onside={(x) => tutSide(x)}
-						onhex={(h) => tutHex(h)}
-						{name}
-						sea={{ w: seaW, h: seaH, keep: keepOut }}
-						class="absolute inset-0 h-full w-full"
-					>
-						{#snippet over(geo)}
-							<YieldChips {geo} yields={happen.yields} />
-							{#if happen.burning.length}
-								<Burning {geo} burning={happen.burning} who={(s) => (s === me ? 'You' : name(s))} />
-							{/if}
-							{#if tide}<SeaLayer {geo} ghost={pending.last?.ghost ?? null} />{/if}
-						{/snippet}
-					</Board>
-				{/if}
-				<!-- after the board, so effects draw over it (under the overlays, which sit higher) -->
-				<FxLayer player={fxPlayer} contained />
-				{#if sideMode && sideTrayOpen}
-					<div
-						data-stage-tray
-						class="pointer-events-none absolute inset-x-0 bottom-2 z-20 flex justify-center px-3"
-					>
-						<div class="pointer-events-auto w-full max-w-2xl">
-							<ChoiceTray>{@render floatBody('side')}</ChoiceTray>
-						</div>
-					</div>
-				{/if}
-			</div>
-		</div>
-
-		{#if sideMode}
-			<UnderBoard>{@render whatNow()}</UnderBoard>
-		{:else}
-			<!-- your side of the table: what happens now, what you hold, what you can do -->
-			{@render myMat('bottom')}
-		{/if}
+	<MotionLayer {director} />
+	<div class="contents eh-frame">
+		<TableFrame
+			bind:wide
+			bind:tab
+			roomy
+			rivals={crowded ? 'column' : 'row'}
+			{opponents}
+			{you}
+			{head}
+			{sections}
+			{section}
+			{board}
+			{bar}
+		/>
 	</div>
 
-	<ReadCards
-		{pub}
-		{me}
-		art={watch.art}
-		{have}
-		busy={rs.busy}
-		{myTurn}
-		{held}
-		{ashUi}
-	/>
+	<ReadCards {pub} {me} have={purse} busy={rs.busy} {myTurn} {held} {ashUi} />
+
 	{#if pub && peek !== null}
 		{@const s = peek}
-		<Sheet bind:open={() => peek !== null, (v) => (peek = v ? peek : null)} title={name(s)}>
-			<OpponentMat
-				pulse={pulseOf(s)}
+		{#snippet offerTo()}
+			<button
+				class="btn-accent h-11 w-full"
+				onclick={() => {
+					peek = null;
+					trade.start(s);
+				}}
+			>
+				<Icon name="swap" size={16} /> Offer {name(s)} a trade
+			</button>
+		{/snippet}
+		<Sheet
+			bind:open={() => peek !== null, (v) => (peek = v ? peek : null)}
+			title={s === me ? 'You' : name(s)}
+			size="l"
+			glass
+			footer={trade.canOffer(s) ? offerTo : undefined}
+		>
+			<PlayerSheet
 				mat={mats[s]}
 				name={name(s)}
 				avatar={avatar(s)}
 				bot={isBot(s)}
-				online={isBot(s) || online(s)}
-				turn={s === pub.current}
-				over={phase === 'over'}
+				online={s === me || isBot(s) || online(s)}
+				you={s === me}
+				turn={s === pub.current && phase !== 'over'}
 				status={seatStatus(s)}
-				event={lastDone.get(s) ?? null}
-				notes={trade.offersOf(s).length}
-			>
-				{@render seatOffers(s)}
-			</OpponentMat>
-			{#if trade.canOffer(s)}
-				<button
-					class="btn-accent mt-3 h-11 w-full"
-					onclick={() => {
-						peek = null;
-						trade.start(s);
-					}}
-				>
-					<Icon name="swap" size={16} /> Offer {name(s)} a trade
-				</button>
-			{/if}
-		</Sheet>
-	{/if}
-
-	<Sheet bind:open={() => trade.open, (v) => (trade.open = v)} title="Trade">
-		{@render tradeForm()}
-	</Sheet>
-
-	{#if ash && pub && priv}
-		<Sheet bind:open={() => city && !wide.current, (v) => (city = v)} title="Your cities">
-			<City
-				ui={ashUi}
-				{pub}
-				{me}
-				{have}
-				busy={rs.busy}
-				{myTurn}
-				{name}
-				onboard={() => (city = false)}
+				last={lastDone.get(s) ?? null}
+				pic={piecePicFor(root, pub, s)}
 			/>
 		</Sheet>
 	{/if}
 
-	{#if ending && !tutorial?.active}
+	{#if ending && !director.playing && !tutor.active && !looking}
 		<Results
 			headline={ending.headline}
 			message={ending.message}
 			tone={ending.tone}
 			standings={ending.standings}
 			{breakdown}
+			trend={pub && gameTrend(pub)}
+			look={{ label: 'Look at the island', onclick: () => (looking = true) }}
 			rule="First to {winPoints} points on their own turn wins"
 			rowLabel="Points from"
 			breakdownLabel="where the points came from"
@@ -1452,172 +987,26 @@
 	/* the whole stage is sea: the board draws it, and this carries it round the rest */
 	.eh-stage {
 		--table: var(--eh-sea);
-		--table-2: var(--eh-sea-2);
 		background: var(--eh-sea-2);
+		/* the sea is dark: the trade panel needs more of its paper to read, and still shows it */
+		--dock-wash: color-mix(in srgb, var(--surface) 58%, transparent);
 		color: var(--ink);
 	}
-	/* in the column: your goods as a grid of equal cells */
-	.hand-grid {
-		display: grid;
-		grid-template-columns: repeat(5, minmax(0, 1fr));
-		width: 100%;
-		justify-items: center;
-		gap: 0.2rem;
-		padding-top: 0.25rem;
+	/* a phone's sheet: tall enough for the goods with your cards under them, and an offer's answers */
+	.eh-frame {
+		--frame-sheet: clamp(8rem, 20dvh, 11rem);
 	}
-	.hand-grid.four {
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		row-gap: 0.3rem;
+	.tracks {
+		margin-top: 0.4rem;
+		border-top: 1px solid var(--line);
+		padding-top: 0.4rem;
 	}
-	.city-btn {
-		display: inline-flex;
-		min-height: 2.75rem;
-		align-items: center;
-		gap: 0.3rem;
-		margin-block: -0.5rem;
-		border-radius: 999px;
-		border: 1.5px solid var(--line-strong);
-		background: var(--surface);
-		padding: 0 0.7rem;
-		color: var(--ink);
-	}
-	.city-btn .badge {
-		display: inline-grid;
-		min-width: 1.1rem;
-		height: 1.1rem;
-		place-items: center;
-		border-radius: 999px;
-		background: var(--accent);
-		color: var(--accent-ink);
-		font-size: 0.68rem;
-		font-weight: 700;
-	}
-	.short {
+	/* where the bank's cards come from and go: the foot of the sea */
+	.bank {
 		position: absolute;
-		bottom: 0.75rem;
+		bottom: 0.5rem;
 		left: 50%;
-		z-index: 15;
-		translate: -50% 0;
-		border-radius: 999px;
-		background: var(--surface);
-		padding: 0.2rem 0.75rem;
-		font-size: 0.8rem;
-		font-weight: 600;
-		box-shadow: var(--shadow-float);
-		white-space: nowrap;
-		pointer-events: none;
-	}
-	.res-btn {
-		position: relative;
-		display: inline-grid;
-		min-width: 2.75rem;
-		min-height: 2.75rem;
-		place-items: center;
-		border-radius: 0.6rem;
-		padding: 0.15rem;
-	}
-	.res-btn:disabled {
-		cursor: default;
-	}
-	.drop {
-		position: absolute;
-		top: -0.4rem;
-		left: -0.3rem;
-		border-radius: 999px;
-		background: var(--danger);
-		padding: 0 0.35rem;
-		color: var(--danger-ink);
-		font-size: 0.72rem;
-		font-weight: 750;
-	}
-	/* a card bought this turn is dealt into the row (where its flight lands) */
-	@media (prefers-reduced-motion: no-preference) {
-		.dealt {
-			animation: dealt 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) 0.7s both;
-		}
-	}
-	@keyframes dealt {
-		from {
-			opacity: 0;
-			transform: translateY(-0.5rem) scale(0.7);
-		}
-	}
-	.dev-section {
-		border-top: 1px solid var(--plate-line, var(--line));
-		padding-top: 0.45rem;
-	}
-	.dev-hdr {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		padding: 0 0.15rem 0.35rem;
-		font-size: 0.7rem;
-		font-weight: 750;
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
-		color: var(--on-plate-soft, var(--ink-soft));
-	}
-	.dev-grid {
-		display: grid;
-		grid-template-columns: repeat(3, minmax(0, 1fr));
-		gap: 0.35rem;
-		width: 100%;
-	}
-	/* a development card in your hand: compact art + name, full card on click */
-	.dev {
-		display: block;
-		width: 4.8rem;
-		aspect-ratio: 2 / 3;
-		padding: 0;
-		border: 0;
-		border-radius: 0.72rem;
-		background: transparent;
-		cursor: pointer;
-		transition: transform 0.15s;
-	}
-	.dev.side {
-		width: 100%;
-	}
-	.dev:hover:not(:disabled) {
-		outline: 2px solid var(--accent);
-		outline-offset: 2px;
-	}
-	@media (prefers-reduced-motion: no-preference) {
-		.dev:hover:not(:disabled) {
-			transform: translateY(-2px);
-		}
-	}
-	.top {
-		min-height: 2.75rem;
-	}
-	.strip {
-		padding-inline: 0.15rem;
-	}
-	.swipe {
-		overflow-x: auto;
-		scrollbar-width: none;
-	}
-	.swipe::-webkit-scrollbar {
-		display: none;
-	}
-	/* in your mat, in the place of your hand and actions: no card of its own */
-	.chooser {
-		display: flex;
-		width: 100%;
-		max-width: 30rem;
-		flex-direction: column;
-		align-items: center;
-		gap: 0.5rem;
-	}
-	.composer {
-		border-radius: 1rem;
-		border: 1.5px solid var(--accent);
-		background: var(--surface);
-		padding: 0.75rem;
-	}
-	/* Ashfleet's eight goods fit a 390px phone: each tile is its own 40px wide. */
-	.tight .res-btn {
-		min-width: 0;
-		padding-inline: 0;
+		width: 2rem;
+		height: 1rem;
 	}
 </style>

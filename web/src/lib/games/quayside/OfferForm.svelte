@@ -36,6 +36,7 @@
 </script>
 
 <script lang="ts">
+	import { litStyle, seatVar } from '#lib/design/table/seats.js';
 	import Icon from '#lib/design/Icon.svelte';
 	import PartnerPicker from '#lib/design/PartnerPicker.svelte';
 	import Sym from '#lib/design/Sym.svelte';
@@ -136,12 +137,9 @@
 <!-- one side of the offer as it stands: tap a piece to take it out -->
 {#snippet summary(kind: 'give' | 'take')}
 	{@const b = draft[kind]}
-	{@const seat = seatOf(kind) % 8}
-	<section
-		class="sum"
-		style="--c: var(--seat-{seat}); --lit: var(--c); --lit-ink: var(--on-seat-{seat}); --lit-tag: var(--seat-tag-{seat})"
-	>
-		<p class="label side spot-tag">
+	{@const seat = seatOf(kind)}
+	<section class="sum" style="--c: {seatVar(seat)}; {litStyle(seat)}">
+		<p class="tag-line side spot-tag">
 			{kind === 'give' ? 'You give' : them === null ? 'Anyone gives' : `${name(them)} gives`}
 		</p>
 		<div class="chips">
@@ -189,7 +187,7 @@
 	{@const b = draft[kind]}
 	{@const lots = lotsOf(seat)}
 	{@const tiles = (pub.tiles[seat] ?? []).filter((t) => t.trade !== null)}
-	<p class="label dock-solid">Lots · {lots.length}</p>
+	<p class="tag-line dock-solid">Lots · {lots.length}</p>
 	<div class="chips">
 		{#each lots as lot (lot)}
 			{@const shop = pub.lots[lot].shop}
@@ -210,7 +208,7 @@
 			<span class="none dock-solid">No lots</span>
 		{/each}
 	</div>
-	<p class="label dock-solid">Tiles · {tiles.length}</p>
+	<p class="tag-line dock-solid">Tiles · {tiles.length}</p>
 	<div class="chips">
 		{#each tiles as t (t.card)}
 			{@const on = b.tiles.includes(t.card)}
@@ -231,7 +229,7 @@
 {/snippet}
 
 {#snippet anyone()}
-	<p class="label dock-solid">Ask anyone for tiles of a trade</p>
+	<p class="tag-line dock-solid">Ask anyone for tiles of a trade</p>
 	<ul class="asks">
 		{#each TRADES as t (t.id)}
 			{@const n = wanted(t.id)}
@@ -308,18 +306,19 @@
 		border-left: 3px solid var(--c);
 		padding-left: 0.4rem;
 	}
-	.label {
+	.tag-line {
 		align-self: flex-start;
 		margin: 0.15rem 0 0;
 		border-radius: 0.3rem;
 		padding: 0 0.35rem;
+		color: var(--ink-soft);
 		font-size: 0.62rem;
 		font-weight: 700;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
 	}
 	/* the seat's tag: its own ink (the plain label's soft ink would outrank spot-tag's) */
-	.label.side {
+	.tag-line.side {
 		padding: 0.1rem 0.4rem;
 		color: var(--lit-ink);
 		text-shadow: none;
@@ -342,8 +341,10 @@
 		font-weight: 650;
 		font-variant-numeric: tabular-nums;
 	}
+	/* in a narrow panel "of 423,000" drops under the stepper rather than run past its edge */
 	.money {
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.3rem;
 	}

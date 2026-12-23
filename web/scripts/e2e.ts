@@ -18,7 +18,8 @@
 //     seated, on the Lake or the Mountain); the host leaves a few rounds in. underworld8: eight
 //     seats with the Riverfolk too.
 //   driftwake: 4 browsers; the host leaves while a contract is being flown, a few turns in.
-//   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in.
+//   driftwake2: 2 browsers with the hired hands; the host leaves a few turns in. With
+//     only two people the guest waits for the host, who hosts again on coming back.
 //   emberholm6: 6 browsers on the large island (paired turns), the host leaves after a second turn.
 //   ashfleet: 4 browsers play Emberholm's Ashfleet expansion; the host leaves once the fleet has
 //     landed. Every browser must show the expansion it agreed to.
@@ -47,8 +48,10 @@ import {
 	until
 } from './e2e-lib.js';
 
-const PEER_PORT = 9137;
-const WEB_PORT = 4317;
+// `E2E_SLOT=1`, `2`…: its own ports, so runs can go side by side
+const SLOT = Number(process.env.E2E_SLOT ?? 0);
+const PEER_PORT = 9137 + SLOT;
+const WEB_PORT = 4317 + SLOT;
 const GAME = process.argv[2] ?? 'quayside';
 const PLAN = {
 	quayside: {
@@ -243,6 +246,7 @@ interface Snap {
 interface State {
 	phase: string;
 	isHost: boolean;
+	awaiting: string | null;
 	epoch: number;
 	seat: number | null;
 	snapshot: Snap | null;
@@ -266,6 +270,7 @@ await run(
 		async function open(ctx: BrowserContext, url: string, seat: number): Promise<Page> {
 			const page = await newPage(ctx, { signaling: 'self', iceServers: [] });
 			await page.setViewport(VIEWPORTS[seat]);
+			page.on('pageerror', (e) => log(`  seat ${seat} PAGE ERROR: ${(e as Error).message}`));
 			// Every distinct board size seen from a moment after play starts until the game is over.
 			await page.evaluateOnNewDocument(() => {
 				const w = window as unknown as {
@@ -291,6 +296,36 @@ await run(
 					if (!w.__boardSizes.includes(size)) w.__boardSizes.push(size);
 				}, 200);
 			});
+			// Move notifications: seat 1 is away (tab hidden), everyone else is looking. Each records
+			// what it shows, and the closes it asks for, instead of trusting a headless desktop.
+			await ctx.overridePermissions(new URL(url).origin, ['notifications']);
+			await page.evaluateOnNewDocument((away: boolean) => {
+				localStorage.setItem('agora.notifyTurns', '1');
+				localStorage.setItem('agora.notifyAsked', '1');
+				Object.defineProperty(document, 'hidden', { get: () => away });
+				document.hasFocus = () => !away;
+				const w = window as unknown as {
+					__notes: string[];
+					__closes: number;
+					__watch: boolean;
+				};
+				// the away player answers once the story has ended, as a person would, until told once
+				w.__watch = away;
+				w.__notes = [];
+				w.__closes = 0;
+				if (typeof ServiceWorkerRegistration !== 'undefined') {
+					const proto = ServiceWorkerRegistration.prototype;
+					proto.showNotification = async function (title: string, o?: NotificationOptions) {
+						w.__watch = false;
+						w.__notes.push(`${title} | ${o?.body} | ${o?.tag}`);
+					};
+					const get = proto.getNotifications;
+					proto.getNotifications = function (f?: GetNotificationOptions) {
+						w.__closes++;
+						return get.call(this, f).catch(() => []);
+					};
+				}
+			}, seat === 1);
 			await page.goto(url);
 			return page;
 		}
@@ -340,14 +375,19 @@ await run(
 		await pages[0].close();
 
 		const guests = pages.slice(1);
-		const newHost = await until('a guest takes over', async () => {
-			for (const p of guests) {
-				const s = await state(p);
-				if (s?.isHost) return s;
-			}
-			return null;
-		});
-		log(`seat ${newHost.seat} is hosting epoch ${newHost.epoch}`);
+		if (SEATS === 2) {
+			await until('the guest waits', async () => (await state(guests[0]))?.awaiting === 'others');
+			log('one of two people is too few to go on: the guest waits');
+		} else {
+			const newHost = await until('a guest takes over', async () => {
+				for (const p of guests) {
+					const s = await state(p);
+					if (s?.isHost) return s;
+				}
+				return null;
+			});
+			log(`seat ${newHost.seat} is hosting epoch ${newHost.epoch}`);
+		}
 		for (const p of guests) {
 			const s = (await state(p)) as (State & { trace?: string[] }) | undefined;
 			log(`  seat ${s?.seat} trace: ${s?.trace?.join(' | ')}`);
@@ -356,14 +396,27 @@ await run(
 		pages[0] = await open(contexts[0], `${ORIGIN}/room?code=${CODE}&bot=1`, 0);
 		await until('old host resumes', async () => {
 			const s = await state(pages[0]);
-			return s?.phase === 'playing' && !s.isHost && s.seat === 0;
+			return s?.phase === 'playing' && s.isHost === (SEATS === 2) && s.seat === 0;
 		});
 		log('the old host resumed its seat from IndexedDB');
 
+		let lastTold = Date.now();
+		let lastAt = '';
 		const finals = await until(
 			'the game ends everywhere',
 			async () => {
 				const all = await Promise.all(pages.map(state));
+				if (Date.now() - lastTold > 30_000) {
+					lastTold = Date.now();
+					// no move in 30 s: the game is stuck, so say everything each table knows
+					const at = all.map((s) => s?.snapshot?.logLen).join();
+					if (at === lastAt)
+						all.forEach((s, i) => log(`  STUCK seat ${i}: ${JSON.stringify(s)?.slice(0, 6000)}`));
+					lastAt = at;
+					log(
+						`  still playing: ${all.map((s, i) => `seat ${i} ${s?.phase} ${s?.snapshot?.stage.kind} log ${s?.snapshot?.logLen}`).join(', ')}`
+					);
+				}
 				return all.every((s) => s?.snapshot?.stage.kind === 'done') ? all : null;
 			},
 			300_000
@@ -392,6 +445,30 @@ await run(
 		if (moved >= 0)
 			throw new Error(`seat ${moved}'s board changed size mid-game: ${sizes[moved].join(' → ')}`);
 		log('every board kept its size all game');
+		const notes = await Promise.all(
+			pages.map((p) =>
+				p.evaluate(() => {
+					const w = window as unknown as { __notes: string[]; __closes: number };
+					return { notes: w.__notes, closes: w.__closes };
+				})
+			)
+		);
+		notes.forEach((n, i) =>
+			log(
+				`  seat ${i}: ${n.notes.length} move notification(s), ${n.closes} close(s)${n.notes[0] ? ` e.g. "${n.notes[0]}"` : ''}`
+			)
+		);
+		if (!notes[1]?.notes.length) throw new Error('the away seat was never told it was its move');
+		if (
+			!notes[1]!.notes.every(
+				(n) => n.startsWith("It's your move | ") && n.includes(`table ${CODE}`)
+			)
+		)
+			throw new Error(`unexpected notification text: ${notes[1]!.notes[0]}`);
+		if (notes[1]!.closes < 1) throw new Error("the away seat's notification was never closed");
+		const told = notes.findIndex((n, i) => i !== 1 && n.notes.length > 0);
+		if (told >= 0) throw new Error(`seat ${told} was notified while looking at the table`);
+		log('only the away seat was notified, and its notification closed when it moved');
 	},
 	async () => {
 		for (const p of pages) {

@@ -36,6 +36,9 @@ fn check(sim: &Sim<Taproom>) {
     assert!(g.zones.len(Zone::Nobles) <= cards::NOBLE_COPIES);
     if g.phase == Phase::Over {
         assert!(g.outcome().is_some());
+        for s in 0..g.seats {
+            assert_eq!(g.worth(s).total(), g.scores[s as usize], "T11.2: seat {s}");
+        }
     }
 }
 
@@ -164,9 +167,11 @@ fn design_views() {
             "waitingOn": p.game.waiting().iter().collect::<Vec<u8>>(),
         })
     };
-    let need = ["draft", "plan", "serve", "waiting", "finished"];
+    let need = [
+        "bonus", "draw", "draft", "plan", "serve", "spend", "denied", "waiting", "free", "finished",
+    ];
     let mut found = None;
-    for seed in 0..80 {
+    for seed in 0..400 {
         let mut bots: Vec<Box<dyn Bot<Taproom>>> = (0..3).map(|_| Box::new(Engine) as _).collect();
         let mut sim = Sim::<Taproom>::new(&Config::default(), 3, seed).expect("setup");
         let mut views = serde_json::Map::new();
@@ -197,7 +202,23 @@ fn design_views() {
                 {
                     Some("serve")
                 }
+                "serve" if view.serving == Some(0) && me.denied > 0 && legal.len() > 1 => {
+                    Some("denied")
+                }
+                "serve"
+                    if view.serving == Some(0)
+                        && view.turn >= 5
+                        && me.dice.is_empty()
+                        && me.thalers >= 6
+                        && me.beer >= 5
+                        && !me.recruited =>
+                {
+                    Some("spend")
+                }
                 "serve" if view.serving == Some(1) && view.turn >= 5 => Some("waiting"),
+                "bonus" if view.turn == 5 && !legal.is_empty() => Some("bonus"),
+                "bonus" if view.turn == 8 && !legal.is_empty() => Some("free"),
+                "draw" if view.turn >= 4 && !legal.is_empty() => Some("draw"),
                 _ => None,
             };
             if let Some(k) = want
@@ -216,7 +237,19 @@ fn design_views() {
             break;
         }
     }
-    let views = found.expect("no seed reached every state");
+    let mut views = found.expect("no seed reached every state");
+    // four seats, planning late in a game: the most a table shows
+    let mut bots: Vec<Box<dyn Bot<Taproom>>> = (0..4).map(|_| Box::new(Engine) as _).collect();
+    let mut sim = Sim::<Taproom>::new(&Config::default(), 4, 3).expect("setup");
+    while sim.step(&mut bots).expect("step") {
+        let p = sim.peer(0);
+        let v = p.game.public_view(&p.public);
+        if v.turn >= 7 && v.phase == "plan" && v.players[0].dice.iter().any(|d| d.at.is_none()) {
+            views.insert("four".into(), grab(&sim));
+            break;
+        }
+    }
+    assert!(views.contains_key("four"));
     let json = serde_json::to_string(&views).expect("json") + "\n";
     if std::env::var_os("DUMP_VIEWS").is_some() {
         std::fs::write(path, &json).expect("write");

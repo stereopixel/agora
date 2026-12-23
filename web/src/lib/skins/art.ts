@@ -1,7 +1,8 @@
 /**
  * A table's painted art set and theme, from the room skins it shows (`Skins.seen`). A skin with
  * `art` names the folder under `/art/<game>/` its pictures load from (the art kit builds one per
- * skin: `just art-<game> <art>`); one with `theme` names the table theme (`design/themes.ts`).
+ * skin: `just art-<game> <art>`); one with `theme` names the table theme (`design/themes.ts`): two
+ * slots, so a table's tiles and its theme are chosen apart.
  *
  * A table provides its art root once (`provideArt`), and every component that draws a picture
  * reads it (`useArt`), so the rulebook, mats and board all follow the skin with no prop threading.
@@ -72,8 +73,7 @@ export const artOf = (seen: Record<string, Skin> | undefined): string =>
 
 /** The theme the shown room skins name, if any (none: the table keeps its default). */
 export function themeOf(seen: Record<string, Skin> | undefined): TableTheme | undefined {
-	const id = Object.values(seen ?? {}).find((s) => s.theme)?.theme;
-	return id ? themeById(id) : undefined;
+	return themeById(Object.values(seen ?? {}).find((s) => s.theme)?.theme);
 }
 
 /** An art URL as a CSS `url(...)` value, for a custom property a stylesheet reads

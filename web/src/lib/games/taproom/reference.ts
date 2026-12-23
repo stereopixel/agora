@@ -1,16 +1,16 @@
 /**
- * Pure data for Taproom's redesigned Play page (`Reference.svelte`): the evening phases for
+ * Pure data for Taproom's Play page (`Reference.svelte`): the evening phases for
  * `StepCards` and what scores for `PointCards`. Every number comes from `rules.json`.
  */
 import type { Points } from '#lib/design/rulebook/PointCards.svelte';
 import { RULES } from './data.js';
 
 export const PLAY_STEPS: readonly (readonly [string, string])[] = [
-	['Bonus', 'Move the Moon; everyone takes its evening bonus.'],
-	['Draw', 'Flip your deck until every table is full. Nobles share one table.'],
-	['Dice', 'Roll Server dice; pick 1 white die and pass coasters left four times.'],
-	['Plan', 'Place all dice at once. Dishwashers lift a die by +1 (max 6).'],
-	['Serve', 'In turn, collect dice for Thalers, Beer & Monk steps, then spend.']
+	['Bonus', 'The Moon gives everyone something.'],
+	['Draw', 'Your deck fills your tables. A Counter Guest lets you draw again.'],
+	['Dice', 'Take one die, pass the coaster left, four times.'],
+	['Plan', 'Place every die. A Dishwasher lifts one by 1, never past 6.'],
+	['Serve', 'One at a time: collect your dice, then spend.']
 ];
 
 export type ScorePic = 'noble' | 'guest' | 'table' | 'server' | 'regular';
@@ -21,14 +21,14 @@ export const SCORE_POINTS: (Points & { pic: ScorePic })[] = [
 		name: 'Noble',
 		value: String(RULES.noble.vp),
 		per: 'each card',
-		end: 'counted in deck & discard'
+		end: '9 Beer, or an improved tile'
 	},
 	{
 		pic: 'guest',
 		name: 'Guests',
 		value: '1–4',
-		per: 'printed VP',
-		end: 'recruited with Beer'
+		per: 'as printed',
+		end: 'won over with Beer'
 	},
 	{
 		pic: 'table',
@@ -49,6 +49,6 @@ export const SCORE_POINTS: (Points & { pic: ScorePic })[] = [
 		name: 'Regulars & Barbacks',
 		value: '0',
 		per: 'each card',
-		end: 'thin with Service Denied'
+		end: 'worth sending away'
 	}
 ];

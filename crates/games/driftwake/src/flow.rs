@@ -69,6 +69,7 @@ pub fn setup(cfg: &crate::Config, seats: u8, ctx: &mut Ctx) -> RuleResult<Driftw
         logged: 0,
         seq: 0,
         outcome: None,
+        tally: crate::tally::Tally::new(seats),
     };
     // D13.4: solo may leave the 4-dice contracts out.
     let big =
@@ -497,6 +498,7 @@ pub fn act(
                 let p = &mut g.players[seat as usize];
                 p.claimed.push(id);
                 p.prestige = p.prestige.saturating_add(1);
+                g.tally.of(seat).objectives += 1;
                 g.event(Event::Claimed { seat, objective: id });
             }
             left.remove(seat);
@@ -1052,6 +1054,7 @@ fn merc_turn(g: &mut Driftwake, ctx: &mut Ctx) {
 /// D3.2.3–D3.2.4.
 fn finish_turn(g: &mut Driftwake, ctx: &mut Ctx) {
     merc_turn(g, ctx);
+    g.tally.turns.push(g.players.iter().map(|p| p.prestige).collect());
     let win = g.cfg.win_prestige.unwrap_or(rules::WIN_PRESTIGE);
     let over = match g.mode() {
         Mode::Solo => g.turn >= rules::SOLO_ROUNDS,

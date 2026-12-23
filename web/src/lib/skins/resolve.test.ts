@@ -1,5 +1,14 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
-import { ITEMS, PACKS, SKINS, SLOTS, SLOT_VARS, defaultSkin, skinStyle } from './catalog.js';
+import {
+	ITEMS,
+	PACKS,
+	SKINS,
+	SLOTS,
+	SLOT_VARS,
+	defaultSkin,
+	itemsFor,
+	skinStyle
+} from './catalog.js';
 import { forcePaidRules, resolveLooks } from './resolve.js';
 import { themeById } from '#lib/design/themes.js';
 
@@ -19,10 +28,13 @@ describe('the catalog', () => {
 		}
 	});
 
-	test('a style slot gives every skin an art set; themes are known ones', () => {
+	test('art and themes are separate skins; themes are known ones', () => {
 		for (const s of SKINS) {
 			if (s.slot === 'style') expect(s.art, s.id).toBeTruthy();
-			if (s.theme) expect(themeById(s.theme).id, s.id).toBe(s.theme);
+			else expect(s.art, s.id).toBeUndefined();
+			if (s.slot === 'style') expect(s.theme, s.id).toBeUndefined();
+			if (s.theme) expect(themeById(s.theme)?.id, s.id).toBe(s.theme);
+			if (s.item) expect(SKINS.find((x) => x.id === s.item)?.game, s.id).toBe(s.game);
 		}
 	});
 
@@ -152,5 +164,30 @@ describe('resolving looks', () => {
 			[{ items: ['marchwall-lowpoly'] }]
 		);
 		expect(paid.seen.style!.id).toBe('marchwall-lowpoly');
+	});
+
+	test('one purchase brings tiles and theme, and either shows without the other', () => {
+		const owner = [{ items: ['marchwall-steampunk'] }, null];
+		const show = (look: string[]) => {
+			const r = resolveLooks('marchwall', 2, [look, []], owner);
+			return [r.seen.style!.id, r.seen.theme!.id];
+		};
+		const [tiles, theme] = ['marchwall-steampunk', 'marchwall-steampunk-theme'];
+		const free = ['marchwall-storybook', 'marchwall-storybook-theme'];
+		expect(show([tiles, theme])).toEqual([tiles, theme]);
+		expect(show([tiles])).toEqual([tiles, free[1]]);
+		expect(show([theme])).toEqual([free[0], theme]);
+		// the other item's theme is not part of it
+		expect(show([tiles, 'marchwall-lowpoly-theme'])).toEqual([tiles, free[1]]);
+	});
+
+	test('a badge asks for the items behind a look, once each', () => {
+		expect(itemsFor(['marchwall-steampunk', 'marchwall-steampunk-theme'])).toEqual([
+			'marchwall-steampunk'
+		]);
+		expect(itemsFor(['marchwall-storybook', 'marchwall-lowpoly-theme'])).toEqual([
+			'marchwall-storybook',
+			'marchwall-lowpoly'
+		]);
 	});
 });

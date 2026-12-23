@@ -15,7 +15,7 @@
 	import type { Scenario } from '#lib/engine/tidewild.js';
 	import { useArt } from '#lib/skins/art.js';
 	import HexThumb from './HexThumb.svelte';
-	import Resource from './Resource.svelte';
+	import PayCards from './PayCards.svelte';
 	import TidePlay from './tidewild/TidePlay.svelte';
 	import { paint } from './paint.js';
 	import { ASH_STEPS, STEPS, buildsFor, pointsFor, type Pic } from './reference.js';
@@ -145,12 +145,9 @@
 		<ul class="plain builds">
 			{#each builds as b (b.name)}
 				<li>
-					<span class="cost">
-						{#each b.cost as n, r (r)}
-							{#each Array(n) as _, k (k)}<Resource resource={r} size="sm" />{/each}
-						{/each}
-					</span>
-					<span><b>{b.name}</b> <span class="soft">· {b.note}</span></span>
+					<span><b>{b.name}</b><span class="soft">{b.note}</span></span>
+					<!-- the same cards as in Build, all of them yours -->
+					<PayCards cost={b.cost} have={b.cost} />
 				</li>
 			{/each}
 		</ul>
@@ -239,19 +236,21 @@
 	}
 	.builds {
 		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
 		gap: 0.6em;
 	}
 	.builds li {
 		display: flex;
 		align-items: center;
+		justify-content: space-between;
 		gap: 0.75em;
-	}
-	.cost {
-		display: flex;
-		gap: 0.15em;
-		min-width: 9.5em;
+		padding: 0.5em 0.7em;
+		border: 2px solid var(--ink);
+		border-radius: 0.6em;
 	}
 	.soft {
+		display: block;
+		font-size: 0.88em;
 		color: var(--ink-soft);
 	}
 </style>

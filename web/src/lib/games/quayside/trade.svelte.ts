@@ -10,7 +10,7 @@ import { toast } from '#lib/design/toast.svelte.js';
 import { Trading, newDecliners, newTakers } from '../trading.svelte.js';
 import { toggle } from '../staged.js';
 import { draftAction, emptyBundle, type Draft } from './OfferForm.svelte';
-import { cannotAccept, offersLine, validOffer, type Refused } from './table.logic.js';
+import { cannotAccept, fateOf, validOffer, type Refused } from './table.logic.js';
 import type { QsView, Send } from './view.js';
 
 export class Trade {
@@ -24,6 +24,13 @@ export class Trade {
 	offering = $state(false);
 	/** Your offers turned down this year, newest first. */
 	turnedDown = $state<Refused[]>([]);
+	/**
+	 * Turned-down offers still shown in your Offers, stamped, until you dismiss them, offer again,
+	 * or trading ends: a refusal is never only a toast (docs/ui-standard.md).
+	 */
+	refused = $state<Refused[]>([]);
+	/** Someone said no to your offer (`seat`): the table tells it on their card and sounds it. */
+	onrefused: ((seat: number) => void) | null = null;
 	/** Offers this seat withdrew or declined itself: their vanishing needs no notice. */
 	readonly #settledByMe = new Set<number>();
 	/** The offer a counter-offer answers: declined once the counter is sent, not before. */
@@ -38,7 +45,10 @@ export class Trade {
 			name
 		);
 		$effect(() => {
-			if (this.#view().pub?.phase !== 'trading') this.offering = false;
+			if (this.#view().pub?.phase !== 'trading') {
+				this.offering = false;
+				this.refused = [];
+			}
 		});
 		this.#explainVanished();
 	}
@@ -47,8 +57,6 @@ export class Trade {
 		const { pub, me } = this.#view();
 		return pub?.done[me] ?? false;
 	});
-	/** "1 offer to you · 1 of yours". */
-	readonly note = $derived.by(() => offersLine(this.book));
 	/** Offers waiting on you to answer or pick. */
 	readonly waiting = $derived.by(() => this.book.toMe.length + this.book.toPick.length);
 
@@ -97,7 +105,12 @@ export class Trade {
 		} else this.start({ to: o.from, give: { ...o.take }, take: { ...o.give } });
 		this.#countering = o.id;
 	}
+	/** Takes a turned-down offer off your Offers. */
+	dismiss(id: number) {
+		this.refused = this.refused.filter((r) => r.offer.id !== id);
+	}
 	again(o: Offer) {
+		this.dismiss(o.id);
 		this.turnedDown = this.turnedDown.filter((t) => t.offer.id !== o.id);
 		this.start({ to: o.to, give: { ...o.give }, take: { ...o.take } });
 	}
@@ -149,16 +162,23 @@ export class Trade {
 						if (offers.some((x) => x.id === o.id) || this.#settledByMe.has(o.id)) continue;
 						if (o.from === me) {
 							const deal = deals.find((d) => d.offer.id === o.id);
-							if (takeLapsed(o.id)) toast('Your offer expired: nobody answered in time', 'info');
+							const fate = fateOf(o, {
+								timedOut: takeLapsed(o.id),
+								dealt: !!deal,
+								valid: this.valid(o)
+							});
+							if (fate === 'expired') toast('Your offer expired: nobody answered in time', 'info');
 							else if (deal) toast(`${name(deal.offer.to ?? 0)} accepted your offer`, 'good');
-							else if (!this.valid(o) || o.to === null)
+							else if (fate === 'lapsed')
 								toast(
 									`Your offer to ${o.to === null ? 'anyone' : name(o.to)} lapsed: it can't be met any more`,
 									'info'
 								);
-							else {
+							else if (o.to !== null) {
 								toast(`${name(o.to)} turned down your offer`, 'warn', 4500);
 								this.turnedDown = [{ offer: o, year }, ...this.turnedDown];
+								this.refused = [{ offer: o, year }, ...this.refused];
+								this.onrefused?.(o.to);
 							}
 						} else if (o.to === me && !dealt.has(o.id) && this.valid(o)) {
 							toast(`${name(o.from)} withdrew their offer`, 'info');
@@ -166,8 +186,10 @@ export class Trade {
 					}
 					for (const s of newTakers(last, offers, me))
 						toast(`${name(s)} would take your offer`, 'good');
-					for (const s of newDecliners(last, offers, me))
+					for (const s of newDecliners(last, offers, me)) {
 						toast(`${name(s)} declined your offer`, 'warn', 4000);
+						this.onrefused?.(s);
+					}
 				}
 				last = offers;
 				lastDeals = deals.length;

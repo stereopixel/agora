@@ -26,11 +26,8 @@ export const HAS_PORTRAIT = Boolean(HAS_PORTRAIT_RAW);
 
 /** Each sprite: size in art pixels, and whether each seat has its own. */
 export const PAINTED: Record<string, PxSprite> = {};
-/** Where each sprite stands on the ground, as a share of its width and height. */
-export const FOOT: Record<string, { x: number; y: number }> = {};
 for (const [id, p] of Object.entries(pieces)) {
 	PAINTED[id] = { w: p.w / ART_PX, h: p.h / ART_PX, seats: !!p.seats };
-	FOOT[id] = { x: p.fx / p.w, y: p.fy / p.h };
 }
 
 /** The painted set, in the art root the table was given. */
@@ -45,7 +42,7 @@ class QuaysideArt extends PxArt {
 export const ART = new QuaysideArt('', PAINTED);
 
 /** Logical art units across one buildable lot (`96`). */
-export const LOT_PX = 96;
+const LOT_PX = 96;
 /** Board units per logical art unit (one lot is 1 board unit). */
 export const UNIT = 1 / LOT_PX;
 

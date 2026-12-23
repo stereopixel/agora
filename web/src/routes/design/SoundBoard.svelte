@@ -5,24 +5,18 @@
 -->
 <script lang="ts">
 	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { throttle, type Cue } from '#lib/audio/cue.js';
+	import { CLIMB, countUp, outcomeCue, throttle, voiceOf, type Cue } from '#lib/audio/cue.js';
 	import { UI_SOUNDS } from '#lib/audio/ids.js';
 	import type { Event } from '#lib/engine/emberholm.js';
 	import type { Event as BwEvent } from '#lib/engine/briarwood.js';
-	import { happened } from '#lib/games/briarwood/beats.js';
 	import { BRIARWOOD_SOUNDS } from '#lib/games/briarwood/sound-ids.js';
 	import { DRIFTWAKE_SOUNDS } from '#lib/games/driftwake/sound-ids.js';
-	import { eventCues as dwEventCues } from '#lib/games/driftwake/sounds.js';
-	import { beatCues as bwBeatCues, eventCues as bwEventCues } from '#lib/games/briarwood/sounds.js';
+	import { eventCue as bwEventCue } from '#lib/games/briarwood/sounds.js';
 	import { EMBERHOLM_SOUNDS } from '#lib/games/emberholm/sound-ids.js';
-	import { beatCues, eventCues } from '#lib/games/emberholm/sounds.js';
+	import { eventCues } from '#lib/games/emberholm/sounds.js';
 	import { QUAYSIDE_SOUNDS } from '#lib/games/quayside/sound-ids.js';
-	import {
-		beatCues as qsBeatCues,
-		cuesFor as qsCues,
-		type Heard
-	} from '#lib/games/quayside/sounds.js';
-	import type { Beat } from '#lib/games/emberholm/events.svelte.js';
+	import { COUNT as QS_COUNT } from '#lib/games/quayside/story.js';
+	import { cuesFor as qsCues, type Heard } from '#lib/games/quayside/sounds.js';
 	import { prefs } from '#lib/prefs.svelte.js';
 
 	const packs: { pack: string; ids: readonly string[] }[] = [
@@ -50,83 +44,40 @@
 	// Seat 0 is you, at a four-player table.
 	const ME = 0;
 	const SEATS = 4;
-	const none = [0, 0, 0, 0, 0, 0, 0, 0];
-	const roll: Beat = { kind: 'roll', seat: ME, dice: [3, 4], face: null };
-	const yours: Beat = {
-		kind: 'produce',
-		yields: [],
-		moves: [],
-		mine: [2, 0, 1, 0, 0, 0, 0, 0],
-		short: [],
-		roll: null
-	};
-	const theft: Beat = {
-		kind: 'cards',
-		moves: [],
-		mine: none,
-		from: 3,
-		events: [],
-		theft: { thief: 3, victim: ME }
-	};
+	const bwCues = (events: BwEvent[]) => events.flatMap((e) => bwEventCue(e, ME, SEATS) ?? []);
 	const woods: BwEvent[] = [
 		{ type: 'battle', glade: 3, attacker: 1, defender: ME },
 		{ type: 'rolled', dice: [3, 1], attacker: 2, defender: 1 }
 	];
 	const scenes: { name: string; note: string; cues: () => Cue[] }[] = [
 		{
-			name: 'Driftwake: a contract flown',
-			note: 'Launch, the hazard dice, cards played, done, pay, a shipPart bolted in.',
-			cues: () =>
-				dwEventCues(
-					[
-						{ type: 'launched', contract: 1, shares: [] },
-						{ type: 'rolled', seat: ME, dice: [1, 2] },
-						{ type: 'played', seat: ME, face: 0, kind: 'reactor' },
-						{ type: 'played', seat: 2, face: 3, kind: 'damage1' },
-						{ type: 'done', contract: 1, success: true },
-						{ type: 'paid', seat: ME, prestige: 2, credits: 3 },
-						{ type: 'installed', seat: ME, shipPart: 4 }
-					],
-					ME,
-					SEATS
-				).map((c, i) => ({ ...c, delay: i * 0.5 }))
-		},
-		{
-			name: 'Driftwake: a contract failed, an objective claimed',
-			note: 'The dull end, then a fanfare from across the table.',
-			cues: () =>
-				dwEventCues(
-					[
-						{ type: 'done', contract: 2, success: false },
-						{ type: 'claimed', seat: 3, objective: 1 }
-					],
-					ME,
-					SEATS
-				).map((c, i) => ({ ...c, delay: i * 0.9 }))
-		},
-		{
 			name: 'Briarwood: the others march and build',
-			note: 'Boots, a saw and the Eyrie’s horn, left to right.',
+			note: 'Boots, mallets and a card laid on the Edict, left to right.',
 			cues: () =>
-				bwEventCues(
-					[
-						{ type: 'moved', seat: 1, from: 0, to: 1, count: 2 },
-						{ type: 'placed', seat: 2, glade: 1, building: 'mill', token: null, warriors: 0 },
-						{ type: 'edict', seat: 3, faces: [1] }
-					],
-					ME,
-					SEATS
-				).map((c, i) => ({ ...c, delay: i * 0.45 }))
+				bwCues([
+					{ type: 'moved', seat: 1, from: 0, to: 1, count: 2 },
+					{ type: 'placed', seat: 2, glade: 1, building: 'mill', token: null, warriors: 0 },
+					{ type: 'edict', seat: 3, faces: [1] }
+				]).map((c, i) => ({ ...c, delay: i * 0.45 }))
 		},
 		{
 			name: 'Briarwood: you are attacked',
-			note: 'The dice, then steel.',
-			cues: () => happened(woods, 2, ME).beats.flatMap((b) => bwBeatCues(b, ME, SEATS))
+			note: 'The horn, then steel.',
+			cues: () => bwCues(woods).map((c, i) => ({ ...c, delay: i * 1.4 }))
 		},
 		{
 			name: 'Your roll and production',
-			note: 'Dice, then your goods land.',
-			cues: () => [...beatCues(roll, ME, SEATS), ...beatCues(yours, ME, SEATS)]
+			note: 'Dice, then five goods land one by one up the scale, and the bell of a good haul.',
+			cues: () => [
+				{ id: 'dice.roll' },
+				...CLIMB.slice(0, 5).map((step, i) => ({
+					id: 'emberholm.goods',
+					rate: 2 ** (step / 12),
+					gap: 0,
+					delay: 1.9 + i * 0.17
+				})),
+				{ id: 'emberholm.haul', delay: 2.7 }
+			]
 		},
 		{
 			name: 'Others build',
@@ -147,7 +98,7 @@
 			note: 'The stone, then a card taken, from the thief’s side.',
 			cues: () => [
 				...eventCues([{ type: 'robber', seat: 3, hex: 4 }], ME, SEATS),
-				...beatCues(theft, ME, SEATS).map((c) => ({ ...c, delay: 0.5 }))
+				{ id: 'emberholm.steal', delay: 0.9, ...voiceOf(3, ME, SEATS) }
 			]
 		},
 		{
@@ -197,13 +148,7 @@
 		{
 			name: 'The end',
 			note: 'You win; then someone else does.',
-			cues: () => [
-				...eventCues([{ type: 'won', seat: ME, relics: 0 }], ME, SEATS),
-				...eventCues([{ type: 'won', seat: 2, relics: 0 }], ME, SEATS).map((c) => ({
-					...c,
-					delay: 2
-				}))
-			]
+			cues: () => [outcomeCue(true), { ...outcomeCue(false), delay: 2 }]
 		}
 	];
 	const qs = (o: Partial<Heard> = {}): Heard => ({
@@ -219,37 +164,30 @@
 	const quaysideScenes: typeof scenes = [
 		{
 			name: 'Builds open',
-			note: 'Everyone’s sealed shops appear together, then yours lands alone.',
+			note: 'The shops appear together, yours land one by one, a business grows, another completes.',
 			cues: () => [
-				...qsCues(qs(), qs({ shops: [1, 1, 2, 0].slice(0, SEATS) }), ME),
-				...qsCues(qs(), qs({ shops: [1, 0, 0, 0].slice(0, SEATS) }), ME).map((c) => ({
-					...c,
-					delay: 1.6
-				}))
+				{ id: 'quayside.reveal' },
+				...[0.25, 0.65].map((delay) => ({ id: 'quayside.build', delay })),
+				{ id: 'quayside.grow', delay: 1.2 },
+				{ id: 'quayside.done', delay: 1.9 }
+			]
+		},
+		{
+			name: 'Trading',
+			note: 'An offer arrives, one is turned down, a deal goes through.',
+			cues: () => [
+				{ id: 'quayside.offer' },
+				{ id: 'quayside.refused', delay: 1.1 },
+				{ id: 'quayside.deal', delay: 2.4 }
 			]
 		},
 		{
 			name: 'A year pays',
-			note: 'The harbour bell, then coins as a completed business pays out on the map.',
+			note: 'The harbour bell, then a 60k business and a 200k one counting up (the big one ends on the till).',
 			cues: () => [
 				...qsCues(qs(), qs({ year: 1 }), ME),
-				...qsBeatCues(
-					{
-						kind: 'business',
-						year: 0,
-						owner: ME,
-						trade: 0,
-						lots: [0, 1, 2],
-						income: 60_000,
-						full: 3,
-						final: false
-					},
-					ME,
-					SEATS
-				).map((c) => ({
-					...c,
-					delay: (c.delay ?? 0) + 1.4
-				}))
+				...countUp(60_000, QS_COUNT).map((t) => ({ ...t.cue, delay: 1.4 + t.at / 1000 })),
+				...countUp(200_000, QS_COUNT).map((t) => ({ ...t.cue, delay: 2.4 + t.at / 1000 }))
 			]
 		}
 	];

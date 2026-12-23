@@ -1,14 +1,11 @@
-<!-- The rail's (and phones' sheet's) one scroll: offers, what became of them, talk and deals. -->
+<!-- The Talk & log panel's one scroll: what became of your offers, table talk and the deals. -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import Icon from '#lib/design/Icon.svelte';
 	import SeatMark from '#lib/design/SeatMark.svelte';
 	import PlayersPanel from '../PlayersPanel.svelte';
 	import type { GameTable } from '../table.svelte.js';
-	import type { Trading } from '../trading.svelte.js';
 	import type { Action, Offer as OfferT, PrivateView, PublicView } from '#lib/engine/quayside.js';
-	import MyBusinesses from './MyBusinesses.svelte';
 	import { bundleText, type Refused } from './table.logic.js';
 
 	let {
@@ -16,15 +13,12 @@
 		me,
 		seats,
 		phase,
-		wide,
 		busy,
 		motion,
 		watch,
-		book,
 		turnedDown,
 		deals,
 		who,
-		offerCard,
 		onoffer,
 		onsay
 	}: {
@@ -32,15 +26,12 @@
 		me: number;
 		seats: number[];
 		phase: PublicView['phase'];
-		wide: boolean;
 		busy: boolean;
 		motion: number;
 		watch: GameTable<PublicView, PrivateView, Action>;
-		book: Trading<OfferT>;
 		turnedDown: Refused[];
 		deals: { key: number; year: number; text: string }[];
 		who: (seat: number) => string;
-		offerCard: Snippet<[OfferT]>;
 		onoffer: (o: OfferT) => void;
 		onsay: (text: string) => void;
 	} = $props();
@@ -61,30 +52,8 @@
 {#if !pub}
 	<p class="text-sm text-ink-soft">The table is being set up.</p>
 {:else}
-	{#if !wide}
-		{#if pub.businesses.some((b) => b.owner === me)}
-			<h3 class="mb-1.5 text-sm font-semibold">Your businesses</h3>
-			<MyBusinesses {pub} {me} />
-		{/if}
-		<div class="mt-5 flex min-h-11 items-center gap-2">
-			<h3 class="flex-1 text-sm font-semibold">Offers</h3>
-		</div>
-		{#if book.ordered.length}
-			<div class="mt-2 space-y-2">
-				{#each book.ordered as o (o.id)}
-					{@render offerCard(o)}
-				{/each}
-			</div>
-		{:else}
-			<p class="mt-1 text-sm text-ink-soft">
-				{phase === 'trading'
-					? 'No open offers. Use Offer by a player, or tap a lot on the board, to make one.'
-					: 'Offers are made while trading, after the tiles are drawn.'}
-			</p>
-		{/if}
-	{/if}
 	{#if turnedDown.length}
-		<h3 class="text-sm font-semibold" class:mt-4={!wide}>Turned down</h3>
+		<h3 class="text-sm font-semibold">Turned down</h3>
 		<ul class="mt-2 space-y-1.5">
 			{#each turnedDown as t (t.offer.id)}
 				<li class="refused">
@@ -111,7 +80,7 @@
 		</ul>
 	{/if}
 
-	<h3 class="text-sm font-semibold" class:mt-6={!wide || turnedDown.length > 0}>Table talk</h3>
+	<h3 class="text-sm font-semibold" class:mt-6={turnedDown.length > 0}>Table talk</h3>
 	<ol class="mt-2 space-y-1 text-sm">
 		{#each pub.chat.filter((l) => !watch.isMuted(l.seat)).slice(-30) as line, i (i)}
 			<li class="rounded-lg px-2 py-1.5 odd:bg-surface-2">

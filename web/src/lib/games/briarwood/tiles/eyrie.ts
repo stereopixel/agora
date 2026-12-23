@@ -1,5 +1,5 @@
 /** The Eyrie's tiles: a column of the Edict each, and disgrace (RULES.md R7.5, R7.7). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { COLUMNS, COLUMN_NAME } from '../data.js';
 import { stuckLine } from '../edict.js';
 import { edictActions, ofType } from '../plan.js';

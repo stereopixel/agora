@@ -21,18 +21,27 @@ export interface View {
 	h: number;
 }
 
+/** For `ease`: finer steps, so the drawing can sit only as far off the middle as it must. */
+const FINE = Array.from({ length: 17 }, (_, i) => i / 16);
+const byMiddle = (a: readonly [number, number], b: readonly [number, number]) =>
+	Math.hypot(a[0] - 0.5, a[1] - 0.5) - Math.hypot(b[0] - 0.5, b[1] - 0.5);
+const FINE_PLACES = FINE.flatMap((x) => FINE.map((y) => [x, y] as const)).sort(byMiddle);
 /** Where the spare room goes, centred first: 0 = drawing at the start, 1 = at the end. */
 const LEAN = [0.5, 0.25, 0.75, 0, 1];
-const PLACES = LEAN.flatMap((x) => LEAN.map((y) => [x, y] as const)).sort(
-	(a, b) => Math.hypot(a[0] - 0.5, a[1] - 0.5) - Math.hypot(b[0] - 0.5, b[1] - 0.5)
-);
+const PLACES = LEAN.flatMap((x) => LEAN.map((y) => [x, y] as const)).sort(byMiddle);
 
 /**
  * The `viewBox` for a background that fills a box of `size` pixels: the drawing as large as it can be
  * drawn, as near the middle as it can sit, with none of `spots` under a `keep` out. The view has
- * the box's shape, so the background reaches every edge.
+ * the box's shape, so the background reaches every edge. `ease`: how much smaller (0.06: 6%) it may
+ * be drawn to sit nearer the middle, for a small stage with something in one corner.
  */
-export function fitView(spots: Spot[], size: { w: number; h: number }, keep: KeepOut[]): View {
+export function fitView(
+	spots: Spot[],
+	size: { w: number; h: number },
+	keep: KeepOut[],
+	ease = 0
+): View {
 	const left = Math.min(...spots.map((p) => p.x - p.r));
 	const top = Math.min(...spots.map((p) => p.y - p.r));
 	const w = Math.max(...spots.map((p) => p.x + p.r)) - left;
@@ -71,24 +80,9 @@ export function fitView(spots: Spot[], size: { w: number; h: number }, keep: Kee
 			best = v;
 		} else hi = mid;
 	}
-	return best;
-}
-
-/**
- * Usable stage aspect ratio (`width / usableHeight`) after subtracting top and bottom `KeepOut`
- * overlays, so responsive SVG boards can pick topology and proportions to fill the stage cleanly.
- */
-export function usableAspect(
-	sea: { w: number; h: number; keep: KeepOut[] } | null | undefined,
-	fallback = 1.42
-): number {
-	if (!sea || sea.w <= 0 || sea.h <= 0) return fallback;
-	let top = 0;
-	let bottom = sea.h;
-	for (const k of sea.keep) {
-		if (k.y + k.h < sea.h * 0.4) top = Math.max(top, k.y + k.h);
-		else if (k.y > sea.h * 0.6) bottom = Math.min(bottom, k.y);
+	if (ease && lo) {
+		const s = lo * (1 - ease);
+		return FINE_PLACES.map((p) => view(s, p)).find((v) => clear(s, v)) ?? best;
 	}
-	const uh = Math.max(120, bottom - top);
-	return sea.w / uh;
+	return best;
 }

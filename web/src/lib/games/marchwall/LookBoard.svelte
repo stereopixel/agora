@@ -1,12 +1,18 @@
 <!--
 	The tiles joined on random legal boards, with followers on every spot of one of them: for
-	looking at seams, the follower figures and where they stand (`/design`, art).
+	looking at seams, the follower figures and where they stand (`/design?s=art-marchwall`, and
+	`&skin=marchwall-steampunk` for another set).
 -->
 <script lang="ts">
 	import Follower from './Follower.svelte';
-	import { boardSpot, piecesOf } from './geometry.js';
+	import { boardSpot, jobOf, piecesOf } from './geometry.js';
 	import { randomBoard } from './lookboard.js';
 	import TileArt from './TileArt.svelte';
+	import { artOf, artRoot, provideArt } from '#lib/skins/art.js';
+	import type { Skins } from '#lib/skins/resolve.js';
+
+	let { skins }: { skins?: Skins } = $props();
+	provideArt(() => artRoot('marchwall', artOf(skins?.seen)));
 
 	// in 3/4 view a tile's height covers the one before it: north first
 	const northFirst = <T extends { x: number; y: number }>(b: T[]) =>
@@ -26,12 +32,7 @@
 			{#each posed as p, i (`${p.x},${p.y}`)}
 				{#each piecesOf(p.tile, true) as piece, n (n)}
 					{@const at = boardSpot(p, piece)}
-					<Follower
-						seat={(i + n) % 5}
-						x={at[0]}
-						y={at[1] + 4}
-						lying={typeof piece === 'object' && 'meadow' in piece}
-					/>
+					<Follower seat={(i + n) % 5} x={at[0]} y={at[1] + 4} job={jobOf(piece)} />
 				{/each}
 			{/each}
 		</svg>

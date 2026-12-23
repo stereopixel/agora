@@ -1,7 +1,7 @@
 /target
 /.tools
 node_modules
-.svelte-kit
+.svelte-kit*
 web/build
 web/src/lib/engine/pkg
 .env
@@ -18,10 +18,6 @@ crates/games/*/reference/
 # Python bytecode (the art scripts)
 __pycache__/
 *.pyc
-
-# Taproom art: the sprites are rebuilt by art/taproom/build.py; only web/static/art/taproom/board.png ships
-art/taproom/out/
-art/taproom/preview.html
 
 # art kit: rebuilt by `just art-marchwall` (cleaned sheets, guides and depth maps)
 art/kit/clean/

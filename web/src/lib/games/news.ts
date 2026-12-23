@@ -3,13 +3,24 @@
  * showed, queued oldest first. Pure; `news.svelte.ts` holds the state, `design/table/NewsStack`
  * draws it, and each game words its own entries (`games/<g>/news.ts`).
  */
-import type { DeltaPart } from '#lib/design/table/Delta.svelte';
 
+/** Some of one thing: a good's glyph in its colour, or a card (`card`) of a colour. */
+export interface NewsPart {
+	n: number;
+	/** A colour (a CSS value). */
+	color: string;
+	/** A stroked glyph on a 24-unit grid. */
+	icon?: string;
+	card?: boolean;
+	label: string;
+	/** The amount in words where a bare count reads badly (money): "40k". */
+	text?: string;
+}
 export interface NewsLine {
 	seat: number;
 	who: string;
 	/** What came (`n` > 0) and went. */
-	parts: DeltaPart[];
+	parts: NewsPart[];
 }
 export interface NewsItem {
 	title: string;

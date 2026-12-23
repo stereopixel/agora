@@ -1,5 +1,5 @@
 /** The Lizard Cult's tiles: Dawn's conspiracies and Day's rituals (RIVERFOLK.md RV10). Pure. */
-import type { ActionItem } from '#lib/design/ActionBar.svelte';
+import type { ActionItem } from '#lib/design/action.js';
 import { ofType } from '../plan.js';
 import type { Kit } from './kit.js';
 
@@ -13,7 +13,7 @@ export function cultTiles(k: Kit): ActionItem[] {
 		dawn ? (ok ? '' : need) : 'In Dawn, after the Outcast is set';
 	const ritual = (kind: 'build' | 'recruit' | 'score' | 'sacrifice') =>
 		ofType(legal, 'ritual').some((a) => a.ritual.type === kind);
-	const rite = (ok: boolean, need: string) => (day ? need : 'In your Day');
+	const rite = (need: string) => (day ? need : 'In your Day');
 	return [
 		k.mode_(
 			'crusade',
@@ -51,21 +51,13 @@ export function cultTiles(k: Kit): ActionItem[] {
 			'spark',
 			'any'
 		),
-		k.mode_(
-			'reveal',
-			'Reveal',
-			'cards',
-			has('reveal'),
-			rite(has('reveal'), 'No cards in hand'),
-			'users',
-			'any'
-		),
+		k.mode_('reveal', 'Reveal', 'cards', has('reveal'), rite('No cards in hand'), 'users', 'any'),
 		k.mode_(
 			'ritualBuild',
 			'Garden',
 			'a revealed card',
 			ritual('build'),
-			rite(ritual('build'), 'Needs a revealed card matching a glade you rule'),
+			rite('Needs a revealed card matching a glade you rule'),
 			'plus',
 			'any'
 		),
@@ -74,7 +66,7 @@ export function cultTiles(k: Kit): ActionItem[] {
 			'Recruit',
 			'a revealed card',
 			ritual('recruit'),
-			rite(ritual('recruit'), 'Needs a revealed card matching a glade'),
+			rite('Needs a revealed card matching a glade'),
 			'plus',
 			'any'
 		),
@@ -83,10 +75,7 @@ export function cultTiles(k: Kit): ActionItem[] {
 			'Score or sacrifice',
 			'a revealed card',
 			ritual('score') || ritual('sacrifice'),
-			rite(
-				ritual('score') || ritual('sacrifice'),
-				'Needs a revealed card and a garden of its suit, or a Bird'
-			),
+			rite('Needs a revealed card and a garden of its suit, or a Bird'),
 			'trophy',
 			'any'
 		)

@@ -3,12 +3,11 @@ import views from '#lib/design/briarwood-views.json';
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 import { ofType } from '../plan.js';
 import { handEnabled, handModeOf, tapHand, type HandContext } from './hand.js';
-import { discardAction, nextLabel, pendingAction, waitingFor, type Pending } from './pending.js';
-import { readAction, readWhen } from './reading.js';
+import { discardAction, nextLabel, pendingAction, type Pending } from './pending.js';
+import { readAction } from './reading.js';
 import { itemAction, itemModeOf, itemNeed, toggleItem } from './satchel.js';
 import { shareFor, timberDraft } from './share.js';
 import { companions, pawnGhost } from './walk.js';
-import { cardOf } from '../data.js';
 
 const all = views as unknown as Record<
 	string,
@@ -83,13 +82,11 @@ describe('your hand', () => {
 		expect(tapHand(c, c.hand[0])).toEqual({ reading: c.hand[0] });
 	});
 
-	test('an opened card offers the craft the engine offers, and says when it can be played', () => {
+	test('an opened card offers the craft the engine offers', () => {
 		const v = all.marquise;
 		const craft = ofType(v.legal, 'craft')[0];
 		if (craft) expect(readAction(v.legal, craft.card)).toBe(craft);
 		expect(readAction(v.legal, -1)).toBeNull();
-		const def = cardOf(v.private.hand[0].face!)!;
-		expect(readWhen(def, 'vagabond')).not.toBe('');
 	});
 });
 
@@ -108,10 +105,6 @@ describe('the move waiting for Confirm', () => {
 	test('the words follow the turn', () => {
 		expect(nextLabel({ type: 'day' } as never, 'marquise')).toBe('End Day');
 		expect(nextLabel({ type: 'dusk' } as never, 'vagabond')).toBe('End turn');
-		expect(waitingFor('battle', true, null)).toBe('Pick a glade');
-		expect(waitingFor('march', true, 3)).toBe('Pick where to');
-		expect(waitingFor('rally', false, null)).toBe('Pick a card');
-		expect(waitingFor('oddJobs', false, null)).toBe('Pick a discard');
 	});
 });
 

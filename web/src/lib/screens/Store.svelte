@@ -1,27 +1,19 @@
 <!--
-	The item shop: a showcase of the dearest items, "Today" (six that change every UTC midnight),
-	every item by game with packs first, and the coin bundles money buys. Items cost coins; the
-	prices come from the store (`prices`), never from the build, and an item the store doesn't
-	price never shows. Everything here is cosmetic.
+	The shop: looks for the table, each sold by a big picture of the real table wearing it. The
+	dearest few get a box of their own; with more on sale, the rest stand on a shelf below by game.
+	Then the coins money buys. Items cost coins; the prices come from the store (`prices`), never
+	from the build, and an item the store doesn't price never shows. Everything here is cosmetic.
 -->
 <script lang="ts">
 	import ChipRow from '#lib/design/ChipRow.svelte';
+	import Icon, { type IconName } from '#lib/design/Icon.svelte';
 	import ItemTile from '#lib/design/shop/ItemTile.svelte';
 	import Price from '#lib/design/shop/Price.svelte';
 	import { gameInfo, type GameId } from '#lib/engine/index.js';
-	import {
-		clock,
-		featured,
-		ownsItem,
-		packSaving,
-		shopItems,
-		today,
-		untilRefresh,
-		utcDay,
-		type ShopItem
-	} from '#lib/skins/shop.js';
+	import { featured, ownsItem, packSaving, shopItems, type ShopItem } from '#lib/skins/shop.js';
 	import CoinBundles, { type Bundle } from './shop/CoinBundles.svelte';
 	import ItemSheet from './shop/ItemSheet.svelte';
+	import LookBox from './shop/LookBox.svelte';
 
 	interface Props {
 		/** Item id → price in coins, from the store. */
@@ -36,8 +28,8 @@
 		onTry: (item: ShopItem) => void;
 		/** A purchase or checkout is going through. */
 		busy?: boolean;
-		/** Pinned by `/design`; otherwise the clock. */
-		now?: number;
+		/** The store hasn't answered yet. */
+		loading?: boolean;
 		/** The item whose sheet is open. */
 		open?: string | null;
 	}
@@ -50,37 +42,39 @@
 		onBuyCoins,
 		onTry,
 		busy = false,
-		now: pinned,
+		loading = false,
 		open = $bindable(null)
 	}: Props = $props();
 
-	let ticking = $state(Date.now());
-	$effect(() => {
-		if (pinned !== undefined) return;
-		const t = setInterval(() => (ticking = Date.now()), 1000);
-		return () => clearInterval(t);
-	});
-	const now = $derived(pinned ?? ticking);
-
+	/** How many looks get a box of their own. */
+	const BOXES = 3;
 	const items = $derived(shopItems(prices));
-	const show = $derived(featured(items));
-	/** The day's set changes only at midnight, not every second. */
-	const day = $derived(utcDay(now));
-	const daily = $derived(today(items, day));
-	const gameName = (g: GameId) => gameInfo(g)?.name ?? g;
-	const gamesSold = $derived([...new Set(items.map((i) => i.game))]);
+	const boxes = $derived(featured(items, BOXES));
+	const rest = $derived(items.filter((i) => !boxes.includes(i)));
+	const restGames = $derived([...new Set(rest.map((i) => i.game))]);
 	let game = $state<GameId | 'all'>('all');
-	const browse = $derived(
-		items
-			.filter((i) => game === 'all' || i.game === game)
-			.sort((a, b) => Number(b.kind === 'pack') - Number(a.kind === 'pack'))
-	);
+	const shelf = $derived(rest.filter((i) => game === 'all' || i.game === game));
 	const has = (i: ShopItem) => ownsItem(i, owned);
-	const ribbon = (i: ShopItem) => {
-		const save = i.pack ? packSaving(i.pack, prices) : 0;
-		return save ? `Save ${save}` : undefined;
-	};
+	const saving = (i: ShopItem) => (i.pack ? packSaving(i.pack, prices) : 0);
 	const sheet = $derived(items.find((i) => i.id === open) ?? null);
+
+	const PROMISES: { icon: IconName; title: string; body: string }[] = [
+		{
+			icon: 'users',
+			title: 'One buys, the table plays',
+			body: 'Host a table and everyone at it sees your look.'
+		},
+		{
+			icon: 'palette',
+			title: 'Mix the parts',
+			body: 'Wear the tiles, the theme, or both. Every theme has a day and a night side.'
+		},
+		{
+			icon: 'shield',
+			title: 'Looks only',
+			body: 'Every game and every rule is free. Nothing here helps you win.'
+		}
+	];
 
 	function getCoins() {
 		open = null;
@@ -88,123 +82,112 @@
 	}
 </script>
 
-<div class="bg-night text-on-night">
-	<div class="mx-auto flex w-full max-w-6xl flex-wrap items-end gap-4 px-4 pt-8 pb-6 sm:px-8">
-		<div class="min-w-0 flex-1">
-			<h1 class="font-brand text-3xl font-extrabold sm:text-4xl">Item shop</h1>
-			<p class="mt-1 text-on-night-soft">Looks for your tables. Never an advantage.</p>
+<div class="border-b-2 border-rule bg-kraft">
+	<div
+		class="mx-auto flex w-full max-w-7xl flex-wrap items-end justify-between gap-5 px-4 py-9 md:px-6"
+	>
+		<div>
+			<p
+				class="stamp inline-block -rotate-1 rounded border-2 border-rule bg-ochre-soft px-2.5 py-1"
+			>
+				The looks counter
+			</p>
+			<h1 class="mt-4 font-brand text-4xl font-extrabold tracking-tight sm:text-5xl">
+				Dress the table.
+			</h1>
+			<p class="mt-2 max-w-lg text-ink-soft">
+				Painted looks for the games you already play. Try any of them in a practice game first.
+			</p>
 		</div>
 		{#if balance !== null}
-			<a
-				href="#coins"
-				class="flex h-11 items-center gap-2 rounded-full bg-night-2 pr-1.5 pl-4 ring-1 ring-night-line"
-				aria-label="{balance} coins: get more"
-			>
-				<Price coins={balance} class="text-lg" />
-				<span class="grid size-8 place-items-center rounded-full bg-coin font-bold text-night">
-					+
+			<div class="panel flex items-center gap-4 py-2.5 pr-2.5 pl-4">
+				<span>
+					<span class="stamp block">Your coins</span>
+					<Price coins={balance} class="text-2xl" />
 				</span>
-			</a>
+				<a class="btn-primary" href="#coins">Get coins</a>
+			</div>
 		{:else}
-			<a class="btn h-11 bg-night-accent text-night-accent-ink" href="/account?next=/store">
-				Sign in to buy
-			</a>
+			<a class="btn-primary" href="/account?next=/store">Sign in to buy</a>
 		{/if}
 	</div>
-
-	{#if show.length}
-		<section
-			class="mx-auto grid w-full max-w-6xl gap-3 px-4 pb-8 sm:px-8 md:grid-cols-[3fr_2fr]"
-			aria-label="Featured"
-		>
-			<ItemTile
-				item={show[0]!}
-				size="lg"
-				owned={has(show[0]!)}
-				ribbon="New"
-				game={gameName(show[0]!.game)}
-				onclick={() => (open = show[0]!.id)}
-			/>
-			<div class="grid gap-3 sm:grid-cols-2 md:grid-cols-1">
-				{#each show.slice(1) as it (it.id)}
-					<ItemTile
-						item={it}
-						owned={has(it)}
-						ribbon={ribbon(it)}
-						game={gameName(it.game)}
-						onclick={() => (open = it.id)}
-					/>
-				{/each}
-			</div>
-		</section>
-	{/if}
 </div>
 
-<main class="mx-auto w-full max-w-6xl px-4 pb-16 sm:px-8">
-	{#if daily.length}
-		<section class="mt-10" aria-labelledby="today">
-			<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-				<h2 id="today" class="font-brand text-2xl font-bold">Today</h2>
-				<p class="text-sm text-ink-soft">
-					New items in <time class="font-semibold text-ink tabular-nums">
-						{clock(untilRefresh(now))}
-					</time>
+<main class="paper-grain">
+	<div class="mx-auto w-full max-w-7xl px-4 pb-16 md:px-6">
+		<div class="grid gap-8 pt-8">
+			{#each boxes as it, i (it.id)}
+				<LookBox
+					item={it}
+					owned={has(it)}
+					saving={saving(it)}
+					flip={i % 2 === 1}
+					first={i === 0}
+					onOpen={() => (open = it.id)}
+					onTry={() => onTry(it)}
+				/>
+			{:else}
+				<p class="panel p-8 text-center text-ink-soft" aria-live="polite">
+					{loading ? 'Opening the counter…' : 'Nothing is on sale right now.'}
 				</p>
-			</div>
-			<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-				{#each daily as it (it.id)}
-					<li class="grid">
-						<ItemTile
-							item={it}
-							size="sm"
-							owned={has(it)}
-							game={gameName(it.game)}
-							onclick={() => (open = it.id)}
+			{/each}
+		</div>
+
+		{#if rest.length}
+			<section class="mt-14" aria-labelledby="more">
+				<div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+					<h2 id="more" class="font-brand text-3xl font-extrabold">More looks</h2>
+					{#if restGames.length > 1}
+						<ChipRow
+							options={[
+								{ value: 'all', label: 'All' },
+								...restGames.map((g) => ({ value: g, label: gameInfo(g)?.name ?? g }))
+							]}
+							value={game}
+							label="Game"
+							onchange={(v) => (game = v as GameId | 'all')}
 						/>
+					{/if}
+				</div>
+				<ul class="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+					{#each shelf as it (it.id)}
+						<li><ItemTile item={it} owned={has(it)} onclick={() => (open = it.id)} /></li>
+					{/each}
+				</ul>
+			</section>
+		{/if}
+
+		{#if boxes.length}
+			<ul class="mt-14 grid gap-6 border-y-2 border-rule py-7 md:grid-cols-3">
+				{#each PROMISES as p (p.title)}
+					<li class="flex gap-3">
+						<Icon name={p.icon} size={24} class="mt-0.5 text-accent" />
+						<span>
+							<b class="font-brand text-lg">{p.title}</b>
+							<span class="mt-0.5 block text-sm leading-relaxed text-ink-soft">{p.body}</span>
+						</span>
 					</li>
 				{/each}
 			</ul>
-		</section>
-	{/if}
+		{/if}
 
-	<section class="mt-12" aria-labelledby="all">
-		<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-			<h2 id="all" class="font-brand text-2xl font-bold">Every look</h2>
-			<ChipRow
-				options={[
-					{ value: 'all', label: 'All' },
-					...gamesSold.map((g) => ({ value: g, label: gameName(g) }))
-				]}
-				value={game}
-				label="Game"
-				onchange={(v) => (game = v as GameId | 'all')}
-			/>
-		</div>
-		<ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-			{#each browse as it (it.id)}
-				<li class="grid">
-					<ItemTile
-						item={it}
-						size="sm"
-						owned={has(it)}
-						ribbon={ribbon(it)}
-						game={game === 'all' ? gameName(it.game) : undefined}
-						onclick={() => (open = it.id)}
-					/>
-				</li>
-			{/each}
-		</ul>
-	</section>
-
-	{#if bundles.length}
-		<section id="coins" class="mt-12 scroll-mt-6" aria-labelledby="coins-h">
-			<h2 id="coins-h" class="font-brand text-2xl font-bold">Get coins</h2>
-			<p class="mt-1 mb-4 text-sm text-ink-soft">
-				Paid through our merchant of record, who handles tax and receipts. Bigger bundles give more.
-			</p>
-			<CoinBundles {bundles} signedIn={balance !== null} {busy} onBuy={onBuyCoins} />
-		</section>
-	{/if}
+		{#if bundles.length}
+			<section id="coins" class="mt-14 scroll-mt-20" aria-labelledby="coins-h">
+				<h2 id="coins-h" class="font-brand text-3xl font-extrabold">Get coins</h2>
+				<p class="mt-1 mb-5 text-sm text-ink-soft">
+					Coins buy looks. Bigger piles come with extra. The checkout handles tax and your receipt.
+				</p>
+				<CoinBundles
+					{bundles}
+					{items}
+					{owned}
+					signedIn={balance !== null}
+					{busy}
+					onBuy={onBuyCoins}
+				/>
+			</section>
+		{/if}
+	</div>
 </main>
 
 <ItemSheet

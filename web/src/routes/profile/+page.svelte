@@ -19,8 +19,8 @@
 	import { api } from '#lib/account/api.js';
 	import Profile, { PROFILE_TABS, type ProfileTab } from '#lib/screens/Profile.svelte';
 
-	/** Old links: "You" became Edit, "Record" the Overview. */
-	const OLD: Record<string, ProfileTab> = { you: 'edit', record: 'overview' };
+	/** Old links: "You" became Edit, "Record" the Games. (Edit has no tab: the card opens it.) */
+	const OLD: Record<string, ProfileTab> = { you: 'edit', edit: 'edit', record: 'overview' };
 	const asked = page.url.searchParams.get('tab') ?? '';
 	let tab = $state<ProfileTab>(
 		OLD[asked] ?? PROFILE_TABS.find((t) => t.value === asked)?.value ?? 'overview'

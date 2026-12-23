@@ -1,18 +1,16 @@
 import { describe, expect, test } from 'bun:test';
 import type { Action, Feature, Preview } from '#lib/engine/marchwall.js';
 import { LAYOUTS } from '#lib/engine/marchwall.js';
-import { turnButtons } from './bar.js';
 import {
-	blockedLine,
 	cellKey,
+	choiceRow,
 	closingVerdict,
 	spotChoices,
 	featureLine,
+	gainOf,
 	fitRot,
-	myMove,
 	nextRot,
-	placeOptions,
-	sendLabel
+	placeOptions
 } from './table.logic.js';
 
 const place = (x: number, y: number, rot: number): Action => ({
@@ -43,11 +41,6 @@ describe('placing', () => {
 		expect(fitRot([0, 2], 2)).toBe(2);
 		expect(fitRot([0, 2], 1)).toBe(2);
 		expect(fitRot([0, 2], 3)).toBe(0);
-	});
-
-	test('what you owe the table', () => {
-		expect(myMove([])).toBe(null);
-		expect(myMove([place(0, 0, 0)])).toBe('place');
 	});
 });
 
@@ -89,23 +82,33 @@ describe('deploying', () => {
 		expect(spotChoices(previews, { x: 1, y: 0, rot: 0 })).toEqual([]);
 	});
 
-	test('says why a spot is taken', () => {
-		expect(blockedLine({ ...road, holders: [1, 1] }, 4, 0, who)).toBe(
-			'This road is already held by Seat 1.'
+	test('a row says what it is on, who has it, and what it pays at once', () => {
+		const at = { layout: 0, rot: 0 };
+		const o = { supply: 3, who };
+		const c = { piece: { road: 0 }, feature: road, open: true };
+		expect(choiceRow(c, [c], at, o)).toMatchObject({ title: 'Traveller', where: null, now: 3 });
+		const open = { ...c, feature: { ...road, gaps: 1 } };
+		expect(choiceRow(open, [open], at, o).now).toBe(0);
+		const taken = { ...c, open: false, feature: { ...road, holders: [1, 1] } };
+		expect(choiceRow(taken, [taken], at, o)).toMatchObject({ line: 'Held by Seat 1', now: 0 });
+		expect(choiceRow({ ...c, open: false }, [c], at, { ...o, supply: 0 }).line).toBe(
+			'No followers left'
 		);
-		expect(blockedLine({ ...road, holders: [0] }, 4, 0, who)).toBe(
-			'This road is already held by you.'
-		);
-		expect(blockedLine(road, 0, 0, who)).toBe('You have no followers left to send.');
 	});
 
-	test('names what sending takes at once', () => {
-		const choice = { piece: { road: 0 }, feature: road, open: true };
-		expect(sendLabel(choice, 0)).toBe('Send traveller · +3');
-		expect(sendLabel({ ...choice, feature: { ...road, gaps: 1 } }, 0)).toBe('Send traveller');
+	test('two alike are told apart by the sides they run to', () => {
+		const layout = LAYOUTS.findIndex((l) => l.roads.length > 1);
+		const cs = [0, 1].map((r) => ({ piece: { road: r }, feature: road, open: true }));
+		const where = cs.map((c) => choiceRow(c, cs, { layout, rot: 0 }, { supply: 1, who }).where);
+		expect(where[0]).toBeTruthy();
+		expect(where[0]).not.toBe(where[1]);
+	});
+
+	test('says what it is worth unfinished', () => {
 		expect(featureLine({ ...road, gaps: 2 })).toBe(
-			'Road of 3 tiles, 2 open ends: 3 if it stays unfinished.'
+			'Road of 3 tiles with 2 open ends: 3 if never finished.'
 		);
+		expect(featureLine(road)).toBe('This road is finished: it pays 3 at once.');
 	});
 });
 
@@ -121,46 +124,15 @@ describe('what a placement closes', () => {
 			0,
 			who
 		)!;
-		expect(v.headline).toBe('You score +8');
-		expect(v.gain).toBe(8);
-		expect(v.hint).toBe('Your town of 4 tiles closes: +8. Seat 1 scores 3 for a road of 3 tiles.');
+		expect(v.headline).toBe('You score 8 here');
+		expect(v.hint).toBe('It finishes your town. It finishes a road: Seat 1 scores 3.');
+		expect(gainOf(v, { piece: { road: 0 }, feature: road, open: true })).toBe(11);
 	});
 
 	test('a free feature invites a follower', () => {
 		const v = closingVerdict([{ kind: 'road', tiles: 2, points: 2, seats: [] }], 0, who)!;
-		expect(v.headline).toBe('Closes a road');
+		expect(v.headline).toBe('Finishes a road');
+		expect(v.hint).toContain('send a follower to take 2');
 		expect(v.gain).toBe(0);
-	});
-});
-
-describe('the turn buttons', () => {
-	const picked = { piece: { road: 0 }, feature: road, open: true };
-	const base = { sends: true, drafted: true, gain: 0, picked: null, me: 0 };
-
-	test('nothing to undo before a tile is tried', () => {
-		expect(turnButtons({ ...base, move: 'place', drafted: false })).toEqual({
-			back: null,
-			confirm: null
-		});
-	});
-
-	test('a tried tile can be cancelled, or placed (what it pays, or on to the follower)', () => {
-		expect(turnButtons({ ...base, move: 'place', gain: 4 })).toEqual({
-			back: 'Cancel',
-			confirm: { label: 'Place tile · +4', piece: null }
-		});
-		expect(turnButtons({ ...base, move: 'place', sends: false }).confirm?.label).toBe(
-			'Next: follower'
-		);
-	});
-
-	test('choosing a follower: each back names what it undoes', () => {
-		expect(turnButtons({ ...base, move: 'deploy' })).toEqual({
-			back: 'Move tile',
-			confirm: { label: 'No follower', piece: null }
-		});
-		const t = turnButtons({ ...base, move: 'deploy', picked });
-		expect(t.back).toBe('Pick another');
-		expect(t.confirm?.piece).toEqual({ road: 0 });
 	});
 });

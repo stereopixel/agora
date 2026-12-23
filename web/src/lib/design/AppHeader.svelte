@@ -41,7 +41,13 @@
 					<Logo markOnly class="text-[1.15rem]" />
 				</span>
 			</span>
-			<span class="font-brand text-2xl font-extrabold tracking-tight text-ink" aria-hidden="true">
+			<!-- With coins to show, a phone has no room for the word beside the mark. -->
+			<span
+				class="font-brand text-2xl font-extrabold tracking-tight text-ink {store && account.me
+					? 'max-sm:hidden'
+					: ''}"
+				aria-hidden="true"
+			>
 				agora
 			</span>
 		</a>
@@ -71,7 +77,7 @@
 						<Icon name="users" size={20} />
 					</a>
 				{:else}
-					<a href="/account" class="btn-secondary btn-sm">Sign in</a>
+					<a href="/account" class="btn-secondary btn-sm h-11">Sign in</a>
 				{/if}
 			{/if}
 			<a

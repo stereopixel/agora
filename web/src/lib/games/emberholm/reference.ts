@@ -27,13 +27,13 @@ export type Pic =
 	| 'relic'
 	| 'landfall'
 	| Goal;
-export interface PointItem {
+interface PointItem {
 	name: string;
 	value: string;
 	per: string;
 	pic: Pic;
 }
-export interface BuildItem {
+interface BuildItem {
 	name: string;
 	cost: Counts;
 	note: string;
@@ -41,7 +41,10 @@ export interface BuildItem {
 
 export const STEPS = [
 	['Roll', 'Every hex with the number pays each settlement on it 1 card, each city 2.'],
-	['Trade and build', 'Trade with players and the bank, build, and play one development card.'],
+	[
+		'Trade and build',
+		'What you can pay for is lit in Build: press it to see where it can go. Trade with players or the bank, and play one development card.'
+	],
 	['End turn', 'Play passes to the left. Every offer ends with the turn.']
 ];
 export const ASH_STEPS = [

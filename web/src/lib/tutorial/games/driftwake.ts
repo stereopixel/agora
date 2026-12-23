@@ -1,31 +1,29 @@
 /**
- * Scripted, strictly guided Driftwake tutorial ("Learn Driftwake").
- *
- * A 3-player Crew match (You vs. Ada & Ben) with a 5-Prestige tutorial target teaching every
- * core mechanic on the real Rust/WASM engine:
- * - HUD orientation (Ship Mat, Dispatch, Armory, Rivals)
- * - Secret Objectives (dropping 1 of 3 to keep 2 achievable goals)
- * - Running a Solo Contract (Flare Escape), Hazard Dice, Reactors (+2 Actions) & Shields
- * - Buying Phase: installing a Ship Part (Echo Plate) & hiring Crew (Hob Darrow)
- * - Claiming a met Objective (+1 Prestige)
- * - Negotiating as an Ally (accepting Ada's terms on Ghost Hulk & co-op execution)
- * - Staying at Base (observed on Ben's turn)
- * - Leading a 3-way Negotiation (Stranded Envoy), using Echo Plate + Hob Darrow, and claiming
- *   Grand Fleet to hit 5 Prestige and win!
+ * Driftwake interactive tutorial, "Learn Driftwake": a scripted race to 5 Prestige against Ada
+ * and Ben, on the real engine.
+ * - Turn 1: a contract alone (hazard, Actions, Shields), then the Armory and a claimed objective.
+ * - Turn 2: Ada shares a contract with you. Turn 3: Ben stays at base.
+ * - Turn 4: you share one with both, and your second objective wins it.
+ * Each step names one thing to do and why, and points at it.
  */
-import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
-import type { BotMove, TutorialDef, TutorialGoal, TutorialStep } from '../types.js';
+import type { Action, PrivateView, PublicView, Share } from '#lib/engine/driftwake.js';
+import type { BotMove, StepContext, TutorialDef, TutorialGoal, TutorialStep } from '../types.js';
 
+/** What the learner has in hand at the table (`Planner`). */
 export interface DriftwakeDraft {
 	hasDraft: boolean;
 	draftType: Action['type'] | null;
-	composing: boolean;
-	chooserOpen: boolean;
+	/** The slot or card tapped, whose moves are in the bar. */
 	pickedContract: number | null;
 	pickedArmory: number | null;
 	pickedCrew: number | null;
 	pickedCard: number | null;
+	chooserOpen: boolean;
+	/** The terms put together so far. */
+	shares: Share[] | null;
 }
+
+type Ctx = StepContext<PublicView, PrivateView, DriftwakeDraft>;
 
 const EMPTY_HOW = {
 	req: null,
@@ -177,7 +175,7 @@ const BOT_MOVES: BotMove<Action>[] = [
 const GOALS: TutorialGoal<PublicView>[] = [
 	{
 		id: 'upgrades',
-		label: 'Install a Ship Part & hire Crew',
+		label: 'Buy a part, hire crew',
 		progress: (pub, me) => {
 			const p = pub.players[me];
 			const parts = p?.shipParts.length ?? 0;
@@ -190,7 +188,7 @@ const GOALS: TutorialGoal<PublicView>[] = [
 	},
 	{
 		id: 'objectives',
-		label: 'Claim both secret Objectives',
+		label: 'Claim both objectives',
 		progress: (pub, me) => {
 			const claimed = pub.players[me]?.claimed.length ?? 0;
 			return { done: claimed >= 2, detail: `${claimed}/2` };
@@ -198,7 +196,7 @@ const GOALS: TutorialGoal<PublicView>[] = [
 	},
 	{
 		id: 'prestige',
-		label: 'Reach 5 Prestige to win',
+		label: 'Reach 5 Prestige',
 		progress: (pub, me) => {
 			const pr = pub.players[me]?.prestige ?? 0;
 			return { done: pr >= 5, detail: `${pr}/5` };
@@ -206,255 +204,232 @@ const GOALS: TutorialGoal<PublicView>[] = [
 	}
 ];
 
+/** A card to play: tapped once it waits for the confirm. */
+const card =
+	(face: number) =>
+	({ draft }: Ctx) =>
+		draft?.hasDraft ? 'confirm' : `card-${face}`;
+
 const STEPS: TutorialStep<PublicView, PrivateView, Action, DriftwakeDraft>[] = [
-	// ---- INTRO & HUD ORIENTATION ---------------------------------------------------------------
 	{
 		id: 'welcome',
 		kind: 'explain',
 		title: 'Welcome to Driftwake',
-		badge: 'First to 5 Prestige',
-		body: 'In Driftwake, rival starship captains fly dangerous contracts—alone or by cutting deals with each other—and upgrade their ships along the way. For this quick tutorial, the first captain to 5 Prestige wins (full matches play to 10).',
-		nextLabel: 'Let’s fly'
+		body: 'You captain a starship for hire. Fly contracts, alone or with rivals, and be first to 5 Prestige. A full game goes to 10.',
+		nextLabel: "Let's fly"
 	},
 	{
-		id: 'hud-mat',
+		id: 'hand',
 		kind: 'explain',
-		title: 'Your Ship Mat',
-		target: 'my-mat',
-		body: 'Here is your ship: your 5-card hand, your Prestige and Credits (you start with 2 Cr), your installed Ship Parts, and your secret Objectives.'
+		title: 'Your hand',
+		target: 'my-hand',
+		body: 'These five cards are your crew at work. Everything a card does is written on it.'
 	},
-	{
-		id: 'hud-dispatch',
-		kind: 'explain',
-		title: 'Contracts on the Dispatch',
-		target: 'dispatch',
-		body: 'Each turn the Mission Leader picks a Contract from the Dispatch. Every card shows the symbols required to succeed, how many Hazard Dice it rolls, and the Prestige, Credits, and Bonus cards it pays.'
-	},
-	{
-		id: 'hud-armory',
-		kind: 'explain',
-		title: 'The Armory',
-		target: 'armory',
-		body: 'After running a contract, the Mission Leader can spend Credits in the Armory to install Ship Parts (permanent abilities + new cards for your deck) and hire specialist Crew.'
-	},
-	{
-		id: 'hud-rivals',
-		kind: 'explain',
-		title: 'Your Rivals: Ada & Ben',
-		target: 'rivals',
-		body: 'Ada and Ben are competing for Prestige too—but tough contracts are easier together. You can click any rival’s panel at any time to inspect their ship.'
-	},
-
-	// ---- KEEP OBJECTIVES -----------------------------------------------------------------------
 	{
 		id: 'keep-obj',
 		kind: 'action',
-		title: 'Discard 1 of 3 Objectives',
-		badge: '+1 Prestige each',
+		title: 'Keep two objectives',
 		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'choice-drop-152'),
-		body: 'You’re dealt 3 secret Objectives and keep 2. Tap Turncoat to discard it (keeping Lone Rescuer and Grand Fleet), then confirm.',
+		body: 'Each objective you meet is worth 1 Prestige, and only you can see them. Put Turncoat back.',
 		guard: {
 			allowAction: (a) => a.type === 'keepObjectives' && a.drop === 152,
-			nudge: 'Select Turncoat to discard, then confirm.'
+			nudge: 'Put Turncoat back, then confirm.'
 		},
 		completeWhen: ({ ply }) => ply >= 1
 	},
 	{
 		id: 'keep-wait',
 		kind: 'observe',
-		title: 'Rivals pick their Objectives',
-		body: 'Ada and Ben each discard one Objective. Because you won the opening roll, you are the first Mission Leader!',
+		title: 'Everyone chooses',
+		body: 'Ada and Ben choose theirs. You rolled lowest, so you are the first Mission Leader.',
 		completeWhen: ({ pub }) => pub.phase === 'planning'
 	},
-
-	// ---- TURN 1: SOLO CONTRACT -----------------------------------------------------------------
+	{
+		id: 'contracts',
+		kind: 'explain',
+		title: 'Contracts',
+		target: 'dispatch',
+		body: 'Each one shows the symbols it needs, its yellow hazard dice, and what it pays: Prestige and Credits.'
+	},
 	{
 		id: 't1-solo',
 		kind: 'action',
-		title: 'Fly Flare Escape Solo',
-		target: ({ draft }) =>
-			draft?.hasDraft ? 'confirm' : draft?.chooserOpen ? 'choice-solo' : 'contract-0',
-		body: 'Flare Escape is a Rescue needing 1 Thruster and 2 Shields—and your Lone Rescuer objective rewards finishing a Rescue alone! Tap Flare Escape, choose Go alone, and confirm.',
+		title: 'Take Flare Escape alone',
+		target: ({ draft }) => (draft?.pickedContract === 0 ? 'btn-solo' : 'contract-0'),
+		body: 'It needs 1 Thruster and 2 Shields, all in your hand. Doing it alone also meets your objective. Tap it, then take it alone.',
 		guard: {
 			allowAction: (a) => a.type === 'solo' && a.slot === 0,
-			nudge: 'Tap Flare Escape (top-left contract), pick Go alone, and confirm.'
+			nudge: 'Tap Flare Escape, the first contract, then take it alone.'
 		},
 		completeWhen: ({ ply }) => ply >= 4
 	},
 	{
-		id: 't1-hazard-explain',
+		id: 't1-hazard',
 		kind: 'explain',
-		title: 'Hazard Dice & Actions',
-		badge: '1 Action + Reactors',
-		target: 'contract-now',
-		body: 'Your Hazard Die rolled 1 Hazard—unblocked hazard costs 1 Prestige at the end, but each Shield you play blocks 1 hazard AND counts toward Shield requirements! You start with 1 Action; Reactors cost 1 Action and grant +2 Actions.'
+		title: 'Actions and hazard',
+		target: 'lane-0',
+		body: 'You have 1 Action, and each card costs 1. Your die rolled 1 hazard: leave it unblocked and you lose 1 Prestige.'
 	},
 	{
 		id: 't1-reactor-1',
 		kind: 'action',
-		title: 'Play a Reactor (+2 Actions)',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-0'),
-		body: 'Tap a Reactor in your hand and confirm to boost from 1 Action to 2 Actions.',
+		title: 'Play a Reactor',
+		target: card(0),
+		body: 'It costs 1 Action and gives 2, so you can keep playing.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 0,
-			nudge: 'Play a Reactor from your hand first.'
+			nudge: 'Play a Reactor first.'
 		},
 		completeWhen: ({ ply }) => ply >= 5
 	},
 	{
 		id: 't1-reactor-2',
 		kind: 'action',
-		title: 'Play Your Second Reactor',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-0'),
-		body: 'Play your second Reactor to reach 3 Actions—enough to play your Thruster and both Shields.',
+		title: 'And the other',
+		target: card(0),
+		body: 'That makes 3 Actions: enough for the three cards this contract needs.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 0,
-			nudge: 'Play your second Reactor from your hand.'
+			nudge: 'Play your second Reactor.'
 		},
 		completeWhen: ({ ply }) => ply >= 6
 	},
 	{
 		id: 't1-thruster',
 		kind: 'action',
-		title: 'Play Thruster',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-1'),
-		body: 'Play your Thruster to satisfy Flare Escape’s 1 Thruster requirement.',
+		title: 'Play the Thruster',
+		target: card(1),
+		body: 'The contract fills up as you play what it needs. A Thruster also draws 2 cards.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 1,
-			nudge: 'Play Thruster from your hand.'
+			nudge: 'Play the Thruster.'
 		},
 		completeWhen: ({ ply }) => ply >= 7
 	},
 	{
 		id: 't1-shield-1',
 		kind: 'action',
-		title: 'Play Your First Shield',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-2'),
-		body: 'Play a Shield—it immediately blocks your 1 rolled Hazard AND covers 1 of the 2 required Shields.',
+		title: 'Play a Shield',
+		target: card(2),
+		body: 'It counts for the contract and blocks your hazard too.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 2,
-			nudge: 'Play a Shield from your hand.'
+			nudge: 'Play a Shield.'
 		},
 		completeWhen: ({ ply }) => ply >= 8
 	},
 	{
 		id: 't1-shield-2',
 		kind: 'action',
-		title: 'Play Your Second Shield',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-2'),
-		body: 'Play your second Shield to finish all of Flare Escape’s requirements!',
+		title: 'Play the second Shield',
+		target: card(2),
+		body: 'That is everything Flare Escape needs.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 2,
-			nudge: 'Play your second Shield from your hand.'
+			nudge: 'Play your second Shield.'
 		},
 		completeWhen: ({ ply }) => ply >= 9
 	},
 	{
 		id: 't1-pass',
 		kind: 'action',
-		title: 'Finish the Contract',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-pass'),
-		body: 'Every requirement is met and your hazard is blocked. Click Pass to complete Flare Escape for +1 Prestige and +3 Credits (5 Cr total).',
+		title: 'Finish',
+		target: 'btn-done',
+		body: 'Nothing more to play. Say you are done and collect your pay.',
 		guard: {
 			allowAction: (a) => a.type === 'pass',
-			nudge: 'Click Pass in the prompt bar to complete the contract.'
+			nudge: 'Press Done.'
 		},
 		completeWhen: ({ ply }) => ply >= 10
 	},
-
-	// ---- TURN 1: BUYING PHASE & OBJECTIVE CLAIM ------------------------------------------------
 	{
 		id: 't1-buy-part',
 		kind: 'action',
-		title: 'Install Echo Plate (3 Cr)',
-		badge: 'Ship Part +1 Shield',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'armory-0'),
-		body: 'In the Buying Phase, spend 3 of your 5 Credits on Echo Plate in the Armory. Installing it adds a Shield card to your deck and lets you play your first Shield each contract without an Action!',
+		title: 'Buy a ship part',
+		badge: '3 Credits',
+		target: ({ draft }) => (draft?.pickedArmory === 0 ? 'btn-buyShipPart' : 'armory-0'),
+		body: 'The Mission Leader may shop. Echo Plate makes your first Shield in each contract free. Tap it, then buy it.',
 		guard: {
 			allowAction: (a) => a.type === 'buyShipPart' && a.slot === 0,
-			nudge: 'Tap Echo Plate (first Ship Part in the Armory) and confirm.'
+			nudge: 'Tap Echo Plate, the first part, then buy it.'
 		},
 		completeWhen: ({ ply }) => ply >= 11
 	},
 	{
 		id: 't1-buy-crew',
 		kind: 'action',
-		title: 'Hire Hob Darrow (2 Cr)',
-		badge: 'Specialist Crew',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'crew-104'),
-		body: 'Spend your last 2 Credits to hire Hob Darrow. Crew go into your discard pile and shuffle into your deck—Hob reduces Shield requirements by 1 and gives +1 Action or +1 Card!',
+		title: 'Hire Hob Darrow',
+		badge: '2 Credits',
+		target: ({ draft }) => (draft?.pickedCrew != null ? 'btn-buyCrew' : 'crew-104'),
+		body: 'Crew join your deck and turn up in later hands. Spend your last 2 Credits on Hob.',
 		guard: {
 			allowAction: (a) => a.type === 'buyCrew',
-			nudge: 'Tap Hob Darrow in the Crew row and confirm.'
+			nudge: 'Tap Hob Darrow, then hire them.'
 		},
 		completeWhen: ({ ply }) => ply >= 12
 	},
 	{
 		id: 't1-buy-done',
 		kind: 'action',
-		title: 'Finish Buying',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-done'),
-		body: 'Your Credits are well spent. Click Done buying to check your Objectives.',
+		title: 'Done buying',
+		target: 'btn-done',
+		body: 'Your Credits are spent.',
 		guard: {
 			allowAction: (a) => a.type === 'done',
-			nudge: 'Click Done buying in the prompt bar.'
+			nudge: 'Press Done.'
 		},
 		completeWhen: ({ ply }) => ply >= 13
 	},
 	{
 		id: 't1-claim',
 		kind: 'action',
-		title: 'Claim Lone Rescuer (+1 Prestige)',
-		badge: '2 / 5 Prestige',
-		target: ({ draft }) =>
-			draft?.hasDraft ? 'confirm' : draft?.chooserOpen ? 'choice-claim' : 'btn-claim',
-		body: 'You completed a Rescue alone, fulfilling Lone Rescuer! Claim it now for +1 Prestige (2 Prestige total).',
+		title: 'Claim Lone Rescuer',
+		badge: '+1 Prestige',
+		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'choice-claim'),
+		body: 'You completed a Rescue alone. Claim it now: next turn it would have to be met again.',
 		guard: {
 			allowAction: (a) => a.type === 'claim' && a.cards.length === 1,
-			nudge: 'Claim your Lone Rescuer objective in the prompt bar.'
+			nudge: 'Claim Lone Rescuer.'
 		},
 		completeWhen: ({ ply }) => ply >= 14
 	},
-
-	// ---- TURN 2: NEGOTIATE & CO-OP WITH ADA ----------------------------------------------------
 	{
-		id: 't2-ada-propose',
+		id: 't2-ada',
 		kind: 'observe',
-		title: 'Ada Opens Negotiation',
+		title: 'Ada leads now',
 		target: 'contract-now',
-		body: 'Mission Leader passes clockwise to Ada. She selects Ghost Hulk (3 Reactor, 3 Damage) and proposes a partnership with you…',
+		body: 'She picks a contract too big for one ship and offers you a share.',
 		completeWhen: ({ ply }) => ply >= 16
 	},
 	{
 		id: 't2-accept',
 		kind: 'action',
-		title: 'Accept Ada’s Deal',
-		badge: 'Co-op Split',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-accept'),
-		body: 'Ada offers you 1 Prestige and 2 Credits (with 1 Hazard Die) while she takes 2 Credits and the Bonus card. That’s a great deal—click Accept!',
+		title: "Agree to Ada's terms",
+		target: 'btn-accept',
+		body: 'You get 1 Prestige and 2 Credits, and carry 1 of the 2 dice. The answer is on the terms themselves.',
 		guard: {
 			allowAction: (a) => a.type === 'accept',
-			nudge: 'Click Accept in the prompt bar to join Ada on Ghost Hulk.'
+			nudge: "Press Agree on Ada's terms."
 		},
 		completeWhen: ({ ply }) => ply >= 17
 	},
 	{
 		id: 't2-ada-plays',
 		kind: 'observe',
-		title: 'Ada Starts the Mission',
+		title: 'Ada plays first',
 		target: 'contract-now',
-		body: 'Both Hazard Dice rolled safe! Ada plays 2 Reactors and 1 Damage, then passes the floor to you to finish the remaining 1 Reactor and 2 Damage.',
+		body: 'Both dice came up empty. Ada plays what they can, then it is your turn.',
 		completeWhen: ({ ply }) => ply >= 22
 	},
 	{
 		id: 't2-reactor',
 		kind: 'action',
-		title: 'Play Reactor (+2 Actions)',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-0'),
-		body: 'Now you hold the floor! Play Reactor to satisfy the last Reactor requirement and gain +2 Actions.',
+		title: 'Play your Reactor',
+		target: card(0),
+		body: 'The contract still needs one, and you need the Actions.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 0,
-			nudge: 'Play Reactor from your hand.'
+			nudge: 'Play a Reactor.'
 		},
 		completeWhen: ({ ply }) => ply >= 23
 	},
@@ -462,203 +437,188 @@ const STEPS: TutorialStep<PublicView, PrivateView, Action, DriftwakeDraft>[] = [
 		id: 't2-dmg-1',
 		kind: 'action',
 		title: 'Play Damage 1',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-3'),
-		body: 'Play a Damage 1 card toward the 2 remaining Damage.',
+		target: card(3),
+		body: 'Two Damage to go.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 3,
-			nudge: 'Play Damage 1 from your hand.'
+			nudge: 'Play Damage 1.'
 		},
 		completeWhen: ({ ply }) => ply >= 24
 	},
 	{
 		id: 't2-dmg-2',
 		kind: 'action',
-		title: 'Play Your Second Damage 1',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-3'),
-		body: 'Play your second Damage 1 to complete Ghost Hulk together with Ada!',
+		title: 'And another',
+		target: card(3),
+		body: 'This one finishes the contract.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 3,
-			nudge: 'Play your second Damage 1 from your hand.'
+			nudge: 'Play your other Damage 1.'
 		},
 		completeWhen: ({ ply }) => ply >= 25
 	},
 	{
 		id: 't2-pass',
 		kind: 'action',
-		title: 'Complete Ghost Hulk',
-		badge: '3 / 5 Prestige',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-pass'),
-		body: 'Click Pass to finish the contract and collect your agreed share: +1 Prestige (now 3!) and +2 Credits.',
+		title: 'Collect your share',
+		target: 'btn-done',
+		body: 'Everyone is paid as agreed.',
 		guard: {
 			allowAction: (a) => a.type === 'pass',
-			nudge: 'Click Pass in the prompt bar.'
+			nudge: 'Press Done.'
 		},
 		completeWhen: ({ ply }) => ply >= 26
 	},
 	{
-		id: 't2-ada-wrap',
+		id: 't2-wrap',
 		kind: 'observe',
-		title: 'Ada Claims Her Bonus',
-		body: 'Ada draws her Bonus Crew card and wraps up her turn.',
+		title: 'Ada finishes',
+		body: 'Ada takes a bonus card, a free crew member, and ends the turn.',
 		completeWhen: ({ ply }) => ply >= 29
 	},
-
-	// ---- TURN 3: BEN STAYS AT BASE -------------------------------------------------------------
 	{
-		id: 't3-ben-base',
+		id: 't3-ben',
 		kind: 'observe',
-		title: 'Ben Stays at Base',
-		body: 'On Ben’s turn, he chooses Stay at Base—skipping a contract to refresh his Objectives and browse the Armory. Mission Leader returns to you!',
+		title: 'Ben stays at base',
+		body: 'A captain with no good contract can stay in: new objectives, 1 Credit, then the Armory.',
 		completeWhen: ({ ply }) => ply >= 33
 	},
-
-	// ---- TURN 4: CLOSING STRETCH (GOAL TRACKER ACTIVE!) ----------------------------------------
 	{
 		id: 't4-negotiate',
 		kind: 'action',
 		showGoals: true,
-		title: 'Lead a Grand Fleet on Stranded Envoy',
-		badge: 'Goal: 5 Prestige',
-		target: ({ draft }) =>
-			draft?.hasDraft ? 'confirm' : draft?.chooserOpen ? 'choice-negotiate' : 'contract-2',
-		body: 'You’re at 3 Prestige! Completing Stranded Envoy (2 Shield, 2 Damage) with BOTH Ada and Ben pays +1 Prestige AND triggers your Grand Fleet objective for +1 more—winning 5–0! Tap Stranded Envoy, pick Negotiate, and confirm.',
+		title: 'Lead one with both',
+		target: ({ draft }) => (draft?.pickedContract === 2 ? 'btn-negotiate' : 'contract-2'),
+		body: 'You have 3 of 5. Stranded Envoy pays 1, and flying it with everyone meets Grand Fleet for 1 more. Tap it, then share it.',
 		guard: {
 			allowAction: (a) => a.type === 'negotiate' && a.slot === 2,
-			nudge: 'Tap Stranded Envoy (3rd contract on the top row), pick Negotiate, and confirm.'
+			nudge: 'Tap Stranded Envoy, the third contract, then share it.'
 		},
 		completeWhen: ({ ply }) => ply >= 34
 	},
 	{
 		id: 't4-propose',
 		kind: 'action',
-		title: 'Propose Terms to Both Allies',
-		target: ({ draft }) => (draft?.composing ? 'terms' : 'propose-terms'),
-		body: 'Click Propose terms, check BOTH Ada and Ben, keep 1 Prestige for yourself, and give Ada the 1 Bonus (split the 2 Credits & 2 Dice however you like—e.g. 1 Cr & 1 Die each). Then click Propose!',
+		title: 'Share out the pay',
+		target: ({ draft }) => {
+			const has = (seat: number) => draft?.shares?.find((s) => s.seat === seat);
+			if (!has(1)?.bonus) return 'terms-cell-1-bonus';
+			return has(2) ? 'send-propose' : 'terms-ally-2';
+		},
+		body: 'You keep whatever you do not give away. Give Ada the bonus card, bring Ben along, then propose.',
 		guard: {
 			allowAction: (a) => {
 				if (a.type !== 'propose') return false;
-				const me = a.shares.find((s) => s.seat === 0);
-				const ada = a.shares.find((s) => s.seat === 1);
-				const ben = a.shares.find((s) => s.seat === 2);
-				return !!me && !!ada && !!ben && me.prestige === 1 && ada.bonus === 1;
+				const of = (seat: number) => a.shares.find((s) => s.seat === seat);
+				return of(0)?.prestige === 1 && of(1)?.bonus === 1 && !!of(2);
 			},
-			nudge:
-				'Include both Ada and Ben, keep 1 Prestige for yourself, and give Ada the 1 Bonus, then click Propose.'
+			nudge: 'Give Ada the bonus card, bring Ben along, and keep the Prestige yourself.'
 		},
 		completeWhen: ({ ply }) => ply >= 35
 	},
 	{
-		id: 't4-allies-accept',
+		id: 't4-agree',
 		kind: 'observe',
-		title: 'Ada & Ben Accept!',
+		title: 'They think it over',
 		target: 'contract-now',
-		body: 'Both allies like the deal and accept your terms.',
+		body: 'Everyone named has to agree.',
 		completeWhen: ({ ply }) => ply >= 37
 	},
 	{
 		id: 't4-launch',
 		kind: 'action',
-		title: 'Launch the Mission',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-launch'),
-		body: 'Everyone is on board—click Launch to fly Stranded Envoy!',
+		title: 'Launch',
+		target: 'btn-launch',
+		body: 'Both agreed. You play first.',
 		guard: {
-			allowAction: (a) =>
-				a.type === 'launch' &&
-				a.order.length === 3 &&
-				a.order[0] === 0 &&
-				a.order[1] === 1 &&
-				a.order[2] === 2,
-			nudge: 'Click Launch in the prompt bar.'
+			allowAction: (a) => a.type === 'launch' && a.order[0] === 0 && a.order[1] === 1,
+			nudge: 'Press Launch on your terms.'
 		},
 		completeWhen: ({ ply }) => ply >= 38
 	},
 	{
-		id: 't4-shield-free',
+		id: 't4-shield',
 		kind: 'action',
-		title: 'Free Shield via Echo Plate!',
-		badge: '0 Actions Spent',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'card-2'),
-		body: 'Play a Shield from your hand—because you installed Echo Plate on Turn 1, your first Shield costs 0 Actions!',
+		title: 'A free Shield',
+		target: card(2),
+		body: 'Echo Plate makes the first one cost no Action.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 2,
-			nudge: 'Play a Shield from your hand.'
+			nudge: 'Play a Shield.'
 		},
 		completeWhen: ({ ply }) => ply >= 39
 	},
 	{
-		id: 't4-hob-darrow',
+		id: 't4-hob',
 		kind: 'action',
 		title: 'Play Hob Darrow',
-		badge: 'Crew Ability',
 		target: ({ draft }) =>
 			draft?.hasDraft ? 'confirm' : draft?.chooserOpen ? 'choice-play-alt' : 'card-104',
-		body: 'Now play your hired Crew, Hob Darrow! His ability cuts the Shield requirement by 1—finishing all Shields for Stranded Envoy. Choose +1 Action and confirm.',
+		body: 'Hob lowers the Shields needed by 1. Take the Action with it.',
 		guard: {
 			allowAction: (a) => a.type === 'play' && a.card.face === 104,
-			nudge: 'Tap Hob Darrow in your hand, choose an option, and confirm.'
+			nudge: 'Tap Hob Darrow, then choose +1 Action.'
 		},
 		completeWhen: ({ ply }) => ply >= 40
 	},
 	{
 		id: 't4-pass',
 		kind: 'action',
-		title: 'Pass the Floor to Your Allies',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-pass'),
-		body: 'All Shields are done! Click Pass to hand the floor to Ada and Ben so they can bring the 2 Damage.',
+		title: 'Leave the rest to them',
+		target: 'btn-done',
+		body: 'Ada and Ben each have a Damage card.',
 		guard: {
 			allowAction: (a) => a.type === 'pass',
-			nudge: 'Click Pass in the prompt bar.'
+			nudge: 'Press Done.'
 		},
 		completeWhen: ({ ply }) => ply >= 41
 	},
 	{
-		id: 't4-allies-finish',
+		id: 't4-allies',
 		kind: 'observe',
-		title: 'Ada & Ben Finish the Contract!',
+		title: 'Your allies finish it',
 		target: 'contract-now',
-		body: 'Ada and Ben each play Damage 1 to complete Stranded Envoy! You earn +1 Prestige (now 4/5) and Ada takes her Bonus card.',
+		body: 'Two Damage, and everyone is paid.',
 		completeWhen: ({ ply }) => ply >= 47
 	},
 	{
 		id: 't4-buy-done',
 		kind: 'action',
-		title: 'Proceed to Objectives',
-		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'btn-done'),
-		body: 'Click Done buying to claim your winning Objective!',
+		title: 'Skip the Armory',
+		target: 'btn-done',
+		body: 'You have what you need.',
 		guard: {
 			allowAction: (a) => a.type === 'done',
-			nudge: 'Click Done buying in the prompt bar.'
+			nudge: 'Press Done.'
 		},
 		completeWhen: ({ ply }) => ply >= 48
 	},
 	{
-		id: 't4-claim-win',
+		id: 't4-claim',
 		kind: 'action',
-		title: 'Claim Grand Fleet for Victory!',
-		badge: '5 / 5 Prestige',
-		target: ({ draft }) =>
-			draft?.hasDraft ? 'confirm' : draft?.chooserOpen ? 'choice-claim' : 'btn-claim',
-		body: 'You completed a contract with every other captain as an ally—claim Grand Fleet for your 5th Prestige!',
+		title: 'Claim Grand Fleet',
+		badge: '5 of 5',
+		target: ({ draft }) => (draft?.hasDraft ? 'confirm' : 'choice-claim'),
+		body: 'A contract with every other captain along. That is your fifth Prestige.',
 		guard: {
 			allowAction: (a) => a.type === 'claim' && a.cards.length === 1,
-			nudge: 'Claim Grand Fleet in the prompt bar.'
+			nudge: 'Claim Grand Fleet.'
 		},
 		completeWhen: ({ ply }) => ply >= 49
 	},
 	{
 		id: 't4-finish',
 		kind: 'observe',
-		title: 'Final Scoring',
-		body: 'Checking remaining claims and tallying final Prestige…',
+		title: 'Last claims',
+		body: 'Ada and Ben met none.',
 		completeWhen: ({ pub }) => pub.phase === 'over'
 	},
 	{
 		id: 'outro',
 		kind: 'explain',
-		title: 'Victory — 5 to 0!',
-		badge: 'Match Complete',
+		title: 'You win, 5 to 0',
 		target: 'my-mat',
-		body: 'You reached 5 Prestige first by combining a Solo Rescue, Armory upgrades (Echo Plate & Hob Darrow), two negotiated alliances, and both secret Objectives. In a full match, captains race to 10 Prestige—good luck out in the drift!',
+		body: 'One contract alone, two shared, a ship part, a crew member and two objectives. In a full game you race to 10.',
 		nextLabel: 'Finish'
 	}
 ];
@@ -668,22 +628,21 @@ export const driftwakeTutorial: TutorialDef<PublicView, PrivateView, Action, Dri
 	game: 'driftwake',
 	title: 'Learn Driftwake',
 	summary:
-		'Fly a solo contract, block hazard dice, install ship parts, hire crew, negotiate co-op deals, and claim secret objectives to win.',
+		'Fly a contract alone and two with rivals, fit out your ship, and claim both objectives to win.',
 	duration: '6 min',
 	seats: 3,
 	humanSeat: 0,
 	botNames: ['Ada', 'Ben'],
-	dock: { coach: 'bottom-right', goals: 'mid-right' },
 	config: { noBigContracts: false, winPrestige: 5 },
 	script: { shuffles: SHUFFLES, randoms: RANDOMS },
 	botMoves: BOT_MOVES,
 	steps: STEPS,
 	goals: GOALS,
 	learned: [
-		'Reactors grant +2 Actions so you can chain multiple cards in one contract.',
-		'Shields both block rolled Hazard Dice (preventing Prestige loss) and meet Shield requirements.',
-		'Install Ship Parts and hire Crew in the Armory to grow your deck and unlock abilities.',
-		'Negotiate fair splits of Prestige, Credits, Bonus cards, and Hazard Dice on tough co-op contracts.',
-		'Fulfill secret Objectives for bonus Prestige—first captain to 10 Prestige in a full match wins!'
+		'A card costs 1 Action. A Reactor gives 2.',
+		'Shields count for the contract and block hazard, which costs 1 Prestige each.',
+		'Ship parts work every contract; crew join your deck.',
+		'Terms share out all the pay and all the dice, and everyone named must agree.',
+		'Claim an objective the turn you meet it.'
 	]
 };

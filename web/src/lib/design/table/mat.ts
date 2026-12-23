@@ -2,7 +2,6 @@
  * What a player's mat shows, the same shape for you and for everyone else, so "theirs" reads like
  * "yours". Each game builds one per seat from its public view (`games/<g>/mat.ts`).
  */
-import type { Change } from './ChangePip.svelte';
 import type { IconName } from '../Icon.svelte';
 
 /** A small drawing for a stat: an SVG path in its own view box (a settlement, a road). */
@@ -26,8 +25,6 @@ export interface MatStat {
 	icon?: IconName;
 	/** What it means and why it matters, shown when it's asked about (else `label`). */
 	explain?: string;
-	/** It just changed: for a moment the change takes the value's place (`Swap`). */
-	change?: Change | null;
 }
 
 /** A face-down pile in someone's hand: drawn as a fan of backs. */
@@ -53,8 +50,6 @@ export interface MatPoints {
 }
 
 export interface Mat {
-	/** The score just changed (your money): for a moment the change takes its place. */
-	change?: Change | null;
 	seat: number;
 	/** Points, or what stands for them where the score is secret ("+12k"). */
 	score: number | string;

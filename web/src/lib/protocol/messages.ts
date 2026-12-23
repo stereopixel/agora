@@ -7,7 +7,7 @@ import { cleanProfile, type PublicProfile } from '#lib/profile/clean.js';
 import { isBase64, toHex } from './bytes.js';
 
 /** Matches agora_protocol::PROTOCOL_VERSION (a test checks it against every game module). */
-export const PROTOCOL_VERSION = 12;
+export const PROTOCOL_VERSION = 14;
 
 /** Prefix of every PeerJS id we register: peers on another protocol version never meet. */
 export const PEER_PREFIX = `agora-v${PROTOCOL_VERSION}-`;
@@ -98,10 +98,22 @@ export type ToHost =
 	| { t: 'peek' }
 	/** Update this seated player's display name before the game starts. */
 	| { t: 'rename'; name: string }
+	/** Gives the seat up before the game starts (a link that just closes may be a reload). */
+	| { t: 'leave' }
 	| { t: 'submit'; msgs: string[] }
 	| { t: 'sync'; have: number }
-	/** Entries the player holds beyond the host's log (after a host change). */
-	| { t: 'tail'; from: number; msgs: string[] }
+	/**
+	 * Entries the player holds beyond the host's log (after a host change); `cp` is the signed
+	 * checkpoint of the host they came from, if the log ends on one.
+	 */
+	| { t: 'tail'; from: number; msgs: string[]; cp?: Checkpoint }
+	/**
+	 * After a welcome to a started game: this seat takes no more proposals from earlier epochs, its
+	 * log has `len` entries, and `pending` is the last proposal it stored.
+	 */
+	| { t: 'ready'; len: number; pending: Proposal | null }
+	/** The proposal at `from` is stored. */
+	| { t: 'ack'; from: number }
 	| { t: 'ping' };
 
 export type ToPeer =
@@ -123,6 +135,10 @@ export type ToPeer =
 	/** Live lobby update when the host changes game, seats, or config before the game starts. */
 	| { t: 'room'; room: RoomInfo; engine: string; seat?: number }
 	| { t: 'roster'; players: PlayerInfo[]; started: boolean }
+	/** Entries the host wants to log next: store them and say so (`ack`), but don't apply them. */
+	| { t: 'propose'; from: number; msgs: string[] }
+	/** More than half stored the proposal at `from`: its `count` entries are in the log now. */
+	| { t: 'commit'; from: number; count: number; cp?: Checkpoint }
 	/** Log entries; `cp` is the host's signed checkpoint for the log up to the last of them. */
 	| { t: 'log'; from: number; msgs: string[]; cp?: Checkpoint }
 	| { t: 'refuse'; reason: string; code?: RefuseCode }
@@ -173,6 +189,32 @@ export function checkpointOk(cp: unknown): cp is Checkpoint {
 		c.digest.length === 64 &&
 		c.sig.length <= 100 &&
 		isBase64(c.sig)
+	);
+}
+
+/** Entries a host proposed as the log's next ones, from index `from` on. */
+export interface Proposal {
+	epoch: number;
+	from: number;
+	/** Signed messages, base64. */
+	msgs: string[];
+}
+
+/** Most entries in one proposal. */
+export const MAX_PROPOSED = 64;
+
+/** True if `p` has the shape of a proposal. */
+export function proposalOk(p: unknown): p is Proposal {
+	const c = p as Proposal | null;
+	return (
+		typeof c === 'object' &&
+		c !== null &&
+		Number.isInteger(c.epoch) &&
+		c.epoch >= 0 &&
+		Number.isInteger(c.from) &&
+		c.from >= 0 &&
+		entriesOk(c.msgs, MAX_PROPOSED) &&
+		c.msgs.length > 0
 	);
 }
 

@@ -31,9 +31,21 @@ describe.each(sets)('marchwall art set %s', (art) => {
 		}
 	});
 
-	test('followers exist in all eight seat colours', () => {
-		for (let seat = 0; seat < 8; seat++) {
-			expect(has(followerHref(root, seat)), followerHref(root, seat)).toBe(true);
-		}
+	test('every figure exists in all eight seat colours', () => {
+		for (const job of ['road', 'field', 'priory', 'town'] as const)
+			for (let seat = 0; seat < 8; seat++) {
+				const f = followerHref(root, seat, job);
+				expect(has(f), f).toBe(true);
+			}
 	});
+});
+
+test('every set shows a figure per job, from this site or the bucket', () => {
+	const figures = (root: string) =>
+		(['road', 'field', 'priory', 'town'] as const).map(
+			(job) => followerHref(root, 1, job).match(/followers\/(\w+)\./)![1]
+		);
+	const posed = ['follower', 'farmer', 'monk', 'knight'];
+	expect(figures('/art/marchwall/storybook')).toEqual(posed);
+	expect(figures('https://art.example/marchwall/steampunk/f089897c92')).toEqual(posed);
 });

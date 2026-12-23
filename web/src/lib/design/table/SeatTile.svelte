@@ -2,22 +2,23 @@
 	Another player in the opponents region of `TableFrame`. One row says who they are and what
 	they're doing (under the name, a line kept even when empty), a badge for offers between you,
 	their stats by the name (keep them few: what the board and their hand already show is noise),
-	and their score under it; what just changed (`pulse`) takes the stats' place for a moment, so
-	nothing grows. On wide cards `actions` end the first row and what they have face up
-	(`contents`) is a second row under a rule. `compact` is
-	the phone grid's cell: one row, the figures under the name (no status: the turn ring and the
-	bar say who the table waits on), `actions` at its end, as tall as the card.
+	and their score under it. What just changed is the story's to tell (its tags and receipts go over
+	the card). On wide cards `actions` end the first row and what they have face up (`contents`) is a
+	second row under a rule. `compact` is the phone grid's cell: one row, the figures under the name
+	(no status: the turn ring and the bar say who the table waits on), `actions` at its end, as tall
+	as the card.
 
 	The whole card is one button (`onclick`, said in `action`: "Show Ada's lots on the board"); the
 	portrait opens their profile (not on a compact card: too small a target), and `actions` (an
 	Offer button) sit above it.
 -->
 <script lang="ts">
+	import { litStyle, seatVar } from './seats.js';
+	import YourColour from './YourColour.svelte';
 	import type { Snippet } from 'svelte';
 	import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 	import PlayerCard from '../PlayerCard.svelte';
 	import SeatChip from '../SeatChip.svelte';
-	import Delta, { type DeltaPulse } from './Delta.svelte';
 	import Stat from './Stat.svelte';
 	import type { Mat } from './mat.js';
 
@@ -36,7 +37,6 @@
 		notes?: number;
 		/** The thing `notes` counts ("offer"). */
 		noteLabel?: readonly [string, string];
-		pulse?: DeltaPulse | null;
 		/** Their pieces are highlighted on the board. */
 		showing?: boolean;
 		compact?: boolean;
@@ -56,9 +56,17 @@
 		profile?: PublicProfile | null;
 		/** You: "your profile". */
 		you?: boolean;
+		/** The score is points (a race to a goal), not income: in ink, and larger. */
+		points?: boolean;
 		tut?: string;
+		/**
+		 * A word from this player for a moment, on a tag over the card's edge in their colour (Quayside:
+		 * "No thanks" when they turn your offer down). Takes no room, so it moves nothing.
+		 */
+		say?: string | null;
 	}
 	let {
+		say = null,
 		mat,
 		name,
 		avatar = null,
@@ -69,7 +77,6 @@
 		over = false,
 		notes = 0,
 		noteLabel = ['offer', 'offers'],
-		pulse = null,
 		showing = false,
 		compact = false,
 		onclick,
@@ -79,25 +86,18 @@
 		actionsWidth,
 		profile = null,
 		you = false,
+		points = false,
 		tut
 	}: Props = $props();
 	let cardOpen = $state(false);
 	const live = $derived(turn && !over);
-	const hushStyle = $derived(
-		pulse ? `--delay: ${pulse.delay ?? 0}ms; --hold: ${pulse.hold ?? 2200}ms` : undefined
-	);
 </script>
 
 {#snippet figures()}
-	<span class="line" aria-hidden="true">
-		{#key pulse?.id}
-			<span class="stats" class:hush={!!pulse?.parts?.length} style={hushStyle}>
-				{#each mat.stats as s (s.id)}<Stat stat={s} seat={mat.seat} />{/each}
-			</span>
-		{/key}
-		<Delta {pulse} max={1} class="justify-self-end" />
+	<span class="stats" aria-hidden="true">
+		{#each mat.stats as s (s.id)}<Stat stat={s} seat={mat.seat} />{/each}
 	</span>
-	<span class="score" aria-hidden="true">{mat.score}</span>
+	<span class="score" data-stat="score" aria-hidden="true">{mat.score}</span>
 {/snippet}
 
 <section
@@ -105,12 +105,16 @@
 	class:live
 	class:showing
 	class:compact
-	style="--c: var(--seat-{mat.seat % 8})"
+	class:points
+	style="--c: {seatVar(mat.seat)}"
 	data-mat-seat={mat.seat}
 	aria-label="{name}: {mat.score} {mat.scoreLabel ?? ''}{status ? `, ${status}` : ''}{notes
 		? `, ${notes} ${noteLabel[notes === 1 ? 0 : 1]}`
 		: ''}"
 >
+	{#if say}<span class="say spot-tag" style={litStyle(mat.seat)} role="status">
+			{say}
+		</span>{/if}
 	<!-- the whole card is the button; the portrait and the actions sit above it -->
 	<button class="cover" data-tut={tut} aria-pressed={showing} aria-label={action} {onclick}
 	></button>
@@ -121,6 +125,7 @@
 			<span class="who">
 				<span class="name-line">
 					<span class="name">{name}</span>
+					{#if you}<YourColour seat={mat.seat} />{/if}
 					{#if notes}<span class="note">{notes} {noteLabel[notes === 1 ? 0 : 1]}</span>{/if}
 				</span>
 				<span class="figures">{@render figures()}</span>
@@ -147,18 +152,16 @@
 			<span class="who">
 				<span class="name-line">
 					<span class="name">{name}</span>
-					<span class="line" aria-hidden="true">
-						{#key pulse?.id}
-							<span class="stats" class:hush={!!pulse?.parts?.length} style={hushStyle}>
-								{#each mat.stats as s (s.id)}<Stat stat={s} seat={mat.seat} />{/each}
-							</span>
-						{/key}
-						<Delta {pulse} max={2} />
+					{#if you}<YourColour seat={mat.seat} />{/if}
+					<span class="stats" aria-hidden="true">
+						{#each mat.stats as s (s.id)}<Stat stat={s} seat={mat.seat} />{/each}
 					</span>
-					{#if notes}<span class="note">{notes} {noteLabel[notes === 1 ? 0 : 1]}</span>{/if}
+					{#if notes}<span class="note">
+							{notes}<span class="note-word">&nbsp;{noteLabel[notes === 1 ? 0 : 1]}</span>
+						</span>{/if}
 				</span>
 				<span class="sub">
-					<span class="score" aria-hidden="true">
+					<span class="score" data-stat="score" aria-hidden="true">
 						{mat.score}{#if mat.scoreLabel}<small>{mat.scoreLabel}</small>{/if}
 					</span>
 					<span class="status">{status ?? ''}</span>
@@ -180,6 +183,31 @@
 {/if}
 
 <style>
+	.say {
+		position: absolute;
+		z-index: 3;
+		top: -0.65rem;
+		right: 6rem;
+		padding: 0.15rem 0.5rem;
+		font-size: 0.8125rem;
+		transform: rotate(-3deg);
+		pointer-events: none;
+		animation: say-in 0.3s var(--ease-out, ease-out) both;
+	}
+	@keyframes say-in {
+		from {
+			opacity: 0;
+			transform: rotate(-3deg) translateY(0.4rem) scale(0.8);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.say {
+			animation: none;
+		}
+	}
+	.compact .say {
+		right: 3.25rem;
+	}
 	.seat-tile {
 		position: relative;
 		display: flex;
@@ -189,7 +217,7 @@
 		min-width: 0;
 		flex-direction: column;
 		gap: 0.3rem;
-		border-radius: 0.75rem;
+		border-radius: var(--ui-radius-panel);
 		border: 1px solid var(--line);
 		background: var(--surface);
 		padding: 0.4rem 0.55rem 0.45rem 0.6rem;
@@ -269,8 +297,10 @@
 		flex-direction: column;
 		line-height: 1.15;
 	}
+	/* fixed line heights: a badge beside the name with a note under it is no taller than neither */
 	.name-line {
 		display: flex;
+		height: 1.1rem;
 		min-width: 0;
 		align-items: center;
 		gap: 0.3rem;
@@ -306,8 +336,37 @@
 	}
 	/* a narrow card keeps the name: "+130k", not "+130k a year" */
 	@container (max-width: 15.5rem) {
-		.score small {
+		.score small,
+		.note-word {
 			display: none;
+		}
+	}
+	/* a narrow card with many figures gives them a row of their own under the name and score */
+	@container (max-width: 15.5rem) {
+		.points:not(.compact) .who {
+			flex-flow: row wrap;
+			align-items: center;
+			column-gap: 0.4rem;
+		}
+		.points:not(.compact) :is(.name-line, .sub) {
+			display: contents;
+		}
+		.points:not(.compact) .name {
+			max-width: 65%;
+		}
+		.points:not(.compact) .status {
+			order: 1;
+			min-height: 0;
+		}
+		.points:not(.compact) .sub .score {
+			order: 2;
+			line-height: 1.1rem;
+		}
+		.points:not(.compact) .stats {
+			order: 3;
+			height: 1.25rem;
+			flex: 0 0 100%;
+			gap: 0.45rem;
 		}
 	}
 	.score small {
@@ -316,18 +375,9 @@
 		font-weight: 500;
 		color: var(--ink-soft);
 	}
-	/* the stats and what just changed share one cell: one shows at a time */
-	.line {
-		display: grid;
-		flex: none;
-	}
-	.line > :global(*) {
-		grid-area: 1 / 1;
-		min-width: 0;
-	}
 	.stats {
 		display: flex;
-		min-width: 0;
+		flex: none;
 		align-items: center;
 		gap: 0.6rem;
 		font-size: 0.78rem;
@@ -354,6 +404,9 @@
 		letter-spacing: 0.04em;
 		color: var(--ink-soft);
 	}
+	.seat-tile:not(.compact) .sub {
+		height: 1.25rem;
+	}
 	.sub {
 		display: flex;
 		min-width: 0;
@@ -367,6 +420,16 @@
 	.sub .score small {
 		color: var(--good);
 		font-weight: 600;
+	}
+	.points .sub .score {
+		color: var(--ink);
+		font-size: 1rem;
+	}
+	.points .sub .score small {
+		color: var(--ink-soft);
+	}
+	.points .figures .score {
+		order: -1;
 	}
 	.sub .status {
 		min-width: 0;
@@ -395,24 +458,5 @@
 		display: block;
 		min-width: 0;
 		flex: 1;
-	}
-	.hush {
-		animation: hush var(--hold) linear var(--delay) both;
-	}
-	@keyframes hush {
-		0%,
-		100% {
-			opacity: 1;
-		}
-		3%,
-		94% {
-			opacity: 0;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.hush {
-			animation: none;
-			visibility: hidden;
-		}
 	}
 </style>

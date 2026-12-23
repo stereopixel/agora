@@ -410,3 +410,6 @@ Cards added (D9.2) in brackets: R Reactor, T Thruster, S Shield, D1/D2/D3 Damage
   before or after still block the hazard of the other dice.
 - **D14.11 Rulings** from the publisher's answers to players are part of these rules where they
   settle a question (D7.7.1, D7.10.x, D8.2, D10.3–D10.5).
+- **D14.12 How the game went.** Once it is over the table shows each seat's Prestige as every turn
+  ended, and where it came from: contracts, objectives, and what unblocked hazard took. All of it
+  was public as it happened; no rule reads it.

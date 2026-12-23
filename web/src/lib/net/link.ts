@@ -114,7 +114,11 @@ class MemoryLink implements Link {
 	onMessage: (msg: unknown) => void = () => {};
 	onClose: (reason: string) => void = () => {};
 
-	constructor(private net: MemoryNetwork) {}
+	constructor(
+		private net: MemoryNetwork,
+		/** The browser this end is in ({@link MemoryNetwork.as}). */
+		private who = ''
+	) {}
 
 	private joiner = new Joiner();
 
@@ -128,7 +132,7 @@ class MemoryLink implements Link {
 			if (utf8.encode(json).length >= MAX_FRAME_BYTES)
 				throw new Error(`a ${json.length}-character frame is too big for a data channel`);
 			const copy = JSON.parse(json) as unknown;
-			this.net.schedule(() => {
+			this.net.carry(this.who, to?.who ?? '', () => {
 				if (!to?.open) return;
 				const m = to.joiner.take(copy);
 				if (m !== undefined) to.onMessage(m);
@@ -142,22 +146,69 @@ class MemoryLink implements Link {
 		this.net.schedule(() => this.onClose(reason));
 		const o = this.other;
 		if (o?.open) {
-			o.open = false;
-			this.net.schedule(() => o.onClose('the other side closed the link'));
+			this.net.carry(this.who, o.who, () => {
+				if (!o.open) return;
+				o.open = false;
+				o.onClose('the other side closed the link');
+			});
 		}
 	}
 }
 
-/** A whole network in one process, with ways to cut peers off. */
+/**
+ * A whole network in one process, with ways to cut peers off. To split it, give each browser its
+ * own view ({@link as}); between sides nothing arrives until {@link heal}, as on a real network:
+ * links stay open and silent, and what was sent meanwhile comes late.
+ */
 export class MemoryNetwork implements Network {
 	private listeners = new Map<string, Listener>();
 	private links = new Map<string, Set<MemoryLink>>();
+
+	private sides: string[][] = [];
+	private stalled: { from: string; to: string; fn: () => void }[] = [];
+	private owners = new Map<Listener, string>();
 
 	schedule(fn: () => void) {
 		setTimeout(fn, 0);
 	}
 
-	async listen(id: string): Promise<Listener> {
+	/** This network as the browser `who` sees it. */
+	as(who: string): Network {
+		return {
+			listen: (id) => this.listen(id, who),
+			connect: (id, ms) => this.connect(id, ms, who)
+		};
+	}
+
+	/** Cuts the browsers into groups that can't reach each other (all still reach signaling). */
+	split(...sides: string[][]) {
+		this.sides = sides;
+		this.release();
+	}
+
+	/** Everyone reaches everyone again; what was held up arrives, in order. */
+	heal() {
+		this.split();
+	}
+
+	private apart(a: string, b: string): boolean {
+		const side = (w: string) => this.sides.findIndex((s) => s.includes(w));
+		return a !== b && side(a) !== side(b);
+	}
+
+	/** Runs `fn` when something sent from `from` reaches `to`. */
+	carry(from: string, to: string, fn: () => void) {
+		if (this.apart(from, to)) this.stalled.push({ from, to, fn });
+		else this.schedule(fn);
+	}
+
+	private release() {
+		const held = this.stalled;
+		this.stalled = [];
+		for (const h of held) this.carry(h.from, h.to, h.fn);
+	}
+
+	async listen(id: string, who = ''): Promise<Listener> {
 		await Promise.resolve();
 		if (this.listeners.has(id)) throw new NetError('taken', `${id} is taken`);
 		const listener: Listener = {
@@ -170,15 +221,21 @@ export class MemoryNetwork implements Network {
 			}
 		};
 		this.listeners.set(id, listener);
+		this.owners.set(listener, who);
 		return listener;
 	}
 
-	async connect(id: string): Promise<Link> {
+	async connect(id: string, _timeoutMs?: number, who = ''): Promise<Link> {
 		await Promise.resolve();
 		const listener = this.listeners.get(id);
 		if (!listener) throw new NetError('unavailable', `nobody is at ${id}`);
-		const a = new MemoryLink(this);
-		const b = new MemoryLink(this);
+		const owner = this.owners.get(listener) ?? '';
+		if (this.apart(who, owner)) {
+			await new Promise((r) => setTimeout(r, 100));
+			throw new NetError('timeout', `no route to ${id}`);
+		}
+		const a = new MemoryLink(this, who);
+		const b = new MemoryLink(this, owner);
 		a.other = b;
 		b.other = a;
 		const set = this.links.get(id) ?? new Set();

@@ -28,10 +28,8 @@
 		onread?: (card: T) => void;
 		/** For selection (passing): `aria-pressed` on every card. */
 		toggles?: boolean;
-		/** Cards side by side, three to a row, nothing overlapped: for cards with text, in a column. */
-		rows?: boolean;
-		/** The widest a card gets, in px. */
-		most?: number;
+		/** The narrowest a card gets, in px: a full hand overlaps more rather than shrink past it. */
+		least?: number;
 		/** Cards that fit the row side by side do, as big as the row allows, instead of a tight fan. */
 		roomy?: boolean;
 		class?: string;
@@ -48,8 +46,7 @@
 		tip,
 		onread,
 		toggles = false,
-		rows = false,
-		most = 104,
+		least = 58,
 		roomy = false,
 		class: klass = ''
 	}: Props = $props();
@@ -58,14 +55,14 @@
 	const n = $derived(cards.length);
 	/** Degrees between neighbours: wide for a few cards, tight for many. */
 	const spread = $derived(n <= 1 ? 0 : Math.min(5, 24 / (n - 1)));
+	/** The widest a card gets, in px. */
+	const MOST = 104;
 	/** Card width and how far apart cards sit, from the room there is: never more than 62% apart. */
 	let room = $state(360);
 	/** The widest a card can be with all of them side by side (4px apart). */
 	const apart = $derived(Math.floor((room - 24) / Math.max(n, 1)) - 4);
 	const width = $derived(
-		rows
-			? Math.max(58, Math.min(112, Math.floor((room - 32) / 3)))
-			: Math.max(58, Math.min(most, roomy ? Math.max(room * 0.13, apart) : room * 0.13))
+		Math.max(least, Math.min(MOST, roomy ? Math.max(room * 0.13, apart) : room * 0.13))
 	);
 	const step = $derived(
 		n <= 1
@@ -93,7 +90,6 @@
 	class="hand flex w-full justify-center {klass}"
 	role="toolbar"
 	aria-label="Your hand"
-	class:rows
 	bind:clientWidth={room}
 	onkeydown={arrows}
 	tabindex="-1"
@@ -108,9 +104,7 @@
 			class:sel
 			class:ok={ok && active}
 			class:dim={active && !ok && !sel}
-			style={rows
-				? ''
-				: `--r: ${off * spread}deg; --y: ${off ** 2 * spread * 0.25}px; z-index: ${i}`}
+			style="--r: {off * spread}deg; --y: {off ** 2 * spread * 0.25}px; z-index: {i}"
 			disabled={!ok && !onread}
 			aria-pressed={toggles ? sel : undefined}
 			aria-label={label(c)}
@@ -128,24 +122,7 @@
 	.hand {
 		min-height: calc(var(--w) * 1.4);
 	}
-	.hand.rows {
-		flex-wrap: wrap;
-		gap: 0.4rem;
-	}
-	.rows .slot {
-		--r: 0deg;
-		--y: 0px;
-	}
-	.rows .slot + .slot {
-		margin-left: 0;
-	}
-	/* lifting in a grid stays within the row's gap */
-	.rows .slot.sel .lift {
-		transform: translateY(-0.3rem);
-	}
-	.rows .slot.dim .lift {
-		transform: none;
-	}
+
 	.slot {
 		width: var(--w);
 		transform: rotate(var(--r)) translateY(var(--y));

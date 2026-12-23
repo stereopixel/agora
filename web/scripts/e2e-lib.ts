@@ -39,7 +39,17 @@ export function startPeer(port: number) {
 export async function startWeb(port: number, env: { peer: number; api?: number }) {
 	const web = spawn(
 		'bunx',
-		['vite', 'preview', '--port', String(port), '--strictPort', '--host', '127.0.0.1'],
+		[
+			'vite',
+			'preview',
+			'--port',
+			String(port),
+			'--strictPort',
+			'--host',
+			'127.0.0.1',
+			// side-by-side runs (`E2E_SLOT`) each serve the same finished build, which none of them writes
+			...(process.env.E2E_SLOT ? ['--bypass-lock'] : [])
+		],
 		{
 			env: {
 				...process.env,

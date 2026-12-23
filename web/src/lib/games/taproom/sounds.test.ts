@@ -1,59 +1,29 @@
-import { describe, expect, test } from 'bun:test';
-import { cuesFor, type Heard } from './sounds.js';
+import { expect, test } from 'bun:test';
+import views from '#lib/design/taproom-views.json';
+import type { PublicView } from '#lib/engine/taproom.js';
+import { smallCues } from './sounds.js';
 
-const player = () => ({
-	upgraded: Array(9).fill(false) as boolean[],
-	storedThalers: 0,
-	storedBeer: 0,
-	monastery: 0,
-	counterGuests: 1,
-	tables: [],
-	tableCapacity: 3,
-	drawn: [0, 0, 0, 0, 0] as [number, number, number, number, number],
-	draw: 'done' as const,
-	dice: [{ id: 0, value: 3, white: true, at: null }],
-	dishCap: 0,
-	used: [],
-	thalers: 0,
-	beer: 0,
-	bought: [false, false, false, false, false],
-	recruited: false,
-	denied: 0,
-	deck: 6,
-	discard: 0,
-	score: null
+const plan = views.plan.public as unknown as PublicView;
+const copy = (v: PublicView) => structuredClone(v);
+
+test('a die set down and taken back sound different', () => {
+	const now = copy(plan);
+	const die = now.players[0].dice.find((d) => !d.at)!;
+	die.at = { type: 'cashbox' };
+	const down = smallCues(plan, now, 0);
+	expect(down.map((c) => c.id)).toEqual(['taproom.place']);
+	expect(smallCues(now, plan, 0)[0].rate).toBeLessThan(down[0].rate!);
 });
 
-const heard = (over: Partial<Heard> = {}): Heard => ({
-	turn: 1,
-	phase: 'serve',
-	serving: 0,
-	players: [player(), player()],
-	outcome: null,
-	...over
-});
-
-describe('taproom sounds', () => {
-	test('first view is silent', () => {
-		expect(cuesFor(null, heard(), 0)).toEqual([]);
-	});
-
-	test('outcome plays win or lose', () => {
-		const a = heard();
-		const b = heard({
-			outcome: [
-				{ seat: 0, rank: 1, score: 62 },
-				{ seat: 1, rank: 2, score: 48 }
-			]
-		});
-		expect(cuesFor(a, b, 0)).toEqual([{ id: 'ui.win' }]);
-		expect(cuesFor(a, b, 1)).toEqual([{ id: 'ui.lose' }]);
-	});
-
-	test('die placement and coin earnings produce cues', () => {
-		const a = heard({ phase: 'plan' });
-		const b = heard({ phase: 'plan' });
-		b.players[0].dice[0].at = { type: 'cashbox' };
-		expect(cuesFor(a, b, 0).map((c) => c.id)).toEqual(['piece.place']);
-	});
+test('others placing dice is silent; everyone taking from a coaster is heard, others quieter', () => {
+	const now = copy(plan);
+	now.players[1].dice.forEach((d) => (d.at = d.at ? null : { type: 'monk' }));
+	expect(smallCues(plan, now, 0)).toEqual([]);
+	const draft = views.draft.public as unknown as PublicView;
+	const next = copy(draft);
+	for (const s of [0, 1])
+		next.players[s].dice.push({ id: 90 + s, value: 3, white: true, at: null });
+	const cues = smallCues(draft, next, 0);
+	expect(cues.map((c) => c.id)).toEqual(['taproom.pick', 'taproom.pick']);
+	expect(cues[1].gain).toBeLessThan(cues[0].gain!);
 });

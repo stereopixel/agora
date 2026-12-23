@@ -3,6 +3,7 @@
 use crate::cards::{self, Kind};
 use crate::{Driftwake, Event, Mode, Phase, Prompt, Proposal, Run, Share, Shown, Zone, run};
 use agora_core::{CardRef, Seat, SeatKnowledge, Standings};
+use crate::tally::Tally;
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -115,6 +116,8 @@ pub struct PublicView {
     /// Solo: the final score (D13.5).
     pub score: Option<i64>,
     pub revoked: Option<Seat>,
+    /// How the game went, once it is over (D14.12).
+    pub tally: Option<Tally>,
 }
 
 fn shown(g: &Driftwake, cards: &[CardRef]) -> Vec<Shown> {
@@ -278,6 +281,7 @@ pub fn public(g: &Driftwake) -> PublicView {
         outcome: g.outcome.as_ref().map(|o| o.standings.clone()),
         score: g.outcome.as_ref().and_then(|o| o.score),
         revoked: g.revoked,
+        tally: g.outcome.as_ref().map(|_| g.tally.clone()),
     }
 }
 

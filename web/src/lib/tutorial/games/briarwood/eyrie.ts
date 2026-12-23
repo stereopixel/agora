@@ -8,7 +8,6 @@
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 import type { BotMove, TutorialDef } from '../../types.js';
 import {
-	BRIARWOOD_DOCK,
 	buildQuestDeck,
 	buildRuinDeck,
 	buildSharedDeck,
@@ -17,7 +16,8 @@ import {
 	handCard,
 	type BWCtx,
 	type BWStep,
-	type BriarwoodDraft
+	type BriarwoodDraft,
+	moveTarget
 } from './common.js';
 
 const DECK = buildSharedDeck(
@@ -67,8 +67,8 @@ const STEPS: BWStep[] = [
 	{
 		id: 'hud-you',
 		kind: 'explain',
-		title: 'Your mat & Edict',
-		body: 'Your left column holds your score, hand, actions, and your four-column Edict (Recruit, Move, Battle, Build). Ada (Marquise) sits on the right.',
+		title: 'Your side & Edict',
+		body: 'Your points, your cards and, once you are the Eyrie, your four-column Edict: Recruit, Move, Battle, Build. Ada plays the Marquise.',
 		target: 'seat:0'
 	},
 	{
@@ -154,15 +154,12 @@ const STEPS: BWStep[] = [
 		id: 't1-move',
 		kind: 'action',
 		title: 'Resolve Move (Column 2)',
-		body: 'Your Move Steward moves warriors out of any glade you rule. Tap Glade 12 → Mouse Glade 10, set 3 warriors (or move 3), and confirm.',
-		target: (ctx: BWCtx) => {
-			if (ctx.draft?.draft?.type === 'edictMove') return 'prompt-confirm';
-			return ctx.draft?.from === 11 ? 'glade:9' : 'glade:11';
-		},
+		body: 'Your Move Steward moves warriors out of any glade you rule. Tap Glade 12 → Mouse Glade 10, set 3 warriors with − and confirm: the other 3 stay to hold your roost.',
+		target: moveTarget(11, 9, 3),
 		guard: {
 			allowAction: (a) =>
-				a.type === 'edictMove' && a.step.from === 11 && a.step.to === 9 && a.step.count >= 2,
-			nudge: 'Move warriors from Glade 12 into Glade 10 and confirm.'
+				a.type === 'edictMove' && a.step.from === 11 && a.step.to === 9 && a.step.count === 3,
+			nudge: 'Send exactly 3 warriors from Glade 12 into Glade 10.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 11
 	},
@@ -248,15 +245,12 @@ const STEPS: BWStep[] = [
 		id: 't2-move',
 		kind: 'action',
 		title: 'Move to Rabbit Glade 7',
-		body: 'Expand into Rabbit Glade 7 so you can build your 3rd Eyrie there! Tap Glade 12 → Glade 7 and confirm.',
-		target: (ctx: BWCtx) => {
-			if (ctx.draft?.draft?.type === 'edictMove') return 'prompt-confirm';
-			return ctx.draft?.from === 11 ? 'glade:6' : 'glade:11';
-		},
+		body: 'Expand into Rabbit Glade 7 so you can build your 3rd Eyrie there! Tap Glade 12 → Glade 7, send 3 and confirm.',
+		target: moveTarget(11, 6, 3),
 		guard: {
 			allowAction: (a) =>
-				a.type === 'edictMove' && a.step.from === 11 && a.step.to === 6 && a.step.count >= 2,
-			nudge: 'Move warriors from Glade 12 into Glade 7 and confirm.'
+				a.type === 'edictMove' && a.step.from === 11 && a.step.to === 6 && a.step.count === 3,
+			nudge: 'Send exactly 3 warriors from Glade 12 into Glade 7.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 19
 	},
@@ -363,14 +357,12 @@ const STEPS: BWStep[] = [
 		id: 't3-move-1',
 		kind: 'action',
 		title: 'Move 1 of 2 (Steward)',
-		body: 'Your Move column now has two slots. First, move warriors from Glade 10 → Fox Glade 6 and confirm.',
-		target: (ctx: BWCtx) => {
-			if (ctx.draft?.draft?.type === 'edictMove') return 'prompt-confirm';
-			return ctx.draft?.from === 9 ? 'glade:5' : 'glade:9';
-		},
+		body: 'Your Move column now has two slots. First, send 2 warriors from Glade 10 → Fox Glade 6 and confirm.',
+		target: moveTarget(9, 5, 2),
 		guard: {
-			allowAction: (a) => a.type === 'edictMove' && a.step.from === 9 && a.step.to === 5,
-			nudge: 'Move from Glade 10 into Glade 6 and confirm.'
+			allowAction: (a) =>
+				a.type === 'edictMove' && a.step.from === 9 && a.step.to === 5 && a.step.count === 2,
+			nudge: 'Send exactly 2 warriors from Glade 10 into Glade 6.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 30
 	},
@@ -378,15 +370,12 @@ const STEPS: BWStep[] = [
 		id: 't3-move-2',
 		kind: 'action',
 		title: 'Move 2 of 2 (Rabbit)',
-		body: 'Now use your Rabbit Move card to march from Rabbit Glade 7 → Mouse Glade 3 (where Ada has 1 cat) and confirm.',
-		target: (ctx: BWCtx) => {
-			if (ctx.draft?.draft?.type === 'edictMove') return 'prompt-confirm';
-			return ctx.draft?.from === 6 ? 'glade:2' : 'glade:6';
-		},
+		body: 'Now use your Rabbit Move card to send 2 from Rabbit Glade 7 → Mouse Glade 3 (where Ada has 1 cat) and confirm.',
+		target: moveTarget(6, 2, 2),
 		guard: {
 			allowAction: (a) =>
-				a.type === 'edictMove' && a.step.from === 6 && a.step.to === 2 && a.step.count >= 2,
-			nudge: 'Move warriors from Glade 7 into Glade 3 and confirm.'
+				a.type === 'edictMove' && a.step.from === 6 && a.step.to === 2 && a.step.count === 2,
+			nudge: 'Send exactly 2 warriors from Glade 7 into Glade 3.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 31
 	},
@@ -453,7 +442,6 @@ export const eyrieTutorial: TutorialDef<PublicView, PrivateView, Action, Briarwo
 	seats: 2,
 	humanSeat: 0,
 	botNames: ['Ada'],
-	dock: BRIARWOOD_DOCK,
 	config: {
 		board: 'standard',
 		advanced: false,

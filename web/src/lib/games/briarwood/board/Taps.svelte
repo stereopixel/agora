@@ -46,14 +46,11 @@
 			cy={f.y}
 			r="58"
 			fill="transparent"
-			stroke="var(--accent)"
-			stroke-width="7"
-			stroke-dasharray="18 10"
 			role="button"
 			tabindex="0"
 			data-tut="forest:{f.index}"
 			aria-label={forestLabel(board, f.index)}
-			class="march cursor-pointer outline-none focus-visible:fill-[var(--accent)]/30"
+			class="cursor-pointer outline-none focus-visible:fill-[var(--accent)]/30"
 			onclick={(e) => (e.stopPropagation(), onforest(f.index))}
 			onkeydown={(e) => key(e, () => onforest(f.index))}
 		/>
@@ -84,19 +81,3 @@
 		{@attach tooltip(facts?.(gl.index))}
 	/>
 {/each}
-
-<style>
-	.march {
-		animation: march 1.2s linear infinite;
-	}
-	@keyframes march {
-		to {
-			stroke-dashoffset: -28;
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.march {
-			animation: none;
-		}
-	}
-</style>

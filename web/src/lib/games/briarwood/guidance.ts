@@ -26,9 +26,9 @@ export function edictHint(c: Say): string | null {
 		mode !== `col-${column}`
 			? `Press ${name} in your actions.`
 			: column !== 'move'
-				? `Tap a ringed glade to ${name.toLowerCase()} there.`
+				? `Tap a marked glade to ${name.toLowerCase()} there.`
 				: from === null
-					? 'Tap a ringed glade to move from.'
+					? 'Tap a marked glade to move from.'
 					: 'Now tap where they go.';
 	return `${craft ? 'Craft first (tap a card) if you want. ' : ''}${todoLine(pub)} ${tap}`;
 }
@@ -41,18 +41,17 @@ export function allianceHint(c: Say): string | null {
 			if (!ofType(legal, 'uprising').length)
 				return 'Rising up needs unrest, a den of its suit and two supporters of it. Move on.';
 			return from === null && mode
-				? 'Tap a ringed glade, or move on.'
-				: 'Pick it below, or move on.';
+				? 'Tap a marked glade, or move on.'
+				: 'Press it in your actions, or move on.';
 		}
 		if (!ofType(legal, 'stir').length)
 			return 'Stirring takes supporters matching a glade beside your unrest. Move on.';
 		return from === null && mode
 			? 'Ringed glades can take unrest (any first, then beside it). Its suit’s supporters pay.'
-			: 'Pick Stir unrest below, or move on.';
+			: 'Press Stir unrest, or move on.';
 	}
 	if (stage?.type === 'day') {
-		if (ofType(legal, 'craft').length)
-			return 'You can craft: tap a card. Rally and Drill are below.';
+		if (ofType(legal, 'craft').length) return 'You can craft: tap a card. Or press Rally or Drill.';
 		return pub.alliance?.captains
 			? 'Rally turns cards into supporters; Drill adds a captain.'
 			: 'No captain yet, so no night raids: Drill needs a den. Rally banks supporters.';

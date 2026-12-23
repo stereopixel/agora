@@ -5,7 +5,7 @@
  * from north, turned by `rot` quarter-turns clockwise about its centre; on the board a cell is 100.
  * Pure.
  */
-import { LAYOUTS, type Piece, type Placed } from '#lib/engine/marchwall.js';
+import { LAYOUTS, type FeatureKind, type Piece, type Placed } from '#lib/engine/marchwall.js';
 import shapes from './shapes.json';
 import stands from './stands.json';
 
@@ -63,6 +63,12 @@ export function standOf(layout: number, rot: number, piece: Piece): Pt {
 	if ('town' in piece) return s.towns[piece.town];
 	if ('road' in piece) return s.roads[piece.road];
 	return s.fields[piece.meadow];
+}
+
+/** What a follower on `piece` is there for: the kind of feature it stands on. */
+export function jobOf(piece: Piece): FeatureKind {
+	if (piece === 'priory') return 'priory';
+	return 'town' in piece ? 'town' : 'road' in piece ? 'road' : 'field';
 }
 
 /** Where a follower on `piece` of a placed tile stands, in board units. */

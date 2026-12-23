@@ -214,6 +214,15 @@ export interface PublicView {
 	/** Solo: the final score (D13.5). */
 	score: number | null;
 	revoked: number | null;
+	/** How the game went, once it is over (D14.12). */
+	tally: Tally | null;
+}
+
+/** Where each seat's Prestige came from, and what it was as every turn ended. */
+export interface Tally {
+	from: { contracts: number; objectives: number; hazard: number }[];
+	/** By turn, then by seat. */
+	turns: number[][];
 }
 
 export interface ObjectiveView {

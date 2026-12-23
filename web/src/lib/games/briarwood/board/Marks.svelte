@@ -8,7 +8,8 @@
 	import { R, slotsOf } from '../board.logic.js';
 	import type { Board } from '../data.js';
 	import type { Marks } from '../draft.js';
-	import { GLYPHS } from '../mat.js';
+	import { seatVar } from '#lib/design/table/seats.js';
+	import { glyphOf } from '../symbols.js';
 	import Piece from './Piece.svelte';
 	import { pxGladeLayout } from './px.js';
 
@@ -19,7 +20,6 @@
 			0,
 			pub.players.findIndex((p) => p.faction === f)
 		) % 8;
-	const WATER = 'M-13 -4q6.5 -6 13 0t13 0M-13 6q6.5 -6 13 0t13 0';
 	/** Where a planned building would stand: the first empty slot (or the last). */
 	function slot(g: number) {
 		const slots = slotsOf(pub, board, g);
@@ -39,25 +39,11 @@
 
 <g aria-hidden="true" pointer-events="none">
 	{#each marks.glades as g (g)}
-		<circle cx={at(g).x} cy={at(g).y} r={R + 17} fill="none" stroke="white" stroke-width="20" />
-		<circle
-			cx={at(g).x}
-			cy={at(g).y}
-			r={R + 17}
-			fill="none"
-			stroke="var(--accent)"
-			stroke-width="13"
-		/>
 		<g transform="translate({at(g).x} {at(g).y - R - 18})">
 			<circle r="24" fill="var(--accent)" stroke="white" stroke-width="4" />
 			<path d="M-11 1l7 8 15-17" fill="none" stroke="var(--accent-ink)" stroke-width="6" />
 		</g>
 	{/each}
-	{#if marks.forest !== null}
-		{@const f = board.forests[marks.forest]}
-		<circle cx={f.x} cy={f.y} r="62" fill="none" stroke="white" stroke-width="18" />
-		<circle cx={f.x} cy={f.y} r="62" fill="none" stroke="var(--accent)" stroke-width="11" />
-	{/if}
 	{#if marks.build}
 		{@const s = slot(marks.build.glade)}
 		<!-- a pad under its feet, in the accent -->
@@ -76,17 +62,13 @@
 		{@const gl = at(marks.token.glade)}
 		<g transform="translate({gl.x - R * 0.98} {gl.y})">
 			<circle r="27" fill="var(--accent)" stroke="white" stroke-width="4" />
-			{#if marks.token.token === 'dam'}
-				<path d={WATER} fill="none" stroke="var(--accent-ink)" stroke-width="3" />
-			{:else}
-				<path
-					d={GLYPHS[marks.token.token].d}
-					transform="translate(-14 -14) scale(1.15)"
-					fill={marks.token.token === 'unrest' ? 'var(--accent-ink)' : 'none'}
-					stroke="var(--accent-ink)"
-					stroke-width="2"
-				/>
-			{/if}
+			<path
+				d={glyphOf(marks.token.token).d}
+				transform="translate(-14 -14) scale(1.15)"
+				fill={marks.token.token === 'unrest' ? 'var(--accent-ink)' : 'none'}
+				stroke="var(--accent-ink)"
+				stroke-width="2"
+			/>
 		</g>
 	{/if}
 	{#each marks.add as a (a.glade)}
@@ -111,11 +93,11 @@
 		{@const gl = at(marks.battle.glade)}
 		{@const s = seatOf(pub.players[marks.battle.defender]?.faction ?? '')}
 		<g transform="translate({gl.x + R * 0.82} {gl.y - R * 0.62})">
-			<circle r="31" fill="var(--seat-{s})" stroke="var(--danger)" stroke-width="7" />
+			<circle r="31" fill={seatVar(s)} stroke="var(--danger)" stroke-width="7" />
 			<path
 				d="M-15 -15L13 13M15 -15L-13 13M6 16l10-10M-6 16l-10-10"
 				fill="none"
-				stroke="var(--on-seat-{s})"
+				stroke={seatVar(s, 'on')}
 				stroke-width="5"
 				stroke-linecap="round"
 			/>

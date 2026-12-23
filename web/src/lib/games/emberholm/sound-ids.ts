@@ -3,7 +3,12 @@ export const EMBERHOLM_SOUNDS = [
 	'emberholm.road',
 	'emberholm.settlement',
 	'emberholm.city',
-	'emberholm.harvest',
+	'emberholm.goods',
+	'emberholm.haul',
+	'emberholm.steal',
+	'emberholm.trade',
+	'emberholm.refused',
+	'emberholm.burn',
 	'emberholm.honour',
 	'emberholm.robber',
 	'emberholm.fleet',
@@ -20,5 +25,3 @@ export const EMBERHOLM_SOUNDS = [
 	'emberholm.stage',
 	'emberholm.raid'
 ] as const;
-
-export type EmberholmSound = (typeof EMBERHOLM_SOUNDS)[number];

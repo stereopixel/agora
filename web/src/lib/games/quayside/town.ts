@@ -114,5 +114,20 @@ export const TOWN_PORTRAIT: TownLayout = buildLayout(
 	{ quayY: 18.6, wallY: 19.25, waterY: 19.5 }
 );
 
-/** Default widescreen town alias. */
-export const TOWN: TownLayout = TOWN_WIDE;
+/**
+ * Where a phone's camera frames some lots: their box in board units, `pad` units round it, and
+ * how much of the screen's foot is covered (a dock's height) so they sit above it. Null with none.
+ */
+export function framing(town: TownLayout, lots: readonly number[], pad: number, bottom: number) {
+	const at = lots.map((l) => town.lotAt[l]).filter(Boolean);
+	if (!at.length) return null;
+	return {
+		box: {
+			x0: Math.min(...at.map((o) => o.x)) - pad,
+			y0: Math.min(...at.map((o) => o.y)) - pad,
+			x1: Math.max(...at.map((o) => o.x)) + 1 + pad,
+			y1: Math.max(...at.map((o) => o.y)) + 1 + pad
+		},
+		bottom
+	};
+}

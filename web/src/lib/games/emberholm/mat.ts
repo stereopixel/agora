@@ -12,20 +12,13 @@ import {
 	type PrivateView,
 	type PublicView
 } from '#lib/engine/emberholm.js';
-import { ASH_WIN_POINTS, HELD_LIMIT, TRACK_NAMES } from '#lib/engine/ashfleet.js';
+import { ASH_WIN_POINTS, HELD_LIMIT, MAX_LEVEL, TRACK_NAMES } from '#lib/engine/ashfleet.js';
 import { GOAL_WORDS, SHIPS, goalPoints } from '#lib/engine/tidewild.js';
 import { artRoot } from '#lib/skins/art.js';
-import { DEV_ICONS, GOAL_ICONS, SHIP, CITY, TRACK_ICONS, SETTLEMENT } from './art.js';
+import { EH, TRACK_ICONS } from './symbols.js';
 import { paint } from './paint.js';
 
-const piece = (d: string, r: number): Glyph => ({
-	d,
-	viewBox: `${-r} ${-r} ${2 * r} ${2 * r}`,
-	fill: true
-});
 const line = (d: string): Glyph => ({ d, viewBox: '0 0 24 24' });
-/** A road: a short bar, filled in the seat's colour. */
-const ROAD: Glyph = { d: 'M2 15 20 6l2 3.5L4 18.5z', viewBox: '0 0 24 24', fill: true };
 const TRACKS = ['trade', 'politics', 'science'] as const;
 
 /** Points needed to win at this table. */
@@ -106,20 +99,20 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 			label: `Settlements: ${p.settlements} of ${PIECES.settlement} built`,
 			value: p.settlements,
 			max: PIECES.settlement,
-			glyph: piece(SETTLEMENT, 0.3)
+			glyph: EH.of.settlement.glyph
 		},
 		{
 			id: 'city',
 			label: `Cities: ${p.cities} of ${PIECES.city} built`,
 			value: p.cities,
 			max: PIECES.city,
-			glyph: piece(CITY, 0.36)
+			glyph: EH.of.city.glyph
 		},
 		{
 			id: 'road',
 			label: `${tide ? 'Longest route' : 'Longest road'}: ${p.roadLen}`,
 			value: p.roadLen,
-			glyph: ROAD
+			glyph: EH.of.road.glyph
 		}
 	];
 	if (tide)
@@ -127,7 +120,7 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 			id: 'ships',
 			label: `Ships: ${SHIPS - tide.shipsLeft[seat]} of ${SHIPS} at sea`,
 			value: SHIPS - tide.shipsLeft[seat],
-			glyph: line(SHIP)
+			glyph: EH.of.ship.glyph
 		});
 	if (ash) {
 		const a = ash.players[seat];
@@ -142,6 +135,7 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 				id: t,
 				label: `${TRACK_NAMES[t]} level ${a.levels[i]}`,
 				value: a.levels[i],
+				max: MAX_LEVEL,
 				glyph: line(TRACK_ICONS[t])
 			})
 		);
@@ -150,9 +144,9 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 	} else
 		stats.push({
 			id: 'knights',
-			label: `${p.knights} ${p.knights === 1 ? 'knight' : 'knights'} played`,
+			label: `Knights played: ${p.knights}`,
 			value: p.knights,
-			glyph: line(DEV_ICONS.knight)
+			glyph: EH.of.knight.glyph
 		});
 	const goal = tide?.goal;
 	if (goal) {
@@ -161,7 +155,7 @@ export function matFor(pub: PublicView, seat: number, priv: PrivateView | null =
 			id: 'goal',
 			label: `${GOAL_WORDS[goal.goal].label}: ${GOAL_WORDS[goal.goal].tally(n)}`,
 			value: n,
-			glyph: piece(GOAL_ICONS[goal.goal], 0.22)
+			glyph: EH.of[goal.goal].glyph
 		});
 	}
 	if (tide?.landfall[seat])

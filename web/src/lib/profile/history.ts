@@ -118,9 +118,12 @@ export interface GameStats {
 	meanPlace: number | null;
 }
 
+/** Whether a game counts: with other people, and played to a result. */
+export const counts = (e: HistoryEntry) => !e.practice && e.result !== 'void';
+
 /** Stats per game, from games with other people (practice games are counted apart). */
 export function statsFor(entries: HistoryEntry[], game: GameId): GameStats {
-	const games = entries.filter((e) => e.game === game && !e.practice && e.result !== 'void');
+	const games = entries.filter((e) => e.game === game && counts(e));
 	const won = games.filter((e) => e.result === 'won').length;
 	let best = 0;
 	let run = 0;
@@ -145,7 +148,7 @@ export function statsFor(entries: HistoryEntry[], game: GameId): GameStats {
 /** Every achievement this browser holds: the engines' plus the cross-game ones. */
 export function earnedFrom(entries: HistoryEntry[], games: readonly GameId[]): string[] {
 	const out = new Set(entries.flatMap((e) => e.earned));
-	const real = entries.filter((e) => !e.practice && e.result !== 'void');
+	const real = entries.filter(counts);
 	if (real.length >= 10) out.add('any.ten');
 	if (games.every((g) => real.some((e) => e.game === g))) out.add('any.tour');
 	if (real.filter((e) => e.result !== 'left').length >= 20) out.add('any.sport');

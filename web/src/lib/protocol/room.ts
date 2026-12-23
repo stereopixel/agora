@@ -4,9 +4,17 @@
  *
  * Host migration: every peer holds the whole log, so any of them can sequence. When the host
  * goes quiet (or is caught censoring), peers look for the next epoch's host at
- * `hostId(code, epoch)`. Lower seats claim a free epoch sooner, and the signaling server lets
- * only one browser hold an id. Whoever claims it first collects every peer's log before it
- * orders anything new, so it carries on from the longest one.
+ * `hostId(code, epoch)`. A host whose page reloads claims the next epoch itself, at once, and the
+ * others give it `hostGraceMs` to do so (unless it handed its seat over or was deposed); after
+ * that, lower seats claim a free epoch sooner. The signaling server lets only one browser hold an
+ * id. Nothing is logged, and nobody takes over, without more than half of the table's people
+ * (`quorum.ts`; how is in `host.ts`), so when a table splits only one side plays on. The other
+ * shows as `paused` and joins it once it can (`findHost`, `checkLonely`), having logged nothing
+ * that would have to be taken back.
+ *
+ * Before the deal there is no log and no migration: the host keeps the lobby in its browser
+ * (`lobbies.ts`) and opens the same one after a reload, while guests keep knocking (`rejoin`) and
+ * their chairs wait for them (`SEAT_HOLD_MS`).
  *
  * Consensus: seats tell each other over the mesh which epoch they are in (as checkpoints their
  * host signed). Everyone follows the highest epoch that has a live host it hasn't caught
@@ -27,7 +35,7 @@ import {
 	type ServerKey,
 	type Snapshot
 } from '#lib/engine/index.js';
-import { loopback, NetError, type Listener, type Network } from '#lib/net/link.js';
+import { loopback, NetError, type Link, type Listener, type Network } from '#lib/net/link.js';
 import { Bucket } from './bucket.js';
 import { fromBase64, toBase64, toHex } from './bytes.js';
 import { diceFor, stream } from './dice.js';
@@ -50,14 +58,16 @@ import {
 } from './messages.js';
 
 export type { RoomPreview };
+import { hasQuorum, peopleOf } from './quorum.js';
 import { messageKey } from './replica.js';
+import type { LobbyRecord, LobbyStore } from './lobbies.js';
 import { botKey, botStore, type SavedSeat, type SeatStore } from './store.js';
 
 export type RoomPhase =
 	| 'connecting'
 	| 'lobby'
 	| 'playing'
-	/** Lost the host; finding or becoming the next one. */
+	/** Lost the host; finding it again, or finding or becoming the next one. */
 	| 'reconnecting'
 	| 'closed'
 	| 'failed';
@@ -77,6 +87,13 @@ export interface RoomState {
 	busy: boolean;
 	/** Why the room closed or failed, or a passing notice. */
 	message: string | null;
+	/**
+	 * While reconnecting, what for: the host to come back, or our own seat after a reload (null:
+	 * whoever hosts next), or enough people for anyone to host.
+	 */
+	awaiting: 'host' | 'seat' | 'others' | null;
+	/** At the table, but half or more of its people are away: nothing can be logged until some return. */
+	paused: boolean;
 	/** Why the host turned us away, when it said (e.g. `password`: ask for one and retry). */
 	refusal: RefuseCode | null;
 	/** Host only: the table needs a password / takes no newcomers. */
@@ -102,15 +119,25 @@ export interface RoomOptions {
 	profile?: SeatProfile;
 	timing?: Timing;
 	botDelayMs?: number;
+	/** Bots this browser plays wait while it is true: its table is still telling the last move. */
+	botHold?: () => boolean;
 	/** How long a seat waits per rank before claiming the host role. */
 	claimStepMs?: number;
+	/** How long the others leave a vanished host to come back (a reload) before one takes over. */
+	hostGraceMs?: number;
+	/** Before the start: how long a guest keeps trying to reach a host that dropped out. */
+	lobbyWaitMs?: number;
+	/** How long a newcomer's first connection is retried. */
+	joinRetryMs?: number;
+	/** Hosting: how long an absent player's lobby seat is kept (`SEAT_HOLD_MS`). */
+	seatHoldMs?: number;
+	/** Where a host keeps its lobby, so a reload opens the same one. */
+	lobbies?: LobbyStore;
 	/** Give up finding a host after this long. */
 	giveUpMs?: number;
 	connectTimeoutMs?: number;
 	/** How long a host may sit on a message the log could take before it is deposed. */
 	censorMs?: number;
-	/** How long a new host waits for peers' logs before ordering anything new. */
-	syncMs?: number;
 	/** A practice table (you and this browser's bots): saved as one, so Rejoin finds it. */
 	practice?: boolean;
 	/** A practice table's seed: its ids, secrets and random bots repeat (ignored elsewhere). */
@@ -135,6 +162,17 @@ export interface RoomOptions {
 	adversary?: Adversary;
 	onChange?: (s: RoomState) => void;
 }
+
+/** A page takes a few seconds to load again; a phone longer. */
+const HOST_GRACE_MS = 10_000;
+const LOBBY_WAIT_MS = 60_000;
+const JOIN_RETRY_MS = 10_000;
+/** A crashed page's address stays taken until the signaling server notices (`--alive_timeout`). */
+const STALE_ID_MS = 70_000;
+/** Leaving: how long to wait for our last message to be logged. */
+const FLUSH_MS = 3000;
+/** An epoch that is taken, but by nobody who answers, is passed over after this long. */
+const GHOST_MS = 20_000;
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -161,8 +199,41 @@ const BOT_NAMES = ['Ada', 'Basil', 'Cleo', 'Dex', 'Edda', 'Finn', 'Gus'];
 
 /** How many epochs past the last known one to look through for a host or a free slot. */
 const EPOCH_SCAN = 8;
+/** How many of them to knock at together. */
+const EPOCH_WINDOW = 3;
+/** A newcomer looks for a later host if the first address hasn't answered by then. */
+const LATER_HOSTS_MS = 1500;
 /** After another seat raises the alarm, how long the host gets to log the evidence. */
 const DEPOSE_GRACE_MS = 3000;
+
+/**
+ * A link to whoever hosts `code`, for someone who only has the code. The first address first (all
+ * a lobby has); if nobody is there, the ones hosting moves to once a game has started, together.
+ */
+async function reach(code: string, network: Network, timeoutMs: number): Promise<Link> {
+	const dial = (epoch: number) => network.connect(hostId(code, epoch), timeoutMs);
+	const first = dial(0);
+	const early = await Promise.race([
+		first.catch(() => null),
+		sleep(Math.min(LATER_HOSTS_MS, timeoutMs / 2)).then(() => null)
+	]);
+	if (early) return early;
+	const later = Array.from({ length: EPOCH_SCAN }, (_, i) => dial(i + 1));
+	let got: Link;
+	try {
+		got = await Promise.any([first, ...later]);
+	} catch {
+		// Why the first one failed is what there is to tell.
+		return first;
+	}
+	for (const d of [first, ...later]) {
+		void d.then(
+			(l) => l !== got && l.close(),
+			() => {}
+		);
+	}
+	return got;
+}
 
 export class Room {
 	phase: RoomPhase = 'connecting';
@@ -180,10 +251,15 @@ export class Room {
 	/** `leave` is closing the table down. */
 	private leaving = false;
 	private migrating = false;
+	private rejoining = false;
+	private awaiting: RoomState['awaiting'] = null;
 	private following = false;
 	private timing: Timing;
 	private lonelySince = 0;
-	private promotedAt = 0;
+	/** Hosting too few people: how many times we looked whether the others moved on. */
+	private lookedAhead = 0;
+	/** The lobby as last kept, to write only changes. */
+	private kept = '';
 	private mesh: Mesh | null = null;
 	/** The latest checkpoint each peer reported (verified). */
 	private peerCps = new Map<number, Checkpoint>();
@@ -194,12 +270,15 @@ export class Room {
 	 */
 	private peerLimits = new Map<number, { relay: Bucket; fetch: Bucket }>();
 	private evidence = new Map<string, Evidence>();
+	/** The epoch the evidence's clocks run in. */
+	private watched = 0;
 	private deposed = new Set<number>();
 	/**
-	 * Seats that signed a checkpoint for a newer epoch but didn't welcome us there. Following
-	 * one costs our link to the host for a while, so a seat gets that chance only once.
+	 * Seats that said a newer host exists where we then found none: when to believe them again.
+	 * Trying costs our link to the host for a while, so each miss doubles the wait; but it may
+	 * only have been a split that kept us from it.
 	 */
-	private noShows = new Set<number>();
+	private noShows = new Map<number, { misses: number; until: number }>();
 	/** Log entries a peer is sending us, collected until its checkpoint vouches for them. */
 	private fetching: { seat: number; from: number; msgs: string[]; at: number } | null = null;
 	/** The look our badge was last asked for (its items depend on it). */
@@ -236,9 +315,11 @@ export class Room {
 			clientId,
 			store,
 			practice: main ? this.opts.practice : undefined,
+			filler: !main,
 			dice: diceFor(this.opts),
 			bot: bot ?? undefined,
 			botDelayMs: this.opts.botDelayMs,
+			botHold: this.opts.botHold,
 			onChange: () => this.changed(),
 			onLost: (reason, final) => (client === this.client ? this.lost(reason, final) : undefined),
 			onRefused: (reason, code) =>
@@ -249,7 +330,7 @@ export class Room {
 			onSubmit: main
 				? (msgs) => this.mesh?.broadcast({ t: 'msgs', msgs: msgs.map(toBase64) })
 				: undefined,
-			rejectHost: (seat) => this.deposed.has(seat),
+			rejectHost: (seat) => this.deposed.has(seat) && this.awaiting !== 'others',
 			badge: main ? () => this.badge : undefined,
 			look: main
 				? () => {
@@ -276,9 +357,11 @@ export class Room {
 		if (!info) throw new Error(`unknown game ${game}`);
 		const [min, max] = seatsOf(info, config ?? info.defaultConfig);
 		const size = seats && Number.isInteger(seats) ? Math.min(max, Math.max(min, seats)) : max;
+		const kept = opts.practice ? null : (opts.lobbies?.load(code) ?? null);
+		if (kept && gameInfo(kept.room.game)) return Room.reopen(kept, opts);
 		await loadGame(game);
 		const dice = diceFor(opts);
-		const room = new Room(code, opts, toHex(dice('host', 16)));
+		const room = new Room(code, opts, opts.clientId ?? toHex(dice('host', 16)));
 		const roomInfo: RoomInfo = {
 			code,
 			id: toHex(dice('room', 16)),
@@ -296,8 +379,41 @@ export class Room {
 		return room;
 	}
 
+	/** Opens the lobby this browser was hosting again: same room, bots, and everyone's chair. */
+	private static async reopen(kept: LobbyRecord, opts: RoomOptions): Promise<Room> {
+		const { code } = kept.room;
+		await loadGame(kept.room.game);
+		const room = new Room(code, { ...opts, password: kept.password ?? undefined }, kept.clientId);
+		const t0 = Date.now();
+		while (!room.listener) {
+			try {
+				room.listener = await opts.network.listen(hostId(code, 0));
+			} catch (e) {
+				// Our own page of a moment ago may still hold it.
+				const stale = e instanceof NetError && e.kind === 'taken' && Date.now() - t0 < STALE_ID_MS;
+				if (!stale) {
+					room.destroy();
+					throw e;
+				}
+				await sleep(room.pause);
+			}
+		}
+		const players = Array.from({ length: kept.room.seats }, (_, s) =>
+			kept.players.find((p) => p.seat === s)!
+		);
+		room.becomeHost(
+			new Host({
+				...room.hostOptions(kept.room, 0, 0, players, false),
+				banned: kept.banned,
+				locked: kept.locked
+			})
+		);
+		for (const b of kept.bots) room.seatBot(b.name, b.clientId);
+		return room;
+	}
+
 	/**
-	 * Fetches a live read-only preview of table `code` without taking a seat. Keeps listening for
+	 * Fetches a live read-only preview of table `code`, whoever hosts it now, without taking a seat. Keeps listening for
 	 * updates (game, options, seats, privacy, started) until `close()` is called.
 	 */
 	static async peek(
@@ -306,11 +422,12 @@ export class Room {
 		opts?: {
 			timeoutMs?: number;
 			onUpdate?: (preview: RoomPreview) => void;
-			onClose?: () => void;
+			/** The table went away: `over` if its host closed it, else its link just dropped. */
+			onClose?: (over: boolean) => void;
 		}
 	): Promise<{ preview: RoomPreview; close: () => void }> {
 		const timeout = opts?.timeoutMs ?? 8000;
-		const link = await network.connect(hostId(code, 0), timeout);
+		const link = await reach(code, network, timeout);
 		let closed = false;
 		let settled = false;
 		const close = () => {
@@ -337,6 +454,11 @@ export class Room {
 					link.send({ t: 'ping' });
 					return;
 				}
+				if (msg.t === 'bye' && settled && !closed) {
+					close();
+					opts?.onClose?.(true);
+					return;
+				}
 				if (msg.t === 'refuse') {
 					if (!settled) {
 						done(() => reject(new NetError('other', msg.reason || 'Could not reach the table.')));
@@ -354,7 +476,7 @@ export class Room {
 					done(() => reject(new NetError('unavailable', reason || 'Could not reach the table.')));
 				} else if (!closed) {
 					closed = true;
-					opts?.onClose?.();
+					opts?.onClose?.(false);
 				}
 			};
 			link.send({ t: 'peek' });
@@ -375,18 +497,27 @@ export class Room {
 			room.client.resume(saved);
 			await room.resumeBots(saved);
 			room.phase = 'reconnecting';
+			room.awaiting = 'seat';
 			room.changed();
 			void room.findHost(saved.record.epoch, saved.record.hostSeat, true);
 			return room;
 		}
-		try {
-			const link = await opts.network.connect(hostId(code, 0), opts.connectTimeoutMs);
-			void room.client.connect(link);
-		} catch (e) {
-			room.destroy();
-			throw e;
+		const t0 = Date.now();
+		for (;;) {
+			try {
+				// If the game went on under another host, that one tells us it has started.
+				const link = await reach(code, opts.network, opts.connectTimeoutMs ?? 15_000);
+				void room.client.connect(link);
+				return room;
+			} catch (e) {
+				// The host may be reloading, or the route may open at the second try.
+				if (Date.now() - t0 >= (opts.joinRetryMs ?? JOIN_RETRY_MS)) {
+					room.destroy();
+					throw e;
+				}
+				await sleep(room.pause);
+			}
 		}
-		return room;
 	}
 
 	// ---- host --------------------------------------------------------------------------------
@@ -408,6 +539,7 @@ export class Room {
 			password: epoch === 0 && !started ? (this.opts.password ?? null) : null,
 			engine: this.opts.engine ?? gameBuild(room.game)?.engine ?? '',
 			timing: this.timing,
+			seatHoldMs: this.opts.seatHoldMs,
 			adversary: this.opts.adversary,
 			onNotice: (text: string) => this.notice(text),
 			onChange: () => this.changed()
@@ -439,15 +571,23 @@ export class Room {
 		const host = this.host;
 		if (!host || host.started || host.full) return;
 		// Its seat is saved beside ours, so a reload (or our host moving on) doesn't lose it.
-		const bot: Client = this.makeClient(
+		this.seatBot(
 			BOT_NAMES[this.bots.length % BOT_NAMES.length],
-			toHex(diceFor(this.opts)(`bot ${this.bots.length}`, 16)),
+			toHex(diceFor(this.opts)(`bot ${this.bots.length}`, 16))
+		);
+	}
+
+	/** Sits a bot down at our own table, before the deal. */
+	private seatBot(name: string, clientId: string) {
+		const bot: Client = this.makeClient(
+			name,
+			clientId,
 			botStore(this.opts.store, () => bot.seat),
 			this.fillIn()
 		);
 		this.bots.push(bot);
 		const [mine, theirs] = loopback();
-		host.attach(theirs, true);
+		this.host?.attach(theirs, true);
 		void bot.connect(mine);
 	}
 
@@ -467,7 +607,8 @@ export class Room {
 			bot.resume({
 				record: { ...mine.record, code: this.code },
 				log: saved.log,
-				outbox: mine.outbox
+				outbox: mine.outbox,
+				pending: null
 			});
 			this.bots.push(bot);
 		}
@@ -658,7 +799,7 @@ export class Room {
 		this.phase = 'closed';
 		this.message = 'The other players voted you off the table. A bot plays your seat now.';
 		this.changed();
-		await sleep(this.isHost ? 600 : 300);
+		await this.flushed();
 		await this.opts.store.remove(this.code);
 		this.host?.close(null);
 		this.destroy();
@@ -666,15 +807,17 @@ export class Room {
 		this.changed();
 	}
 
-	/** Deals the cards once every seat is taken (host only). */
+	/** Deals the cards once everyone is here (host only). */
 	start() {
 		const host = this.host;
-		if (!host || host.started || !host.full) return;
+		if (!host || host.started || !host.allHere) return;
 		// The host seat sits down first, so its replica can check everything that follows.
 		this.client.players = host.players.filter((p): p is PlayerInfo => p !== null);
 		this.client.begin();
 		const replica = this.client.replica;
 		if (replica) host.start(replica);
+		// The seat's own record brings the table back from here on.
+		void this.client.settledSoFar().then(() => this.opts.lobbies?.remove(this.code));
 	}
 
 	/** Stops hosting (another host took over); our seat carries on as a guest. */
@@ -691,14 +834,87 @@ export class Room {
 		if (this.destroyed || this.leaving) return;
 		// The host closed the table for good: nothing to come back to.
 		if (final) void this.opts.store.remove(this.code).catch(() => {});
-		if (final || !this.client.started) {
+		if (final) {
 			this.phase = 'closed';
-			this.message = final ? reason : 'The host left before the game started.';
+			this.message = reason;
 			this.changed();
+			return;
+		}
+		if (!this.client.started) {
+			void this.rejoin();
 			return;
 		}
 		if (this.isHost || this.following) return;
 		void this.findHost(this.client.epoch, this.client.hostSeat, false);
+	}
+
+	/** A breath between two tries. */
+	private get pause(): number {
+		return Math.min(1000, (this.opts.claimStepMs ?? 2000) / 2);
+	}
+
+	/**
+	 * Before the deal: gets back to a host whose link dropped. It may be reloading, and our chair
+	 * waits for us there. (Or it dealt meanwhile and then reloaded: look one epoch on too.)
+	 */
+	private async rejoin() {
+		if (this.rejoining || this.destroyed) return;
+		this.rejoining = true;
+		this.phase = 'reconnecting';
+		this.awaiting = 'host';
+		this.changed();
+		const t0 = Date.now();
+		// (Refused meanwhile: `fail` moved the phase on.)
+		const trying = () => !this.destroyed && this.phase === 'reconnecting';
+		try {
+			while (trying()) {
+				const got = await this.tryAny([0, 1]);
+				if (!trying()) return;
+				if (got?.answer === 'welcomed') {
+					this.phase = 'lobby';
+					this.changed();
+					return;
+				}
+				if (Date.now() - t0 > (this.opts.lobbyWaitMs ?? LOBBY_WAIT_MS)) {
+					this.phase = 'closed';
+					this.message =
+						"The host's connection dropped before the game started, and they didn't come back.";
+					this.changed();
+					return;
+				}
+				await sleep(this.pause);
+			}
+		} finally {
+			this.rejoining = false;
+		}
+	}
+
+	/**
+	 * Knocks at several epochs together (an id nobody holds may take seconds to say so) and
+	 * follows the first host that answers; null if none does. A host that comes up while we knock
+	 * gets the knock: the signaling server holds it for a few seconds.
+	 */
+	private async tryAny(epochs: number[]): Promise<{ epoch: number; answer: Welcome } | null> {
+		const knocks = new Map(
+			epochs.map((epoch) => [
+				epoch,
+				this.opts.network
+					.connect(hostId(this.code, epoch), this.opts.connectTimeoutMs ?? 5000)
+					.catch((err: Error) => void this.trace.push(`epoch ${epoch}: ${err.message}`))
+					.then((link) => ({ epoch, link: link ?? null }))
+			])
+		);
+		const hangUp = () => knocks.forEach((k) => void k.then(({ link }) => link?.close()));
+		while (knocks.size) {
+			const { epoch, link } = await Promise.race(knocks.values());
+			knocks.delete(epoch);
+			if (!link) continue;
+			const answer = await this.greet(link);
+			if (answer === 'closed' && !this.destroyed) continue;
+			hangUp();
+			return { epoch, answer };
+		}
+		return null;
 	}
 
 	/** Connects our seat to whoever holds `epoch`'s host id; how that went. */
@@ -711,13 +927,18 @@ export class Room {
 			this.trace.push(`epoch ${epoch}: ${(err as Error).message}`);
 			return err instanceof NetError && err.kind === 'unavailable' ? 'nobody' : 'closed';
 		}
+		return this.greet(link);
+	}
+
+	/** Says hello over `link`; 'closed' too if nobody answers in time. */
+	private async greet(link: Link): Promise<Welcome> {
 		if (this.destroyed) {
 			link.close();
 			return 'closed';
 		}
 		const answer = await Promise.race([
 			this.client.connect(link),
-			sleep(timeout).then(() => 'timeout' as const)
+			sleep(this.opts.connectTimeoutMs ?? 5000).then(() => 'timeout' as const)
 		]);
 		if (answer === 'timeout') {
 			this.client.detach();
@@ -729,13 +950,12 @@ export class Room {
 	/**
 	 * Finds whoever hosts the table now, or becomes the host. `deadSeat` hosted `epoch` and is
 	 * presumed gone. Looks through the next epochs for a host it may follow; failing that,
-	 * claims the first free one (lower seats sooner).
+	 * claims the first free one (lower seats sooner, and all of them only once the host had its
+	 * time to come back). If we were the host ourselves, we take the next epoch right away.
 	 */
 	private async findHost(epoch: number, deadSeat: number, resuming: boolean) {
 		if (this.migrating || this.destroyed) return;
 		this.migrating = true;
-		this.phase = 'reconnecting';
-		this.changed();
 		const seats = this.client.room?.seats ?? 0;
 		const me = this.client.seat ?? 0;
 		const order = Array.from({ length: seats }, (_, s) => s).filter(
@@ -746,50 +966,87 @@ export class Room {
 		const step = this.opts.claimStepMs ?? 2000;
 		// Epochs held by a host we won't follow (caught censoring): look past them.
 		const skip = new Set<number>();
+		const comeback = resuming && deadSeat === me;
+		// Nobody to wait for: it was caught censoring, or a bot plays its seat now.
+		const gone =
+			this.deposed.has(deadSeat) || !!this.client.snapshot()?.handedOver.includes(deadSeat);
+		const grace = gone
+			? 0
+			: (this.opts.hostGraceMs ?? HOST_GRACE_MS) - (resuming ? 0 : this.client.silence);
 		// A seat coming back from storage may be far behind: it lets the others claim first.
-		const wait = (rank + (resuming ? seats : 0)) * step;
+		const wait = comeback ? 0 : Math.max(0, grace, resuming ? seats * step : 0) + rank * step;
+		this.phase = 'reconnecting';
+		this.awaiting = resuming ? 'seat' : grace > 0 ? 'host' : null;
+		this.changed();
 		try {
-			while (!this.destroyed) {
-				let free: number | null = null;
-				// Someone may already be hosting: the old host back, or a new one. An id nobody
-				// holds may not fail fast (PeerJS often just times out), so the first epoch past
-				// the dead one that doesn't welcome us is the one to claim.
-				for (let e = epoch; e <= epoch + EPOCH_SCAN; e++) {
-					if (skip.has(e)) continue;
-					const got = await this.tryEpoch(e);
-					if (this.destroyed || (this.phase as RoomPhase) === 'failed') return;
-					if (got === 'welcomed') {
-						this.phase = 'playing';
+			// Never the same epoch again: whatever we ordered last may not have been saved.
+			if (comeback && (await this.claim(epoch + 1)) !== 'taken') return;
+			while (!this.destroyed && !this.host) {
+				// Someone may already be hosting: the old host (only our link broke), the old host
+				// come back, or a new one.
+				const next = Array.from({ length: EPOCH_SCAN + 1 }, (_, i) => epoch + i)
+					.filter((e) => !skip.has(e))
+					.slice(0, EPOCH_WINDOW);
+				const got = await this.tryAny(next);
+				if (this.destroyed || (this.phase as RoomPhase) === 'failed') return;
+				if (got?.answer === 'welcomed') {
+					this.phase = 'playing';
+					this.changed();
+					return;
+				}
+				if (got?.answer === 'rejected') {
+					skip.add(got.epoch);
+					continue;
+				}
+				const waited = Date.now() - t0;
+				// The first epoch past the dead one is the one to claim.
+				const free = next.find((e) => e > epoch);
+				// Hosting takes more than half of the table: with fewer in reach, wait for the others.
+				const enough = comeback || this.enough([me, ...(this.mesh?.live() ?? [])]);
+				if (waited >= wait && !enough && this.awaiting !== 'others') {
+					this.awaiting = 'others';
+					// Too few to do without anyone, a host we left included.
+					skip.clear();
+					this.changed();
+				}
+				if (free !== undefined && waited >= wait && enough) {
+					if (this.awaiting === 'host' || this.awaiting === 'others') {
+						this.awaiting = null;
 						this.changed();
-						return;
 					}
-					if (got === 'rejected') skip.add(e);
-					else if (e > epoch) {
-						free = e;
-						break;
-					}
+					if ((await this.claim(free)) !== 'taken') return;
+					// Taken, but by a page that died: the signaling server hasn't noticed yet.
+					if (waited > Math.max(wait, GHOST_MS)) skip.add(free);
 				}
-				if (free !== null && Date.now() - t0 >= wait) {
-					try {
-						this.listener = await this.opts.network.listen(hostId(this.code, free));
-						if (this.destroyed) return this.listener.close();
-						this.promote(free);
-						return;
-					} catch (err) {
-						if (!(err instanceof NetError && err.kind === 'taken')) {
-							this.trace.push(`claim ${free}: ${(err as Error).message}`);
-						}
-					}
-				}
-				if (Date.now() - t0 > (this.opts.giveUpMs ?? 120_000)) {
+				if (enough && Date.now() - t0 > (this.opts.giveUpMs ?? 120_000)) {
 					this.fail('Lost the table: nobody could take over as host.');
 					return;
 				}
-				await sleep(Math.min(1000, step / 2));
+				await sleep(this.pause * (this.awaiting === 'others' ? 3 : 1));
 			}
 		} finally {
 			this.migrating = false;
 		}
+	}
+
+	/** Tries to become the host of `epoch`; 'taken' if we didn't (someone is, or signaling failed). */
+	private async claim(epoch: number): Promise<'ours' | 'taken'> {
+		let listener: Listener;
+		try {
+			listener = await this.opts.network.listen(hostId(this.code, epoch));
+		} catch (err) {
+			if (!(err instanceof NetError && err.kind === 'taken')) {
+				this.trace.push(`claim ${epoch}: ${(err as Error).message}`);
+			}
+			return 'taken';
+		}
+		if (this.destroyed || this.host) {
+			listener.close();
+			return 'ours';
+		}
+		this.listener = listener;
+		this.promote(epoch);
+		return 'ours';
 	}
 
 	/** This seat becomes the host of `epoch`. */
@@ -810,7 +1067,7 @@ export class Room {
 		);
 		const host = new Host(this.hostOptions(room, epoch, c.seat, players, true));
 		host.syncing = true;
-		this.promotedAt = Date.now();
+		this.lookedAhead = 0;
 		this.becomeHost(host);
 		this.phase = 'playing';
 		// Our own table back after a reload: nothing to tell.
@@ -822,9 +1079,6 @@ export class Room {
 	private async follow(epoch: number, claimant?: number) {
 		if (this.following || this.migrating || this.destroyed) return;
 		this.following = true;
-		// Order nothing more: whatever we logged now could clash with the newer host's log.
-		const wasSyncing = this.host?.syncing ?? false;
-		if (this.host) this.host.syncing = true;
 		try {
 			const got = await this.tryEpoch(epoch);
 			if (got === 'welcomed') {
@@ -836,10 +1090,13 @@ export class Room {
 				this.changed();
 				return;
 			}
-			if (claimant !== undefined) this.noShows.add(claimant);
+			if (claimant !== undefined) {
+				const misses = Math.min(6, (this.noShows.get(claimant)?.misses ?? 0) + 1);
+				const until = Date.now() + this.timing.silenceMs * 2 ** misses;
+				this.noShows.set(claimant, { misses, until });
+			}
 			if (this.host) {
-				// Nobody there after all: back to ordering (and our own seat, if trying cost it).
-				if (!wasSyncing) this.host.endSync();
+				// Nobody there after all: back to our own seat, if trying cost it.
 				if (!this.client.connected) {
 					const [mine, theirs] = loopback();
 					this.host.attach(theirs, true);
@@ -855,17 +1112,45 @@ export class Room {
 		}
 	}
 
-	/** A host nobody talks to may be stale (its peers moved on): rejoin them if they did. */
+	/** Whether anyone but us still plays here (not bots, not seats left to one). */
+	private get hasOthers(): boolean {
+		const c = this.client;
+		const left = c.snapshot()?.handedOver ?? [];
+		return c.players.some((p) => p.seat !== c.seat && !p.bot && !left.includes(p.seat));
+	}
+
+	/** Are the people in `seats` more than half of the table's? */
+	private enough(seats: number[]): boolean {
+		const c = this.client;
+		return hasQuorum(peopleOf(c.players, c.snapshot()), seats);
+	}
+
+	/** At the table with too few people for anything to be logged. */
+	private get paused(): boolean {
+		const c = this.client;
+		if (!c.started || this.phase !== 'playing' || c.snapshot()?.stage.kind !== 'playing')
+			return false;
+		return !this.enough(c.players.filter((p) => p.online || p.seat === c.seat).map((p) => p.seat));
+	}
+
+	/**
+	 * A host with too few people may be the stale one: its laptop slept, or its network dropped,
+	 * and the others moved on. It can't log anything meanwhile; it looks for them a few epochs on
+	 * and joins them there.
+	 */
 	private async checkLonely() {
 		const host = this.host;
-		if (!host || !host.started || this.migrating) return;
-		if (host.remoteOnline > 0) {
-			this.lonelySince = Date.now();
+		if (!host || !host.started || this.migrating || this.following) return;
+		const now = Date.now();
+		const lonely = this.hasOthers && (this.paused || host.remoteOnline === 0);
+		if (!lonely) {
+			this.lonelySince = now;
+			this.lookedAhead = 0;
 			return;
 		}
-		if (Date.now() - this.lonelySince < this.timing.silenceMs * 2) return;
-		this.lonelySince = Date.now();
-		void this.follow(host.epoch + 1);
+		if (now - this.lonelySince < this.timing.silenceMs * 2) return;
+		this.lonelySince = now;
+		await this.follow(host.epoch + 1 + (this.lookedAhead++ % EPOCH_WINDOW));
 	}
 
 	// ---- the mesh and the watchdog -------------------------------------------------------------
@@ -954,9 +1239,15 @@ export class Room {
 	/** A peer's checkpoint: follow a newer epoch, or fetch log our host hasn't sent us. */
 	private consider(from: number, cp: Checkpoint) {
 		const c = this.client;
-		if (this.deposed.has(cp.hostSeat)) return;
+		if (this.deposed.has(cp.hostSeat)) {
+			// We left it, but too few came with us to go on without it. Then it wasn't as bad as we
+			// thought (the network was), and waiting apart would help nobody.
+			if (cp.epoch <= c.epoch || !this.paused) return;
+			this.deposed.delete(cp.hostSeat);
+		}
 		if (cp.epoch > c.epoch) {
-			if (!this.noShows.has(cp.hostSeat)) void this.follow(cp.epoch, cp.hostSeat);
+			if (Date.now() >= (this.noShows.get(cp.hostSeat)?.until ?? 0))
+				void this.follow(cp.epoch, cp.hostSeat);
 			return;
 		}
 		const r = c.replica;
@@ -1003,9 +1294,14 @@ export class Room {
 	private watch() {
 		const c = this.client;
 		const r = c.replica;
-		if (!r || this.isHost || this.migrating || this.following || !this.mesh) return;
+		if (!r || this.host || this.migrating || this.following || !this.mesh) return;
 		if (r.snapshot().stage.kind !== 'playing') return;
 		const now = Date.now();
+		// A new host answers for its own time only: not for how long a move waited on the last one.
+		if (this.watched !== c.epoch) {
+			this.watched = c.epoch;
+			for (const e of this.evidence.values()) e.since = null;
+		}
 		const censorMs = this.opts.censorMs ?? 10_000;
 		for (const m of r.outbox) this.note(m);
 		const owed: Evidence[] = [];
@@ -1024,6 +1320,11 @@ export class Room {
 				e.relayed = true;
 				c.relay([e.msg]);
 			}
+		}
+		// A host that can't reach enough people can log nothing, and isn't to blame; unless we can.
+		if (this.paused && !this.enough([c.seat ?? -1, ...this.mesh.live()])) {
+			for (const e of this.evidence.values()) e.since = null;
+			return;
 		}
 		const caughtUp = [...this.peerCps.values()].every(
 			(cp) => cp.epoch !== c.epoch || cp.hostSeat !== c.hostSeat || cp.len <= r.length
@@ -1044,22 +1345,6 @@ export class Room {
 		c.dropLink();
 	}
 
-	/** As a new host: start ordering once every linked peer's log is in (or after `syncMs`). */
-	private finishSync() {
-		const host = this.host;
-		if (!host?.syncing || this.following) return;
-		// Someone is on a newer epoch: we follow it rather than order anything ourselves.
-		const live = this.mesh?.live() ?? [];
-		if (live.some((s) => (this.peerCps.get(s)?.epoch ?? 0) > host.epoch)) return;
-		const synced = host.syncedSeats;
-		const waiting = live.filter(
-			(s) => !synced.has(s) && (this.peerCps.get(s)?.epoch ?? 0) <= host.epoch
-		);
-		if (!waiting.length || Date.now() - this.promotedAt > (this.opts.syncMs ?? 3000)) {
-			host.endSync();
-		}
-	}
-
 	// ---- moves ---------------------------------------------------------------------------------
 
 	act(action: unknown): Promise<void> {
@@ -1072,14 +1357,23 @@ export class Room {
 	 */
 	async leave(mode: 'bot' | 'end' = 'end', reason = 'left the table') {
 		const live = this.client.started && this.client.snapshot()?.stage.kind === 'playing';
+		// Too few of us to end it for everyone: the others may be playing on without us.
+		const paused = this.paused;
 		if (live) {
 			await (mode === 'bot' ? this.client.handover() : this.client.abort(reason)).catch(() => {});
 		}
-		// Give the message a moment to reach the host (and, from the host, everyone).
-		await sleep(this.isHost ? 600 : 300);
+		// Give the message a moment to be logged (and, from the host, to reach everyone).
+		if (live) await this.flushed();
+		else if (!this.isHost && !this.client.started) {
+			// The host hangs up on us: don't knock again.
+			this.leaving = true;
+			this.client.giveUpSeat();
+			await sleep(BYE_MS);
+		}
 		// From here on, what the closing table tells our own seat is no news.
 		this.leaving = true;
-		const bye = mode === 'bot' && live ? null : 'The host closed the table.';
+		this.opts.lobbies?.remove(this.code);
+		const bye = (mode === 'bot' && live) || paused ? null : 'The host closed the table.';
 		if (this.host) {
 			this.host.close(bye);
 			if (bye) await sleep(BYE_MS);
@@ -1101,6 +1395,13 @@ export class Room {
 		for (const b of this.bots) {
 			if (b.seat !== null && !seats.includes(b.seat)) await b.stall(seats).catch(() => {});
 		}
+	}
+
+	/** Waits until our last message is logged, or it is clear that it won't be soon. */
+	private async flushed() {
+		const t0 = Date.now();
+		while (this.client.busy && Date.now() - t0 < FLUSH_MS) await sleep(50);
+		await sleep(300);
 	}
 
 	/** Drops everything without a word, as if the tab closed. */
@@ -1138,7 +1439,6 @@ export class Room {
 			if (cp) this.mesh.broadcast({ t: 'status', cp });
 		}
 		this.watch();
-		this.finishSync();
 		void this.checkLonely();
 	}
 
@@ -1177,6 +1477,8 @@ export class Room {
 			snapshot,
 			busy: c.busy,
 			message: this.message,
+			awaiting: phase === 'reconnecting' ? this.awaiting : null,
+			paused: this.paused,
 			refusal: this.refusal,
 			private: this.host?.isPrivate ?? false,
 			locked: this.host?.locked ?? false,
@@ -1225,8 +1527,30 @@ export class Room {
 			.catch(() => {});
 	}
 
+	/** Keeps the lobby we host up to date in this browser, for a reload. */
+	private keepLobby() {
+		const host = this.host;
+		const { lobbies, practice } = this.opts;
+		if (!host || host.started || !lobbies || practice || this.leaving || this.destroyed) return;
+		const { clientId } = this.client.who;
+		const record = {
+			room: host.room,
+			clientId,
+			password: this.opts.password ?? null,
+			locked: host.locked,
+			banned: host.removed,
+			players: host.players.filter((p): p is PlayerInfo => p !== null),
+			bots: this.bots.map((b) => b.who)
+		};
+		const now = JSON.stringify(record);
+		if (now === this.kept) return;
+		this.kept = now;
+		lobbies.save({ ...record, at: Date.now() });
+	}
+
 	private changed() {
 		this.refreshBadge();
+		this.keepLobby();
 		this.opts.onChange?.(this.state());
 	}
 }

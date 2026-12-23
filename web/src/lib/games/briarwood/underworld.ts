@@ -5,7 +5,6 @@
  */
 import type {
 	Action,
-	ActionOf,
 	Building,
 	Faction,
 	Minister,
@@ -82,7 +81,6 @@ export function parseMinister(mode: Mode | null): MinisterMode | null {
 /** The action a minister acts with (the Mayor's copy, or its own). */
 export const acting = (m: Minister, copy: Minister | null): Minister => copy ?? m;
 
-type Minist = ActionOf<'minister'>;
 const ministers = (legal: Action[], mm: MinisterMode) =>
 	ofType(legal, 'minister').filter((a) => a.minister === mm.minister && a.copy === mm.copy);
 

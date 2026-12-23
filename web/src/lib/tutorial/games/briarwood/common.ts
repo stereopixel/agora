@@ -69,20 +69,9 @@ export function buildRuinDeck(front: number[] = []): number[] {
 	return [...out, ...remaining];
 }
 
-/** Standard setup randoms: `seats` zeros (seat 0 goes first, in order) + 12 frost suit placeholders. */
-export function setupRandoms(seats: number, extra: number[] = []): number[] {
-	return [...Array<number>(seats + 12).fill(0), ...extra];
-}
-
 /** Helper to find the first CardRef in the human's hand matching a given face ID. */
 export function handCard(ctx: BWCtx, face: number): string | null {
 	const c = ctx.priv?.hand.find((x) => x.face === face);
-	return c ? `card:${c.card}` : null;
-}
-
-/** Helper to find the first CardRef in the Alliance's supporters matching a given face ID. */
-export function supporterCard(ctx: BWCtx, face: number): string | null {
-	const c = ctx.priv?.supporters.find((x) => x.face === face);
 	return c ? `card:${c.card}` : null;
 }
 
@@ -97,12 +86,50 @@ export function confirmOr(
 	};
 }
 
-/** Dynamic target for crafting a hand card: spotlights the card, then `play-card` inside ReadCard. */
-export function craftTarget(face: number): (ctx: BWCtx) => string | null {
-	return (ctx) => (ctx.draft?.reading?.face === face ? 'play-card' : handCard(ctx, face));
+/** A quest: its action, the quest itself, then Confirm. */
+export function questTarget(quest: number): (ctx: BWCtx) => string | null {
+	return ({ draft: d }) => {
+		if (d?.draft?.type === 'quest') return 'prompt-confirm';
+		return d?.mode === 'quest' ? `quest:${quest}` : 'act:quest';
+	};
 }
 
-/** Standard Briarwood desktop dock: bottom-right coach + mid-right goals in the rivals rail. */
-export const BRIARWOOD_DOCK = { coach: 'bottom-right' as const, goals: 'mid-right' as const };
+/** Aid: its action, the card given, who gets it and the item used when the bar chose others, Confirm. */
+export function aidTarget(
+	face: number,
+	aid: { target: number; item: number }
+): (ctx: BWCtx) => string | null {
+	return (ctx) => {
+		const { draft: d } = ctx;
+		if (d?.draft?.type === 'aid') {
+			if (d.draft.target !== aid.target) return `aid-target:${aid.target}`;
+			return d.draft.item === aid.item ? 'prompt-confirm' : `aid-item:${aid.item}`;
+		}
+		return d?.mode === 'aid' ? handCard(ctx, face) : 'act:aid';
+	};
+}
+
+/** Crafting a card: the card, then the button under the opened card, then Confirm if it asks how. */
+export function craftTarget(face: number): (ctx: BWCtx) => string | null {
+	return (ctx) => {
+		const { draft: d } = ctx;
+		if (d?.draft?.type === 'craft' && d.draft.face === face) return 'prompt-confirm';
+		return d?.reading?.face === face ? 'play-card' : handCard(ctx, face);
+	};
+}
+
+/**
+ * Where a move of exactly `count` warriors is made: the glade they leave, the glade they enter, how
+ * many go (the bar offers all of them first), then Confirm.
+ */
+export function moveTarget(from: number, to: number, count: number): (ctx: BWCtx) => string | null {
+	return ({ draft: d }) => {
+		if (d?.draft?.type === 'edictMove') {
+			const n = d.draft.step.count;
+			return n === count ? 'prompt-confirm' : n > count ? 'count-less' : 'count-more';
+		}
+		return `glade:${d?.from === from ? to : from}`;
+	};
+}
 
 export type EdictCol = Column;

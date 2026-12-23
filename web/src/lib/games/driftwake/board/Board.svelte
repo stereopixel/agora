@@ -1,113 +1,163 @@
 <!--
-	Driftwake's board: the eight contracts on the Dispatch, the contract being negotiated or flown (who is in,
-	their hazard dice, what they played, who holds the floor, what is still needed), and the Armory
-	(six shipParts, three crew, the hired hands with two players or alone). It fills the board's box
-	and scrolls inside it on small screens; nothing in it changes the box's size.
+	The table's middle: one scene at a time, large enough to read. It follows the turn; the tabs look
+	at another scene until the turn moves on.
 -->
 <script lang="ts">
+	import { untrack } from 'svelte';
 	import type { PublicView } from '#lib/engine/driftwake.js';
-	import type { Reading } from '../ReadSheet.svelte';
-	import ContractNow from './ContractNow.svelte';
-	import Contracts from './Contracts.svelte';
+	import { useArt } from '#lib/skins/art.js';
+	import { paint } from '../paint.js';
+	import { currentContract } from '../plan.js';
+	import type { Planner } from '../turn/planner.svelte.js';
 	import Armory from './Armory.svelte';
+	import Contracts from './Contracts.svelte';
+	import Mission from './Mission.svelte';
+	import { placeFor, tabs, type Place } from './place.js';
+	import Question from './Question.svelte';
+	import type { Seat } from './seat.js';
+	import Terms from './Terms.svelte';
 
 	interface Props {
 		pub: PublicView;
 		me: number;
-		name: (seat: number) => string;
-		/** Board slots that can be tapped now, and the one picked. */
-		contracts?: Set<number>;
-		contract?: number | null;
-		oncontract?: (slot: number) => void;
-		/** Armory slots that can be tapped (buy or swap), and the one picked. */
-		armory?: Set<number>;
-		armoryPick?: number | null;
-		onarmory?: (slot: number) => void;
-		crew?: Set<number>;
-		crewPick?: number | null;
-		oncrew?: (card: number) => void;
-		merc?: Set<number>;
-		mercPick?: number | null;
-		onmerc?: (card: number) => void;
-		/** The seat whose dice are still tumbling in the roll beat: shown blank. */
-		rolling?: number | null;
-		onread: (reading: Reading) => void;
+		plan: Planner;
+		busy: boolean;
+		wide: boolean;
+		seat: (s: number) => Seat;
 		onpiles: () => void;
+		/** Where a tutorial step points: the scene it is on is shown. */
+		at?: Place | null;
+		top: number;
+		bottom: number;
 	}
-	let {
-		pub,
-		me,
-		name,
-		contracts = new Set(),
-		contract: picked = null,
-		oncontract,
-		armory = new Set(),
-		armoryPick = null,
-		onarmory,
-		crew = new Set(),
-		crewPick = null,
-		oncrew,
-		merc = new Set(),
-		mercPick = null,
-		onmerc,
-		rolling = null,
-		onread,
-		onpiles
-	}: Props = $props();
+	let { pub, me, plan, busy, wide, seat, onpiles, at = null, top, bottom }: Props = $props();
+	const art = useArt('driftwake');
+	const auto = $derived(placeFor(pub));
+	let looking = $state<Place | null>(null);
+	const key = $derived(`${pub.turn}:${auto}`);
+	$effect(() => {
+		void key;
+		untrack(() => (looking = null));
+	});
+	const contract = $derived(currentContract(pub));
+	const place = $derived.by((): Place => {
+		const want = at ?? looking ?? auto;
+		return want === 'mission' && contract === null ? auto : want;
+	});
+	let scene = $state<HTMLElement>();
+	$effect(() => {
+		void place;
+		scene?.scrollTo(0, 0);
+	});
 </script>
 
-<div
-	class="board flex flex-col gap-2 p-2 sm:p-3"
-	class:busy={!!pub.run || pub.negotiating !== null}
-	class:shopping={pub.phase === 'buying' && pub.missionLeader === me}
->
-	<Contracts {pub} {contracts} {picked} {oncontract} {onread} />
-	<ContractNow {pub} {me} {name} {rolling} {onread} />
-	<Armory
-		{pub}
-		{armory}
-		{armoryPick}
-		{onarmory}
-		{crew}
-		{crewPick}
-		{oncrew}
-		{merc}
-		{mercPick}
-		{onmerc}
-		{onread}
-		{onpiles}
-	/>
+<div class="space" data-fits style:top="{top}px" style:bottom="{bottom}px">
+	<div class="tabs" role="tablist" aria-label="The table">
+		{#each tabs(pub) as t (t.id)}
+			<button
+				type="button"
+				role="tab"
+				aria-selected={place === t.id}
+				data-place={t.id}
+				disabled={t.off}
+				onclick={() => (looking = t.id)}
+			>
+				{t.label}{#if t.n}<span class="num">{t.n}</span>{/if}
+			</button>
+		{/each}
+		<button type="button" class="more" aria-label="Card piles" onclick={onpiles}>
+			<img src={paint.cardBack(art())} alt="" />{#if wide}Card piles{/if}
+		</button>
+	</div>
+	<div class="scene">
+		<div class="scroll" bind:this={scene}>
+			{#if place === 'contracts'}
+				<Contracts {pub} {plan} />
+			{:else if place === 'armory'}
+				<Armory {pub} {me} {plan} />
+			{:else if pub.run}
+				<Mission {pub} {me} {plan} {seat} />
+			{:else if contract !== null}
+				<Terms {pub} {me} {contract} {plan} {busy} {wide} {seat} />
+			{/if}
+		</div>
+		{#if plan.shown}
+			<Question
+				q={plan.shown}
+				{busy}
+				beside={place === 'mission' && !!pub.run}
+				picked={plan.draft?.action ?? null}
+				onpick={(a) => plan.press(a)}
+			/>
+		{/if}
+	</div>
 </div>
 
 <style>
-	/* Centered board sized from the constant stage box so cards keep both ratio and size all game. */
-	.board {
-		container: board / inline-size;
-		width: 100%;
-		max-width: 132rem;
-		min-height: 100%;
-		margin-inline: auto;
-		justify-content: safe center;
-		color: var(--on-table);
+	.space {
+		position: absolute;
+		right: 0;
+		left: 0;
+		display: flex;
+		flex-direction: column;
+		color: var(--dw-band-ink);
 	}
-	@container stage (min-width: 40rem) {
-		.board {
-			max-width: min(132rem, max(40rem, calc((100cqh - 20.875rem) * 1.23)));
-		}
+	.tabs {
+		display: flex;
+		flex: none;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.6rem 0.6rem 0;
 	}
-	@container stage (min-width: 40rem) and (min-height: 902px) {
-		.board {
-			max-width: min(132rem, max(40rem, calc((100cqh - 27.5rem) * 1.22)));
-		}
+	.tabs button {
+		display: flex;
+		min-height: 2.4rem;
+		align-items: center;
+		gap: 0.4rem;
+		border: 2px solid var(--dw-line);
+		border-radius: 0.5rem;
+		background: var(--dw-space);
+		padding: 0 0.8rem;
+		font-weight: 700;
+		font-size: 0.9rem;
 	}
-	/* While a contract is negotiated or flown it leads (phones see it without scrolling). */
-	.board.busy :global(.now) {
-		order: -1;
+	.tabs button:not(:disabled):hover {
+		border-color: var(--dw-band-ink);
 	}
-	/* and your own buying brings the Armory up there */
-	@container board (max-width: 27.99rem) {
-		.shopping :global(.armory) {
-			order: -1;
+	.tabs [aria-selected='true'] {
+		border-color: var(--dw-band-ink);
+		background: var(--dw-band-ink);
+		color: var(--dw-space);
+	}
+	.tabs :disabled {
+		opacity: 0.45;
+	}
+	.tabs .num {
+		font-size: 0.8rem;
+	}
+	.more {
+		margin-left: auto;
+	}
+	.more img {
+		width: 1.1rem;
+	}
+	.scene {
+		position: relative;
+		min-height: 0;
+		flex: 1;
+		container: scene / inline-size;
+	}
+	.scroll {
+		height: 100%;
+		overflow-y: auto;
+		padding: 0.6rem;
+	}
+	@media (max-width: 1023px) {
+		.tabs button {
+			min-width: 2.75rem;
+			min-height: 2.75rem;
+			justify-content: center;
+			padding: 0 0.65rem;
 		}
 	}
 </style>

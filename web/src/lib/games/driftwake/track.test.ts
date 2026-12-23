@@ -21,7 +21,7 @@ describe('turnTrack', () => {
 		expect(t.map((p) => [p.label, p.state])).toEqual([
 			['Plan', 'done'],
 			['Terms', 'done'],
-			['Fly', 'done'],
+			['Mission', 'done'],
 			['Buy', 'now'],
 			['Claim', undefined]
 		]);

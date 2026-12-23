@@ -3,23 +3,19 @@
 	"7". The label is read out and shown on hover.
 -->
 <script lang="ts">
+	import { seatVar } from './seats.js';
 	import Icon from '../Icon.svelte';
-	import Tip from '../Tip.svelte';
-	import Swap from './Swap.svelte';
 	import type { MatStat } from './mat.js';
 
 	interface Props {
 		stat: MatStat;
 		seat: number;
-		size?: 'sm' | 'md';
-		/** Explain it on hover or tap (not inside another button: an opponent's tile). */
-		tip?: boolean;
 	}
-	let { stat, seat, size = 'sm', tip = false }: Props = $props();
-	const px = $derived(size === 'md' ? 18 : 15);
+	let { stat, seat }: Props = $props();
+	const px = 15;
 </script>
 
-{#snippet face()}
+<span class="stat" data-stat={stat.id} title={stat.label} style="--c: {seatVar(seat)}">
 	{#if stat.pic}
 		<img src={stat.pic} alt="" class="pic" style="width:{px}px;height:{px}px" draggable="false" />
 	{:else if stat.glyph}
@@ -36,22 +32,10 @@
 		<Icon name={stat.icon} size={px - 1} />
 	{/if}
 	<span class="v">
-		<Swap change={stat.change}>
-			{stat.value}{#if stat.max !== undefined}<span class="max">/{stat.max}</span>{/if}
-		</Swap>
+		{stat.value}{#if stat.max !== undefined}<span class="max">/{stat.max}</span>{/if}
 	</span>
 	<span class="sr-only">{stat.label}</span>
-{/snippet}
-
-{#if tip}
-	<Tip text={stat.explain ? `${stat.label}. ${stat.explain}` : stat.label}>
-		<span class="stat {size}" style="--c: var(--seat-{seat})">{@render face()}</span>
-	</Tip>
-{:else}
-	<span class="stat {size}" title={stat.label} style="--c: var(--seat-{seat})">
-		{@render face()}
-	</span>
-{/if}
+</span>
 
 <style>
 	.stat {
@@ -82,9 +66,7 @@
 		font-weight: 600;
 		font-variant-numeric: tabular-nums;
 	}
-	.md .v {
-		font-size: 0.9rem;
-	}
+
 	.max {
 		font-weight: 450;
 		color: var(--ink-soft);

@@ -9,16 +9,16 @@
 import type { Action, PrivateView, PublicView } from '#lib/engine/briarwood.js';
 import type { BotMove, TutorialDef } from '../../types.js';
 import {
-	BRIARWOOD_DOCK,
 	buildQuestDeck,
 	buildRuinDeck,
 	buildSharedDeck,
 	confirmOr,
 	craftTarget,
-	handCard,
 	type BWCtx,
 	type BWStep,
-	type BriarwoodDraft
+	type BriarwoodDraft,
+	questTarget,
+	aidTarget
 } from './common.js';
 
 const DECK = buildSharedDeck(
@@ -209,12 +209,12 @@ const STEPS: BWStep[] = [
 		id: 't1-explore',
 		kind: 'action',
 		title: 'Explore the Ruin (+1 pt + item)',
-		body: 'Tap Explore in your action bar and confirm — exhausting your Torch to score +1 point and loot a fresh Sword from the Ruin!',
+		body: 'Tap Explore in your actions and confirm — exhausting your Torch to score +1 point and loot a fresh Sword from the Ruin!',
 		badge: 'Explore: exhaust Torch → +1 VP + Ruin item',
 		target: confirmOr('act:explore', (d) => d?.draft?.type === 'explore'),
 		guard: {
 			allowAction: (a) => a.type === 'explore',
-			nudge: 'Tap Explore in your action bar.'
+			nudge: 'Tap Explore in your actions.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 12
 	},
@@ -224,7 +224,7 @@ const STEPS: BWStep[] = [
 		title: 'Complete a Fox Quest (+1 pt)',
 		body: 'Quests match your current glade’s suit and exhaust two listed items. Tap Quest, choose Haul Supplies (exhausts Boots + Bag) for points, and confirm for +1 point (2 total)!',
 		badge: '1st Quest of a suit = +1 VP · 2nd = +2 VP · 3rd = +3 VP',
-		target: confirmOr('act:quest', (d) => d?.draft?.type === 'quest'),
+		target: questTarget(54),
 		guard: {
 			allowAction: (a) => a.type === 'quest' && a.card === 54 && !a.draw,
 			nudge: 'Tap Quest, pick Haul Supplies for points, and confirm.'
@@ -237,10 +237,7 @@ const STEPS: BWStep[] = [
 		title: 'Aid Ada in Glade 6 (+1 pt)',
 		body: 'Aid exhausts ANY ready item and gives a matching-suit card to a player in your glade! Tap Aid, pick Patched Rucksack (Fox) using your Hammer, and confirm — moving Ada to Friendly 1 for +1 point (3 total)!',
 		badge: '1st Aid → Friendly 1 (+1 VP)',
-		target: confirmOr(
-			(ctx) => (ctx.draft?.mode === 'aid' ? handCard(ctx, 25) : 'act:aid'),
-			(d) => d?.draft?.type === 'aid'
-		),
+		target: aidTarget(25, { target: 1, item: 3 }),
 		guard: {
 			allowAction: (a) => a.type === 'aid' && a.target === 1 && a.card === 0 && a.item === 3,
 			nudge: 'Tap Aid, pick Patched Rucksack (exhausting Hammer), and confirm.'
@@ -306,7 +303,7 @@ const STEPS: BWStep[] = [
 		title: 'Complete a 2nd Fox Quest (+2 pts!)',
 		body: 'Completing a second Quest of the same suit scores +2 points! Tap Quest, choose Mend a Barn (Torch + Hammer) for points, and confirm (5 total)!',
 		badge: '2nd Fox Quest = +2 VP',
-		target: confirmOr('act:quest', (d) => d?.draft?.type === 'quest'),
+		target: questTarget(55),
 		guard: {
 			allowAction: (a) => a.type === 'quest' && a.card === 55 && !a.draw,
 			nudge: 'Tap Quest, pick Mend a Barn for points, and confirm.'
@@ -318,13 +315,10 @@ const STEPS: BWStep[] = [
 		kind: 'action',
 		title: 'Aid Ada twice for Friendly 2 (1 of 2)',
 		body: 'Climbing from Friendly 1 to Friendly 2 requires 2 Aids in the same turn! Tap Aid, give Walking Boots (Fox) using your Boots, and confirm.',
-		target: confirmOr(
-			(ctx) => (ctx.draft?.mode === 'aid' ? handCard(ctx, 30) : 'act:aid'),
-			(d) => d?.draft?.type === 'aid'
-		),
+		target: aidTarget(30, { target: 1, item: 0 }),
 		guard: {
-			allowAction: (a) => a.type === 'aid' && a.target === 1 && a.card === 1,
-			nudge: 'Tap Aid, give Walking Boots to Ada, and confirm.'
+			allowAction: (a) => a.type === 'aid' && a.target === 1 && a.card === 1 && a.item === 0,
+			nudge: 'Tap Aid, give Walking Boots to Ada using your Boots, and confirm.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 26
 	},
@@ -334,13 +328,10 @@ const STEPS: BWStep[] = [
 		title: 'Aid Ada again (+2 pts!)',
 		body: 'Now give Smithy (Fox) using your Sword to complete the 2nd Aid — raising Ada to Friendly 2 for +2 points (7 total)!',
 		badge: '2 Aids in one turn → Friendly 2 (+2 VP)',
-		target: confirmOr(
-			(ctx) => (ctx.draft?.mode === 'aid' ? handCard(ctx, 21) : 'act:aid'),
-			(d) => d?.draft?.type === 'aid'
-		),
+		target: aidTarget(21, { target: 1, item: 4 }),
 		guard: {
-			allowAction: (a) => a.type === 'aid' && a.target === 1 && a.card === 2,
-			nudge: 'Tap Aid, give Smithy to Ada, and confirm.'
+			allowAction: (a) => a.type === 'aid' && a.target === 1 && a.card === 2 && a.item === 4,
+			nudge: 'Tap Aid, give Smithy to Ada using your Sword, and confirm.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 27
 	},
@@ -405,7 +396,7 @@ const STEPS: BWStep[] = [
 		target: confirmOr('act:explore', (d) => d?.draft?.type === 'explore'),
 		guard: {
 			allowAction: (a) => a.type === 'explore',
-			nudge: 'Tap Explore in your action bar.'
+			nudge: 'Tap Explore in your actions.'
 		},
 		completeWhen: (ctx) => ctx.ply >= 40
 	},
@@ -442,13 +433,10 @@ const STEPS: BWStep[] = [
 		kind: 'action',
 		title: 'Aid Bram to win! (+1 pt)',
 		body: 'Tap Aid, give Night Runners (wild Bird card) to Bram using your newly looted item, and confirm — moving Bram to Friendly 1 for your 10th point and victory!',
-		target: confirmOr(
-			(ctx) => (ctx.draft?.mode === 'aid' ? handCard(ctx, 9) : 'act:aid'),
-			(d) => d?.draft?.type === 'aid'
-		),
+		target: aidTarget(9, { target: 2, item: 5 }),
 		guard: {
-			allowAction: (a) => a.type === 'aid' && a.target === 2 && a.card === 9,
-			nudge: 'Tap Aid, give Night Runners to Bram, and confirm.'
+			allowAction: (a) => a.type === 'aid' && a.target === 2 && a.card === 9 && a.item === 5,
+			nudge: 'Tap Aid, give Night Runners to Bram using your newest item, and confirm.'
 		},
 		completeWhen: (ctx) => ctx.pub.phase.type === 'over'
 	},
@@ -471,7 +459,6 @@ export const vagabondTutorial: TutorialDef<PublicView, PrivateView, Action, Bria
 	seats: 3,
 	humanSeat: 0,
 	botNames: ['Ada', 'Bram'],
-	dock: BRIARWOOD_DOCK,
 	config: {
 		board: 'standard',
 		advanced: false,

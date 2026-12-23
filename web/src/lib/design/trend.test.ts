@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { niceRange, niceTicks, spreadLabels } from './trend.js';
+import { niceRange, niceTicks, spacedLabels, spreadLabels } from './trend.js';
 
 describe('niceRange', () => {
 	test('fitted to the lines: from a round step under the lowest', () => {
@@ -32,4 +32,13 @@ describe('spreadLabels', () => {
 	test('the order given is kept', () => {
 		expect(spreadLabels([50, 10], 14, 0, 300)).toEqual([50, 10]);
 	});
+});
+
+test('points tick in whole steps', () => {
+	expect(niceTicks(10).every(Number.isInteger)).toBe(true);
+});
+test('crowded labels: every few, and always the last', () => {
+	expect(spacedLabels(5, 400, 24)).toEqual([0, 1, 2, 3, 4]);
+	expect(spacedLabels(26, 200, 24)).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 25]);
+	expect(spacedLabels(1, 0, 24)).toEqual([0]);
 });

@@ -1,8 +1,7 @@
 /** The choosers the table waits on. Pure. */
 import type { Action, PrivateView, PublicView } from '#lib/engine/driftwake.js';
-import { RULES, crewOf, faceName, shipPartDef } from './data.js';
+import { RULES, faceName, shipPartDef } from './data.js';
 import { howLabel, ofType } from './plan.js';
-import { split } from './objectives.js';
 import type { ChooserState, PromptButton } from './table.types.js';
 
 type Run = NonNullable<PublicView['run']>;
@@ -42,27 +41,26 @@ export function askedChooser({
 	faceOf
 }: AskedCtx): ChooserState | null {
 	const keep = ofType(legal, 'keepObjectives');
-	if (keep.length) {
-		const offered = keep.map((a) => a.drop);
+	if (keep.length)
 		return {
-			title: `Which ${offered.length > 2 ? 'objectives do' : 'objective do'} you keep?`,
+			title: `Keep ${keep.length - 1} of ${keep.length} objectives`,
+			sub: 'Tap the one to put back. Each you meet is worth 1 Prestige.',
 			choices: keep.map((a) => {
-				const { kept, dropped } = split(priv.objectives, offered, a.drop);
-				const texts = kept.map((d) => (kept.length > 1 ? `${d.name}: ${d.text}` : d.text));
+				const id = priv.objectives.find((o) => o.card === a.drop)?.id;
 				return {
-					label: `Keep ${kept.map((d) => d.name).join(' and ')}`,
-					note: [...texts, `Puts back ${dropped?.name ?? 'the other'}.`].join(' '),
+					label: `Put ${id === undefined ? 'it' : RULES.objectives[id].name} back`,
+					objective: id,
 					action: a
 				};
 			})
 		};
-	}
 	if (myPrompt && prompt) {
 		const picks = ofType(legal, 'pick');
 		const trash = ofType(legal, 'trash');
 		if (prompt.type === 'pell')
 			return {
 				title: 'Pell Ostrin: trash a card?',
+				sub: 'It leaves your deck for good.',
 				choices: trash.map((a) => ({
 					label: a.card ? 'Trash it' : 'Trash nothing',
 					face: a.card?.face,
@@ -100,6 +98,7 @@ export function askedChooser({
 	if (decks.length)
 		return {
 			title: 'Your bonus card: from which deck?',
+			sub: 'You see it before you decide to keep it.',
 			choices: decks.map((a) => ({
 				label: a.crew ? 'The crew deck' : 'The ship part deck',
 				note: a.crew
@@ -114,18 +113,13 @@ export function askedChooser({
 		const what = m !== null ? shipPartDef(m).name : c ? faceName(c.face) : 'it';
 		return {
 			title: `Keep ${what}?`,
-			choices: keeps
+			sub: m !== null ? 'It goes on your ship.' : 'It joins your discard pile.',
+			choices: [...keeps]
 				.sort((a, b) => Number(b.keep) - Number(a.keep))
 				.map((a) => ({
 					label: a.keep ? `Keep ${what}` : 'Put it back',
-					note: a.keep
-						? m !== null
-							? shipPartDef(m).text
-							: c
-								? (crewOf(c.face)?.text ?? undefined)
-								: undefined
-						: 'Under its deck.',
-					face: !a.keep || m !== null ? undefined : c?.face,
+					face: a.keep ? c?.face : undefined,
+					part: a.keep ? (m ?? undefined) : undefined,
 					no: !a.keep,
 					action: a
 				}))
@@ -134,22 +128,27 @@ export function askedChooser({
 	const remove = ofType(legal, 'remove');
 	if (remove.length && mine)
 		return {
-			title: 'A fifth ship part: remove one',
+			title: 'Your sockets are full: remove one part',
+			sub: 'It leaves the game. The cards it added stay in your deck.',
 			choices: remove.map((a) => ({
 				label: `Remove ${shipPartDef(mine.shipParts[a.shipPart]).name}`,
-				note: shipPartDef(mine.shipParts[a.shipPart]).text,
+				part: mine.shipParts[a.shipPart],
 				action: a
 			}))
 		};
 	const claims = ofType(legal, 'claim');
 	if (claims.length)
 		return {
-			title: 'Claim objectives',
+			title: 'You met an objective',
+			sub: 'Claim it now, or it must be met again.',
 			choices: claims.map((a) => ({
 				label: a.cards.length
 					? `Claim ${a.cards.map((c) => RULES.objectives[c.face - 200]?.name).join(' and ')}`
-					: 'Claim none',
+					: claims.length > 1
+						? 'Claim none'
+						: 'Go on',
 				note: a.cards.length ? `+${a.cards.length} Prestige` : undefined,
+				objective: a.cards.length === 1 ? a.cards[0].face - 200 : undefined,
 				no: !a.cards.length,
 				action: a
 			}))

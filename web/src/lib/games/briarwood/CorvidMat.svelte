@@ -6,7 +6,7 @@
 	import type { PublicView } from '#lib/engine/briarwood.js';
 	import { PLOT_NAME } from './tiles/corvid.js';
 
-	let { pub, compact = false }: { pub: PublicView; compact?: boolean } = $props();
+	let { pub }: { pub: PublicView } = $props();
 	const up = $derived(pub.glades.flatMap((g) => (g.plot ? [g.plot] : [])));
 	const placed = $derived(pub.glades.filter((g) => g.tokens.includes('plot')).length);
 </script>
@@ -16,7 +16,7 @@
 		<span>Plots in supply: <b class="tabular-nums">{pub.plotSupply}</b></span>
 		<span>On the map: <b class="tabular-nums">{placed}</b></span>
 	</p>
-	{#if up.length && !compact}
+	{#if up.length}
 		<ul class="flex flex-wrap gap-1" aria-label="Face-up plots">
 			{#each up as k, i (i)}<li class="chip">{PLOT_NAME[k]}</li>{/each}
 		</ul>

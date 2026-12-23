@@ -3,17 +3,19 @@
 	be tapped (pick, place, collect), else a picture. `selected` rings it in the accent.
 -->
 <script lang="ts">
+	import { seatVar } from '#lib/design/table/seats.js';
+
 	interface Props {
 		value: number;
 		/** The seat whose colour it wears; null: a white die. */
 		seat?: number | null;
-		/** Edge in px. */
-		size?: number;
+		/** Edge in px; null: `--die` from around it. */
+		size?: number | null;
 		selected?: boolean;
 		dim?: boolean;
 		label?: string;
 		onclick?: () => void;
-		/** A small number under it: Dishwasher steps it needs here. */
+		/** A small number under it: Dishwasher lifts it uses here. */
 		boost?: number;
 		/** Optional `data-tut` anchor for interactive tutorials. */
 		tut?: string;
@@ -39,7 +41,7 @@
 	};
 	const cells = $derived(PIPS[value] ?? []);
 	const style = $derived(
-		`--s:${size}px; --c:${seat === null ? 'var(--tp-die)' : `var(--seat-${seat % 8})`}; --p:${seat === null ? 'var(--tp-pip)' : '#fff'}`
+		`--s:${size === null ? 'var(--die)' : `${size}px`}; --c:${seat === null ? 'var(--tp-die)' : seatVar(seat)}; --p:${seat === null ? 'var(--tp-pip)' : seatVar(seat, 'on')}`
 	);
 </script>
 
@@ -120,8 +122,8 @@
 	}
 	.boost {
 		position: absolute;
-		right: -0.2rem;
-		bottom: -0.35rem;
+		top: -0.35rem;
+		right: -0.3rem;
 		border-radius: 999px;
 		background: var(--tp-ink);
 		padding: 0 0.25rem;
