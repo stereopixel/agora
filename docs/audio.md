@@ -90,7 +90,7 @@ picture lands. What belongs to the latest view (an end fanfare) waits with `Dire
 There is no ambience: wind and birds on a loop added noise, not place. Music does that job.
 
 - A game names its tracks in `MUSIC` (`audio/music.ts`): **at least six, about 12 minutes in all**,
-  chosen for its world (Driftwake is space music, Quayside a harbour town, Taproom a tavern, Mainline a long journey). Two
+  chosen for its world (Driftwake is space music, Quayside a harbour town, Taproom a tavern, Mainline a long journey, Hedgerow a country walk). Two
   games may share a track that fits both.
 - `useStory` plays them for as long as the table lives, in a new order at each table, with a short
   pause between (`GAP`). Settings names what is playing and has Next and Repeat; a repeat is stored
