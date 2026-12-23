@@ -7,7 +7,6 @@ export function placeOf(counts: readonly number[], seat: number): number {
 	const n = counts[seat];
 	return n ? 1 + counts.filter((c) => c > n).length : 0;
 }
-export const ORDINAL = ['–', '1st', '2nd', '3rd', '4th', '5th', '6th'];
 
 /** What it would pay now. */
 export function worth(s: SurveyView, round: number, seat: number, most: boolean): number {

@@ -8,6 +8,8 @@
 	import Rule from '#lib/design/rulebook/Rule.svelte';
 	import { FOODS } from '#lib/engine/hedgerow.js';
 	import { RULES } from './data.js';
+	import { artRoot } from '#lib/skins/art.js';
+	import { paint } from './paint.js';
 	import Sample from './Sample.svelte';
 	import Sign from './Sign.svelte';
 	import Yields from './Yields.svelte';
@@ -90,6 +92,7 @@
 		<p>A tie goes to whoever has more food left.</p>
 	</Rule>
 	<Rule title="Playing alone" lead="Beat the Twitcher.">
+		{#snippet art()}<img src={paint.twitcher(artRoot('hedgerow'))} alt="" class="face" />{/snippet}
 		<p>
 			After each turn of yours the Twitcher turns up a plan: lay eggs, take food, draw a bird unseen
 			or spot one from the path that fits their study. They count in the surveys too.
@@ -98,6 +101,11 @@
 </div>
 
 <style>
+	.face {
+		width: 7rem;
+		border: 2px solid var(--rule);
+		border-radius: 0.6rem;
+	}
 	.big {
 		display: flex;
 		font-size: 2rem;

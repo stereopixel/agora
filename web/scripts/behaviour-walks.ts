@@ -269,18 +269,17 @@ export const WALKS: Record<string, Walks> = {
 			h: '[data-tut^="card:"] button',
 			u: '[data-use]:not([disabled])',
 			s: '.space.open',
-			b: '[data-spot] button.face',
+			b: '[data-spot] button:not([disabled])',
 			d: '[data-die]:not([disabled])',
 			f: '[data-food]:not([disabled])',
 			y: '[data-tut^="study:"]',
-			t: '[data-path] button',
-			p: '[data-tut^="rival:"], [data-tut="twitcher"]'
+			t: '[data-path] button'
 		},
 		states: {
 			keep: [['h0'], ['h0', 'h1', 'f0', 'f1', 'f2', 'y0'], ['h0', 'h0'], ['y0', 'y1']],
-			opening: [['h0'], ['p0']],
-			turn: [['h0'], ['h0', 's0'], ['p0', 'c:Back to yours'], ['c:Surveys']],
-			late: [['h0'], ['p0']],
+			opening: [['h0']],
+			turn: [['h0'], ['h1', 's0'], ['c:Surveys']],
+			late: [['h0']],
 			bigHand: [['h0'], ['h7']],
 			dice: [['d0']],
 			alike: [['c:Roll all five']],
@@ -295,9 +294,9 @@ export const WALKS: Record<string, Walks> = {
 			study: [],
 			deal: [],
 			drop: [['h0'], ['h0', 'h0']],
-			waiting: [['p0'], ['p0', 'p1']],
-			five: [['h0'], ['p3']],
-			alone: [['p0']],
+			waiting: [],
+			five: [['h0']],
+			alone: [],
 			finished: [],
 			aloneFinished: []
 		}

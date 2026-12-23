@@ -1,5 +1,5 @@
 /** What the cards say, in as few words as will do, with pictures for the things. Pure. */
-import type { Family, Food, Habitat, Nest } from '#lib/engine/hedgerow.js';
+import type { Family, Habitat, Nest } from '#lib/engine/hedgerow.js';
 import type { Ask, Bird, Eff, Give, On, Study } from './data.js';
 import type { Sign } from './symbols.js';
 
@@ -15,18 +15,6 @@ export const HABITAT_NAME: Record<Habitat, string> = {
 	copse: 'Copse',
 	meadow: 'Meadow',
 	mere: 'Mere'
-};
-export const FAMILY_NAME: Record<Family, string> = {
-	wildfowl: 'Wildfowl',
-	waterbird: 'Waterbird',
-	wader: 'Wader',
-	seabird: 'Seabird',
-	prey: 'Bird of prey',
-	gamebird: 'Game bird',
-	woodlander: 'Woodland bird',
-	warbler: 'Warbler',
-	thrush: 'Thrush',
-	finch: 'Finch'
 };
 const FAMILIES: Record<Family, string> = {
 	wildfowl: 'wildfowl',
@@ -47,13 +35,6 @@ export const NEST_NAME: Record<Nest, string> = {
 	hole: 'nest hole',
 	odd: 'odd nest, counts as every kind',
 	none: 'no nest'
-};
-export const FOOD_NAME: Record<Food, string> = {
-	grub: 'grub',
-	seed: 'seed',
-	berry: 'berry',
-	fish: 'fish',
-	vole: 'vole'
 };
 
 function price(g: Give): Says {
@@ -213,10 +194,3 @@ export const pays = (s: Study): string =>
 	s.pays.type === 'each'
 		? `${s.pays.points} points each`
 		: s.pays.points.map(([n, p]) => `${n} for ${p}`).join(', ') + ' points';
-
-/** Read aloud: the pictures by name. */
-export const aloud = (says: Says, names: (sign: Sign) => string): string =>
-	says
-		.map((p) => (typeof p === 'string' ? p : names(p.sign)))
-		.join(' ')
-		.replace(/ ([:;,?])/g, '$1');
