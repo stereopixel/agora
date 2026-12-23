@@ -5,7 +5,7 @@ use crate::effect::DISCIPLINES;
 use crate::offers::Offer;
 use crate::score::Final;
 use crate::{Colossi, Event, Phase, Zone};
-use agora_core::{CardId, CardRef, Seat, SeatKnowledge};
+use agora_core::{CardId, CardRef, Seat, SeatKnowledge, Standings};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -36,6 +36,7 @@ pub struct PublicView {
     pub events: Vec<Event>,
     pub history: Vec<Vec<i32>>,
     pub finals: Vec<Final>,
+    pub outcome: Option<Standings>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -79,6 +80,7 @@ pub fn public(g: &Colossi) -> PublicView {
         events: g.events.clone(),
         history: g.history.clone(),
         finals: g.finals.clone(),
+        outcome: g.outcome.clone(),
     }
 }
 

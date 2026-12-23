@@ -79,7 +79,7 @@ pub const MONUMENTS: [Monument; 7] = [
         good: COPPER,
         sides: [
             &[s("GG", &[points(3)]), s("UUC", &[arms(2)]), s("SSSD", &[points(7)])],
-            &[s("CCU", &[arms(1), points(3)]), s("UUUU", &[arms(2), points(4)])],
+            &[s("CCU", &[arms(1), points(3)]), s("UUUS", &[arms(2), points(4)])],
         ],
     },
     Monument {
