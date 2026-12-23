@@ -157,6 +157,22 @@ impl<G: Game> Sim<G> {
         Ok(sim)
     }
 
+    /// Changes every replica's state alike, for tests that start from a position no short play reaches.
+    pub fn arrange(&mut self, change: impl Fn(&mut G)) {
+        for p in &mut self.peers {
+            change(&mut p.game);
+        }
+    }
+
+    /// Shows a slot to everyone, as playing it would (with [`Sim::arrange`]).
+    pub fn show(&mut self, card: CardRef) {
+        let face = self.table.face(card);
+        for p in &mut self.peers {
+            p.public.0.learn(card, face);
+            p.private.known.learn(card, face);
+        }
+    }
+
     pub fn peer(&self, seat: Seat) -> &Peer<G> {
         &self.peers[seat as usize]
     }
