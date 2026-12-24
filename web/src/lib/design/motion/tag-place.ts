@@ -16,6 +16,8 @@ export interface Written extends Box {
 const GAP = 6;
 /** How much worse it is to cover a name or a score than a small figure. */
 const DEAR = 8;
+/** And to hang off the card, for each part of the tag outside it. */
+const OFF = 0.5;
 
 const overlap = (a: Box, b: Box) =>
 	Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
@@ -45,7 +47,7 @@ export function placeTag(
 		[figure.x + figure.w + GAP, mid],
 		[figure.x - tag.w - GAP, mid],
 		[figure.x + figure.w - tag.w, figure.y + figure.h + 2],
-		[end, card.y + GAP],
+		[end, card.y + GAP / 2],
 		[end, mid],
 		[end, card.y + card.h - tag.h - GAP],
 		// nothing is free on the card: it hangs off its edge, near the figure
@@ -55,7 +57,6 @@ export function placeTag(
 		[card.x + GAP, card.y + card.h - tag.h - GAP],
 		[card.x + (card.w - tag.w) / 2, card.y + card.h - tag.h + GAP]
 	];
-	const inside = 6;
 	const first: [number, number][] = last ? [[figure.x + last.dx, figure.y + last.dy]] : [];
 	let best: Box | null = null;
 	let least = Infinity;
@@ -65,10 +66,10 @@ export function placeTag(
 			y: Math.max(2, Math.min(screen.h - tag.h - 2, y)),
 			...tag
 		};
-		// inside the card, or hanging off its edge: never on a neighbour's
-		const out =
-			i >= first.length && i < first.length + inside ? tag.w * tag.h - overlap(at, card) : 0;
-		const cost = written.reduce((sum, b) => sum + overlap(at, b) * (b.dear ? DEAR : 1), 0) + out;
+		// better on its own card than off its edge, where it may lie on something else
+		const out = tag.w * tag.h - overlap(at, card);
+		const cost =
+			written.reduce((sum, b) => sum + overlap(at, b) * (b.dear ? DEAR : 1), 0) + out * OFF;
 		if (cost < 1) return at;
 		if (cost < least) {
 			least = cost;

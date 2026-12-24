@@ -209,14 +209,16 @@
 			} else if (n instanceof HTMLImageElement || n instanceof SVGSVGElement) {
 				r = n.getBoundingClientRect();
 			} else continue;
+			// a line's box has blank paper above and below its letters
+			const blank = n instanceof Text ? r.height * 0.2 : 0;
 			// a picture that fills the card is its ground, not something to read
 			const c = card.getBoundingClientRect();
 			if (r.width && r.height && r.width * r.height < c.width * c.height * 0.6)
 				out.push({
 					x: r.x,
-					y: r.y,
+					y: r.y + blank,
 					w: r.width,
-					h: r.height,
+					h: r.height - 2 * blank,
 					// the first words on a card are its name
 					dear:
 						!mine ||
