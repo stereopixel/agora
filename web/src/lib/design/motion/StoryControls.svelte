@@ -30,7 +30,7 @@
 		2×
 	</button>
 	<button class="btn-primary skip" data-tut="skip-beats" onclick={() => director.skip()}>
-		{label}
+		<span class="full">{label}</span><span class="short">Skip</span>
 	</button>
 </div>
 
@@ -61,6 +61,18 @@
 		min-height: 2.75rem;
 		min-width: 4.5rem;
 		justify-content: center;
+	}
+	.short {
+		display: none;
+	}
+	/* a phone held sideways: the bar is a narrow column */
+	@media (max-height: 30rem) {
+		.full {
+			display: none;
+		}
+		.short {
+			display: inline;
+		}
 	}
 	/* a phone keeps the caption's room: the count goes (the bar still says each step) */
 	@media (max-width: 30rem) {
