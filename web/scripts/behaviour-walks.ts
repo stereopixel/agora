@@ -272,7 +272,7 @@ export const WALKS: Record<string, Walks> = {
 			b: '[data-spot] button:not([disabled])',
 			d: '[data-die]:not([disabled])',
 			f: '[data-food]:not([disabled])',
-			y: '[data-tut^="study:"]',
+			y: 'div[data-tut^="study:"] button, button[data-tut^="study:"]',
 			t: '[data-path] button'
 		},
 		states: {

@@ -58,10 +58,12 @@
 	import Reserve from './Reserve.svelte';
 	import Rivals from './Rivals.svelte';
 	import ScoreTold from './ScoreTold.svelte';
+	import Setup from './Setup.svelte';
 	import SidePanel from './SidePanel.svelte';
 	import Studies from './Studies.svelte';
 	import Surveys from './Surveys.svelte';
 	import SurveyTold from './SurveyTold.svelte';
+	import { duel } from './alone.js';
 	import AllSurveys from './AllSurveys.svelte';
 	import { useTold, type Shown } from './told.svelte.js';
 	import { breakdownOf, trendOf } from './trend.js';
@@ -114,6 +116,8 @@
 		play: (a) => watch.play(a)
 	});
 	const mine = $derived(moves.mine);
+	/** Until what you keep is settled, the birds, foods and studies lie on the board (`Setup`). */
+	const settling = $derived(pub?.phase === 'keeping' && !!priv?.offered.length);
 	const whoAt = (seat: number) => (pub?.twitcher && seat === TWITCHER ? 'The Twitcher' : who(seat));
 	// what you had started ends with the turn, or the part of it you were in
 	const key = $derived(pub ? `${pub.phase}:${pub.current}:${pub.eventCount}` : '');
@@ -162,10 +166,7 @@
 		return FOODS.map((f) => (f === moves.extra ? 1 : 0)) as Purse;
 	});
 	const onfood = (f: Food) => (moves.step?.type === 'lay' ? moves.setExtra(f) : moves.tapFood(f));
-	const allHand = $derived(new Set(moves.hand.map((c) => c.card)));
-	const picked = $derived(
-		moves.keeping ? moves.kept : moves.card === null ? moves.dropped : [moves.card]
-	);
+	const picked = $derived(moves.card === null ? moves.dropped : [moves.card]);
 	const price = $derived(priceOf(moves.step));
 	// a phone shows the tab where the answer lies
 	$effect(() => {
@@ -175,33 +176,40 @@
 		else if (at?.startsWith('study:') || at === 'studies') tab = 'studies';
 		else if (at === 'surveys') tab = 'surveys';
 	});
-	// once the setup is done, your birds are what you act with
-	$effect(() => {
-		if (!moves.keeping) untrack(() => (tab = 'hand'));
-	});
 	$effect(() => {
 		if (wide || !mine) return;
-		if (moves.keeping) {
-			if (moves.kept.length + moves.foods.length === 5 && moves.study === null) tab = 'studies';
-		} else if (price?.type === 'tuck' || moves.step?.type === 'drop' || moves.step?.type === 'more')
+		if (price?.type === 'tuck' || moves.step?.type === 'drop' || moves.step?.type === 'more')
 			tab = 'hand';
 	});
 
 	/** A low window: no headings, the cards say what they are. */
 	const low = $derived(wide && (innerHeight.current ?? 900) <= 820);
 	const mat = $derived(pub ? matFor(pub, me, root, told.totals?.[me]) : null);
-	const sections = $derived<FrameSection[]>([
-		{ id: 'food', label: 'Your food', bare: true },
-		{
+	const sections = $derived.by((): FrameSection[] => {
+		const birds = {
 			id: 'hand',
 			label: 'Your birds',
 			bare: low,
-			note: pub ? `${pub.players[me].hand} in hand` : undefined
-		},
-		{ id: 'studies', label: wide ? 'Field studies' : 'Studies', note: 'secret', bare: low }
-	]);
+			note: pub && !settling ? `${pub.players[me].hand} in hand` : undefined
+		};
+		const secret = { id: 'studies', label: 'Studies', note: 'secret', bare: low };
+		if (wide)
+			return settling
+				? [birds]
+				: [
+						{ id: 'food', label: 'Your food', bare: true },
+						birds,
+						{ ...secret, label: 'Field studies' }
+					];
+		if (settling) return [{ ...secret, label: 'Field studies: keep one' }];
+		return [birds, secret, { id: 'surveys', label: 'Surveys' }];
+	});
 
-	const ending = $derived(watch.ending(pub?.outcome ?? [], 'reported a card they did not hold'));
+	const ending = $derived.by(() => {
+		const end = watch.ending(pub?.outcome ?? [], 'reported a card they did not hold');
+		const you = end?.standings[0];
+		return end && you && pub?.twitcher ? { ...end, ...duel(pub, you, paint.twitcher(root)) } : end;
+	});
 	const ctx = $derived<Ctx | null>(
 		pub && {
 			pub,
@@ -329,21 +337,20 @@
 		{@render food()}
 	{:else if id === 'hand'}
 		<Hand
-			hand={priv?.hand ?? []}
-			lit={moves.keeping ? allHand : moves.marks.hand}
+			hand={settling ? [] : (priv?.hand ?? [])}
+			waiting={settling}
+			lit={moves.marks.hand}
 			{picked}
 			{wide}
 			{me}
-			ontap={moves.keeping ? moves.keepBird : moves.tapHand}
+			ontap={moves.tapHand}
 			onread={(b) => (reading = b)}
 		/>
 	{:else if id === 'surveys'}
-		{#if pub}<div class="low-surveys">
-				<Surveys {pub} {me} onopen={() => (surveysOpen = true)} />
-			</div>{/if}
+		<div class="low-surveys">{@render allSurveys()}</div>
 	{:else}
 		<Studies
-			studies={moves.keeping ? (priv?.offered ?? []) : (priv?.studies ?? [])}
+			studies={settling ? (priv?.offered ?? []) : (priv?.studies ?? [])}
 			picked={moves.study}
 			onpick={moves.keeping ? moves.pickStudy : undefined}
 		/>
@@ -377,12 +384,14 @@
 	/>
 {/snippet}
 
-{#snippet surveys()}
-	{#if wide && pub}<Surveys {pub} {me} onopen={() => (surveysOpen = true)} />{/if}
+{#snippet allSurveys()}
+	{#if pub}<Surveys {pub} {me} onopen={() => (surveysOpen = true)} />{/if}
 {/snippet}
 
 {#snippet over_()}
-	{#if moves.habitat && moves.picked !== null}
+	{#if settling}
+		<Setup {moves} studies={priv?.offered ?? []} {wide} foods={food} surveys={allSurveys} />
+	{:else if moves.habitat && moves.picked !== null}
 		<PayPanel
 			id={moves.picked}
 			ways={moves.ways}
@@ -420,7 +429,7 @@
 							ondie={moves.tapDie}
 							onread={(b) => (reading = b)}
 							rolling={scene?.kind === 'roll'}
-							{surveys}
+							surveys={wide ? allSurveys : undefined}
 						/>{/if}
 					{#if seen === TWITCHER && pub.twitcher}
 						<TwitcherBoard {pub} />
@@ -474,7 +483,7 @@
 			{opponents}
 			{you}
 			{head}
-			sections={wide ? sections : [...sections.slice(1), { id: 'surveys', label: 'Surveys' }]}
+			{sections}
 			{section}
 			{board}
 			{bar}
