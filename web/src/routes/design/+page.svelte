@@ -30,6 +30,7 @@
 		type MarchwallState,
 		taproomRoom,
 		type TaproomState,
+		afterSurvey,
 		beforeScoring,
 		hedgerowRoom,
 		type HedgerowState,
@@ -172,6 +173,7 @@
 		{ id: 'hg-waiting', group: 'Hedgerow', name: 'Another seat’s turn' },
 		{ id: 'hg-five', group: 'Hedgerow', name: 'Five players' },
 		{ id: 'hg-alone', group: 'Hedgerow', name: 'Alone, with the Twitcher' },
+		{ id: 'hg-survey-ending', group: 'Hedgerow', name: 'A round ends: the survey' },
 		{ id: 'hg-ending', group: 'Hedgerow', name: 'The end, counted' },
 		{ id: 'hg-finished', group: 'Hedgerow', name: 'Results' },
 		{ id: 'hg-aloneFinished', group: 'Hedgerow', name: 'Results, alone' },
@@ -341,7 +343,7 @@
 	};
 	const index = $derived(SCREENS.findIndex((s) => s.id === current));
 	const screen = $derived(SCREENS[index]);
-	/** `ml-ending`, `hg-ending`: the scores arrive a moment after the table, so their count plays. */
+	/** `…-ending`: the scores arrive a moment after the table, so their count plays. */
 	let counted = $state(false);
 	$effect(() => {
 		counted = false;
@@ -790,8 +792,14 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('hg-')}
-			{#await hedgerowRoom(screen.id === 'hg-ending' ? 'finished' : (screen.id.slice(3) as HedgerowState)) then done}
-				{@const rs = screen.id === 'hg-ending' && !counted ? beforeScoring(done) : done}
+			{@const told = { 'hg-ending': 'finished', 'hg-survey-ending': 'late' }[screen.id]}
+			{#await hedgerowRoom((told ?? screen.id.slice(3)) as HedgerowState) then done}
+				{@const rs =
+					told === 'late' && counted
+						? afterSurvey(done)
+						: told === 'finished' && !counted
+							? beforeScoring(done)
+							: done}
 				<HedgerowTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}

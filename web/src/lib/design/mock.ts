@@ -1,3 +1,4 @@
+import type { PublicView as HedgerowView } from '#lib/engine/hedgerow.js';
 import type {
 	Event as EhEvent,
 	PrivateView as EhPrivate,
@@ -1034,6 +1035,16 @@ export async function hedgerowRoom(state: HedgerowState): Promise<RoomState> {
 			legal: v.legal
 		}
 	};
+}
+
+/** A Hedgerow table as its last survey is counted, so the design page can play that. */
+export function afterSurvey(rs: RoomState): RoomState {
+	const pub = rs.snapshot!.public as HedgerowView;
+	const round = pub.surveys.findLastIndex((s) => s.points);
+	const { counts, points } = pub.surveys[round];
+	const event = { type: 'surveyed' as const, round, counts, points: points! };
+	const next = { ...pub, events: [...pub.events, event], eventCount: pub.eventCount + 1 };
+	return { ...rs, snapshot: { ...rs.snapshot!, public: next } };
 }
 
 /** The same table just before its scores are counted, so the design page can play the count. */
