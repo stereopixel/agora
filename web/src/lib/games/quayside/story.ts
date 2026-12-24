@@ -8,14 +8,13 @@
  *    to its new owner.
  * 3. **Shops built** (the sealed plans open): one step per player, each shop dropping onto its
  *    lot, then the business it grew ringed (confetti when it completes).
- * 4. **The year's income**: one step per business, biggest first, and one for each player's
- *    single shops: its plaque on the map, its coins to the owner's card, the card's tag counting
- *    up by what that business paid.
+ * 4. **The year's income** (`payout.ts`): one step per player. Their businesses light together,
+ *    then pay in one quick run, biggest first, each with its own plaque on its lots while the
+ *    card's tag (and your money) counts up.
  *
  * Pure. Every anchor is a lot or a card (`[data-lot]`, `[data-mat-seat]`), so motion follows the
  * board as it pans and zooms. The board shows the old state of a lot until its step (`hold`).
  */
-import { countUp, voiceOf, type Count, type Cue } from '#lib/audio/cue.js';
 import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
 import {
 	TRADES,
@@ -25,160 +24,20 @@ import {
 	type PrivateView,
 	type PublicView
 } from '#lib/engine/quayside.js';
+import { does, isMe, lotAt, matAt, plural, scoreAt, tileAt, voice, type Names } from './anchors.js';
+import { payoutSteps } from './payout.js';
 import { ART, tradeSprite } from './px.js';
 import { QS, qsPic } from './symbols.js';
 
-// ---- the year's income, business by business ----------------------------------------------------
-
-export interface BusinessBeat {
-	kind: 'business';
-	/** The year that paid, 0-based. */
-	year: number;
-	owner: number;
-	trade: number;
-	lots: number[];
-	income: number;
-	full: number;
-	/** True when this is the final year's count before Results. */
-	final: boolean;
-}
-
-export interface SinglesBeat {
-	kind: 'singles';
-	/** The year that paid, 0-based. */
-	year: number;
-	owner: number;
-	items: { lot: number; income: number }[];
-	total: number;
-	/** True when this is the final year's count before Results. */
-	final: boolean;
-}
-
-/** One business paying (or a player's single shops): what the board's plaque shows. */
-export type Beat = BusinessBeat | SinglesBeat;
-
-/**
- * The year's income between two views: one beat per multi-lot paying business (each player's,
- * highest-paying first) and one for each player's single shops. None for the first view or when
- * the game went back.
- */
-export function beats(
-	was: Pick<PublicView, 'history'> | null,
-	pub: Pick<PublicView, 'history' | 'businesses' | 'seats'> & {
-		phase?: PublicView['phase'];
-		years?: number;
-	}
-): Beat[] {
-	if (!was || pub.history.length <= was.history.length) return [];
-	const year = pub.history.length - 1;
-	const final = pub.phase === 'finished' || (pub.years !== undefined && year >= pub.years - 1);
-	const out: Beat[] = [];
-	for (let seat = 0; seat < pub.seats; seat++) {
-		const own = pub.businesses.filter((b) => b.owner === seat && b.income > 0);
-		const multi = own.filter((b) => b.lots.length > 1).sort((a, b) => b.income - a.income);
-		for (const b of multi)
-			out.push({
-				kind: 'business',
-				year,
-				owner: seat,
-				trade: b.trade,
-				lots: b.lots,
-				income: b.income,
-				full: TRADES[b.trade].full,
-				final
-			});
-		const singles = own.filter((b) => b.lots.length === 1);
-		if (singles.length)
-			out.push({
-				kind: 'singles',
-				year,
-				owner: seat,
-				items: singles.map((s) => ({ lot: s.lots[0], income: s.income })),
-				total: singles.reduce((sum, s) => sum + s.income, 0),
-				final
-			});
-	}
-	return out;
-}
+export { COUNT } from './payout.js';
 
 // ---- anchors and pieces ---------------------------------------------------------------------
 
-export const lotAt = (lot: number) => `[data-lot="${lot}"]`;
-const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
-/**
- * Where a seat's income shows: on your own card the line under your money, on the others' their
- * whole score (it is their income); else the card.
- */
-const scoreAt = (seat: number, me: number) => [
-	...(seat === me ? [`${matAt(seat)} .score small`] : []),
-	`${matAt(seat)} .score`,
-	matAt(seat)
-];
-/** Where a seat's tiles of a trade are: your hand, or their card's tile row; else their card. */
-const tileAt = (seat: number, trade: number, me: number) => [
-	...(seat === me ? [`[data-hand] [data-tile="${trade}"]`] : []),
-	`${matAt(seat)} [data-tile="${trade}"]`,
-	matAt(seat)
-];
 const tilePic = (trade: number) => ART.href(tradeSprite(trade), null);
 const COIN = QS.of.money.glyph.d;
 
 /** Ms one shop takes to land in a build step. */
 const LAND_MS = 480;
-/** Ms between the coins of a player's single shops. */
-const COIN_GAP = 140;
-/** Most coins a single-shop step sends, so a big town stays readable. */
-const MAX_COINS = 6;
-
-export interface Names {
-	me: number;
-	/** "Ada"; "You" for you. */
-	name: (seat: number) => string;
-}
-
-const isMe = (n: Names, s: number) => s === n.me;
-/** "Ada builds" / "You build". */
-const does = (n: Names, s: number, verb: string, verbs: string) =>
-	isMe(n, s) ? `You ${verb}` : `${n.name(s)} ${verbs}`;
-/** "Ada’s" / "Your". */
-const whose = (n: Names, s: number) => (isMe(n, s) ? 'Your' : `${n.name(s)}’s`);
-const plural = (k: number, one: string, many = one + 's') => `${k} ${k === 1 ? one : many}`;
-const voice = (s: number, n: Names, seats: number) => voiceOf(s, n.me, seats);
-/** Income counts up: a tick per 20k, the till's bell from 100k (`countUp`). */
-export const COUNT: Count = {
-	tick: 'quayside.tick',
-	per: 20_000,
-	till: { id: 'quayside.till', from: 100_000 }
-};
-/** When the coin reaches the card and the count starts. */
-const LANDS = 1000;
-
-/**
- * `amount` counting up on a seat's card from `before`, from `at`: the ticks' sounds and the
- * card's tag rolling with them. Returns where the count ends.
- */
-function counted(
-	parts: Part[],
-	at: number,
-	s: number,
-	n: Names,
-	seats: number,
-	before: number,
-	amount: number
-): number {
-	const ticks = countUp(amount, COUNT, voice(s, n, seats));
-	const cues: Cue[] = ticks.map((t) => t.cue);
-	parts.push({ at, kind: 'cue', cues });
-	for (const t of ticks)
-		parts.push({
-			at: at + t.at,
-			kind: 'tag',
-			seat: s,
-			anchor: scoreAt(s, n.me),
-			text: `+${marksShort(before + t.value)}`
-		});
-	return at + (ticks.at(-1)?.at ?? 0);
-}
 
 export type StoryView = Pick<
 	PublicView,
@@ -407,69 +266,6 @@ function buildSteps(was: StoryView, now: StoryView, order: number[], n: Names): 
 			parts,
 			ms: t + (grown.length ? 900 : 550)
 		});
-	}
-	return out;
-}
-
-function payoutSteps(was: StoryView, now: StoryView, order: number[], n: Names): Step[] {
-	const all = beats(was, now);
-	const out: Step[] = [];
-	for (const s of order) {
-		let sum = 0;
-		const total = all
-			.filter((b) => b.owner === s)
-			.reduce((t, b) => t + (b.kind === 'business' ? b.income : b.total), 0);
-		for (const beat of all.filter((b) => b.owner === s)) {
-			const parts: Part[] = [{ at: 0, kind: 'board', ms: 1500, data: beat }];
-			let ms: number;
-			let title: string;
-			let lots: number[];
-			if (beat.kind === 'business') {
-				parts.push({
-					at: 150,
-					kind: 'fly',
-					from: [lotAt(beat.lots[0])],
-					to: scoreAt(s, n.me),
-					seat: s,
-					icon: COIN
-				});
-				const end = counted(parts, LANDS, s, n, now.seats, sum, beat.income);
-				sum += beat.income;
-				title = `${whose(n, s)} ${TRADES[beat.trade].name} +${marksShort(beat.income)}`;
-				lots = beat.lots;
-				ms = Math.max(1350, end + 450);
-			} else {
-				const items = beat.items.slice(0, MAX_COINS);
-				items.forEach((item, k) => {
-					parts.push({
-						at: 150 + k * COIN_GAP,
-						kind: 'fly',
-						from: [lotAt(item.lot)],
-						to: scoreAt(s, n.me),
-						seat: s,
-						icon: COIN
-					});
-				});
-				// the wave's sum counts up as the coins land
-				const end = counted(parts, LANDS, s, n, now.seats, sum, beat.total);
-				sum += beat.total;
-				title = `${whose(n, s)} ${plural(beat.items.length, 'single shop')} +${marksShort(beat.total)}`;
-				lots = beat.items.map((i) => i.lot);
-				ms = Math.max(1350 + items.length * COIN_GAP, end + 450);
-			}
-			out.push({
-				id: `pay-${beat.year}-${s}-${out.length}`,
-				seat: s,
-				title,
-				sub:
-					beat.kind === 'business'
-						? `${beat.lots.length} of ${beat.full} shops${beat.lots.length >= beat.full ? ', complete' : ''} · ${isMe(n, s) ? 'you' : n.name(s)}: +${marksShort(sum)} of +${marksShort(total)} this year`
-						: `${isMe(n, s) ? 'You' : n.name(s)}: +${marksShort(sum)} of +${marksShort(total)} this year`,
-				focus: lots.map(lotAt),
-				parts,
-				ms
-			});
-		}
 	}
 	return out;
 }

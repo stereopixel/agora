@@ -51,6 +51,8 @@
 	{#snippet under()}
 		<!-- the line keeps its height, so a trade's tag moves nothing -->
 		<small aria-hidden="true">&nbsp;</small>
+		<!-- where what a story earns you lands: on that line, clear of the money above it -->
+		<i class="earned" data-earned aria-hidden="true"></i>
 		{#if purse}<span class="moves spot-tag" style={litStyle(purse.seat)}>{purse.text}</span>{/if}
 	{/snippet}
 	{#if pub.businesses.some((b) => b.owner === me)}
@@ -64,6 +66,13 @@
 		font-size: 0.85rem;
 		font-weight: 750;
 		color: var(--on-plate-good);
+	}
+	.earned {
+		position: absolute;
+		right: 0;
+		bottom: -0.4rem;
+		width: 1px;
+		height: 1px;
 	}
 	.moves {
 		position: absolute;

@@ -1,54 +1,17 @@
 import { describe, expect, test } from 'bun:test';
 import type { Part } from '#lib/design/motion/story.js';
 import type { LotState, Offer } from '#lib/engine/quayside.js';
+import { lotAt } from './anchors.js';
 import {
-	beats,
 	colourAside,
 	heldBusinesses,
 	heldLots,
 	heldYear,
 	isAside,
-	lotAt,
 	sceneFor,
 	storyFor,
 	type StoryView
 } from './story.js';
-
-const view = (history: number[][]) => ({
-	seats: 3,
-	history,
-	businesses: [
-		{ owner: 0, trade: 3, lots: [1, 2, 3], income: 40000 },
-		{ owner: 0, trade: 0, lots: [9, 10], income: 20000 },
-		{ owner: 1, trade: 5, lots: [20], income: 10000 }
-	]
-});
-
-describe('quayside beats', () => {
-	test('the first view sets where new starts', () => {
-		expect(beats(null, view([[1, 2, 3]]))).toEqual([]);
-	});
-
-	test('a year paid: one beat per multi-lot business (biggest first) and one for single shops', () => {
-		const out = beats(
-			view([[1, 2, 3]]),
-			view([
-				[1, 2, 3],
-				[60000, 10000, 0]
-			])
-		);
-		expect(out.map((b) => b.kind)).toEqual(['business', 'business', 'singles']);
-		expect(out[0]).toMatchObject({ owner: 0, trade: 3, lots: [1, 2, 3], income: 40000, year: 1 });
-		expect(out[1]).toMatchObject({ owner: 0, trade: 0, lots: [9, 10], income: 20000 });
-		expect(out[2]).toMatchObject({ owner: 1, items: [{ lot: 20, income: 10000 }], total: 10000 });
-	});
-
-	test('nothing new, or the game went back: no beat', () => {
-		const h = [[1, 2, 3]];
-		expect(beats(view(h), view(h))).toEqual([]);
-		expect(beats(view([...h, ...h]), view(h))).toEqual([]);
-	});
-});
 
 // ---- the story ---------------------------------------------------------------------------------
 
@@ -130,44 +93,6 @@ describe('storyFor', () => {
 		const land = step.parts.find((p) => p.kind === 'reveal')!;
 		expect(ring.at).toBeGreaterThan(land.at);
 		expect(ring.kind === 'ring' && ring.anchors).toEqual([5, 6, 7].map(lotAt));
-	});
-
-	test('the year pays business by business, and each card counts up by what each one paid', () => {
-		const businesses = [
-			{ owner: 0, trade: 10, lots: [1, 2, 3], income: 40000 },
-			{ owner: 0, trade: 4, lots: [4, 5], income: 20000 },
-			{ owner: 0, trade: 1, lots: [6], income: 10000 },
-			{ owner: 0, trade: 2, lots: [7], income: 10000 },
-			{ owner: 1, trade: 5, lots: [8, 9], income: 20000 }
-		];
-		const was = base({ businesses });
-		const now = base({
-			businesses,
-			history: [
-				[1, 1, 1, 1],
-				[80000, 20000, 0, 0]
-			]
-		});
-		const steps = storyFor(was, now, names)!.steps;
-		expect(steps.map((s) => s.title)).toEqual([
-			'Ada’s Warehouse +40k',
-			'Ada’s Bakery +20k',
-			'Ada’s 2 single shops +20k',
-			'Your Cooper +20k'
-		]);
-		const tags = (i: number) => steps[i].parts.flatMap((p) => (p.kind === 'tag' ? [p.text] : []));
-		// the card's tag rolls up 20k a tick, in step with the sound climbing a scale
-		expect(tags(0)).toEqual(['+20k', '+40k']);
-		expect(tags(1)).toEqual(['+60k']);
-		expect(tags(2)).toEqual(['+80k']);
-		const ticks = steps[0].parts.flatMap((p) => (p.kind === 'cue' ? p.cues : []));
-		expect(ticks.map((c) => c.id)).toEqual(['quayside.tick', 'quayside.tick']);
-		expect(ticks[1].rate!).toBeGreaterThan(ticks[0].rate!);
-		expect(steps[2].parts.filter((p) => p.kind === 'fly')).toHaveLength(2);
-		expect(steps[1].sub).toBe('2 of 4 shops · Ada: +60k of +80k this year');
-		// each step's plaque is that business, drawn on the board
-		const board = steps[0].parts.find((p) => p.kind === 'board');
-		expect(board?.kind === 'board' && board.data).toMatchObject({ kind: 'business', trade: 10 });
 	});
 
 	test('a deal: the tiles fly as their pictures, money as coins, and a lot turns to its new owner', () => {

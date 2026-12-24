@@ -26,7 +26,7 @@
 		UNIT
 	} from './px.js';
 	import { QS } from './symbols.js';
-	import type { Beat } from './story.js';
+	import type { PayRun } from './payout.js';
 	import ScoreFloats from './ScoreFloats.svelte';
 	import PaintedTown from './PaintedTown.svelte';
 	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
@@ -63,8 +63,10 @@
 		myName?: string;
 		/** Highlight one seat's lots (e.g. when tapping a player's panel). */
 		highlightSeat?: number | null;
-		/** Active year-end scoring beat to animate directly over the board. */
-		beat?: { id: number; beat: Beat } | null;
+		/** A player's year paying (`payout.ts`), drawn over their lots. */
+		run?: { id: number; run: PayRun } | null;
+		/** Screen pixels per lot where the camera is going for it, when it moves. */
+		runZoom?: number | null;
 		class?: string;
 	}
 	let {
@@ -85,7 +87,8 @@
 		myAvatar = null,
 		myName = 'You',
 		highlightSeat = null,
-		beat = null,
+		run = null,
+		runZoom = null,
 		class: klass = ''
 	}: Props = $props();
 
@@ -546,10 +549,10 @@
 		</g>
 	{/if}
 
-	<!-- Map-anchored year-end scoring floats -->
-	{#if beat}
-		{#key beat.id}
-			<ScoreFloats beat={beat.beat} {lotAt} {cellIndex} />
+	<!-- A player's businesses paying, one after the other -->
+	{#if run}
+		{#key run.id}
+			<ScoreFloats run={run.run} {lotAt} {cellIndex} zoom={runZoom ?? zoom} />
 		{/key}
 	{/if}
 </svg>

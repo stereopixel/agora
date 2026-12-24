@@ -7,17 +7,26 @@
 import type { Mat } from '#lib/design/table/mat.js';
 import { noun } from '#lib/design/symbols.js';
 import { marksShort, type PublicView } from '#lib/engine/quayside.js';
+import { heldMoney } from './payout.js';
 import { QS, qsPic } from './symbols.js';
 
-/** Seat `seat`'s mat; `me` decides whether its money shows. */
-export function matFor(pub: PublicView, seat: number, me: number): Mat {
+/**
+ * Seat `seat`'s mat; `me` decides whether its money shows, without what a story has still to pay
+ * (`held`).
+ */
+export function matFor(
+	pub: PublicView,
+	seat: number,
+	me: number,
+	held: ReadonlyMap<string, unknown> = new Map()
+): Mat {
 	const lots = pub.lots.filter((l) => l.owner === seat).length;
 	const income = pub.income[seat];
 	const mine = seat === me;
 	const dealt = pub.phase === 'keeping' && !pub.kept[seat] ? pub.deal : 0;
 	return {
 		seat,
-		score: mine ? marksShort(pub.money[seat]) : `+${marksShort(income)}`,
+		score: mine ? marksShort(heldMoney(pub.money[seat], held)) : `+${marksShort(income)}`,
 		scoreLabel: mine ? `+${marksShort(income)} a year` : 'a year',
 		piles:
 			dealt && !mine

@@ -294,7 +294,7 @@
 
 	// ---- the players' mats ----------------------------------------------------------------------
 
-	const mats = $derived(pub ? seats.map((s) => matFor(pub, s, me)) : []);
+	const mats = $derived(pub ? seats.map((s) => matFor(pub, s, me, director.held)) : []);
 	/** The others, clockwise from you. */
 	const others = $derived(pub ? [...seats.slice(me + 1), ...seats.slice(0, me)] : []);
 	function seatStatus(s: number): string | null {
@@ -439,7 +439,7 @@
 
 {#snippet promptAction()}
 	{#if director.playing}
-		<StoryControls {director} over={!!ending} yours={yourTurnWaits} />
+		<StoryControls {director} over={!!ending} yours={yourTurnWaits} brief={!wide} />
 	{:else}
 		<div class="flex items-center gap-2">
 			{#if director.last && motion}

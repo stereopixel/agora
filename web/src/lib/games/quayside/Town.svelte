@@ -3,7 +3,9 @@
 	lots for a trade. On a phone the camera goes to what matters (`camera.ts`).
 -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
+	import { cubicOut } from 'svelte/easing';
+	import { Tween } from 'svelte/motion';
 	import type { Director } from '#lib/design/motion/director.svelte.js';
 	import PanZoom from '#lib/design/table/PanZoom.svelte';
 	import type { Spotlight } from '#lib/design/table/spotlight.svelte.js';
@@ -15,11 +17,12 @@
 	import type { GameTable } from '../table.svelte.js';
 	import Board from './Board.svelte';
 	import type { Building } from './building.svelte.js';
-	import { focusOf, IDENTITY, openingView } from './camera.js';
+	import { between, boxView, boxZoom, focusOf, IDENTITY, openingView, payBox } from './camera.js';
 	import type { Keeping } from './keeping.svelte.js';
 	import { lotAct, type Can } from './marks.js';
+	import type { PayRun } from './payout.js';
 	import { HAS_PORTRAIT } from './px.js';
-	import { heldBusinesses, heldLots, landedLots, type Beat, type Shown } from './story.js';
+	import { heldBusinesses, heldLots, landedLots, type Shown } from './story.js';
 	import { lotLabel } from './table.logic.js';
 	import { TOWN_PORTRAIT, TOWN_WIDE } from './town.js';
 	import type { Trade } from './trade.svelte.js';
@@ -69,6 +72,24 @@
 	/** Portrait phone: the 2×3 vertical city when built. */
 	const portrait = $derived(!wide && HAS_PORTRAIT);
 	const town = $derived(portrait ? TOWN_PORTRAIT : TOWN_WIDE);
+	/**
+	 * While a player's year pays, a phone shows all their lots at once, further out than its camera
+	 * goes on its own: it glides from one player's lots to the next, then back to where you were.
+	 */
+	const paid = $derived(
+		!wide && director.step?.id.startsWith('pay-') ? payBox(town, director.step.focus) : null
+	);
+	const glide = { duration: 320, easing: cubicOut };
+	const out = new Tween(0, glide);
+	const box = new Tween({ x0: 0, y0: 0, x1: 1, y1: 1 }, glide);
+	$effect(() => {
+		const to = paid;
+		untrack(() => {
+			if (to) void box.set(to, out.current ? glide : { duration: 0 });
+			void out.set(to ? 1 : 0);
+		});
+	});
+
 	const focus = $derived(
 		wide
 			? null
@@ -145,12 +166,16 @@
 		{me}
 		myAvatar={watch.avatar(me)}
 		myName={name(me)}
-		beat={director.boardPart
-			? { id: director.boardPart.id, beat: director.boardPart.data as Beat }
+		run={director.boardPart
+			? { id: director.boardPart.id, run: director.boardPart.data as PayRun }
 			: null}
+		runZoom={paid ? boxZoom(town, paid, room) : null}
 		sea={room}
 		{portrait}
-		{transformView}
+		transformView={(base) => {
+			const view = transformView ? transformView(base) : base;
+			return out.current ? between(view, boxView(town, box.current, room), out.current) : view;
+		}}
 		class="h-full w-full"
 	/>
 {/snippet}
