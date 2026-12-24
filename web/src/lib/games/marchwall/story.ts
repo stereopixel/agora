@@ -8,11 +8,12 @@
  *    scorer's points count up in turn (others first, you last), then its followers go home.
  * 3. **The next tile** and whose turn it is wait for all of that (`KEY.next`).
  *
- * The final count (R10) goes feature by feature the same way, at a quicker pace. Pure.
+ * The final count (R10) comes after all of it, player by player (`closing.ts`). Pure.
  */
 import { countUp, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import { othersFirst, type Part, type Step, type Story } from '#lib/design/motion/story.js';
 import type { Event, Follower, Member, Place, PublicView } from '#lib/engine/marchwall.js';
+import { closing, type CountScene } from './closing.js';
 import { capital, count, heldLine, KIND_NAME, names, plural } from './features.js';
 import { jobOf, pieceName } from './geometry.js';
 import { followerHref } from './px.js';
@@ -37,15 +38,16 @@ export type Scene =
 			/** How long the points take to count up. */
 			roll: number;
 	  }
+	| CountScene
 	| { kind: 'discard'; tile: number };
 
 type Scored = Extract<Event, { kind: 'scored' }>;
 
-const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
-const scoreAt = (seat: number) => [`${matAt(seat)} [data-stat="score"]`, matAt(seat)];
+export const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
+export const scoreAt = (seat: number) => [`${matAt(seat)} [data-stat="score"]`, matAt(seat)];
 export const spotAt = (f: Pick<Follower, 'tile' | 'piece'>) => `[data-stands="${followerKey(f)}"]`;
 /** Lit whole: the map shows what is happening itself. */
-const MAP = '[data-region="board"]';
+export const MAP = '[data-region="board"]';
 
 /** ms at normal pace. */
 const T = {
@@ -55,9 +57,7 @@ const T = {
 	walk: 850,
 	/** A feature is lit and named before anyone is paid. */
 	light: 1000,
-	lightLast: 650,
 	pay: 1050,
-	payLast: 800,
 	flight: 950,
 	free: 1200,
 	discard: 2000
@@ -108,10 +108,16 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 			const sent = next?.kind === 'deployed' ? next : null;
 			out.push(laid(id, e.seat, tile++, sent));
 		} else if (e.kind === 'scored') {
-			const step = scored(id, i, e);
-			if (step) out.push(step);
+			if (!e.last) out.push(scored(id, i, e));
 		}
 	});
+	out.push(
+		...closing(
+			now,
+			fresh.filter((e) => e.kind === 'scored').filter((e) => e.last),
+			t
+		)
+	);
 	if (!out.length) return out;
 	// the next tile, whose turn it is and the claims on the map wait for the whole story
 	out[0].hold = {
@@ -169,12 +175,10 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 		};
 	}
 
-	function scored(id: string, i: number, e: Scored): Step | null {
+	function scored(id: string, i: number, e: Scored): Step {
 		const tiles = new Set(e.members.map((m) => m.tile)).size;
 		const what = KIND_NAME[e.feature];
 		const size = e.feature === 'town' || e.feature === 'road' ? `, ${plural(tiles, 'tile')}` : '';
-		// at the end, a claim worth nothing has nothing to tell
-		if (e.last && (!e.seats.length || !e.points)) return null;
 		if (!e.seats.length)
 			return {
 				id,
@@ -189,17 +193,15 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 				ms: T.free
 			};
 
-		const light = e.last ? T.lightLast : T.light;
-		const each = e.last ? T.payLast : T.pay;
 		const order = othersFirst(now.seats, t.me).filter((s) => e.seats.includes(s));
 		const ticks = countUp(e.points, { tick: 'marchwall.point', per: 1 });
 		const roll = ticks.at(-1)!.at;
-		const pays = order.map((seat, n) => ({ seat, at: light + n * each }));
-		const paid = light + order.length * each;
+		const pays = order.map((seat, n) => ({ seat, at: T.light + n * T.pay }));
+		const paid = T.light + order.length * T.pay;
 		const parts: Part[] = [
 			cue(`marchwall.${e.feature}`, order.at(-1)!, 0),
 			...pays.flatMap(({ seat, at }): Part[] => [
-				{ kind: 'tag', at, seat, anchor: scoreAt(seat), text: `+${e.points}` },
+				{ kind: 'tag', at, seat, anchor: scoreAt(seat), text: `+${e.points}`, why: what },
 				{
 					kind: 'cue',
 					at,
@@ -213,7 +215,7 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 		const hold: Record<string, unknown> = Object.fromEntries(
 			order.map((s) => [KEY.pay(i, s), e.points])
 		);
-		let ms = paid + (e.last ? 150 : 250);
+		let ms = paid + 250;
 		const home = e.returned;
 		if (home.length) {
 			hold[KEY.home(i)] = home;
@@ -233,9 +235,8 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 			ms = paid + (home.length - 1) * 110 + T.flight + 150;
 		}
 		parts.push({ kind: 'board', at: 0, ms, data: score(e, pays, roll) });
-		const on = home.length ? home : on10(e);
 		const held = heldLine(
-			on.map((f) => f.seat),
+			home.map((f) => f.seat),
 			t.me,
 			t.who
 		);
@@ -246,21 +247,13 @@ function tell(was: PublicView, now: PublicView, fresh: Event[], t: Teller): Step
 		return {
 			id,
 			seat: order.at(-1)!,
-			title: e.last
-				? `${whose}${size}`
-				: `${whose}${e.seats.length > 1 ? ',' : ' is'} finished${size}`,
-			sub: `${count(on.map((f) => f.seat)).length > 1 ? `${held}: ` : ''}+${e.points}${e.seats.length > 1 ? ' each' : ''}`,
+			title: `${whose}${e.seats.length > 1 ? ',' : ' is'} finished${size}`,
+			sub: `${count(home.map((f) => f.seat)).length > 1 ? `${held}: ` : ''}+${e.points}${e.seats.length > 1 ? ' each' : ''}`,
 			focus: [MAP, ...order.map(matAt)],
 			hold,
 			parts: parts.sort((a, b) => a.at - b.at),
 			ms
 		};
-	}
-
-	/** The followers on a feature of the final count, which stay where they stand (R10.2). */
-	function on10(e: Scored): Follower[] {
-		const at = new Set(e.members.map(followerKey));
-		return now.followers.filter((f) => at.has(followerKey(f)));
 	}
 }
 

@@ -122,7 +122,7 @@ export function pieceAt(layout: number, rot: number, at: Pt): Piece | null {
 	return meadow >= 0 ? { meadow } : null;
 }
 
-export const hasMember = (f: Feature, m: { tile: number; piece: Piece }) =>
+export const hasMember = (f: Pick<Feature, 'members'>, m: { tile: number; piece: Piece }) =>
 	f.members.some((x) => x.tile === m.tile && samePiece(x.piece, m.piece));
 
 /** The feature under a point of the map (board units); null off the tiles. */

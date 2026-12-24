@@ -87,6 +87,7 @@ describe('the order of a turn', () => {
 		}
 		const tags = road.parts.filter((p) => p.kind === 'tag') as Extract<Part, { kind: 'tag' }>[];
 		expect(tags.map((p) => p.seat)).toEqual([2, 0]);
+		expect(tags.map((p) => p.why)).toEqual(['road', 'road']);
 		expect(tags[1].at - tags[0].at).toBeGreaterThan(700);
 	});
 
@@ -129,26 +130,22 @@ describe('the order of a turn', () => {
 	});
 });
 
-describe('the final count', () => {
-	test('feature by feature, the followers stay, and what paid no one is left out', () => {
-		const stays = [knight(1, n), knight(0, 0)];
-		const { story } = update(
-			[
-				placed(1),
-				scored({ last: true, returned: [] }),
-				scored({ last: true, returned: [], seats: [], points: 0 }),
-				scored({ last: true, returned: [], seats: [0], points: 6 }),
-				{ kind: 'finished' }
-			],
-			{ ...grown, followers: stays, phase: 'finished', drawn: null }
-		);
-		expect(story.steps.map((s) => s.title)).toEqual([
-			'Ada lays a tile',
-			'Ada’s town, 2 tiles',
-			'Your town, 2 tiles'
-		]);
-		expect(story.steps.some((s) => s.parts.some((p) => p.kind === 'fly'))).toBe(false);
-	});
+test('the final count comes after what the last tile finished (`closing.test.ts`)', () => {
+	const { story } = update(
+		[
+			placed(1),
+			scored({}),
+			scored({ last: true, returned: [], seats: [], points: 0 }),
+			scored({ last: true, returned: [], seats: [0], points: 6 }),
+			{ kind: 'finished' }
+		],
+		{ ...grown, scores: [6, 4, 0], phase: 'finished', drawn: null }
+	);
+	expect(story.steps.map((s) => s.title)).toEqual([
+		'Ada lays a tile',
+		'Ada’s town is finished, 2 tiles',
+		'Your unfinished town: +6'
+	]);
 });
 
 describe('the map as told so far', () => {

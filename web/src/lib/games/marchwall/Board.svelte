@@ -19,6 +19,7 @@
 	import { seatVar } from '#lib/design/table/seats.js';
 	import { nearest, SNAP_PX } from '../board-hit.js';
 	import { boost, middle, toBoard, toScreen, type Rect } from './camera.js';
+	import Counting from './Counting.svelte';
 	import { useCamera } from './camera.svelte.js';
 	import FeatureNote from './FeatureNote.svelte';
 	import { featureAt, hasMember, middleOf } from './features.js';
@@ -83,9 +84,13 @@
 	/** The map with your tile last, which is where a preview's features count it. */
 	const full = $derived(mine ? [...p.board, mine] : p.board);
 	const scoring = $derived(p.scene?.kind === 'score' ? p.scene : null);
+	const counting = $derived(p.scene?.kind === 'count' ? p.scene : null);
 	const cellsOf = (members: readonly Member[]) => members.flatMap((m) => p.board[m.tile] ?? []);
 	const focus = $derived(
 		scoring ? cellsOf(scoring.members) : p.asked ? cellsOf(p.asked.members) : null
+	);
+	const countCells = $derived(
+		counting && [...counting.features, ...counting.pays.map((x) => x.members)].flatMap(cellsOf)
 	);
 	const camera = useCamera({
 		box: () => box,
@@ -93,7 +98,8 @@
 		spaces: () => p.spaces,
 		close: () => p.draft,
 		focus: () => focus,
-		over: () => p.earned !== null
+		count: () => countCells,
+		over: () => counting !== null || p.earned !== null
 	});
 	const cam = $derived(camera.now);
 
@@ -217,7 +223,9 @@
 		return toScreen(cam, box, x, y);
 	});
 	const called = (f: Placement) =>
-		!!scoring && hasMember({ members: scoring.members } as Feature, f);
+		(!!scoring && hasMember(scoring, f)) || (counting?.seat === f.seat && isCounted(f));
+	const isCounted = (f: Placement) =>
+		!!counting?.features.some((members) => hasMember({ members }, f));
 </script>
 
 <div
@@ -270,6 +278,11 @@
 				{#if scoring}
 					{#key scoring}<Scoring scene={scoring} board={p.board} grow={count} pace={p.pace} />{/key}
 				{/if}
+				{#if counting}
+					{#key counting.id}
+						<Counting scene={counting} board={p.board} followers={p.followers} zoom={cam.z} />
+					{/key}
+				{/if}
 				{#each p.stands as f (followerKey(f))}
 					{@const at = boardSpot(p.board[f.tile], f.piece)}
 					<rect
@@ -283,7 +296,7 @@
 				{/each}
 				{#each p.followers as f (followerKey(f))}
 					{@const at = boardSpot(p.board[f.tile], f.piece)}
-					<g class:dim={p.spotlit !== null && f.seat !== p.spotlit}>
+					<g class:dim={counting ? !isCounted(f) : p.spotlit !== null && f.seat !== p.spotlit}>
 						<Follower
 							seat={f.seat}
 							x={at[0]}
@@ -346,7 +359,7 @@
 	{/if}
 </div>
 
-<div class="controls" style:bottom="{p.room.bottom + 8}px">
+<div class="controls" class:counting style:bottom="{p.room.bottom + 8}px">
 	<button aria-label="Zoom in" onclick={() => camera.zoom(mid[0], mid[1], 1.35, true)}>
 		<Icon name="plus" size={20} />
 	</button>
@@ -403,6 +416,12 @@
 		z-index: 11;
 		display: flex;
 		flex-direction: column;
+	}
+	/* on a phone they would cover what is being counted; two fingers still zoom */
+	@media (max-width: 639.98px) {
+		.counting {
+			visibility: hidden;
+		}
 	}
 	.controls button {
 		display: grid;

@@ -1,5 +1,15 @@
 import { describe, expect, test } from 'bun:test';
-import { around, cellsRect, fit, inView, toBoard, toScreen, zoomAt, type Box } from './camera.js';
+import {
+	around,
+	cellsRect,
+	fit,
+	inView,
+	keepOn,
+	toBoard,
+	toScreen,
+	zoomAt,
+	type Box
+} from './camera.js';
 
 const box: Box = { w: 400, h: 700, top: 60, bottom: 100 };
 
@@ -19,6 +29,15 @@ describe('the board camera', () => {
 		const [x, y] = toBoard(cam, box, ...toScreen(cam, box, 33, 77));
 		expect(x).toBeCloseTo(33, 6);
 		expect(y).toBeCloseTo(77, 6);
+	});
+
+	test('coming close to a corner of the map shows no more empty land than it must', () => {
+		const map = { x: 0, y: 0, w: 2000, h: 600 };
+		const at = keepOn({ x: 50, y: 50, z: 0.5 }, map, box);
+		// the map's west edge at the box's margin; too low a map to fill it stands in the middle
+		expect(toScreen(at, box, 0, 0)[0]).toBeCloseTo(12, 6);
+		expect(at.y).toBe(300);
+		expect(keepOn({ x: 1000, y: 50, z: 0.5 }, map, box).x).toBe(1000);
 	});
 
 	test('zooming keeps what is under the finger there', () => {

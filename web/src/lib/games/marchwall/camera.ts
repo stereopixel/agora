@@ -33,6 +33,11 @@ export const ZOOM_USUAL = 1.6;
 /** A tile 150px across: the spots on it are large enough to tap. */
 export const ZOOM_SPOTS = 1.5;
 
+/** The final count shows the whole map while a tile is at least 30px across; smaller than that (a
+ * phone), it comes to what is being counted, at most this close. */
+export const ZOOM_WHOLE = 0.3;
+export const ZOOM_COUNT = 0.45;
+
 /** How much to enlarge what must stay readable (followers, numbers) when the board is small. */
 export const boost = (z: number, most = 1.6) => Math.min(most, Math.max(1, 0.55 / z));
 
@@ -70,6 +75,21 @@ export function fit(rect: Rect, b: Box, most = ZOOM_USUAL): Camera {
 	const h = Math.max(1, b.h - b.top - b.bottom - 24);
 	const z = clampZoom(Math.min(most, w / rect.w, h / rect.h));
 	return { x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, z };
+}
+
+/** `near`, moved so no more of the empty land beside the map shows than it must. */
+export function keepOn(near: Camera, map: Rect, b: Box): Camera {
+	const hold = (at: number, from: number, long: number, room: number) => {
+		const half = room / near.z / 2;
+		return long <= half * 2
+			? from + long / 2
+			: Math.min(from + long - half, Math.max(from + half, at));
+	};
+	return {
+		z: near.z,
+		x: hold(near.x, map.x, map.w, b.w - 24),
+		y: hold(near.y, map.y, map.h, b.h - b.top - b.bottom - 24)
+	};
 }
 
 /** Zooms by `factor`, keeping what is under the screen point where it is. */

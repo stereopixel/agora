@@ -14,6 +14,7 @@
 	import { useStory } from '../story.svelte.js';
 	import PromptAction from '#lib/design/PromptAction.svelte';
 	import YourCard from '#lib/design/table/YourCard.svelte';
+	import { compactLandscape } from '#lib/design/table/placement.svelte.js';
 	import SeatTile from '#lib/design/table/SeatTile.svelte';
 	import Stage from '#lib/design/table/Stage.svelte';
 	import TableFrame, { type FrameSection } from '#lib/design/table/TableFrame.svelte';
@@ -39,6 +40,7 @@
 	import { urgency } from '../urgency.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
 	import Board from './Board.svelte';
+	import CountTold from './CountTold.svelte';
 	import Discarded from './Discarded.svelte';
 	import { Draft } from './draft.svelte.js';
 	import { claimsOf, sameFeature } from './features.js';
@@ -232,14 +234,23 @@
 		over && pub && !director.playing ? finalPoints(pub.events, pub.followers) : null
 	);
 
+	/** The final count, being told: its card takes the place of the turn and what you hold. */
+	const counting = $derived(scene?.kind === 'count' ? scene : null);
 	const hold = $derived<FrameSection>({
 		id: 'claims',
 		label: 'You hold',
 		count: wide ? 0 : claims.length
 	});
-	const sections = $derived<FrameSection[]>(over ? [hold] : [{ id: 'turn', label: 'Tile' }, hold]);
+	const sections = $derived<FrameSection[]>(
+		counting
+			? [{ id: 'count', label: 'The final count', bare: true }]
+			: over
+				? [hold]
+				: [{ id: 'turn', label: 'Tile' }, hold]
+	);
 	$effect(() => {
-		if (over) tab = 'claims';
+		if (counting) tab = 'count';
+		else if (over) tab = 'claims';
 	});
 	/** When you play, while someone else does. */
 	const next = $derived.by(() => {
@@ -274,6 +285,7 @@
 			: null
 	);
 	const status = $derived.by((): Status => {
+		if (counting && !counting.counted) return { text: counting.caption, tone: 'wait' };
 		if (telling && director.step) return { text: director.step.title, tone: 'wait' };
 		const waiting = watch.waiting.map(name);
 		const shared = watch.activityStatus(!!pub, {
@@ -309,8 +321,9 @@
 {#snippet rules()}<HowToPlay />{/snippet}
 {#snippet crest()}<TileThumb layout={CREST} size="2.6rem" />{/snippet}
 
-{#snippet head(_: { short: boolean })}
-	{#if pub}
+{#snippet head({ short }: { short: boolean })}
+	<!-- a phone on its side has room for one card: during the count, the one being counted -->
+	{#if pub && !(short && counting)}
 		<div data-mat-seat={me} data-tut="my-mat">
 			<YourCard
 				seat={me}
@@ -355,7 +368,16 @@
 
 {#snippet section(id: string)}
 	{#if pub}
-		{#if id === 'turn'}
+		{#if id === 'count'}
+			{#if counting}
+				<CountTold
+					scene={counting}
+					who={who(counting.seat)}
+					total={pub.scores[counting.seat]}
+					tall={wide && !compactLandscape.current}
+				/>
+			{/if}
+		{:else if id === 'turn'}
 			<TurnPanel
 				{draft}
 				drawn={pub.drawn}

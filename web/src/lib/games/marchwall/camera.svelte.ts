@@ -12,9 +12,12 @@ import {
 	closeOn,
 	fit,
 	inView,
+	keepOn,
 	pan,
 	zoomAt,
+	ZOOM_COUNT,
 	ZOOM_SPOTS,
+	ZOOM_WHOLE,
 	type Box,
 	type Camera
 } from './camera.js';
@@ -30,6 +33,8 @@ export interface CameraSource {
 	close: () => Cell | null;
 	/** Tiles to have in view now (a feature being scored). */
 	focus: () => Cell[] | null;
+	/** Tiles the final count is about: the whole map shows, or only these where it would be tiny. */
+	count: () => Cell[] | null;
 	/** The map is finished: no room is kept round it for more. */
 	over: () => boolean;
 }
@@ -100,6 +105,25 @@ export function useCamera(o: CameraSource) {
 				looking = false;
 				if (!own) move(everything(), true);
 			}
+		});
+	});
+
+	const counted = $derived(o.count());
+	let counting = false;
+	$effect(() => {
+		const cells = counted;
+		untrack(() => {
+			const box = o.box();
+			if (!box.w || !started) return;
+			// it starts from the whole map; moved by hand since, it stays where it was put
+			if (cells && !counting) own = false;
+			const ended = counting && !cells;
+			counting = !!cells;
+			if (own || !(cells || ended)) return;
+			const whole = everything();
+			const near = cells?.length && whole.z < ZOOM_WHOLE;
+			const at = near && fit(cellsRect(cells), box, ZOOM_COUNT);
+			move(at ? keepOn(at, cellsRect(o.board()), box) : whole, true);
 		});
 	});
 
