@@ -1,3 +1,4 @@
+import type { PublicView as MarchwallView } from '#lib/engine/marchwall.js';
 import type { PublicView as HedgerowView } from '#lib/engine/hedgerow.js';
 import type {
 	Event as EhEvent,
@@ -891,6 +892,30 @@ export async function marchwallRoom(state: MarchwallState): Promise<RoomState> {
 			public: v.public,
 			private: v.private,
 			legal: v.legal
+		}
+	};
+}
+
+/** Marchwall as the last tile was laid, before the final count (R10): `mw-ending` counts from it. */
+export function beforeLastCount(rs: RoomState): RoomState {
+	const now = rs.snapshot!.public as MarchwallView;
+	const laid = now.events.filter(
+		(e) => !(e.kind === 'finished' || (e.kind === 'scored' && e.last))
+	);
+	return {
+		...rs,
+		snapshot: {
+			...rs.snapshot!,
+			stage: { kind: 'playing' },
+			activity: 'playing',
+			public: {
+				...now,
+				phase: 'placing',
+				outcome: null,
+				events: laid,
+				seq: now.seq - (now.events.length - laid.length),
+				scores: now.tally?.turns.at(-2) ?? now.scores
+			}
 		}
 	};
 }

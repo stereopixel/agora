@@ -86,7 +86,10 @@
 	const still = $derived(prefersReducedMotion.current);
 	/** Every line is drawn at once, at one pace: a race, so who leads at each round is true. */
 	const STAGGER = 0;
-	const short = (n: string) => (n.length > 9 ? `${n.slice(0, 8)}…` : n);
+	const short = (name: string) => {
+		const n = name.replace(/^The /, '');
+		return n.length > 9 ? `${n.slice(0, 8)}…` : n;
+	};
 
 	/** The round being read (`explore`), or none. */
 	let at = $state<number | null>(null);

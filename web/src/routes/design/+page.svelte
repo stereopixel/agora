@@ -33,6 +33,7 @@
 		type TaproomState,
 		afterSurvey,
 		beforeScoring,
+		beforeLastCount,
 		beforeTelling,
 		colossiRoom,
 		type ColossiState,
@@ -132,6 +133,7 @@
 		{ id: 'mw-closing', group: 'Marchwall', name: 'A placement that closes a feature' },
 		{ id: 'mw-deploy', group: 'Marchwall', name: 'Send a follower, some spots taken' },
 		{ id: 'mw-waiting', group: 'Marchwall', name: 'Another turn, a large board' },
+		{ id: 'mw-ending', group: 'Marchwall', name: 'The end, counted' },
 		{ id: 'mw-finished', group: 'Marchwall', name: 'Results' },
 		{ id: 'tp-bonus', group: 'Taproom', name: 'The Moon: pick a bonus' },
 		{ id: 'tp-draw', group: 'Taproom', name: 'Keep the guests or draw again' },
@@ -799,7 +801,8 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('mw-')}
-			{#await marchwallRoom(screen.id.slice(3) as MarchwallState) then rs}
+			{#await marchwallRoom(screen.id === 'mw-ending' ? 'finished' : (screen.id.slice(3) as MarchwallState)) then done}
+				{@const rs = screen.id === 'mw-ending' && !counted ? beforeLastCount(done) : done}
 				<MarchwallTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}
