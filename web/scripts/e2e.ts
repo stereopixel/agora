@@ -481,7 +481,8 @@ await run(
 		sizes.forEach((sz, i) =>
 			log(`  seat ${i} at ${VIEWPORTS[i].width}x${VIEWPORTS[i].height}: board ${sz.join(', ')}`)
 		);
-		const moved = sizes.findIndex((sz) => sz.length !== 1);
+		// The host that left may be back for less time than a board takes to be measured.
+		const moved = sizes.findIndex((sz, i) => sz.length > 1 || (!sz.length && i !== 0));
 		if (moved >= 0)
 			throw new Error(`seat ${moved}'s board changed size mid-game: ${sizes[moved].join(' → ')}`);
 		log('every board kept its size all game');
