@@ -27,10 +27,24 @@
 		onpiles: () => void;
 		/** Where a tutorial step points: the scene it is on is shown. */
 		at?: Place | null;
+		/** How the contract ended, while that is told. */
+		result?: { success: boolean } | null;
 		top: number;
 		bottom: number;
 	}
-	let { pub, me, plan, busy, wide, seat, onpiles, at = null, top, bottom }: Props = $props();
+	let {
+		pub,
+		me,
+		plan,
+		busy,
+		wide,
+		seat,
+		onpiles,
+		at = null,
+		result = null,
+		top,
+		bottom
+	}: Props = $props();
 	const art = useArt('driftwake');
 	const auto = $derived(placeFor(pub));
 	let looking = $state<Place | null>(null);
@@ -44,9 +58,12 @@
 		const want = at ?? looking ?? auto;
 		return want === 'mission' && contract === null ? auto : want;
 	});
+	const ending = $derived(!!result);
 	let scene = $state<HTMLElement>();
 	$effect(() => {
+		// back to the top for a new scene, and for the contract as it pays
 		void place;
+		void ending;
 		scene?.scrollTo(0, 0);
 	});
 </script>
@@ -76,7 +93,7 @@
 			{:else if place === 'armory'}
 				<Armory {pub} {me} {plan} />
 			{:else if pub.run}
-				<Mission {pub} {me} {plan} {seat} />
+				<Mission {pub} {me} {plan} {seat} {result} />
 			{:else if contract !== null}
 				<Terms {pub} {me} {contract} {plan} {busy} {wide} {seat} />
 			{/if}

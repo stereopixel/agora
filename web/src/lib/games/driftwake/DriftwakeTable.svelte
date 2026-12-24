@@ -34,6 +34,7 @@
 	import Board from './board/Board.svelte';
 	import Moment from './board/Moment.svelte';
 	import type { Place } from './board/place.js';
+	import { countedView } from './closing.js';
 	import { RULES } from './data.js';
 	import { endingOf } from './ending.js';
 	import HowToPlay from './HowToPlay.svelte';
@@ -113,7 +114,12 @@
 			if (!now) return;
 			if (prev && now.seq < prev.seq) return director.skip();
 			director.play(
-				storyFor(prev, now, { me, who, root: artRoot('driftwake', watch.art) }),
+				storyFor(prev, now, {
+					me,
+					who,
+					root: artRoot('driftwake', watch.art),
+					small: !untrack(() => wide)
+				}),
 				untrack(() => live)
 			);
 			if (prev && !prev.outcome && now.outcome) {
@@ -127,7 +133,8 @@
 
 	/** The rules' view, and the same with what the story has yet to tell held back: what is drawn. */
 	const pub = $derived(told.pub);
-	const view = $derived(pub && heldView(pub, director.held));
+	const counted = $derived(scene?.kind === 'count' ? scene : null);
+	const view = $derived(pub && countedView(heldView(pub, director.held), counted));
 	const plan = new Planner({
 		pub: () => told.pub,
 		priv: () => told.priv,
@@ -348,10 +355,15 @@
 					seat={seatOf}
 					onpiles={() => look.openPile(me)}
 					at={pointed}
+					result={scene?.kind === 'result' ? scene : null}
 					top={room.top}
 					bottom={room.bottom}
 				/>
-				{#if scene}{#key scene}<Moment {scene} pace={director.pace} {who} />{/key}{/if}
+				{#if scene && scene.kind !== 'result'}
+					{#key counted ? 'count' : scene}
+						<Moment {scene} pace={director.pace} {who} {me} seat={seatOf} />
+					{/key}
+				{/if}
 			{/if}
 		{/snippet}
 	</Stage>

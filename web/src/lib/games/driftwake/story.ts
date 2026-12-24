@@ -5,17 +5,19 @@
  * - **The hazard dice** are thrown by everyone who carries some, all at once, then settle in the
  *   lanes.
  * - **A card played** flies to its player's lane and what it was played for fills.
- * - **The contract ends** with its result over the board, then each player is paid in turn, others
- *   first and you last, with a receipt by their card. The contract stays up until all are paid.
+ * - **The contract ends** with its result stamped on it, then everyone is paid in one step, then
+ *   hazard nobody blocked costs everyone it hit in one more (`payout.ts`).
  * - **Buying**: the part or card flies from the Armory to the ship it joins.
  * - **An objective claimed** gets the table to itself: it is what wins games.
+ * - **The game won** is counted kind by kind before the results (`closing.ts`).
  *
  * Your own small moves are asides over the live table. Pure.
  */
 import { countUp, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
 import type { ReceiptItem, Part, Step, Story } from '#lib/design/motion/story.js';
-import { othersFirst } from '#lib/design/motion/story.js';
 import type { Event, PublicView } from '#lib/engine/driftwake.js';
+import { BOARD, MISSION, laneAt, matAt, receiptAt, statAt } from './anchors.js';
+import { closing, type CountScene } from './closing.js';
 import {
 	KIND_TEXT,
 	REQS,
@@ -28,7 +30,8 @@ import {
 	shipPartDef
 } from './data.js';
 import { paint } from './paint.js';
-import { KEY, type HeldMission, type HeldSeat, type HeldShop } from './told.js';
+import { item, payout, plural, type Untold } from './payout.js';
+import { KEY, type HeldSeat, type HeldShop } from './told.js';
 
 export interface Teller {
 	me: number;
@@ -36,20 +39,16 @@ export interface Teller {
 	who: (seat: number) => string;
 	/** The art set's root, for what flies. */
 	root?: string;
+	/** A phone's cards sit in a grid, with no room for a worded tag that covers no one's name. */
+	small?: boolean;
 }
 
 /** What the board draws itself while a step plays (`boardPart`). */
 export type Scene =
 	| { kind: 'roll'; rolls: { seat: number; dice: number[] }[]; ms: number }
 	| { kind: 'result'; contract: number; success: boolean }
-	| { kind: 'claim'; seat: number; objective: number };
-
-const matAt = (seat: number) => `[data-mat-seat="${seat}"]`;
-const laneAt = (seat: number) => [`[data-lane="${seat}"] .played`, matAt(seat)];
-const statAt = (seat: number, id: string) => [`${matAt(seat)} [data-stat="${id}"]`, matAt(seat)];
-const MISSION = '[data-mission]';
-/** Lit whole while the board shows something of its own: dimmed, the dice would be hard to read. */
-const BOARD = '[data-region="board"]';
+	| { kind: 'claim'; seat: number; objective: number }
+	| CountScene;
 
 /** ms at normal pace. */
 const FLIGHT = 900;
@@ -82,19 +81,24 @@ export function storyFor(was: PublicView | null, now: PublicView, t: Teller): St
 	if (!was || now.seq < was.seq) return null;
 	const fresh = freshEvents(was, now);
 	const steps = new Telling(was, now, fresh, t).steps();
+	// said in a line, the count at the end is only who won: the results have the rest
+	const said = steps.filter((s, i) => !isCount(s) || i === steps.length - 1);
 	if (!steps.length) return null;
+	const ended = !was.outcome && !!now.outcome;
 	const own =
+		!ended &&
 		was.phase === now.phase &&
 		fresh.every((e) => OWN.has(e.type) && 'seat' in e && e.seat === t.me);
 	return {
 		steps,
-		summary: steps.map((s) => `${s.title}.${s.sub ? ` ${s.sub}` : ''}`).join(' '),
-		aside: own || fresh.every((e) => TALK.has(e.type)),
+		summary: said.map((s) => `${s.title}.${s.sub ? ` ${s.sub}` : ''}`).join(' '),
+		aside: own || (!ended && fresh.every((e) => TALK.has(e.type))),
 		own
 	};
 }
 
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const isCount = (s: Step) =>
+	s.parts.some((p) => p.kind === 'board' && (p.data as Scene).kind === 'count');
 
 class Telling {
 	#out: Step[] = [];
@@ -298,6 +302,7 @@ class Telling {
 					);
 			}
 		}
+		if (!this.was.outcome && this.now.outcome) this.tell(closing(this.now, this.t));
 		return this.#out;
 	}
 
@@ -318,7 +323,7 @@ class Telling {
 			[
 				{ kind: 'ring', at: 100, anchors: [at], seat },
 				this.cue('driftwake.card', seat),
-				...(paid ? [this.tag(seat, 'credits', '−1')] : [])
+				...(paid ? [this.tag(seat, 'credits', '−1', 'swap')] : [])
 			],
 			{ focus: [at], ms: 1400 }
 		);
@@ -327,7 +332,14 @@ class Telling {
 		this.add(
 			seat,
 			this.says(seat, 'stay', 'at base'),
-			[this.receipt(seat, [this.item('credits', 1)], 200), this.cue('driftwake.credit', seat, 200)],
+			[
+				this.receipt(seat, [item('Credits', 1, this.t.root)], 200),
+				{
+					kind: 'cue',
+					at: 200,
+					cues: countUp(1, { tick: 'driftwake.credit', per: 1 }, this.voice(seat)).map((c) => c.cue)
+				}
+			],
 			{ sub: 'New objectives to choose from, and 1 Credit.', ms: PAID }
 		);
 	}
@@ -438,149 +450,30 @@ class Telling {
 		return 1 - run.left.reduce((a, b) => a + Math.max(0, b), 0) / need;
 	}
 
-	/** The result, then who got what: others first, you last. */
+	/** The result, then everyone at once (`payout.ts`). */
 	private ends(id: number, success: boolean, from: number) {
-		const { was, now } = this;
 		const until = this.fresh.findIndex(
 			(e, i) => i > from && !['paid', 'hazard', 'drew'].includes(e.type)
 		);
 		const after = this.fresh.slice(from + 1, until < 0 ? undefined : until);
-		const paid = new Map<number, { prestige: number; credits: number; lost: number }>();
-		const of = (s: number) => {
-			const p = paid.get(s) ?? { prestige: 0, credits: 0, lost: 0 };
-			paid.set(s, p);
-			return p;
-		};
-		for (const e of after) {
-			if (e.type === 'paid') {
-				of(e.seat).prestige += e.prestige;
-				of(e.seat).credits += e.credits;
-			} else if (e.type === 'hazard') of(e.seat).lost += e.lost;
-		}
-		const turn = [...othersFirst(now.seats, this.t.me)].filter((s) => {
-			const p = paid.get(s);
-			return !!p && p.prestige + p.credits + p.lost > 0;
-		});
-		const run = was.run;
-		const hold: Record<string, unknown> = {};
-		if (run)
-			hold[KEY.mission] = {
-				run,
-				board: was.board,
-				plays: was.players.map((p) => p.play)
-			} satisfies HeldMission;
-		for (const s of turn)
-			hold[KEY.pay(s)] = {
-				prestige: was.players[s].prestige,
-				credits: was.players[s].credits
-			} satisfies HeldSeat;
-		const name = contract(id).name;
-		this.add(
-			null,
-			success ? `${name} succeeded` : `${name} failed`,
-			[
-				{
-					kind: 'board',
-					at: 0,
-					ms: 2300,
-					data: { kind: 'result', contract: id, success } satisfies Scene
-				},
-				this.cue(success ? 'driftwake.done' : 'driftwake.failed'),
-				...(success ? [{ kind: 'confetti', at: 250, anchor: MISSION } as Part] : []),
-				...(turn.length ? [] : [{ kind: 'reveal', at: 2300, keys: [KEY.mission] } as Part])
-			],
-			{
-				sub: success
-					? 'Everyone on it takes their share.'
-					: 'It pays nothing. Hazard not blocked still costs Prestige.',
-				hold,
-				ms: 2400
-			}
-		);
-		turn.forEach((s, k) => this.pays(s, paid.get(s)!, k === turn.length - 1));
+		this.tell(payout(this.was, this.now, after, { id, success }, this.t));
+	}
+	private tell(steps: Untold[]) {
+		for (const s of steps) this.#out.push({ id: `${this.now.seq}-${this.#n++}`, ...s });
 	}
 
-	private item(what: 'prestige' | 'credits', n: number): ReceiptItem {
-		return {
-			img: what === 'prestige' ? paint.prestige(this.t.root) : paint.credits(this.t.root),
-			name: what === 'prestige' ? 'Prestige' : Math.abs(n) === 1 ? 'Credit' : 'Credits',
-			n
-		};
-	}
 	private receipt(seat: number, items: ReceiptItem[], at: number): Part {
-		return { kind: 'receipt', at, seat, anchor: [matAt(seat)], who: this.t.who(seat), items };
+		return {
+			kind: 'receipt',
+			at,
+			seat,
+			anchor: receiptAt(seat, this.t.me),
+			who: this.t.who(seat),
+			items
+		};
 	}
-	private tag(seat: number, stat: string, text: string, at = 200): Part {
-		return { kind: 'tag', at, seat, anchor: statAt(seat, stat), text };
-	}
-
-	private pays(s: number, p: { prestige: number; credits: number; lost: number }, last: boolean) {
-		const items = [
-			...(p.prestige ? [this.item('prestige', p.prestige)] : []),
-			...(p.credits ? [this.item('credits', p.credits)] : [])
-		];
-		const flying = [
-			...Array(Math.min(4, p.prestige)).fill(paint.prestige(this.t.root)),
-			...Array(Math.min(5, p.credits)).fill(paint.credits(this.t.root))
-		] as string[];
-		const lost = p.lost ? [this.item('prestige', -p.lost)] : [];
-		const down = flying.length ? FLIGHT + 500 : 300;
-		const words = [
-			p.prestige ? `${p.prestige} Prestige` : '',
-			p.credits ? plural(p.credits, 'Credit') : ''
-		].filter(Boolean);
-		this.add(
-			s,
-			words.length
-				? this.says(s, 'get', words.join(' and '))
-				: this.says(s, 'lose', `${p.lost} Prestige`),
-			[
-				...flying.map((img, i): Part => ({
-					kind: 'fly',
-					at: i * 80,
-					from: [MISSION],
-					to: [matAt(s)],
-					seat: s,
-					img,
-					bare: true
-				})),
-				...(items.length ? [this.receipt(s, items, FLIGHT - 200)] : []),
-				...(p.credits || p.prestige
-					? [
-							{
-								kind: 'cue',
-								at: FLIGHT - 200,
-								cues: countUp(
-									p.credits + p.prestige,
-									{ tick: 'driftwake.credit', per: 1 },
-									this.voice(s)
-								).map((c) => c.cue)
-							} as Part
-						]
-					: []),
-				...(p.prestige ? [this.cue('driftwake.prestige', s, FLIGHT + 150)] : []),
-				...(lost.length
-					? [this.receipt(s, [...items, ...lost], down), this.cue('driftwake.hazard', s, down)]
-					: []),
-				{
-					kind: 'reveal',
-					at: lost.length ? down : FLIGHT - 150,
-					keys: [KEY.pay(s)]
-				},
-				...(last
-					? [{ kind: 'reveal', at: PAID + (lost.length ? 600 : 0), keys: [KEY.mission] } as Part]
-					: [])
-			],
-			{
-				sub: p.lost
-					? words.length
-						? `Hazard not blocked costs ${p.lost} Prestige.`
-						: 'That is the hazard not blocked.'
-					: undefined,
-				focus: [MISSION],
-				ms: PAID + (lost.length ? 700 : 0) + (last ? 300 : 0)
-			}
-		);
+	private tag(seat: number, stat: string, text: string, why: string, at = 200): Part {
+		return { kind: 'tag', at, seat, anchor: statAt(seat, stat), text, why };
 	}
 
 	// ---- buying ----------------------------------------------------------------------------------
@@ -618,7 +511,7 @@ class Telling {
 					{ kind: 'reveal', at: 60, keys: [KEY.shop] },
 					{ kind: 'reveal', at: FLIGHT - 100, keys: [KEY.ship(seat)] },
 					this.cue('driftwake.crew', seat, FLIGHT - 100),
-					...(cost ? [this.tag(seat, 'credits', `−${cost}`)] : [])
+					...(cost ? [this.tag(seat, 'credits', `−${cost}`, 'crew')] : [])
 				],
 				{
 					sub: RULES.crew[crew].text,
@@ -655,7 +548,7 @@ class Telling {
 				{ kind: 'reveal', at: FLIGHT - 100, keys: [KEY.ship(seat)] },
 				{ kind: 'stamp', at: FLIGHT - 60, anchor: to[0], seat },
 				this.cue('driftwake.install', seat, FLIGHT - 100),
-				...(o.cost ? [this.tag(seat, 'credits', `−${o.cost}`)] : [])
+				...(o.cost ? [this.tag(seat, 'credits', `−${o.cost}`, 'ship part')] : [])
 			],
 			{
 				sub: d.text,
@@ -691,7 +584,7 @@ class Telling {
 					img: paint.prestige(this.t.root),
 					bare: true
 				},
-				this.receipt(seat, [this.item('prestige', 1)], 1500 + FLIGHT - 150),
+				this.receipt(seat, [item('Prestige', 1, this.t.root)], 1500 + FLIGHT - 150),
 				this.cue('driftwake.prestige', seat, 1500 + FLIGHT - 150),
 				{ kind: 'reveal', at: 1500 + FLIGHT - 100, keys: [KEY.goal(seat)] }
 			],

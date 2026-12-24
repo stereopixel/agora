@@ -5,6 +5,7 @@ import type {
 	PrivateView as EhPrivate,
 	PublicView as EhPublic
 } from '#lib/engine/emberholm.js';
+import type { Event as DwEvent, PublicView as DwPublic } from '#lib/engine/driftwake.js';
 import type { PublicProfile } from '#lib/profile/profile.svelte.js';
 import type { HistoryEntry } from '#lib/profile/history.js';
 /**
@@ -1354,6 +1355,66 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 	const names = Array.from({ length: pub.seats }, (_, s) =>
 		s === v.me ? (long ? 'Maximiliano' : 'You') : others[s < v.me ? s : s - 1]
 	);
+	if (kind === 'count') {
+		const after = await driftwakeRoom('over');
+		const snap = after.snapshot!;
+		return {
+			before: {
+				...after,
+				snapshot: {
+					...snap,
+					stage: { kind: 'playing' },
+					activity: 'playing',
+					public: { ...(snap.public as object), outcome: null, tally: null }
+				}
+			},
+			after
+		};
+	}
+	if (kind === 'result' || kind === 'hazard' || kind === 'failed') {
+		const room = await driftwakeRoom('rewards');
+		const now = room.snapshot!.public as DwPublic;
+		const at = now.events.findLastIndex((e) => e.type === 'done');
+		const done = now.events[at] as Extract<DwEvent, { type: 'done' }>;
+		const paid = now.events.slice(at + 1).filter((e) => e.type === 'paid');
+		const hits: DwEvent[] = [
+			{ type: 'hazard', seat: 0, lost: 1 },
+			{ type: 'hazard', seat: 3, lost: 2 }
+		];
+		const fresh: DwEvent[] = [
+			{ ...done, success: kind !== 'failed' },
+			...(kind === 'failed' ? [] : paid),
+			...(kind === 'result' ? [] : hits)
+		];
+		const change = (seat: number, what: 'prestige' | 'credits') =>
+			fresh.reduce((n, e) => {
+				if (e.type === 'paid' && e.seat === seat) return n + e[what];
+				return e.type === 'hazard' && e.seat === seat && what === 'prestige' ? n - e.lost : n;
+			}, 0);
+		const roomOf = (pub: DwPublic): RoomState => ({
+			...room,
+			snapshot: { ...room.snapshot!, public: pub }
+		});
+		// as it was: enough Prestige for the hazard to take
+		const was: DwPublic = {
+			...now,
+			seq: now.seq - fresh.length,
+			events: now.events.slice(0, at),
+			players: now.players.map((p) => ({ ...p, prestige: p.prestige + 2 }))
+		};
+		return {
+			before: roomOf(was),
+			after: roomOf({
+				...now,
+				events: [...was.events, ...fresh],
+				players: was.players.map((p, s) => ({
+					...p,
+					prestige: p.prestige + change(s, 'prestige'),
+					credits: p.credits + change(s, 'credits')
+				}))
+			})
+		};
+	}
 	return {
 		...rs,
 		seat: v.me,
@@ -1391,10 +1452,11 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 /**
  * A real Driftwake moment played as a beat: the same view a few events earlier, then as it is, so
  * the table plays the dice (`roll`, the floor of a four-player contract) or a contract's result (`result`,
- * its rewards step).
+ * its rewards step). `hazard` is that contract with hazard nobody blocked, `failed` the same but lost,
+ * and `count` the end of a game counted before its results.
  */
 export async function driftwakeBeat(
-	kind: 'roll' | 'result' | 'buy'
+	kind: 'roll' | 'result' | 'hazard' | 'failed' | 'buy' | 'count'
 ): Promise<{ before: RoomState; after: RoomState }> {
 	if (kind === 'buy') {
 		// the buying step, then the first ship part of the Armory bought and installed
@@ -1417,9 +1479,9 @@ export async function driftwakeBeat(
 		};
 		return { before, after };
 	}
-	const after = await driftwakeRoom(kind === 'roll' ? 'execute' : 'rewards');
+	const after = await driftwakeRoom('execute');
 	const pub = after.snapshot!.public as { seq: number; events: { type: string }[] };
-	const at = pub.events.findLastIndex((e) => e.type === (kind === 'roll' ? 'rolled' : 'done'));
+	const at = pub.events.findLastIndex((e) => e.type === 'rolled');
 	const before: RoomState = {
 		...after,
 		snapshot: {

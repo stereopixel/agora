@@ -77,44 +77,6 @@ describe('what a Driftwake table tells', () => {
 		expect(seen.run!.left[1]).toBe(now.run!.left[1] + 1);
 	});
 
-	test('pay: the result, then each player in turn, you last, with a receipt each', () => {
-		const { was, now, story } = told(
-			'execute',
-			[
-				{ type: 'done', contract: 1, success: true },
-				{ type: 'paid', seat: 0, prestige: 2, credits: 3 },
-				{ type: 'paid', seat: 1, prestige: 0, credits: 1 },
-				{ type: 'hazard', seat: 0, lost: 1 }
-			],
-			(n) => {
-				n.run = null;
-				n.players.forEach((p) => (p.play = []));
-				n.players[0].prestige += 1;
-				n.players[0].credits += 3;
-				n.players[1].credits += 1;
-			}
-		);
-		expect(story!.steps.map((s) => s.seat)).toEqual([null, 1, 0]);
-		expect(story!.aside).toBe(false);
-		const mine = parts(story, 'receipt').filter((r) => r.seat === 0);
-		expect(mine.at(-1)!.items.map((i) => i.n)).toEqual([2, 3, -1]);
-		// the contract, its cards and the old totals stay until told
-		const seen = heldView(now, holds(story));
-		expect(seen.run).toEqual(was.run);
-		expect(seen.players[0].play).toEqual(was.players[0].play);
-		expect(seen.players[0].prestige).toBe(was.players[0].prestige);
-		expect(seen.players[1].credits).toBe(was.players[1].credits);
-	});
-
-	test('everything held back is let go by the end', () => {
-		const { story } = told('execute', [
-			{ type: 'done', contract: 1, success: false },
-			{ type: 'hazard', seat: 2, lost: 0 }
-		]);
-		const free = new Set(parts(story, 'reveal').flatMap((r) => r.keys));
-		for (const k of holds(story).keys()) expect(free.has(k)).toBe(true);
-	});
-
 	test('a part bought and installed is one step, from the Armory to the ship', () => {
 		const { was, now, story } = told(
 			'buying',
@@ -143,6 +105,13 @@ describe('what a Driftwake table tells', () => {
 		expect(story!.aside).toBe(false);
 		expect(heldView(now, holds(story)).players[2].claimed).toEqual([]);
 		expect(holds(story).has(KEY.goal(2))).toBe(true);
+	});
+
+	test('a spend says what for', () => {
+		const { story } = told('planning', [
+			{ type: 'swappedContract', seat: 1, contract: 1, paid: true }
+		]);
+		expect(parts(story, 'tag')[0]).toMatchObject({ text: '−1', why: 'swap' });
 	});
 
 	test('talk over terms never stops the table', () => {

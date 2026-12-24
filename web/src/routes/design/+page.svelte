@@ -102,6 +102,8 @@
 		name: string;
 	}
 	const DW_REHEARSALS = REHEARSALS.map((r) => `dw-${r}`);
+	const dwBeat = (id: string) =>
+		(id === 'dw-news' ? 'result' : id.slice(8)) as Parameters<typeof driftwakeBeat>[0];
 
 	const SCREENS: Screen[] = [
 		{ id: 'landing', group: 'Start', name: 'Home' },
@@ -266,6 +268,9 @@
 		{ id: 'dw-pick-contract', group: 'Driftwake', name: 'A contract picked: its moves in the bar' },
 		{ id: 'dw-pick-part', group: 'Driftwake', name: 'A ship part picked, to buy' },
 		{ id: 'dw-confirm', group: 'Driftwake', name: 'A move waiting for its confirm' },
+		{ id: 'dw-beat-hazard', group: 'Driftwake', name: 'Beat: paid, then hazard' },
+		{ id: 'dw-beat-failed', group: 'Driftwake', name: 'Beat: a contract failed' },
+		{ id: 'dw-beat-count', group: 'Driftwake', name: 'Beat: the final count' },
 		{ id: 'dw-terms', group: 'Driftwake', name: 'Composing terms' },
 		{ id: 'dw-ship', group: 'Driftwake', name: 'Your ship (sheet)' },
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
@@ -766,7 +771,7 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('dw-beat-') || screen.id === 'dw-news'}
-			{#await driftwakeBeat(screen.id === 'dw-beat-roll' ? 'roll' : screen.id === 'dw-beat-buy' ? 'buy' : 'result') then r}
+			{#await driftwakeBeat(dwBeat(screen.id)) then r}
 				<Replay before={r.before} after={r.after}>
 					{#snippet table(rs)}
 						<DriftwakeTable

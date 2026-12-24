@@ -62,7 +62,7 @@
 	</span>
 	<span class="pay">
 		<small>Pays</small>
-		{#each pays as [label, n, src] (label)}<span title="{n} {label}">
+		{#each pays as [label, n, src] (label)}<span title="{n} {label}" data-pays={label}>
 				<img {src} alt={label} /><b class="num">{n}</b>
 			</span>{/each}
 	</span>

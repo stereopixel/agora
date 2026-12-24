@@ -4,6 +4,7 @@
 	Alone or with two players, the hands for hire sit under the lanes.
 -->
 <script lang="ts">
+	import { paced } from '#lib/design/motion/paced.svelte.js';
 	import SeatChip from '#lib/design/SeatChip.svelte';
 	import { seatVar } from '#lib/design/table/seats.js';
 	import { tooltip } from '#lib/design/tooltip.js';
@@ -23,15 +24,22 @@
 		me: number;
 		plan: Planner;
 		seat: (s: number) => Seat;
+		/** How it ended, stamped on the contract while that is told. */
+		result?: { success: boolean } | null;
 	}
-	let { pub, me, plan, seat }: Props = $props();
+	let { pub, me, plan, seat, result = null }: Props = $props();
 	const run = $derived(pub.run!);
 	const floor = $derived(run.stage === 'play' ? run.floor : null);
 	const hiring = $derived(pub.mode !== 'crew' && pub.mercRow.length > 0);
 </script>
 
 <div class="mission" data-tut="contract-now">
-	<div class="contract" data-mission><ContractCard id={run.contract} flown {run} /></div>
+	<div class="contract" data-mission class:failed={result && !result.success}>
+		<ContractCard id={run.contract} flown {run} />
+		{#if result}
+			<span class="stamp" {@attach paced}>{result.success ? 'Done' : 'Failed'}</span>
+		{/if}
+	</div>
 	<div class="crew">
 		<ul class="lanes">
 			{#each run.work as w (w.seat)}
@@ -119,7 +127,40 @@
 		gap: 0.6rem;
 	}
 	.contract {
+		position: relative;
 		min-height: 0;
+	}
+	/* stamped like a form, on the picture: the name and what it pays stay clear */
+	.stamp {
+		--c: var(--good);
+		position: absolute;
+		z-index: 2;
+		top: 30%;
+		left: 50%;
+		border: 0.28rem solid var(--surface);
+		border-radius: 0.5rem;
+		background: var(--c);
+		padding: 0.1rem 1.1rem;
+		color: var(--surface);
+		font: 800 2.2rem/1.2 var(--font-brand);
+		text-transform: uppercase;
+		box-shadow: 0 6px 18px color-mix(in srgb, var(--shadow-ink) 60%, transparent);
+		transform: translateX(-50%) rotate(-9deg);
+		animation: stamp 0.26s cubic-bezier(0.4, 0, 0.3, 1) 0.2s both;
+	}
+	.failed .stamp {
+		--c: var(--danger);
+	}
+	@keyframes stamp {
+		from {
+			opacity: 0;
+			transform: translateX(-50%) rotate(-9deg) scale(2.4);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.stamp {
+			animation: none;
+		}
 	}
 	.crew {
 		display: flex;

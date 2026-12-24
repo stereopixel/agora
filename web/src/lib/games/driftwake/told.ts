@@ -26,6 +26,8 @@ export const KEY = {
 	card: (card: number) => `card:${card}`,
 	/** What a player has, field by field, so each lands with its own step. */
 	pay: (seat: number) => `pay:${seat}`,
+	/** Their Prestige until the hazard they did not block is told. */
+	hit: (seat: number) => `hit:${seat}`,
 	ship: (seat: number) => `ship:${seat}`,
 	goal: (seat: number) => `goal:${seat}`
 };
@@ -51,6 +53,7 @@ export function heldView(pub: PublicView, held: Held): PublicView {
 		board: mission?.board ?? pub.board,
 		players: pub.players.map((p, s) => ({
 			...p,
+			...get<HeldSeat>(KEY.hit(s)),
 			...get<HeldSeat>(KEY.pay(s)),
 			...get<HeldSeat>(KEY.ship(s)),
 			...get<HeldSeat>(KEY.goal(s)),
