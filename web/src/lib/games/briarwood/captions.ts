@@ -15,6 +15,7 @@ import {
 	pieceName,
 	questOf
 } from './data.js';
+import { lostWords } from './battle-sides.js';
 import { eventText } from './eventText.logic.js';
 import { MINISTER_NAME } from './underworld.js';
 
@@ -45,15 +46,10 @@ function holder(pub: PublicView, f: Faction, t: Teller): string {
 	return seat < 0 ? `The ${FACTION_SHORT[f]}` : seat === t.me ? 'You' : t.name(seat);
 }
 
-/** "Ada loses 2 warriors, a mill." */
+/** "Ada loses 2 warriors and a mill". */
 export function lossText(pub: PublicView, e: Removed, t: Teller): string {
 	const who = holder(pub, e.faction, t);
-	const what = [
-		e.warriors ? count(e.warriors, 'warrior') : '',
-		...e.buildings.map(pieceName),
-		...e.tokens.map(pieceName)
-	].filter(Boolean);
-	return `${who} ${who === 'You' || who.startsWith('The ') ? 'lose' : 'loses'} ${what.join(', ')}`;
+	return `${who} ${who === 'You' || who.startsWith('The ') ? 'lose' : 'loses'} ${lostWords([e])}`;
 }
 
 /** The caption of one event, or of several alike (`n` of them); null: nothing worth a step. */
@@ -173,13 +169,15 @@ export function captionOf(e: Event, pub: PublicView, t: Teller, n = 1): Caption 
 		case 'regard': {
 			const who = holder(pub, e.faction, t);
 			const are = who === 'You' || who.startsWith('The ') ? 'are' : 'is';
-			if (e.standing === 'hostile') return { title: `${who} ${are} now hostile to the Vagabond` };
-			if (e.standing === 'allied') return { title: `${who} ${are} now allied with the Vagabond` };
+			if (e.standing === 'hostile')
+				return { title: `${who} ${are} now hostile`, sub: 'To the Vagabond' };
+			if (e.standing === 'allied')
+				return { title: `${who} ${are} now an ally`, sub: 'Of the Vagabond' };
 			return null;
 		}
 		case 'exposed':
 			return {
-				title: `${doing(t, e.seat, 'guess', 'guesses')} at the plot in ${at(e.glade)}`,
+				title: `${doing(t, e.seat, 'guess', 'guesses')} the plot in ${at(e.glade)}`,
 				sub: e.hit ? 'Right: it is removed' : 'Wrong: the plot stays'
 			};
 		case 'flipped':

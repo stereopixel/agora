@@ -35,12 +35,16 @@
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { turn, wait, work, type Status } from '../watch.svelte.js';
+	import BattleSheet from './BattleSheet.svelte';
 	import Board from './Board.svelte';
 	import { FACTION_NAME, FACTION_SHORT, RULES, asWanderer, isWanderer } from './data.js';
 	import { noMarks } from './draft.js';
 	import { winRule } from './ending.js';
 	import { eventText } from './eventText.logic.js';
 	import { gladeFacts } from './explain.js';
+	import { heldView } from './held.js';
+	import { R as GLADE_R } from './board.logic.js';
+	import { liveSheet } from './battle.js';
 	import BoardSheet from './faction/BoardSheet.svelte';
 	import FactionBoard from './faction/FactionBoard.svelte';
 	import HeldCard from './HeldCard.svelte';
@@ -66,7 +70,7 @@
 	import Setup from './side/Setup.svelte';
 	import SidePanel from './SidePanel.svelte';
 	import { PACK, endCue } from './sounds.js';
-	import { heldGlades, storyFor, type Scene } from './story.js';
+	import { storyFor, type Scene } from './story.js';
 	import { Planner } from './turn/planner.svelte.js';
 	import { rehearsal, type Rehearsal } from './turn/rehearse.js';
 	import { onBoard } from './board-acts.js';
@@ -153,9 +157,8 @@
 		(() => (rehearse ? rehearsal(rehearse) : undefined))()
 	);
 	const pub = $derived(told.pub);
-	const shownPub = $derived(
-		pub && director.held.size ? { ...pub, glades: heldGlades(pub.glades, director.held) } : pub
-	);
+	/** The woods and the points as the story has told them. */
+	const shownPub = $derived(pub && heldView(pub, director.held));
 	useSounds({ packs: [PACK], myTurn: () => p.myTurn });
 	const news = useNewsFeed({
 		seq: () => watch.pub?.logged ?? null,
@@ -190,7 +193,7 @@
 
 	// ---- your side -------------------------------------------------------------------------------
 
-	const mat = $derived(pub ? matFor(pub, me) : null);
+	const mat = $derived(shownPub ? matFor(shownPub, me) : null);
 	const panel = $derived(mat ? seatPanel(mat) : null);
 	const hand = $derived(p.hand.length);
 	const over = $derived(pub?.phase.type === 'over');
@@ -313,6 +316,37 @@
 	});
 	/** A scene holds the bar; your own small moves leave its answers alone. */
 	const telling = $derived(story.telling);
+	/** The battle on its sheet: the story's, or one that waits for someone's choice. */
+	const sheet = $derived(
+		scene?.kind === 'battle'
+			? scene
+			: telling || !shownPub || p.dockOpen
+				? null
+				: liveSheet(shownPub)
+	);
+	let sheetH = $state(0);
+	let foughtAt = $state.raw<{ x: number; y: number } | null>(null);
+	/** On a phone the camera brings the battle's glade above its sheet. */
+	const framed = $derived.by(() => {
+		if (wide || !sheet || !foughtAt || !sheetH) return null;
+		const { x, y } = foughtAt;
+		const r = GLADE_R * 1.2;
+		return { box: { x0: x - r, y0: y - r, x1: x + r, y1: y + r }, bottom: sheetH + 12 };
+	});
+	const busyGlades = $derived(
+		new Set(
+			(shownPub?.glades ?? []).flatMap((g, i) =>
+				g.tokens.length ||
+				g.buildings.some((b) => b !== 'ruin') ||
+				g.warriors.some((n) => n > 0) ||
+				[shownPub?.vagabond, shownPub?.vagabond2].some(
+					(v) => v?.place && 'glade' in v.place && v.place.glade === i
+				)
+					? [i]
+					: []
+			)
+		)
+	);
 
 	/** The corner of the stage the piles take (CSS pixels). */
 	const PILES = { w: 116, h: 68 };
@@ -376,7 +410,7 @@
 {#snippet you()}
 	{#if pub}
 		<SeatTile
-			mat={tileMat(pub, me)}
+			mat={tileMat(shownPub ?? pub, me)}
 			name="You"
 			avatar={avatar(me)}
 			profile={watch.publicProfile(me)}
@@ -397,7 +431,7 @@
 	{#if pub}
 		<Rivals
 			{watch}
-			{pub}
+			pub={shownPub ?? pub}
 			{me}
 			detail={w && !short}
 			live={!telling}
@@ -487,7 +521,8 @@
 			forests={p.forests}
 			pawnGhost={p.pawnGhost}
 			onforest={p.myTurn ? p.tapForest : undefined}
-			dice={scene?.kind === 'dice' ? scene : null}
+			fought={sheet?.glade ?? null}
+			bind:foughtAt
 			plots={told.priv?.plots ?? []}
 			corner={PILES}
 		/>
@@ -504,6 +539,7 @@
 					room={{ ...room, keep: [...room.keep, { x: 0, y: 0, ...PILES }] }}
 					of="the woods"
 					{bounds}
+					focus={framed}
 					still={wide}
 					buttons={false}
 					children={woods}
@@ -511,6 +547,19 @@
 				<div class="absolute top-2 left-2 z-10" data-tut="piles">
 					<Piles {pub} onopen={(t) => (p.pileTab = t)} />
 				</div>
+				{#if sheet}
+					{#key sheet.glade}
+						<BattleSheet
+							{sheet}
+							{me}
+							{name}
+							{wide}
+							busy={busyGlades}
+							still={scene?.kind !== 'battle'}
+							bind:height={sheetH}
+						/>
+					{/key}
+				{/if}
 				{#if scene?.kind === 'card'}
 					<HeldCard
 						face={scene.face}

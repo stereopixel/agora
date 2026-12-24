@@ -19,6 +19,8 @@ import type { RoomState } from '#lib/protocol/room.js';
 import type { Bundle } from '#lib/screens/shop/CoinBundles.svelte';
 import { ITEMS } from '#lib/skins/catalog.js';
 import { resolveLooks, type Skins } from '#lib/skins/resolve.js';
+import type { PublicView as BriarwoodView } from '#lib/engine/briarwood.js';
+import { beatViews, type Beat } from '#lib/games/briarwood/beats.js';
 import { BOARDS } from '#lib/games/briarwood/data.js';
 import type { HomeGame } from '#lib/screens/Home.svelte';
 import type { LobbySeat } from '#lib/screens/Lobby.svelte';
@@ -1200,59 +1202,14 @@ const LONG_NAMES = [
  * A moment of the four-player game, then the same with something just happened, so the table
  * plays it: a battle with its losses, points and cards on the move, or an uprising.
  */
-export async function briarwoodBeat(
-	kind: 'battle' | 'uprising'
-): Promise<{ before: RoomState; after: RoomState }> {
-	const before = await briarwoodRoom('vagabond');
-	const pub = before.snapshot!.public as { logged: number; events: unknown[] };
-	const news =
-		kind === 'battle'
-			? [
-					{ type: 'moved', seat: 0, from: 10, to: 11, count: 3 },
-					{ type: 'battle', glade: 11, attacker: 0, defender: 1 },
-					{ type: 'rolled', dice: [3, 2], attacker: 2, defender: 2 },
-					{
-						type: 'removed',
-						glade: 11,
-						faction: 'eyrie',
-						warriors: 1,
-						buildings: ['eyrie'],
-						tokens: []
-					},
-					{
-						type: 'removed',
-						glade: 11,
-						faction: 'marquise',
-						warriors: 2,
-						buildings: [],
-						tokens: []
-					},
-					{ type: 'scored', seat: 0, points: 1 },
-					{ type: 'drew', seat: 3, count: 2 },
-					{ type: 'robbed', thief: 2, victim: 1 }
-				]
-			: [
-					{ type: 'uprising', seat: 3, glade: 5 },
-					{
-						type: 'removed',
-						glade: 5,
-						faction: 'marquise',
-						warriors: 1,
-						buildings: [],
-						tokens: []
-					},
-					{ type: 'placed', seat: 3, glade: 5, building: 'den', token: null, warriors: 0 },
-					{ type: 'scored', seat: 3, points: 2 },
-					{ type: 'supporter', seat: 3 }
-				];
-	const after: RoomState = {
-		...before,
-		snapshot: {
-			...before.snapshot!,
-			public: { ...pub, logged: pub.logged + news.length, events: [...pub.events, ...news] }
-		}
-	};
-	return { before, after };
+export async function briarwoodBeat(kind: Beat): Promise<{ before: RoomState; after: RoomState }> {
+	const rs = await briarwoodRoom('vagabond');
+	const { before, after } = beatViews(kind, rs.snapshot!.public as BriarwoodView);
+	const at = (view: BriarwoodView): RoomState => ({
+		...rs,
+		snapshot: { ...rs.snapshot!, public: view }
+	});
+	return { before: at(before), after: at(after) };
 }
 
 /**
@@ -1355,6 +1312,49 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 	const names = Array.from({ length: pub.seats }, (_, s) =>
 		s === v.me ? (long ? 'Maximiliano' : 'You') : others[s < v.me ? s : s - 1]
 	);
+	return {
+		...rs,
+		seat: v.me,
+		room: { ...rs.room!, game: 'driftwake', seats: pub.seats, config: { noBigContracts: false } },
+		players: names.map((name, seat) => {
+			const p = PROFILES[seat % PROFILES.length];
+			const bot = seat === 2;
+			return {
+				seat,
+				name,
+				online: true,
+				bot,
+				token: '',
+				...(p?.avatar && !bot
+					? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } }
+					: {})
+			};
+		}),
+		hostSeat: 0,
+		snapshot: {
+			...rs.snapshot!,
+			me: v.me,
+			stage: done
+				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+				: { kind: 'playing' },
+			activity: done ? 'done' : 'playing',
+			waitingOn: v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: v.legal
+		}
+	};
+}
+
+/**
+ * A real Driftwake moment played as a beat: the same view a few events earlier, then as it is, so
+ * the table plays the dice (`roll`, the floor of a four-player contract) or a contract's result (`result`,
+ * its rewards step). `hazard` is that contract with hazard nobody blocked, `failed` the same but lost,
+ * and `count` the end of a game counted before its results.
+ */
+export async function driftwakeBeat(
+	kind: 'roll' | 'result' | 'hazard' | 'failed' | 'buy' | 'count'
+): Promise<{ before: RoomState; after: RoomState }> {
 	if (kind === 'count') {
 		const after = await driftwakeRoom('over');
 		const snap = after.snapshot!;
@@ -1415,49 +1415,6 @@ export async function driftwakeRoom(state: DriftwakeState): Promise<RoomState> {
 			})
 		};
 	}
-	return {
-		...rs,
-		seat: v.me,
-		room: { ...rs.room!, game: 'driftwake', seats: pub.seats, config: { noBigContracts: false } },
-		players: names.map((name, seat) => {
-			const p = PROFILES[seat % PROFILES.length];
-			const bot = seat === 2;
-			return {
-				seat,
-				name,
-				online: true,
-				bot,
-				token: '',
-				...(p?.avatar && !bot
-					? { profile: { avatar: p.avatar, title: p.title, motto: p.motto, pins: p.pins } }
-					: {})
-			};
-		}),
-		hostSeat: 0,
-		snapshot: {
-			...rs.snapshot!,
-			me: v.me,
-			stage: done
-				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
-				: { kind: 'playing' },
-			activity: done ? 'done' : 'playing',
-			waitingOn: v.waitingOn,
-			public: v.public,
-			private: v.private,
-			legal: v.legal
-		}
-	};
-}
-
-/**
- * A real Driftwake moment played as a beat: the same view a few events earlier, then as it is, so
- * the table plays the dice (`roll`, the floor of a four-player contract) or a contract's result (`result`,
- * its rewards step). `hazard` is that contract with hazard nobody blocked, `failed` the same but lost,
- * and `count` the end of a game counted before its results.
- */
-export async function driftwakeBeat(
-	kind: 'roll' | 'result' | 'hazard' | 'failed' | 'buy' | 'count'
-): Promise<{ before: RoomState; after: RoomState }> {
 	if (kind === 'buy') {
 		// the buying step, then the first ship part of the Armory bought and installed
 		const before = await driftwakeRoom('buying');

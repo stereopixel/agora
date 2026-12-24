@@ -83,6 +83,7 @@
 	import QuaysideTable from '#lib/games/quayside/QuaysideTable.svelte';
 	import EmberholmTable from '#lib/games/emberholm/EmberholmTable.svelte';
 	import BriarwoodTable from '#lib/games/briarwood/BriarwoodTable.svelte';
+	import { BEATS, type Beat } from '#lib/games/briarwood/beats.js';
 	import type { Rehearsal } from '#lib/games/briarwood/turn/rehearse.js';
 	import { REHEARSALS, type Rehearsal as DwRehearsal } from '#lib/games/driftwake/turn/rehearse.js';
 	import DriftwakeTable from '#lib/games/driftwake/DriftwakeTable.svelte';
@@ -101,9 +102,9 @@
 		group: string;
 		name: string;
 	}
-	const DW_REHEARSALS = REHEARSALS.map((r) => `dw-${r}`);
 	const dwBeat = (id: string) =>
 		(id === 'dw-news' ? 'result' : id.slice(8)) as Parameters<typeof driftwakeBeat>[0];
+	const DW_REHEARSALS = REHEARSALS.map((r) => `dw-${r}`);
 
 	const SCREENS: Screen[] = [
 		{ id: 'landing', group: 'Start', name: 'Home' },
@@ -147,10 +148,10 @@
 		{ id: 'tp-denied', group: 'Taproom', name: 'Serve: send a guest away' },
 		{ id: 'tp-waiting', group: 'Taproom', name: 'Another seat serves' },
 		{ id: 'tp-free', group: 'Taproom', name: 'Evening 8: improve a tile free' },
+		{ id: 'tp-ending', group: 'Taproom', name: 'The end, counted' },
 		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
 		{ id: 'ml-first', group: 'Mainline', name: 'First tickets: keep at least 2' },
 		{ id: 'ml-opening', group: 'Mainline', name: 'Your turn, early' },
-		{ id: 'tp-ending', group: 'Taproom', name: 'The end, counted' },
 		{ id: 'ml-turn', group: 'Mainline', name: 'Your turn: take, build or draw' },
 		{ id: 'ml-second', group: 'Mainline', name: 'One more card to take' },
 		{ id: 'ml-tunnel', group: 'Mainline', name: 'A tunnel asks for more' },
@@ -241,8 +242,11 @@
 		{ id: 'bw-long', group: 'Briarwood', name: 'Long names (four players)' },
 		{ id: 'bw-mountain', group: 'Briarwood', name: 'The Mountain map (a look)' },
 		{ id: 'bw-frost', group: 'Briarwood', name: 'The Frost map (a look)' },
-		{ id: 'bw-beat-battle', group: 'Briarwood', name: 'Beat: a battle and its losses' },
-		{ id: 'bw-beat-uprising', group: 'Briarwood', name: 'Beat: an uprising' },
+		...Object.entries(BEATS).map(([k, name]) => ({
+			id: `bw-beat-${k}`,
+			group: 'Briarwood',
+			name: `Beat: ${name}`
+		})),
 		{ id: 'dw-news', group: 'Driftwake', name: 'Updates kept until dismissed' },
 		{ id: 'dw-planning', group: 'Driftwake', name: 'Mission Leader: picking a contract' },
 		{ id: 'dw-stayAtBase', group: 'Driftwake', name: 'Staying at base: keep an objective' },
@@ -264,13 +268,13 @@
 		{ id: 'dw-long', group: 'Driftwake', name: 'Long names (five players)' },
 		{ id: 'dw-beat-roll', group: 'Driftwake', name: 'Beat: rolling hazard' },
 		{ id: 'dw-beat-result', group: 'Driftwake', name: 'Beat: a contract done' },
+		{ id: 'dw-beat-hazard', group: 'Driftwake', name: 'Beat: paid, then hazard' },
+		{ id: 'dw-beat-failed', group: 'Driftwake', name: 'Beat: a contract failed' },
+		{ id: 'dw-beat-count', group: 'Driftwake', name: 'Beat: the final count' },
 		{ id: 'dw-beat-buy', group: 'Driftwake', name: 'Beat: a ship part bought' },
 		{ id: 'dw-pick-contract', group: 'Driftwake', name: 'A contract picked: its moves in the bar' },
 		{ id: 'dw-pick-part', group: 'Driftwake', name: 'A ship part picked, to buy' },
 		{ id: 'dw-confirm', group: 'Driftwake', name: 'A move waiting for its confirm' },
-		{ id: 'dw-beat-hazard', group: 'Driftwake', name: 'Beat: paid, then hazard' },
-		{ id: 'dw-beat-failed', group: 'Driftwake', name: 'Beat: a contract failed' },
-		{ id: 'dw-beat-count', group: 'Driftwake', name: 'Beat: the final count' },
 		{ id: 'dw-terms', group: 'Driftwake', name: 'Composing terms' },
 		{ id: 'dw-ship', group: 'Driftwake', name: 'Your ship (sheet)' },
 		{ id: 'dw-pile', group: 'Driftwake', name: 'Your discards (sheet)' },
@@ -736,7 +740,7 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('bw-beat-') || screen.id === 'bw-news'}
-			{#await briarwoodBeat(screen.id === 'bw-beat-uprising' ? 'uprising' : 'battle') then r}
+			{#await briarwoodBeat(screen.id === 'bw-news' ? 'battle' : (screen.id.slice(8) as Beat)) then r}
 				<Replay before={r.before} after={r.after}>
 					{#snippet table(rs)}
 						<BriarwoodTable

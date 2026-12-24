@@ -15,9 +15,7 @@
 	import { BOARDS } from './data.js';
 	import Duel from './board/Duel.svelte';
 	import GladeMark from './board/GladeMark.svelte';
-	import StoryDice from './board/StoryDice.svelte';
 	import { markOf } from './marks.js';
-	import type { Scene } from './story.js';
 	import { FOREST_R, MARGIN, extent, shapeBoard, withBurrow } from './board/shape.js';
 	import PaintedWoods from './board/PaintedWoods.svelte';
 	import { PX_UNIT } from './board/px.js';
@@ -54,8 +52,10 @@
 		/** Where the pawn is planned to go. */
 		pawnGhost?: Spot | null;
 		onforest?: (forest: number) => void;
-		/** The battle dice a story step shows over their glade. */
-		dice?: Extract<Scene, { kind: 'dice' }> | null;
+		/** The glade whose battle is on its sheet beside it (`BattleSheet.svelte`). */
+		fought?: number | null;
+		/** Where that glade is on the board, for the camera. */
+		foughtAt?: { x: number; y: number } | null;
 		/** You, whose pieces wear your picture. */
 		me?: number | null;
 		myAvatar?: string | null;
@@ -78,7 +78,8 @@
 		forests = new Set(),
 		pawnGhost = null,
 		onforest,
-		dice = null,
+		fought = null,
+		foughtAt = $bindable(null),
 		me = null,
 		myAvatar = null,
 		myName = '',
@@ -138,6 +139,10 @@
 			)
 			.join('')}`
 	);
+	const foughtGlade = $derived(fought === null ? null : (board.glades[fought] ?? null));
+	$effect(() => {
+		foughtAt = foughtGlade && { x: foughtGlade.x, y: foughtGlade.y };
+	});
 	const view = $derived(transformView ? transformView(baseView) : baseView);
 	setBoardPx(() => ({ unit: PX_UNIT }));
 	let svg = $state<SVGSVGElement | undefined>();
@@ -173,8 +178,8 @@
 	<PaintedWoods {view} area={baseView} {board} closed={pub.closed} {tunnels} burrow={hasBurrow} />
 
 	{#each board.glades as gl (gl.index)}
-		{#if pub.battle?.glade === gl.index}
-			<circle cx={gl.x} cy={gl.y} r={R + 8} fill="var(--danger)" aria-hidden="true" />
+		{#if (fought ?? fight?.glade) === gl.index}
+			<circle cx={gl.x} cy={gl.y} r={R + 4} class="fought" aria-hidden="true" />
 		{/if}
 		<Glade
 			{pub}
@@ -194,13 +199,9 @@
 		<GladeMark {mark} x={f.x} y={f.y} r={FOREST_R} />
 	{/each}
 
-	{#if fight && !dice}
+	{#if fight && fought === null}
 		{@const g = board.glades[fight.glade]}
 		<Duel x={g.x} y={g.y} attacker={fight.attacker} defender={fight.defender} />
-	{/if}
-	{#if dice}
-		{@const g = board.glades[dice.glade]}
-		<StoryDice x={g.x} y={g.y} hits={dice.hits} seats={dice.seats} />
 	{/if}
 
 	<!-- a place is asked for: the rest of the woods steps back -->
@@ -259,6 +260,11 @@
 </svg>
 
 <style>
+	.fought {
+		fill: none;
+		stroke: var(--danger);
+		stroke-width: 12;
+	}
 	.veil {
 		fill: var(--bw-veil);
 	}
