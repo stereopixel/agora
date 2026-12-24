@@ -1,4 +1,4 @@
-"""Hedgerow's art set: 170 birds painted twelve to a sheet, cut by script.
+"""Hedgerow's art set: 180 birds painted twelve to a sheet, cut by script.
 
     python3 art/kit/hedgerow.py prompts     writes prompts/hedgerow.md from hedgerow_birds.txt
     python3 art/kit/hedgerow.py build [--skin <set>]   cuts src/hedgerow/<set>/ into web/static/art/hedgerow/<set>/
@@ -60,6 +60,7 @@ STUDIES = [
     ("Favourite Corner", "a worn wooden bench under a hedge with a flask and field glasses"),
 ]
 COVER = kit.ROOT / "web/static/art/covers/hedgerow.webp"  # the home page's
+SPARES = {"bird-black-redstart", "bird-sanderling"}  # painted on sheet 25, not in the deck
 PLACES = kit.ROOT / "web/src/lib/games/hedgerow/bird-places.json"
 WARN = 0.12  # how far a picture's shape may be from what was asked
 
@@ -80,13 +81,18 @@ def birds() -> list[tuple[str, list[tuple[str, str]]]]:
     return out
 
 
+def bird_sheet(i: int) -> str:
+    """The name of the i-th sheet after the pilot: 06 to 19, then 25, which came last."""
+    return f"{6 + i if i < 14 else 11 + i:02}-birds"
+
+
 def sheets() -> dict[str, tuple[list[str], int]]:
     """The sheets of whole pictures: what is on each, and how many to a row."""
     pilot, *rest = birds()
     s = {"01-reserve": (BANDS, 1), "02-birds-pilot": ([f"bird-{slug(n)}" for n, _ in pilot[1]], 2)}
     s["04-backs"] = (BACKS, 2)
     for i, (_, some) in enumerate(rest):
-        s[f"{6 + i:02}-birds"] = ([f"bird-{slug(n)}" for n, _ in some], 4)
+        s[bird_sheet(i)] = ([f"bird-{slug(n)}" for n, _ in some], 4)
     ids = [f"study-{slug(n)}" for n, _ in STUDIES]
     s["20-studies"] = (ids[:12], 6)
     s["21-studies"] = (ids[12:], 7)
@@ -157,13 +163,16 @@ def build() -> None:
     where: dict[str, tuple[float, float]] = {}
     for name, (ids, _) in sheets().items():
         for id_, pic in zip(ids, pictures(source(name), len(ids), name)):
+            if id_ in SPARES:
+                continue
             size = BAND if id_ in BANDS else BIRD_SIZE if id_.startswith("bird-") else CARD
             both(cover(pic, *size), id_)
             if id_.startswith("bird-"):
                 small = cover(pic, hedgerow_place.N, hedgerow_place.N)
                 where[id_[5:]] = hedgerow_place.place(small, id_[5:], skin)
     places = json.loads(PLACES.read_text()) if PLACES.exists() else {}
-    PLACES.write_text(json.dumps({**places, skin: dict(sorted(where.items()))}, indent="\t") + "\n")
+    text = json.dumps({**places, skin: dict(sorted(where.items()))}, indent="\t")
+    PLACES.write_text(re.sub(r"\[\s+([\d.]+),\s+([\d.]+)\s+\]", r"[\1, \2]", text) + "\n")
     for name, ids in {"03-tokens": TOKENS, "22-nests": NESTS}.items():
         for id_, piece in zip(ids, kit.cut(kit.key(source(name)), len(ids))):
             h, w = piece["img"].shape[:2]
@@ -197,12 +206,12 @@ BIRD = (
 def write_prompts() -> None:
     old = (HERE / "prompts" / "hedgerow.md").read_text()
     keep = {b.split("\n", 1)[0].strip(): b for b in re.split(r"(?m)^(?=sheet-\d)", old) if b.strip()}
-    for (place, some), name in zip(birds(), ["02-birds-pilot", *(f"{6 + i:02}-birds" for i in range(14))]):
+    for (place, some), name in zip(birds(), ["02-birds-pilot", *map(bird_sheet, range(15))]):
         n = len(some)
         rows = "one row of two" if n == 2 else "three rows of four"
         like = "" if n == 2 else ", matching the attached style reference (`sheet-02-birds-pilot`)"
         text = PICTURES.format(n=n, rows=rows, shape=SQUARE).replace("<<plate>>.", f"<<plate>>{like}.")
-        where = f". Every picture is set at the same place: {place}. " if n > 2 else f": {place}. "
+        where = ". Each is set where its own line says. " if place == "each its own" else f". Every picture is set at the same place: {place}. " if n > 2 else f": {place}. "
         items = "; ".join(f"{i + 1}. {b}: {m}" for i, (b, m) in enumerate(some))
         order = "" if n == 2 else "In order, left to right, top row first: "
         keep[f"sheet-{name}"] = f"sheet-{name}\n\n{text} {BIRD}{where}{order}{items}.\n\n"

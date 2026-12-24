@@ -37,6 +37,7 @@ src/lib/design/taproom-views.json
 src/lib/games/hedgerow/rules.json
 src/lib/games/hedgerow/bird-places.json
 src/lib/design/hedgerow-views.json
+src/lib/design/hedgerow-turns.json
 # Vendored unchanged (docs/fx.md): never reformat
 # written by game_mainline's tests, compared byte for byte
 src/lib/games/mainline/rules.json

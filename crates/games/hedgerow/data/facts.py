@@ -11,6 +11,7 @@ import sys
 birds, out, euro, spans = sys.argv[1:5]
 # The older names the life-history table or Wikidata use.
 OLD = {
+    "Charadrius morinellus": ["Eudromias morinellus"],
     "Saxicola rubicola": ["Saxicola torquatus"],
     "Mareca penelope": ["Anas penelope"],
     "Spatula clypeata": ["Anas clypeata"],

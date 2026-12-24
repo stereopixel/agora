@@ -58,7 +58,7 @@
 		display: grid;
 		min-height: 0;
 		grid-column: 1 / -1;
-		grid-row: span 3;
+		grid-row: 1 / span 3;
 		grid-template: minmax(0, 1fr) minmax(0, 1.2fr) / auto minmax(0, 1fr);
 		align-items: center;
 		gap: 0.6rem 1.2rem;

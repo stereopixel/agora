@@ -1,4 +1,4 @@
-<!-- How you pay for the bird you are playing, when there is a choice: over the shared row, which has
+<!-- How you pay for the bird you are playing, when there is more than one way: over the shared row, which has
      nothing to do then. The Play button is in the bar. -->
 <script lang="ts">
 	import type { Purse } from '#lib/engine/hedgerow.js';
@@ -52,7 +52,7 @@
 		z-index: 3;
 		inset: 0.4rem 0.4rem auto;
 		display: flex;
-		height: calc(25% - 0.6rem);
+		height: calc((100% - 3.7rem) * 0.294);
 		flex-direction: column;
 		justify-content: center;
 		gap: 0.4rem;
@@ -101,7 +101,7 @@
 	@media (max-width: 767px) {
 		.pay {
 			height: auto;
-			min-height: calc(25% - 0.6rem);
+			min-height: calc((100% - 4rem) / 4);
 		}
 	}
 </style>

@@ -171,3 +171,13 @@ Anthus pratensis;Meadow Pipit;finch;M;watches lay egg:tussock:1
 Motacilla alba;Pied Wagtail;finch;MR;calls move
 Motacilla cinerea;Grey Wagtail;finch;R;calls swap:any>any:1
 Motacilla flava;Yellow Wagtail;finch;MR;calls swap:any>any:1
+Anas acuta;Pintail;wildfowl;MR;calls swap:grub>tuck:2
+Mergellus albellus;Smew;wildfowl;CR;calls swap:tuck>food:fish:1
+Thalasseus sandvicensis;Sandwich Tern;seabird;R;arrives food:fish:2
+Charadrius morinellus;Dotterel;wader;M;calls egg:ground:1
+Bubo bubo;Eagle Owl;prey;CM;calls hunt:90
+Merops apiaster;Bee-eater;woodlander;M;calls storedie:grub
+Oriolus oriolus;Golden Oriole;woodlander;C;arrives each:branch
+Lophophanes cristatus;Crested Tit;woodlander;C;calls store:seed:1
+Turdus torquatus;Ring Ouzel;thrush;M;calls swap:egg>food:berry:2
+Riparia riparia;Sand Martin;woodlander;MR;calls swap:tuck>draw:1

@@ -107,7 +107,7 @@ export interface Final {
 }
 
 export type Event =
-	| { type: 'kept'; seat: number; birds: number }
+	| { type: 'kept'; seat: number; birds: number; sent: number[] }
 	| { type: 'rolled'; tray: Face[] }
 	| { type: 'used'; seat: number; habitat: Habitat }
 	| { type: 'played'; seat: number; bird: number; spot: Spot; food: Purse; eggs: Spot[] }
@@ -117,14 +117,14 @@ export type Event =
 	| { type: 'drewPath'; seat: number; slot: number; bird: number }
 	| { type: 'drewDeck'; seat: number; count: number }
 	| { type: 'power'; seat: number; spot: Spot; bird: number }
-	| { type: 'gave'; seat: number; paid: Paid }
+	| { type: 'gave'; seat: number; paid: Paid; bird: number | null }
 	| { type: 'tucked'; seat: number; spot: Spot; count: number }
 	| { type: 'hunted'; seat: number; spot: Spot; bird: number; caught: boolean }
 	| { type: 'searched'; seat: number; spot: Spot; dice: Face[]; food: Food; found: boolean }
 	| { type: 'studied'; seat: number }
 	| { type: 'dealt'; birds: number[] }
 	| { type: 'chose'; seat: number; bird: number }
-	| { type: 'dropped'; seat: number; count: number }
+	| { type: 'dropped'; seat: number; birds: number[] }
 	| { type: 'moved'; seat: number; from: Spot; to: Spot }
 	| { type: 'refilled'; slots: number[] }
 	| { type: 'planned'; plan: number }
@@ -152,7 +152,8 @@ export interface PublicView {
 	/** Birds turned up for everyone to take one of. */
 	table: { card: number; bird: number }[];
 	deck: number;
-	discard: number;
+	/** Face up, the newest last. */
+	discards: number[];
 	surveys: SurveyView[];
 	players: PlayerView[];
 	ask: { seat: number; step: Step } | null;

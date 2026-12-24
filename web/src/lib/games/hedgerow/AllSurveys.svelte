@@ -1,4 +1,4 @@
-<!-- The four surveys in full: what each counts, what it pays, and how everyone stands. -->
+<!-- The four round goals in full: what each counts, what it pays, and how everyone stands. -->
 <script lang="ts">
 	import type { PublicView } from '#lib/engine/hedgerow.js';
 	import SeatMark from '#lib/design/SeatMark.svelte';
@@ -15,8 +15,8 @@
 
 <p class="how">
 	{most
-		? 'At the end of its round, a survey pays whoever has most, then the next two. Players level share the places.'
-		: 'At the end of its round, a survey pays a point for each one you have, up to 5.'}
+		? 'At the end of its round, a goal pays whoever has most, then the next two. Players level share the places.'
+		: 'At the end of its round, a goal pays a point for each one you have, up to 5.'}
 </p>
 <div class="all">
 	{#each pub.surveys as s, i (i)}

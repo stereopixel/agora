@@ -32,9 +32,9 @@ const DECK = [
 	107 // the bird that fills it up
 ];
 const [POCKET_SIZED, LONG_SHADOWS] = [16, 15];
-/** Studies are cards 200 and up, and follow the 170 birds in the piles. */
+/** Studies are cards 200 and up, and follow the 180 birds in the piles. */
 const STUDY = 200;
-const POCKET_CARD = 170;
+const POCKET_CARD = 180;
 
 const COPSE = { habitat: 'copse', col: 0 } as const;
 const MERE = { habitat: 'mere', col: 0 } as const;
@@ -140,7 +140,7 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 			id: 'ada-feeds',
 			kind: 'observe',
 			title: 'Ada feeds',
-			body: 'She takes a fish from the feeder. Everyone shares these dice.',
+			body: 'She takes a fish from the birdfeeder. Everyone shares these dice.',
 			target: 'feeder',
 			completeWhen: after(5)
 		},
@@ -148,7 +148,7 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 			id: 'feed',
 			kind: 'action',
 			title: 'Use the Copse',
-			body: 'A turn is either a bird or a habitat. The Copse gives food: press it, then take the grub from the feeder.',
+			body: 'A turn is either a bird or a habitat. The Copse gives food: press it, then take the grub from the birdfeeder.',
 			target: ({ ply }) => (ply < 6 ? 'use:copse' : 'die:grub'),
 			guard: {
 				allowAction: (a) =>
@@ -221,14 +221,14 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 			id: 'ada-feeds-2',
 			kind: 'observe',
 			title: 'Ada’s turn',
-			body: 'She feeds again. When the feeder is empty, all five dice are rolled.',
+			body: 'She feeds again. When the birdfeeder is empty, all five dice are rolled.',
 			completeWhen: after(16)
 		},
 		{
 			id: 'draw',
 			kind: 'action',
 			title: 'Draw a bird at the Mere',
-			body: 'The Mere gives bird cards: one of these three, or the top of the deck unseen. Take the Willow Warbler.',
+			body: 'The Mere gives bird cards: one of the three in the bird tray, or the top of the deck unseen. Take the Willow Warbler.',
 			target: ({ ply }) => (ply < 17 ? 'use:mere' : 'path:1'),
 			guard: {
 				allowAction: (a) =>
@@ -284,15 +284,15 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 		{
 			id: 'surveys',
 			kind: 'explain',
-			title: 'Rounds and surveys',
-			body: 'There are four rounds, of 8, 7, 6 and 5 turns. Each ends with a survey: this one asks who has the most birds in the Copse.',
+			title: 'Round goals',
+			body: 'There are four rounds, of 8, 7, 6 and 5 turns. Each ends by counting a goal: this one asks who has the most birds in the Copse.',
 			target: 'surveys'
 		},
 		{
 			id: 'end',
 			kind: 'explain',
 			title: 'How you win',
-			body: 'After the last round add up your birds, eggs, stored food, tucked cards, surveys and studies.',
+			body: 'After the last round add up your birds, eggs, stored food, tucked cards, round goals and studies.',
 			badge: 'Most points wins',
 			target: 'my-mat',
 			nextLabel: 'Finish'
@@ -304,6 +304,6 @@ export const hedgerowTutorial: TutorialDef<PublicView, PrivateView, Action, Hedg
 		'The Copse feeds, the Meadow lays, the Mere draws. More birds there, more of it.',
 		'Then the birds living there call, from right to left.',
 		'Birds cost food, and eggs from the second space on.',
-		'A survey ends each round. Studies count at the end.'
+		'A goal is counted after each round. Studies count at the end.'
 	]
 };

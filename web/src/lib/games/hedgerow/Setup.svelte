@@ -1,8 +1,8 @@
 <!--
 	Setting up: the five birds you were dealt, large over your still empty reserve, with the foods and
-	the two studies under them, so the first choice is made in one place. The path and the surveys stay
+	the two studies under them, so the first choice is made in one place. The bird tray and the round goals stay
 	in sight above. On a phone the birds need the whole board: the surveys fill the sixth place, and
-	the foods and studies have their places just below. What you keep flies to your hand (`kept.ts`).
+	the foods lie under them and the studies in your side below. What you keep flies to your hand (`kept.ts`).
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -37,6 +37,7 @@
 		{/each}
 		{#if !wide}{@render surveys()}{/if}
 	</div>
+	{#if !wide}{@render foods()}{/if}
 	{#if wide}
 		<div class="rest">
 			<section class="foods">
@@ -67,6 +68,8 @@
 		position: absolute;
 		inset: 0;
 		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+		gap: 0.3rem;
 		background: var(--hg-table);
 		padding: 0.35rem;
 	}
@@ -82,8 +85,8 @@
 		min-height: 0;
 	}
 	.wide {
-		/* the board's first row of four stays in sight */
-		top: 25%;
+		/* what everyone shares stays in sight (`Centre`) */
+		top: calc((100% - 3.7rem) * 0.294 + 0.6rem);
 		grid-template-rows: minmax(0, 1.55fr) minmax(0, 1fr);
 		gap: 0.5rem;
 		padding: 0.4rem 0.6rem 0.6rem;

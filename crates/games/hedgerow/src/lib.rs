@@ -139,6 +139,17 @@ impl Game for Hedgerow {
         }
         Ok(match action {
             Action::Play { card, .. } => vec![*card],
+            // H7.7: discards lie face up. A tucked card stays hidden.
+            Action::Drop { cards } => cards.clone(),
+            Action::Give { paid: Paid::Card(c) }
+                if matches!(self.ask, Some(Job { step: Step::Extra { .. }, .. })) =>
+            {
+                vec![*c]
+            }
+            Action::Keep { birds, .. } => {
+                let hand = self.zones.cards(Zone::Hand(seat)).iter();
+                hand.filter(|c| !birds.contains(c)).copied().collect()
+            }
             _ => vec![],
         })
     }

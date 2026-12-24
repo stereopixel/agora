@@ -5,7 +5,7 @@ export const hedgerowCloseUps: CloseUps = (root, hd) => [
 	{
 		id: 'birds',
 		label: 'Birds',
-		says: 'All 170 birds, each painted as a field guide would.',
+		says: 'All 180 birds, each painted as a field guide would.',
 		view: SHELF,
 		pics: rows(
 			['wren', 'kingfisher', 'barn-owl'].map((b) => artFile(root, `bird-${b}`, hd)),

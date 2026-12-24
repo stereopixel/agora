@@ -1,5 +1,5 @@
 <!--
-	A bird, the same card in a hand, on the path and in a reserve: its painting, its habitats, name and
+	A bird, the same card in a hand, in the bird tray and in a reserve: its painting, its habitats, name and
 	cost, what it is worth, its nest and wingspan, and all its power does. In a reserve (`perch`) the
 	cost gives way to what lies on it: eggs, stored food, tucked cards.
 -->

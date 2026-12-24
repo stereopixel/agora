@@ -14,7 +14,7 @@ initSync({
 const copse: Spot = { habitat: 'copse', col: 0 };
 const mere: Spot = { habitat: 'mere', col: 0 };
 const YOURS: Record<number, Action> = {
-	0: { type: 'keep', birds: [0, 2], study: 170, food: [1, 1, 1, 0, 0] },
+	0: { type: 'keep', birds: [0, 2], study: 180, food: [1, 1, 1, 0, 0] },
 	2: { type: 'play', card: 0, bird: 113, habitat: 'copse', food: [0, 1, 0, 0, 0], eggs: [] },
 	5: { type: 'use', habitat: 'copse' },
 	6: { type: 'take', face: 'grub', food: 'grub' },

@@ -42,6 +42,10 @@ export class Moves {
 	extra = $state<Food | null>(null);
 	/** Birds to drop. */
 	dropped = $state.raw<number[]>([]);
+	/** You pressed Play a bird: your hand is asked for one. */
+	choosing = $state(false);
+	/** The habitat pointed at in the bar: its row lights. */
+	pointed = $state<Habitat | null>(null);
 	/** A die of two foods was tapped: which? */
 	either = $state(false);
 	/** Setting up: birds, study and foods kept. */
@@ -106,7 +110,10 @@ export class Moves {
 			)
 	);
 
-	readonly marks = $derived.by(() => marksFor(this.legal, this.step, this.card, this.open));
+	readonly marks = $derived.by(() => {
+		const marks = marksFor(this.legal, this.step, this.card, this.open);
+		return this.choosing ? { ...marks, use: new Set<Habitat>() } : marks;
+	});
 
 	// ---- playing a bird
 	readonly picked = $derived.by(() => this.hand.find((c) => c.card === this.card)?.bird ?? null);
@@ -127,6 +134,13 @@ export class Moves {
 	/** `yes`, `skip` and `reroll` need nothing else. */
 	say = (type: 'yes' | 'skip' | 'reroll') => this.send({ type });
 
+	/** Play a bird: the one that can be, else say which. */
+	choose = () => {
+		const [one, ...more] = this.marks.hand;
+		if (one === undefined) return;
+		if (more.length) this.choosing = true;
+		else this.tapHand(one);
+	};
 	tapHand = (card: number) => {
 		if (!this.marks.hand.has(card)) return;
 		if (this.can('give')) return this.send({ type: 'give', paid: { type: 'card', of: card } });
@@ -220,7 +234,8 @@ export class Moves {
 		this.eggs = [];
 		this.laid = [];
 		this.dropped = [];
-		this.either = false;
+		this.either = this.choosing = false;
+		this.pointed = null;
 	}
 }
 

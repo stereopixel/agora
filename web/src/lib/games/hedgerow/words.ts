@@ -14,6 +14,10 @@ export interface Ctx {
 	/** The bird picked to play, and whether its space is too. */
 	bird: number | null;
 	placed: boolean;
+	/** Eggs the picked bird's space costs. */
+	spends: number;
+	/** Play a bird was pressed. */
+	choosing: boolean;
 	/** Eggs laid out, of how many; birds picked to drop. */
 	laid: number;
 	/** A food can buy one more egg. */
@@ -30,14 +34,15 @@ export function headline(c: Ctx): string {
 		if (food > 0) return c.kept || c.foods ? `Keep ${food} more` : 'Keep five, and a study';
 		return c.study ? 'Keep these?' : 'Now keep a study';
 	}
+	if (c.choosing) return 'Which bird?';
 	if (c.bird !== null) return c.placed ? `Play the ${bird(c.bird).name}` : `Where does it live?`;
 	const s = c.step;
-	if (!s) return 'Your turn: one action';
+	if (!s) return 'Your turn';
 	switch (s.type) {
 		case 'dice':
 			return s.left > 1 ? `Take ${s.left} dice` : 'Take a die';
 		case 'from':
-			return 'Roll the feeder first?';
+			return 'Roll the birdfeeder first?';
 		case 'any':
 			return s.left > 1 ? `Choose ${s.left} foods` : 'Choose a food';
 		case 'lay':
@@ -63,7 +68,7 @@ export function headline(c: Ctx): string {
 		case 'deal':
 			return 'Take a bird';
 		case 'drop':
-			return `Drop ${n(s.count, 'bird')}`;
+			return `Discard ${n(s.count, 'bird')}`;
 		case 'move':
 			return `Move the ${name(c.pub, s)}?`;
 	}
@@ -78,16 +83,18 @@ const name = (pub: PublicView, s: Extract<Step, { type: 'move' }>) => {
 
 export function hint(c: Ctx): string {
 	if (c.pub.phase === 'keeping') return 'Birds and foods together make five.';
-	if (c.bird !== null) return c.placed ? '' : 'Tap a marked space.';
+	if (c.choosing) return 'Tap a marked bird in your hand.';
+	if (c.bird !== null) {
+		if (!c.placed) return 'Tap a marked space.';
+		return c.spends
+			? `It costs ${n(c.spends, 'egg')}. Tap another bird to take from it instead.`
+			: 'What it costs is marked on your food.';
+	}
 	const s = c.step;
-	const plays = c.legal.some((a) => a.type === 'play');
-	if (!s)
-		return plays
-			? 'Use a habitat, or play a marked bird from your hand.'
-			: 'Use a habitat. You can’t pay for a bird yet.';
+	if (!s) return 'Play a bird, or use a habitat and hear its birds.';
 	switch (s.type) {
 		case 'dice':
-			return 'Tap a die in the feeder.';
+			return 'Tap a die in the birdfeeder.';
 		case 'from':
 			return 'Its dice are all alike, so you may roll all five to look for what you need.';
 		case 'any':
@@ -98,8 +105,8 @@ export function hint(c: Ctx): string {
 				: 'Then the birds of the Meadow call.';
 		case 'draw':
 			return s.drop
-				? 'From the path or the deck. You drop as many at the end of your turn.'
-				: 'From the path, or unseen from the deck.';
+				? 'From the tray or the deck. You discard as many at the end of your turn.'
+				: 'From the bird tray, or unseen from the deck.';
 		case 'extra':
 			return s.habitat === 'copse'
 				? 'Tap a bird in your hand to discard it.'

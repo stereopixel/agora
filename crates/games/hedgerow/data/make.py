@@ -24,6 +24,7 @@ ROOM = [(1.6, 1), (2.6, 2), (4.2, 3), (5.6, 4), (8.6, 5), (99, 6)]
 ODD = {
     "Long-tailed Tit", "Goldcrest", "Magpie", "Wren", "Dipper", "Swallow", "House Martin", "Kingfisher",
     "Puffin", "Storm Petrel", "Great Crested Grebe", "Little Grebe", "Chiffchaff", "Willow Warbler",
+    "Bee-eater", "Sand Martin",
 }
 # Eats whatever there is: free to feed.
 FREE = {"House Sparrow", "Dunnock", "Woodpigeon", "Mallard", "Starling", "Carrion Crow"}

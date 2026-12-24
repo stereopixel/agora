@@ -1,60 +1,59 @@
 /**
- * What just happened at a Hedgerow table, told one thing at a time (docs/motion.md): a bird lands in
- * its reserve, dice and cards go to whoever took them, eggs drop into nests, a power names its bird
- * and lights it. Another player's turn is told on their own reserve. At the end every score is
- * counted along the birds that earned it (`closing.ts`). Pure.
+ * What just happened at a Hedgerow table, told one thing at a time (docs/motion.md). A turn is one
+ * scene on its player's own reserve: the habitat used is lit, each bird that calls steps up, what it
+ * does flies to where it goes, and the numbers change as it lands (`before.ts`). Another player's turn
+ * ends with what it came to. At the end every score is counted along the birds that earned it
+ * (`closing.ts`). Pure.
  */
-import { CLIMB, countUp, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js';
-import type { Part, Step, Story } from '#lib/design/motion/story.js';
-import type { Event, Food, Habitat, PublicView, Spot } from '#lib/engine/hedgerow.js';
+import { outcomeCue, type Cue } from '#lib/audio/cue.js';
+import type { Part, ReceiptItem, Step, Story } from '#lib/design/motion/story.js';
+import type { Event, Habitat, PublicView } from '#lib/engine/hedgerow.js';
+import { before, rest } from './before.js';
 import { closing, type ScoreScene } from './closing.js';
-import { survey, type SurveyScene } from './surveying.js';
+import { bird, spotKey } from './data.js';
+import { matAt, spotAt, whatOf, type Where } from './doing.js';
 import { grouped, pending, type Told } from './grouped.js';
-import { bird, RULES, spotKey } from './data.js';
-import { TWITCHER } from './mat.js';
 import { paint } from './paint.js';
+import { survey, type SurveyScene } from './surveying.js';
 import { HS } from './symbols.js';
-import { HABITAT_NAME } from './text.js';
+import { gains, turnNow, type Gain } from './turn.js';
 
 export interface Teller {
 	me: number;
 	who: (seat: number) => string;
 	root?: string;
+	/** The table when the turn being taken began (what a rival's turn came to). */
+	start?: PublicView | null;
 }
 
 /** What the table draws itself for a step. */
 export type Scene =
 	| {
 			kind: 'reserve';
-			seat: number;
-			/** The bird whose power works, or that just came (`spotKey`). */
+			/** Whose board; null leaves it as it is. */
+			seat: number | null;
+			/** The bird at work, or that just came (`spotKey`). */
 			lit: string | null;
-			/** Not there yet: its card is still in the air. */
-			hide: string | null;
+			/** The habitat being used: the others step back. */
+			row: Habitat | null;
+			/** The table as it is so far: its numbers change as things land. */
+			pub: PublicView;
+			/** The dice are being thrown. */
+			roll?: boolean;
+			/** A bird held up large, to be read; once it goes it flies to `to`. */
+			showing?: { bird: number; to: string[] };
 	  }
-	| { kind: 'roll' }
 	| SurveyScene
 	| ScoreScene;
 
-const FLIGHT = 800;
-/** A bird is read before it flies. */
-const READ_BIRD = 1100;
-/** Several of a thing leave one after the other. */
-const NEXT = 170;
-
-const matAt = (s: number) => `[data-mat-seat="${s}"]`;
-const spotAt = (s: Spot) => `[data-spot="${spotKey(s)}"]`;
-const headAt = (h: Habitat) => `[data-use="${h}"]`;
-const pathAt = (slot: number) => `[data-path="${slot}"]`;
-const DECK = '[data-deck]';
-const FEEDER = '[data-feeder]';
-
-const count = (n: number) => Array.from({ length: n }, (_, i) => i);
-/** The next note up for the next of the same thing. */
-const climb = (i: number) => 2 ** (CLIMB[i % CLIMB.length] / 12);
-const some = (k: number, one: string, many = `${one}s`) =>
-	k === 1 ? `${/^[aeiou]/i.test(one) ? 'an' : 'a'} ${one}` : `${k} ${many}`;
-const foods = (k: number, f: Food) => some(k, ...(HS.of[f].name as [string, string]));
+/** A bird steps up and is seen before it does anything; your own are quicker. */
+const LEAD = 550;
+const OWN_LEAD = 260;
+/** What landed stays to be read; your own are quicker. */
+const AFTER = 800;
+const OWN_AFTER = 480;
+/** What a turn came to, to be read. */
+const RECEIPT = 1700;
 
 /** The events `now` has that `was` had not seen (the view keeps the latest). */
 export function eventsSince(was: PublicView | null, now: PublicView): Event[] {
@@ -65,360 +64,159 @@ export function eventsSince(was: PublicView | null, now: PublicView): Event[] {
 export function storyFor(was: PublicView | null, now: PublicView, t: Teller): Story | null {
 	if (!was || now.eventCount < was.eventCount) return null;
 	const events = eventsSince(was, now);
-	const steps = grouped(events, pending(was), now.ask !== null).flatMap((told, i) => {
-		const step = tell(told, now, t);
-		return step ? [{ id: `${was.eventCount + i}`, ...step }] : [];
+	const steps: Step[] = [];
+	/** What a rival's turn came to, told before the round's goal or whatever follows it. */
+	let turn = receipt(was, now, events, t);
+	let row = turnNow(was)?.habitat ?? null;
+	grouped(events, pending(was), now.ask !== null).forEach((told, i) => {
+		const { e } = told;
+		if (e.type === 'used') row = e.habitat;
+		else if (['played', 'round', 'surveyed', 'planned'].includes(e.type)) row = null;
+		if (turn && ['surveyed', 'round', 'planned'].includes(e.type)) {
+			steps.push(turn);
+			turn = null;
+		}
+		const step = tell(told, { now, t, row, events, actor: was.current });
+		if (step) steps.push({ id: `${was.eventCount + i}`, ...step });
 	});
+	if (turn) steps.push(turn);
 	const ends = !was.finals.length && now.finals.length > 0;
 	if (ends) steps.push(...closing(now, t));
 	if (!steps.length) return null;
-	const own = !ends && events.every((e) => 'seat' in e && e.seat === t.me);
+	const own = !ends && events.length > 0 && events.every((e) => 'seat' in e && e.seat === t.me);
 	return { steps, summary: steps.map((s) => `${s.title}.`).join(' '), aside: own, own };
 }
 
 export const endCue = (won: boolean): Cue => outcomeCue(won);
 
-function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<Step, 'id'> | null {
-	const seat = seats.length === 1 ? seats[0] : null;
-	const you = seat === t.me;
-	const everyone = seats.length > 1;
-	const power = by && bird(by.bird).name;
-	/** "You take", "Ada takes", "Everyone takes". */
-	const does = (verb: string, s: number | null = seat) => {
-		if (everyone) return `Everyone ${verb}s`;
-		return s === null ? '' : `${t.who(s)} ${s === t.me ? verb : `${verb}s`}`;
-	};
+const GAINED: Record<Gain, readonly [string, string]> = {
+	bird: ['bird', 'birds'],
+	egg: ['egg', 'eggs'],
+	card: ['card', 'cards'],
+	stored: ['stored food', 'stored food'],
+	tuck: ['tucked card', 'tucked cards'],
+	grub: HS.of.grub.name,
+	seed: HS.of.seed.name,
+	berry: HS.of.berry.name,
+	fish: HS.of.fish.name,
+	vole: HS.of.vole.name
+};
 
+/** "Ada: +2 grubs, +1 egg", once a rival's turn is over. */
+function receipt(was: PublicView, now: PublicView, events: Event[], t: Teller): Step | null {
+	const seat = was.current;
+	const next = events.findIndex((e) => ['surveyed', 'round', 'planned'].includes(e.type));
+	if (seat === null || seat === t.me || (next < 0 && now.current === seat)) return null;
+	const end = next < 0 ? now : before(now, events.slice(next));
+	const got = gains((t.start ?? was).players[seat], end.players[seat]);
+	if (!got.length) return null;
+	const words = got.map(({ of, n }) => {
+		const k = Math.abs(n);
+		return `${n > 0 ? '+' : '−'}${k} ${GAINED[of][k === 1 ? 0 : 1]}`;
+	});
+	const pic = (of: Gain) =>
+		of === 'card' || of === 'tuck' || of === 'bird'
+			? paint.back('bird', t.root)
+			: paint.token(of === 'stored' ? 'seed' : of, t.root);
+	const items: ReceiptItem[] = got.map(({ of, n }) => ({ img: pic(of), name: of, n }));
+	return {
+		id: `turn-${was.eventCount}`,
+		seat,
+		title: `${t.who(seat)}: ${words.join(', ')}`,
+		sub: 'What that turn came to',
+		focus: [`[data-band="${seat}"]`],
+		parts: [
+			board(0, RECEIPT, { seat, lit: null, row: null, pub: end }),
+			{ kind: 'receipt', at: 60, seat, anchor: [matAt(seat)], who: t.who(seat), items }
+		],
+		ms: RECEIPT
+	};
+}
+
+const board = (
+	at: number,
+	till: number,
+	scene: Omit<Scene & { kind: 'reserve' }, 'kind'>
+): Part => ({
+	kind: 'board',
+	at,
+	ms: till - at + 60,
+	data: { kind: 'reserve', ...scene } satisfies Scene
+});
+
+function tell(told: Told, w: Where): Omit<Step, 'id'> | null {
+	const { e, seats, by, first } = told;
+	const { now, t } = w;
+	if (e.type === 'surveyed') return survey(e, now, t);
+	const doing = whatOf(told, w);
+	if (!doing) return null;
+	const seat = seats.length === 1 ? seats[0] : null;
+	const own = seat === t.me && w.actor === t.me;
 	/** Where on the board it happens: a spot is in its owner's reserve, a power in its bird's. */
 	const home = 'spots' in e || ('spot' in e && e.spot) ? seat : (by?.seat ?? seat);
-	/** Where it comes from: the bird whose power it is, while that is on the board. */
-	const source = (other: string) => (by && home === by.seat ? spotAt(by.spot) : other);
+	const works = by && home === by.seat ? by : null;
+	const lead = works && first ? (own ? OWN_LEAD : LEAD) : 0;
+	const lands = (doing.lands ?? []).map((at) => lead + at);
+	const hit = lands[0] ?? lead;
+	const ms = lead + doing.ends + (own ? OWN_AFTER : AFTER);
+	const row = home === w.actor ? w.row : null;
+	const lit = works ? spotKey(works.spot) : null;
 
-	const cue = (id: string, at = 0, rate = 1): Part => ({
-		kind: 'cue',
-		at,
-		cues: [{ id, rate, ...(seat === null ? {} : voiceOf(seat, t.me, now.players.length)) }]
+	// the table as it was, one more thing of it at each landing, then as it is after this
+	const after = before(now, w.events.slice(told.till + 1), w.events[told.till]);
+	const mine = w.events.slice(told.from, told.till + 1);
+	const so = (landed: number) =>
+		before(
+			after,
+			mine.map((x) => rest(x, landed)),
+			w.events[told.from - 1]
+		);
+	const { shows } = doing;
+	const held = shows ? lead + shows.till : 0;
+	/** When what the board shows changes, and to what. */
+	const marks = [...new Set([0, ...(shows ? [lead, held] : []), ...lands])].sort((a, b) => a - b);
+	const boards = marks.map((from, i) => {
+		const landed = lands.filter((x) => x <= from).length;
+		return board(from, marks[i + 1] ?? ms, {
+			seat: home,
+			lit: landed ? (doing.lit ?? lit) : lit,
+			row,
+			pub: landed === lands.length ? after : so(landed),
+			...(doing.roll ? { roll: true } : {}),
+			...(shows && from >= lead && from < held
+				? { showing: { bird: shows.bird, to: shows.to } }
+				: {})
+		});
 	});
-	const foodAt = (s: number, f: Food) => [...(s === t.me ? [`[data-food="${f}"]`] : []), matAt(s)];
-	const handAt = (s: number) => [...(s === t.me ? [`[data-hand="${s}"]`] : []), matAt(s)];
-	const token = (thing: Food | 'egg', from: string[], to: string[], i = 0): Part => ({
-		kind: 'fly',
-		at: 40 + i * NEXT,
-		from,
-		to,
-		seat: seat ?? 0,
-		img: paint.token(thing, t.root),
-		bare: true,
-		ms: FLIGHT
-	});
-	const card = (
-		img: string,
-		from: string[],
-		to: string[],
-		{ i = 0, hang = 160, s = seat ?? 0 } = {}
-	): Part => ({
-		kind: 'fly',
-		at: 40 + i * NEXT,
-		from,
-		to,
-		seat: s,
-		img,
-		card: true,
-		hang,
-		ms: FLIGHT + hang
-	});
-	const face = (id: number) => paint.bird(id, t.root);
-	const back = paint.back('bird', t.root);
-	const reserve = (at: number, till: number, lit: string | null, hide: string | null): Part => ({
-		kind: 'board',
-		at,
-		ms: till - at + 60,
-		data: { kind: 'reserve', seat: home!, lit, hide } satisfies Scene
-	});
-	const step = (
-		title: string,
-		parts: Part[],
-		ms: number,
-		o: { sub?: string; focus?: string[] } = {}
-	): Omit<Step, 'id'> => {
-		if (first && e.type !== 'power') parts.push(cue('hedgerow.call'));
-		const own = parts.some((p) => p.kind === 'board') || home === null;
-		const lit = by && home === by.seat ? spotKey(by.spot) : null;
-		return {
-			seat,
-			title,
-			sub: o.sub ?? (power ? `${power}’s power` : undefined),
-			// the bird at work stays lit with whatever it does
-			focus: [...(o.focus ?? []), ...(by && lit ? [spotAt(by.spot)] : [])],
-			parts: own ? parts : [reserve(0, ms, lit, null), ...parts],
-			ms
-		};
+	const at = doing.at ?? (works ? spotAt(works.spot) : null);
+	return {
+		seat,
+		title: doing.title,
+		sub: doing.sub ?? (by ? `${bird(by.bird).name}’s power` : undefined),
+		// the bird at work stays lit with whatever it does, on the board of whoever it is
+		focus: [
+			...(home === null ? [] : [`[data-band="${home}"]`]),
+			...(doing.focus ?? []),
+			...(works ? [spotAt(works.spot)] : [])
+		],
+		parts: [
+			...boards,
+			...(first && by ? [{ kind: 'cue' as const, at: 0, cues: [{ id: 'hedgerow.call' }] }] : []),
+			...doing.parts.map((p) => ({ ...p, at: p.at + lead })),
+			...(at && doing.says
+				? [
+						{
+							kind: 'callout' as const,
+							at: hit,
+							anchor: at,
+							seat: seat ?? home ?? 0,
+							text: doing.says,
+							img: doing.pic,
+							ms: ms - hit
+						}
+					]
+				: [])
+		],
+		ms
 	};
-
-	switch (e.type) {
-		case 'used': {
-			const verb = { copse: 'feed', meadow: 'lay', mere: 'draw' }[e.habitat];
-			return step(
-				`${does(verb)} in ${HABITAT_NAME[e.habitat]}`,
-				[cue(`hedgerow.${e.habitat}`)],
-				900,
-				{ focus: [headAt(e.habitat)] }
-			);
-		}
-		case 'played': {
-			const key = spotKey(e.spot);
-			const { name, points } = bird(e.bird);
-			const lands = READ_BIRD + FLIGHT;
-			return step(
-				`${does('play')} ${some(1, name)}`,
-				[
-					reserve(0, lands, null, key),
-					reserve(lands, lands + 1100, key, null),
-					card(face(e.bird), handAt(e.seat), [spotAt(e.spot)], { hang: READ_BIRD - 40 }),
-					cue('hedgerow.card'),
-					cue('hedgerow.land', lands),
-					{
-						kind: 'cue',
-						at: lands + 100,
-						cues: countUp(
-							points,
-							{ tick: 'hedgerow.count', per: 1 },
-							voiceOf(e.seat, t.me, now.players.length)
-						).map((c) => c.cue)
-					},
-					{
-						kind: 'tag',
-						at: lands,
-						seat: e.seat,
-						anchor: [`${matAt(e.seat)} .score`, matAt(e.seat)],
-						text: `+${points}`,
-						why: 'bird'
-					}
-				],
-				lands + 1100,
-				{
-					sub: `${HABITAT_NAME[e.spot.habitat]}, ${some(points, 'point')}`,
-					focus: [spotAt(e.spot)]
-				}
-			);
-		}
-		case 'took':
-			return step(
-				`${does(e.spot ? 'store' : 'take')} ${foods(1, e.food)}`,
-				[
-					token(e.food, [FEEDER], e.spot ? [spotAt(e.spot)] : foodAt(e.seat, e.food)),
-					cue('hedgerow.food', FLIGHT - 100)
-				],
-				1000,
-				{ focus: [FEEDER] }
-			);
-		case 'gained':
-			return step(
-				`${does(e.spot ? 'store' : 'gain')} ${foods(e.count, e.food)}`,
-				[
-					...seats.flatMap((s) =>
-						count(e.count).map((i) =>
-							token(e.food, [source(FEEDER)], e.spot ? [spotAt(e.spot)] : foodAt(s, e.food), i)
-						)
-					),
-					...count(e.count).map((i) => cue('hedgerow.food', FLIGHT - 100 + i * NEXT, climb(i)))
-				],
-				900 + e.count * NEXT
-			);
-		case 'laid':
-			return step(
-				`${does('lay')} ${e.spots.length ? some(e.spots.length, 'egg') : 'no eggs'}`,
-				[
-					...e.spots.map((s, i) =>
-						token('egg', [source(headAt('meadow')), matAt(e.seat)], [spotAt(s)], i)
-					),
-					...e.spots.map((_, i) => cue('hedgerow.egg', FLIGHT + i * NEXT, climb(i)))
-				],
-				1000 + e.spots.length * NEXT,
-				{ focus: e.spots.map(spotAt) }
-			);
-		case 'drewPath':
-			return step(
-				`${does('take')} the ${bird(e.bird).name}`,
-				[card(face(e.bird), [pathAt(e.slot)], handAt(e.seat), { hang: 500 }), cue('hedgerow.card')],
-				1450,
-				{ focus: [pathAt(e.slot)] }
-			);
-		case 'drewDeck':
-			return step(
-				`${does('draw')} ${some(e.count, 'bird')} unseen`,
-				[
-					...seats.flatMap((s) =>
-						count(e.count).map((i) => card(back, [DECK], handAt(s), { i, s }))
-					),
-					...count(e.count).map((i) => cue('hedgerow.card', i * NEXT))
-				],
-				1000 + e.count * NEXT,
-				{ focus: [DECK] }
-			);
-		case 'power':
-			if (you) return null;
-			return step(`${bird(e.bird).name} calls`, [cue('hedgerow.call')], 900, {
-				sub: 'Nothing comes of it',
-				focus: [spotAt(e.spot)]
-			});
-		case 'gave': {
-			const { paid } = e;
-			if (paid.type === 'card')
-				return step(
-					`${does('give')} up a bird card`,
-					[card(back, handAt(e.seat), [source(headAt('copse'))]), cue('hedgerow.card')],
-					1050
-				);
-			const egg = paid.type === 'egg';
-			return step(
-				`${does('give')} up ${egg ? 'an egg' : foods(1, paid.of)}`,
-				[
-					token(egg ? 'egg' : paid.of, egg ? [spotAt(paid.of)] : foodAt(e.seat, paid.of), [
-						source(headAt(egg ? 'mere' : 'meadow'))
-					]),
-					cue(egg ? 'hedgerow.egg' : 'hedgerow.food', 0, 0.8)
-				],
-				950
-			);
-		}
-		case 'tucked':
-			return step(
-				`${does('tuck')} ${some(e.count, 'card')}`,
-				[
-					...count(e.count).map((i) => card(back, [DECK], [spotAt(e.spot)], { i })),
-					...count(e.count).map((i) => cue('hedgerow.tuck', FLIGHT + i * NEXT, climb(i)))
-				],
-				1100 + e.count * NEXT
-			);
-		case 'hunted': {
-			const { name, span } = bird(e.bird);
-			return step(
-				e.caught ? `The hunt catches ${some(1, name)}` : `The ${name} gets away`,
-				[
-					card(face(e.bird), [DECK], [e.caught ? spotAt(e.spot) : DECK], { hang: 900 }),
-					cue('hedgerow.card'),
-					cue(e.caught ? 'hedgerow.tuck' : 'hedgerow.miss', 1500)
-				],
-				2050,
-				{ sub: `${power ? `${power}: ` : ''}its wingspan is ${span} cm` }
-			);
-		}
-		case 'searched': {
-			const rolled = e.dice.map((d) => (d === 'either' ? 'grub or seed' : d)).join(', ');
-			return step(
-				e.found ? `Found: ${foods(1, e.food)}` : `No ${HS.of[e.food].name[1]} this time`,
-				[
-					cue('hedgerow.dice'),
-					...(e.found
-						? [token(e.food, [FEEDER], [spotAt(e.spot)], 3), cue('hedgerow.food', 1250)]
-						: [cue('hedgerow.miss', 700)])
-				],
-				1800,
-				{ sub: `${power ? `${power}, ` : ''}rolled ${rolled}` }
-			);
-		}
-		case 'studied':
-			return step(
-				`${does('keep')} a new field study`,
-				[
-					card(
-						paint.back('study', t.root),
-						[source(DECK)],
-						[...(you ? ['[data-tut="studies"]'] : []), matAt(e.seat)]
-					),
-					cue('hedgerow.card')
-				],
-				1150
-			);
-		case 'dealt':
-			return step(`${e.birds.length} birds for everyone`, [cue('hedgerow.card')], 1500, {
-				sub: e.birds.map((b) => bird(b).name).join(', ')
-			});
-		case 'chose':
-			return step(
-				`${does('take')} the ${bird(e.bird).name}`,
-				[card(face(e.bird), [DECK], handAt(e.seat), { hang: 600 }), cue('hedgerow.card')],
-				1550
-			);
-		case 'dropped':
-			return step(
-				`${does('drop')} ${some(e.count, 'bird')}`,
-				[card(back, handAt(e.seat), [DECK]), cue('hedgerow.card')],
-				1050
-			);
-		case 'moved':
-			return step(
-				`${power ?? 'It'} moves to ${HABITAT_NAME[e.to.habitat]}`,
-				[
-					reserve(0, FLIGHT + 300, null, spotKey(e.to)),
-					reserve(FLIGHT + 300, 1900, spotKey(e.to), null),
-					...(by ? [card(face(by.bird), [spotAt(e.from)], [spotAt(e.to)], { hang: 260 })] : []),
-					cue('hedgerow.land', FLIGHT + 300)
-				],
-				1900,
-				{ focus: [spotAt(e.to)] }
-			);
-		case 'rolled':
-			return step(
-				'The feeder is filled',
-				[
-					{ kind: 'board', at: 0, ms: 900, data: { kind: 'roll' } satisfies Scene },
-					cue('hedgerow.dice')
-				],
-				950,
-				{ sub: '', focus: [FEEDER] }
-			);
-		case 'surveyed':
-			return survey(e, now, t);
-		case 'round':
-			return e.round
-				? step(`Round ${e.round + 1}`, [cue('hedgerow.round')], 1600, {
-						sub: `${RULES.turns[e.round]} turns each. ${does('start', e.start)}.`
-					})
-				: null;
-		case 'twitcherFed':
-			return step(
-				`The Twitcher takes ${e.count === 1 ? 'a die' : `${e.count} dice`}`,
-				[cue('hedgerow.food')],
-				1200,
-				{ sub: e.face === 'either' ? 'Every grub or seed' : `Every ${e.face}`, focus: [FEEDER] }
-			);
-		case 'twitcherLaid':
-			return step(
-				`The Twitcher takes ${some(e.count, 'egg')}`,
-				[
-					...count(e.count).map((i) => token('egg', [headAt('meadow')], [matAt(TWITCHER)], i)),
-					...count(e.count).map((i) => cue('hedgerow.egg', FLIGHT + i * NEXT, climb(i)))
-				],
-				1000 + e.count * NEXT
-			);
-		case 'twitcherDrew':
-			return step(
-				'The Twitcher takes a bird unseen',
-				[card(back, [DECK], [matAt(TWITCHER)], { s: TWITCHER }), cue('hedgerow.card')],
-				1150
-			);
-		case 'twitcherSpotted':
-			return step(
-				`The Twitcher spots the ${bird(e.bird).name}`,
-				[
-					card(face(e.bird), [pathAt(e.slot)], [matAt(TWITCHER)], { s: TWITCHER, hang: 700 }),
-					cue('hedgerow.call')
-				],
-				1700,
-				{ sub: 'It fits their study' }
-			);
-		case 'twitcherMarked':
-			return step(
-				`The Twitcher counts one ${e.by > 0 ? 'more' : 'fewer'}`,
-				[cue('hedgerow.count')],
-				1100,
-				{ sub: 'In this round’s survey', focus: [`[data-survey="${now.round - 1}"]`] }
-			);
-		case 'kept':
-		case 'planned':
-		case 'refilled':
-			return null;
-	}
 }

@@ -45,7 +45,7 @@ impl Hedgerow {
             }
             (Action::Lay { spots, pay }, _) => {
                 if let Some(f) = pay {
-                    self.pay(seat, Paid::Food(*f), None)?;
+                    self.pay(seat, Paid::Food(*f), None, pk)?;
                 }
                 self.lay(seat, spots)?;
             }
@@ -65,7 +65,7 @@ impl Hedgerow {
                 self.next(seat, vec![Step::DeckCard, Step::Draw { left: left - 1, drop }]);
             }
             (Action::Give { paid }, Step::Extra { habitat }) => {
-                self.pay(seat, *paid, None)?;
+                self.pay(seat, *paid, None, pk)?;
                 let more = match habitat {
                     Habitat::Copse => Step::Dice { left: 1, base: true },
                     _ => Step::Draw { left: 1, drop: false },
@@ -74,7 +74,7 @@ impl Hedgerow {
             }
             (Action::Give { paid }, Step::Swap { spot, bird: id }) => {
                 let under = matches!(paid, Paid::Card(_)).then_some(spot);
-                self.pay(seat, *paid, under)?;
+                self.pay(seat, *paid, under, pk)?;
                 self.next(seat, vec![Step::Got { spot, bird: id }]);
             }
             (Action::Yes, Step::Confirm { spot, bird }) => {
@@ -109,10 +109,11 @@ impl Hedgerow {
                 }
             }
             (Action::Drop { cards }, _) => {
+                let birds = cards.iter().filter_map(|&c| pk.get(c)).filter_map(bird_id).collect();
                 for &c in cards {
                     self.zones.move_card(c, Zone::Hand(seat), Zone::Discard)?;
                 }
-                self.events.push(Event::Dropped { seat, count: cards.len() as u8 });
+                self.events.push(Event::Dropped { seat, birds });
             }
             (Action::Move { habitat }, Step::Move { spot }) => {
                 let p = self.pl(seat);

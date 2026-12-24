@@ -37,7 +37,7 @@ export const HS = symbolSet({
 			'egg'
 		),
 		die: line(
-			['die from the feeder', 'dice from the feeder'],
+			['die from the birdfeeder', 'dice from the birdfeeder'],
 			'M6 4h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9v.1M15 9v.1M12 12v.1M9 15v.1M15 15v.1'
 		),
 		card: line(

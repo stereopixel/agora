@@ -10,7 +10,7 @@ import type { Action, PrivateView, PublicView } from '#lib/engine/hedgerow.js';
 import { watchChange } from '../changes.svelte.js';
 import type { Counting } from './Counted.svelte';
 import type { GameTable } from '../table.svelte.js';
-import { endCue, storyFor, type Scene } from './story.js';
+import { endCue, eventsSince, storyFor, type Scene } from './story.js';
 import { SURVEYED } from './surveying.js';
 
 export interface Shown {
@@ -30,12 +30,17 @@ export interface ToldOptions {
 
 export function useTold({ watch, director, live, me, who, root }: ToldOptions) {
 	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
+	/** The table when the turn being taken began: what the turn came to is told against it. */
+	let start: PublicView | null = null;
 	watchChange(
 		() => watch.pub,
 		(prev, now) => {
 			if (!now) return;
 			if (prev && now.eventCount < prev.eventCount) return director.skip();
-			director.play(storyFor(prev, now, { me: me(), who, root: root() }), untrack(live));
+			start ??= prev ?? now;
+			director.play(storyFor(prev, now, { me: me(), who, root: root(), start }), untrack(live));
+			const round = eventsSince(prev, now).some((e) => e.type === 'round');
+			if (!prev || round || prev.current !== now.current) start = now;
 			if (prev && !prev.outcome && now.outcome) {
 				const won = now.outcome.find((o) => o.seat === me())?.rank === 1;
 				director.whenShown(() => void sfx().playAll([endCue(won)]));
@@ -63,6 +68,10 @@ export function useTold({ watch, director, live, me, who, root }: ToldOptions) {
 		/** Whose reserve the step happens in. */
 		get seat() {
 			return scene && 'seat' in scene ? scene.seat : null;
+		},
+		/** The table as far as the story has come: its numbers change as things land. */
+		get pub() {
+			return scene?.kind === 'reserve' ? scene.pub : null;
 		},
 		/** The birds lit (`spotKey`). */
 		get lit(): string[] {

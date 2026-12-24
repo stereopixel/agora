@@ -22,7 +22,7 @@
 
 <div class="told" class:wide role="status" data-survey-told style:--n={scene.counts.length}>
 	<p>
-		<b>Survey {scene.round + 1}</b>
+		<b>Round goal {scene.round + 1}</b>
 		<span><Says says={asks(RULES.surveys[pub.surveys[scene.round].survey])} /></span>
 	</p>
 	{#each scene.counts as n, seat (seat)}

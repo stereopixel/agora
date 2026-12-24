@@ -21,7 +21,7 @@
 		<p>
 			Birds are worth their own points. So are eggs, stored food and tucked cards, one each, the
 			four
-			<b>surveys</b> everyone can see, and your secret <b>field study</b>.
+			<b>round goals</b> everyone can see, and your secret <b>field study</b>.
 		</p>
 	</Rule>
 	<Rule title="What you start with" lead="Five birds and five foods: keep five of the ten.">
@@ -51,10 +51,11 @@
 	<Rule title="Use a habitat" lead="The more birds live there, the more it gives.">
 		{#snippet art()}<Yields />{/snippet}
 		<ul>
-			<li><b>Copse</b>: take dice from the feeder and gain their food.</li>
+			<li><b>Copse</b>: take dice from the birdfeeder and gain their food.</li>
 			<li><b>Meadow</b>: lay eggs on your birds, up to the room each one has.</li>
-			<li><b>Mere</b>: draw birds, from the path or unseen from the deck.</li>
+			<li><b>Mere</b>: draw birds, from the bird tray or unseen from the deck.</li>
 		</ul>
+		<p>Birds you give up or discard lie face up, for everyone to see.</p>
 		<p>
 			With 1, 3 or 5 birds you may buy one more: a bird from your hand for a die, a food for an egg,
 			an egg for a bird.
@@ -74,14 +75,14 @@
 		</ul>
 		<p>You never have to use one. Stored food and tucked cards stay on the bird to the end.</p>
 	</Rule>
-	<Rule title="The feeder" lead="Five dice for everyone.">
+	<Rule title="The birdfeeder" lead="Five dice for everyone.">
 		{#snippet art()}<span class="big"><Sign of="die" /></span>{/snippet}
 		<p>
-			A die you take lies beside it until the feeder is empty, then all five are rolled. If all its
-			dice show the same, you may roll all five before you take one.
+			A die you take lies beside it until the birdfeeder is empty, then all five are rolled. If all
+			its dice show the same, you may roll all five before you take one.
 		</p>
 	</Rule>
-	<Rule title="Surveys" lead="One is counted at the end of each round.">
+	<Rule title="Round goals" lead="One is counted at the end of each round.">
 		<p>
 			Whoever has most of what it asks for scores most, then second, then third, and later rounds
 			pay more. You need at least one.
@@ -95,7 +96,7 @@
 		{#snippet art()}<img src={paint.twitcher(artRoot('hedgerow'))} alt="" class="face" />{/snippet}
 		<p>
 			After each turn of yours the Twitcher turns up a plan: lay eggs, take food, draw a bird unseen
-			or spot one from the path that fits their study. They count in the surveys too.
+			or spot one from the bird tray that fits their study. They count in the round goals too.
 		</p>
 	</Rule>
 </div>

@@ -194,10 +194,13 @@ impl Hedgerow {
         birds: &[CardRef],
         study: CardRef,
         food: rules::Purse,
+        pk: &PublicKnowledge,
     ) -> RuleResult<()> {
+        let mut sent = vec![];
         for c in self.zones.cards(Zone::Hand(seat)).to_vec() {
             if !birds.contains(&c) {
                 self.zones.move_card(c, Zone::Hand(seat), Zone::Discard)?;
+                sent.extend(pk.get(c).and_then(bird_id));
             }
         }
         self.zones.move_card(study, Zone::Offered(seat), Zone::Held(seat))?;
@@ -205,7 +208,7 @@ impl Hedgerow {
         let p = self.pl(seat);
         p.food = food;
         p.kept = true;
-        self.events.push(Event::Kept { seat, birds: birds.len() as u8 });
+        self.events.push(Event::Kept { seat, birds: birds.len() as u8, sent });
         if self.players.iter().all(|p| p.kept) {
             self.phase = Phase::Playing;
         }
@@ -224,7 +227,7 @@ impl Hedgerow {
             return self.answer(seat, action, pk, ctx);
         }
         match action {
-            Action::Keep { birds, study, food } => self.keep(seat, birds, *study, *food),
+            Action::Keep { birds, study, food } => self.keep(seat, birds, *study, *food, pk),
             Action::Use { habitat } => {
                 self.use_habitat(seat, *habitat);
                 Ok(())
@@ -370,7 +373,14 @@ impl Hedgerow {
     }
 
     /// Give up what was offered.
-    pub(crate) fn pay(&mut self, seat: Seat, paid: Paid, under: Option<Spot>) -> RuleResult<()> {
+    pub(crate) fn pay(
+        &mut self,
+        seat: Seat,
+        paid: Paid,
+        under: Option<Spot>,
+        pk: &PublicKnowledge,
+    ) -> RuleResult<()> {
+        let mut bird = None;
         match paid {
             Paid::Card(c) => {
                 if let Some(spot) = under {
@@ -378,12 +388,13 @@ impl Hedgerow {
                     self.perch_mut(seat, spot)?.tucked += 1;
                 } else {
                     self.zones.move_card(c, Zone::Hand(seat), Zone::Discard)?;
+                    bird = pk.get(c).and_then(bird_id);
                 }
             }
             Paid::Food(f) => self.pl(seat).food[f.idx()] -= 1,
             Paid::Egg(at) => self.perch_mut(seat, at)?.eggs -= 1,
         }
-        self.events.push(Event::Gave { seat, paid });
+        self.events.push(Event::Gave { seat, paid, bird });
         if let (Paid::Card(_), Some(spot)) = (paid, under) {
             self.events.push(Event::Tucked { seat, spot, count: 1 });
         }

@@ -37,14 +37,14 @@ fn tray(t: &mut Table, dice: &[Face]) {
 
 #[test]
 fn h1_the_pieces() {
-    assert_eq!(BIRDS.len(), 170); // H1.2
+    assert_eq!(BIRDS.len(), 180); // H1.2
     assert_eq!(cards::STUDIES.len(), 26); // H1.6
     assert_eq!(SURVEYS.len() * 2, 16);
     assert_eq!(rules::DICE, 5); // H1.4
     let mut names: Vec<&str> = BIRDS.iter().map(|b| b.name).collect();
     names.sort_unstable();
     names.dedup();
-    assert_eq!(names.len(), 170, "each a different species");
+    assert_eq!(names.len(), 180, "each a different species");
     for b in &BIRDS {
         assert!(!b.homes.is_empty() && b.homes.len() <= 3, "{}", b.name);
         assert_eq!(b.nest == Nest::None, b.room == 0, "{}", b.name); // H1.5
@@ -105,8 +105,17 @@ fn h2_4_a_food_back_for_each_bird_kept() {
     assert_eq!(t.game().zones.len(Zone::Discard), 3);
     assert_eq!(t.game().zones.len(Zone::StudyDiscard), 1);
     assert_eq!(t.game().zones.cards(Zone::Held(0)), [offered[1]]);
-    // What was sent back stays unknown to the others.
-    assert!(t.sk(1).get(hand[4]).is_none());
+    // H7.7: what was sent back lies face up; what was kept stays unknown to the others.
+    for c in &hand[2..] {
+        let id = t.sk(1).get(*c).and_then(game_hedgerow::bird_id).expect("face up");
+        assert!(t.discards().contains(&id));
+    }
+    assert!(hand[..2].iter().all(|&c| t.sk(1).get(c).is_none()));
+    let sent = t.events().iter().find_map(|e| match e {
+        Event::Kept { seat: 0, sent, .. } => Some(sent.len()),
+        _ => None,
+    });
+    assert_eq!(sent, Some(3));
     let hand = t.game().zones.cards(Zone::Hand(1)).to_vec();
     t.ok(1, keep(&[], theirs, [1; 5]));
     assert_eq!(t.game().phase, Phase::Playing);
@@ -208,7 +217,7 @@ fn h4_1_a_full_habitat_takes_no_more() {
     let id = t.sim.table().face(card).0 as u8;
     let a = Action::Play { card, bird: bird("Skylark"), habitat: Meadow, food: NONE, eggs: vec![] };
     assert_eq!(t.refused(0, a), "habitat_full");
-    assert!(id < 170);
+    assert!(id < 180);
 }
 
 #[test]
@@ -325,7 +334,11 @@ fn h5_2_a_bird_from_the_hand_for_one_more() {
     assert_eq!(t.refused(0, Action::Give { paid: Paid::Food(Food::Fish) }), "wrong_price");
     let card = t.card(0, "Wheatear");
     t.ok(0, Action::Give { paid: Paid::Card(card) });
+    // H7.7
     assert!(t.game().zones.contains(Zone::Discard, card));
+    assert!(t.discards().contains(&bird("Wheatear")));
+    let gave = Event::Gave { seat: 0, paid: Paid::Card(card), bird: Some(bird("Wheatear")) };
+    assert!(t.events().contains(&gave));
     t.ok(0, Action::Take { face: Face::Vole, food: Food::Vole });
     assert_eq!((t.food(0, Food::Fish), t.food(0, Food::Vole)), (1, 1));
     // Once only, then the Nuthatch calls: a seed stored on it.
@@ -568,7 +581,7 @@ fn h8_6_a_hunt_catches_what_is_smaller() {
         g.zones.move_all(Zone::Deck, Zone::Discard);
     });
     for want in [true, false] {
-        let next = (0..170u16).find(|&i| {
+        let next = (0..180u16).find(|&i| {
             let s = BIRDS[usize::from(i)].span;
             let c = t.game().zones.cards(Zone::Discard).iter();
             (if want { s + 1 == limit } else { s == limit })
@@ -712,6 +725,14 @@ fn h8_10_draw_now_drop_at_the_end() {
     let cards = t.game().zones.cards(Zone::Hand(0)).to_vec();
     assert_eq!(t.refused(0, Action::Drop { cards: cards[..2].into() }), "wrong_count");
     t.ok(0, Action::Drop { cards: cards[..3].into() });
+    // H7.7: everyone sees what was dropped, and only that.
+    let dropped = t.events().iter().find_map(|e| match e {
+        Event::Dropped { seat: 0, birds } => Some(birds.clone()),
+        _ => None,
+    });
+    let dropped = dropped.expect("told");
+    assert!(dropped.len() == 3 && dropped.iter().all(|b| t.discards().contains(b)));
+    assert!(cards[3..].iter().all(|&c| t.sk(1).get(c).is_none()));
     assert_eq!(t.hand(0), hand + 2);
     // Not drawn, not dropped.
     t.until(0);

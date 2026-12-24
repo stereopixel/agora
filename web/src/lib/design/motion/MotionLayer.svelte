@@ -13,7 +13,8 @@
 	import { seeded } from './story.js';
 	import { placeTag, type Written } from './tag-place.js';
 
-	let { director }: { director: Director } = $props();
+	/** `dim`: false when the table lights what is told on its own board, which the dimmer would darken. */
+	let { director, dim = true }: { director: Director; dim?: boolean } = $props();
 
 	const seatVar = (seat: number) => `var(--seat-${seat % 8})`;
 
@@ -21,10 +22,10 @@
 
 	/** `round`: an anchor marked `data-round` (a hex, a corner) is lit as a circle. */
 	let holes = $state<(Box & { round: boolean })[]>([]);
-	const focusing = $derived(director.step !== null && director.step.seat !== null);
+	const focusing = $derived(dim && director.step !== null && director.step.seat !== null);
 	$effect(() => {
 		const step = director.step;
-		if (!step || step.seat === null) {
+		if (!dim || !step || step.seat === null) {
 			holes = [];
 			return;
 		}

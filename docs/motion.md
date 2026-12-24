@@ -103,6 +103,16 @@ off all of them at once, and no one could follow it. Now each update is one **st
    ticket's way, city by city); only then do the points land, on the card, the player's total and
    the bar together. The lowest total goes first, the winner last. The card takes the place of the
    controls nobody needs any more, so it never covers the map.
+   **A turn of many parts is one scene, on the board of whoever takes it** (Hedgerow): the board
+   opens on their side and stays there between the parts, so it never flips back to yours and
+   forth; the row in use stays bright and the rest step back (drawn by the board itself,
+   `MotionLayer`'s `dim={false}`, or the dimmer flashes between updates); a marker walks to each
+   bird that works, what it gives is said beside it, and a rival's turn ends with a receipt of all it
+   came to.
+   **A number changes when its thing lands.** An update only brings the table as it ends, so the
+   story works the events back (`games/hedgerow/before.ts`) and each step carries the view as it
+   stood. Test that against sequences the engine recorded (`design_turns`), not made-up ones.
+   **A card played is held up large first**, then flies to its place (`games/hedgerow/Held.svelte`).
 7. **The pieces themselves move.** A shop drops onto its lot. A tile flies as its painted picture.
    Money flies as the coin symbol. No trails, no decoration that says nothing.
 8. **Map-referenced.** Every anchor is a CSS selector measured again on every frame, so motion

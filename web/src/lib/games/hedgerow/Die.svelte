@@ -1,4 +1,4 @@
-<!-- A die of the feeder: a food, or two of which its taker picks one. -->
+<!-- A die of the birdfeeder: a food, or two of which its taker picks one. -->
 <script lang="ts">
 	import type { Face } from '#lib/engine/hedgerow.js';
 	import ActMark from '#lib/design/ActMark.svelte';

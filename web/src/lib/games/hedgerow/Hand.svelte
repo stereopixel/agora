@@ -1,11 +1,13 @@
-<!-- The birds in your hand, two to a row, or three when there are many. Too many to lie apart, they
-     lie over each other like a held hand, and the one you point at or pick comes up whole. On a phone
-     they are a strip to swipe. -->
+<!-- The birds in your hand: cards, two to a row, up to four (two on a tablet); more are a list with a row for each, so
+     none covers another. On a phone they are a strip to swipe. -->
 <script lang="ts">
 	import type { HandCard } from '#lib/engine/hedgerow.js';
 	import { useTutorial } from '#lib/tutorial/context.svelte.js';
 	import BirdCard from './BirdCard.svelte';
+	import BirdRow from './BirdRow.svelte';
 	import { arrive } from './kept.js';
+	import Lacks from './Lacks.svelte';
+	import type { Need } from './needs.js';
 
 	interface Props {
 		hand: readonly HandCard[];
@@ -16,12 +18,16 @@
 		me: number;
 		/** Setting up: the birds are still on the board, to choose from. */
 		waiting?: boolean;
+		/** What each needs before it can be played, shown on those that can't be. */
+		need?: (bird: number) => Need;
 		ontap: (card: number) => void;
 		onread: (id: number) => void;
 	}
-	let { hand, lit, picked, wide, me, waiting = false, ontap, onread }: Props = $props();
-	/** Rows at so many across: two, or three from five birds on where the side is wide enough. */
-	const rows = (across: number) => Math.max(1, Math.ceil(hand.length / across));
+	let { hand, lit, picked, wide, me, waiting = false, need, ontap, onread }: Props = $props();
+	let width = $state(400);
+	/** Too many for cards that lie apart: fewer fit a tablet's narrow side. */
+	const many = $derived(wide && hand.length > (width < 272 ? 2 : 4));
+	const tap = (c: HandCard) => () => (lit.has(c.card) ? ontap(c.card) : onread(c.bird));
 
 	// the lesson points at a card further along the strip: bring it into view
 	const tutorial = useTutorial();
@@ -36,9 +42,23 @@
 	});
 </script>
 
-<div class="hand" class:wide class:many={hand.length > 4} data-hand={me} data-tut="hand">
-	<div class="cards" bind:this={strip} style:--two={rows(2) - 1} style:--three={rows(3) - 1}>
+<div
+	class="hand"
+	class:wide
+	class:many
+	class:few={hand.length < 3}
+	class:one={hand.length === 1}
+	bind:clientWidth={width}
+	data-hand={me}
+	data-tut="hand"
+>
+	<div
+		class="cards"
+		bind:this={strip}
+		style:--n={many ? hand.length : Math.max(1, Math.ceil(hand.length / 2))}
+	>
 		{#each hand as c (c.card)}
+			{@const lacks = need?.(c.bird)}
 			<div
 				class="held"
 				class:up={picked.includes(c.card)}
@@ -46,18 +66,31 @@
 				data-tut="card:{c.bird}"
 				in:arrive|global={{ key: c.card }}
 			>
-				<BirdCard
-					id={c.bird}
-					lit={lit.has(c.card)}
-					on={picked.includes(c.card)}
-					onclick={() => (lit.has(c.card) ? ontap(c.card) : onread(c.bird))}
-				/>
+				{#if many}
+					<BirdRow
+						id={c.bird}
+						need={lacks}
+						lit={lit.has(c.card)}
+						on={picked.includes(c.card)}
+						onclick={tap(c)}
+					/>
+				{:else}
+					<BirdCard
+						id={c.bird}
+						lit={lit.has(c.card)}
+						on={picked.includes(c.card)}
+						onclick={tap(c)}
+					/>
+					{#if lacks && lacks.type !== 'ready'}
+						<span class="lack"><Lacks need={lacks} /></span>
+					{/if}
+				{/if}
 			</div>
 		{:else}
 			<p>
 				{waiting
 					? 'The birds you keep come here.'
-					: 'No birds in your hand. Draw some at the Mere.'}
+					: 'No birds in your hand. Draw some in the Mere.'}
 			</p>
 		{/each}
 	</div>
@@ -84,35 +117,25 @@
 		min-height: 9rem;
 		container-type: size;
 	}
-	/* as tall as the panel allows, up to a card's own shape; never too low for its words, so many
-	   of them overlap */
+	/* as tall as the panel allows, up to a card's own shape */
 	.wide .cards {
-		--rows: var(--two);
 		--gap: 0.35rem;
-		--n: calc(var(--rows) + 1);
-		--share: calc((100cqh - var(--rows) * var(--gap)) / var(--n));
-		--whole: clamp(var(--least, 6.9rem), var(--share), 66cqw);
+		--share: calc((100cqh - (var(--n) - 1) * var(--gap)) / var(--n));
+		--whole: min(var(--share), 66cqw);
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
-		grid-template-rows: repeat(var(--rows), minmax(0, var(--whole))) var(--whole);
+		grid-auto-rows: var(--whole);
 		gap: var(--gap);
 		overflow: visible;
 		padding: 0;
 	}
-	/* many: three across, taller for their width, so each bird has room over its words */
-	@container (min-width: 17.01rem) {
-		.wide.many .cards {
-			--rows: var(--three);
-			--least: 8.5rem;
-			--whole: clamp(var(--least), var(--share), 56cqw);
-			grid-template-columns: repeat(3, minmax(0, 1fr));
-		}
+	.wide.many .cards {
+		--gap: 0.25rem;
+		--whole: min(var(--share), 4.6rem);
+		grid-template-columns: minmax(0, 1fr);
 	}
-	/* a tablet: narrow cards, so taller ones */
-	@container (max-width: 17rem) {
-		.wide .cards {
-			--least: 8.5rem;
-		}
+	.wide.many .held {
+		container-type: size;
 	}
 	.wide .held {
 		width: auto;
@@ -120,6 +143,22 @@
 	}
 	.wide .held:is(:hover, :focus-within, .up) {
 		z-index: 3;
+	}
+	/* few: bigger, to fill the side */
+	.wide.few .cards {
+		--whole: min(var(--share), 74cqw);
+	}
+	.wide.one .cards {
+		--whole: min(var(--share), 100cqw);
+		grid-template-columns: min(100%, 15rem);
+		justify-content: center;
+	}
+	.lack {
+		pointer-events: none;
+		position: absolute;
+		top: 38%;
+		left: 50%;
+		translate: -50% -50%;
 	}
 	p {
 		grid-column: 1 / -1;

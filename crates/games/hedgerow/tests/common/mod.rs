@@ -109,6 +109,11 @@ impl Table {
         &self.sim.peer(seat).private
     }
 
+    /// The birds of the discard pile, as everyone sees it.
+    pub fn discards(&self) -> Vec<u8> {
+        self.game().public_view(&self.sim.peer(0).public).discards
+    }
+
     pub fn legal(&self, seat: Seat) -> Vec<Action> {
         self.game().legal_actions(self.sk(seat))
     }

@@ -71,7 +71,8 @@ pub struct PublicView {
     /// The deal round (H8.11).
     pub table: Vec<TableBird>,
     pub deck: usize,
-    pub discard: usize,
+    /// The discard pile, face up (H7.7), the newest last.
+    pub discards: Vec<u8>,
     pub surveys: Vec<SurveyView>,
     pub players: Vec<PlayerView>,
     /// The choice being made, and by whom.
@@ -121,7 +122,12 @@ pub(crate) fn public(g: &Hedgerow, pk: &PublicKnowledge) -> PublicView {
         path: (0..g.path.len()).map(|i| g.path_bird(i, pk)).collect(),
         table: table.collect(),
         deck: g.zones.len(Zone::Deck),
-        discard: g.zones.len(Zone::Discard),
+        discards: g
+            .zones
+            .cards(Zone::Discard)
+            .iter()
+            .filter_map(|&c| pk.get(c).and_then(bird_id))
+            .collect(),
         surveys: surveys.collect(),
         players: (0..g.seats)
             .map(|s| {

@@ -12,6 +12,8 @@ pub enum Event {
     Kept {
         seat: Seat,
         birds: u8,
+        /// The birds sent back, face up (H7.7).
+        sent: Vec<u8>,
     },
     Rolled {
         tray: Vec<Face>,
@@ -60,10 +62,12 @@ pub enum Event {
         spot: Spot,
         bird: u8,
     },
-    /// Given up for one more or for a swap: a card (tucked or not), a food or an egg.
+    /// Given up for one more or for a swap: a card, a food or an egg. `bird`: the card, when it is
+    /// discarded (H7.7) and not tucked.
     Gave {
         seat: Seat,
         paid: Paid,
+        bird: Option<u8>,
     },
     /// Cards laid under a bird, unseen.
     Tucked {
@@ -96,7 +100,7 @@ pub enum Event {
     },
     Dropped {
         seat: Seat,
-        count: u8,
+        birds: Vec<u8>,
     },
     Moved {
         seat: Seat,

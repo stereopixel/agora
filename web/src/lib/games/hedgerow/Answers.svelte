@@ -16,6 +16,8 @@
 
 {#if moves.keeping}
 	<PromptAction label="Keep these" disabled={!moves.keepReady} tut="keep-go" onclick={moves.keep} />
+{:else if moves.choosing}
+	<PromptAction label="Back" quiet onclick={() => moves.reset()} />
 {:else if moves.card !== null}
 	<PromptAction label="Back" quiet onclick={() => moves.reset()} />
 	{#if moves.habitat && moves.picked !== null}
@@ -35,7 +37,7 @@
 	/>
 {:else if step?.type === 'drop'}
 	<PromptAction
-		label="Drop {step.count === 1 ? 'it' : 'them'}"
+		label="Discard {step.count === 1 ? 'it' : 'them'}"
 		disabled={moves.dropped.length < step.count}
 		tut="drop"
 		onclick={() => moves.send({ type: 'drop', cards: moves.dropped })}

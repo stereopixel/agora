@@ -225,7 +225,7 @@ PILOT = {
     "taproom": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "driftwake": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "colossi": " Pilot first: sheets 01 to 05. Attach sheet 04 as the style reference for every monument and building sheet, and sheet 02 for sheet 06.",
-    "hedgerow": " Pilot first: sheets 01, 02, 03, 04 and 05. Sheets 06 to 21 all go by sheet 02: attach it to each. The bird sheets (06 to 19) are big: ask for 4:3 at the largest size. The studies (20, 21) are 16:9.",
+    "hedgerow": " Pilot first: sheets 01, 02, 03, 04 and 05. Sheets 06 to 21 all go by sheet 02: attach it to each. The bird sheets (06 to 19) are big: ask for 4:3 at the largest size. The studies (20, 21) are 16:9. Sheet 25 (more birds) is asked for like 06 to 19.",
 }
 
 HEAD = """# Art kit brief: {title}, {skin} skin

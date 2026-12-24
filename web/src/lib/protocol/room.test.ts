@@ -155,7 +155,10 @@ describe('tables over the session layer', () => {
 		t.rooms[0].destroy();
 		await until('a new host', () => t.rooms.slice(1).some((r) => r.isHost));
 		const newHost = t.rooms.find((r, i) => i > 0 && r.isHost)!;
-		expect(t.net.ids()).toContain(hostId(t.code, newHost.state().epoch));
+		// its own seat is told a moment after it takes over
+		await until('its seat knows the new epoch', () =>
+			t.net.ids().includes(hostId(t.code, newHost.state().epoch))
+		);
 		// The old host's browser reloads and resumes its seat from storage.
 		const back = await Room.join(t.code, botOptions(t.net, 'Ana', { store: t.stores[0] }));
 		t.rooms[0] = back;

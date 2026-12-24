@@ -300,7 +300,7 @@ export const WALKS: Record<string, Walks> = {
 		states: {
 			keep: [['h0'], ['h0', 'h1', 'f0', 'f1', 'f2', 'y0'], ['h0', 'h0'], ['y0', 'y1']],
 			opening: [['h0']],
-			turn: [['h0'], ['h1', 's0'], ['c:Surveys']],
+			turn: [['h0'], ['h1', 's0'], ['c:Round goals']],
 			late: [['h0']],
 			bigHand: [['h0'], ['h7']],
 			dice: [['d0']],

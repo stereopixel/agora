@@ -9,6 +9,9 @@ export interface Told {
 	by: Power | null;
 	/** The first thing its power does: the bird is heard. */
 	first: boolean;
+	/** Its first event and its last, among the update's. */
+	from: number;
+	till: number;
 }
 
 /** These end whatever power was at work. */
@@ -43,10 +46,13 @@ export function grouped(events: Event[], pending: Power | null, asking: boolean)
 					e.food === last.e.food &&
 					e.count === last.e.count) ||
 				(e.type === 'drewDeck' && last.e.type === 'drewDeck' && e.count === last.e.count);
-			if (same) return last.seats.push(e.seat);
+			if (same) {
+				last.till = i;
+				return last.seats.push(e.seat);
+			}
 		}
 		const first = !!by && last?.by !== by;
-		out.push({ e, seats: 'seat' in e ? [e.seat] : [], by, first });
+		out.push({ e, seats: 'seat' in e ? [e.seat] : [], by, first, from: i, till: i });
 	});
 	return out;
 }

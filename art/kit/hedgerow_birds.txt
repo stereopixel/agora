@@ -1,5 +1,6 @@
 # What to paint for each bird: name|field marks and what it is doing. Grouped as the sheets are
-# (`hedgerow.py`): a "## place" line starts a sheet of twelve and says where its birds are.
+# (`hedgerow.py`): a "## place" line starts a sheet of twelve and says where its birds are. The last
+# sheet (25) brings the deck to 180: its first ten birds are for the game, the last two are spares.
 ## the pilot: a blackthorn hedge in spring
 Wren|tiny round brown bird, finely barred, pale eyebrow, short tail cocked straight up, singing on a mossy stump
 Kingfisher|brilliant electric-blue back, orange breast and cheek, long black dagger bill, perched on a branch over a stream
@@ -185,3 +186,16 @@ Skylark|streaked brown, small raised crest, streaked breast, in a field of young
 Woodlark|small streaked brown lark, cream eyebrows meeting on the nape, short tail, on heath
 Meadow Pipit|small streaked olive-brown, thin bill, pale legs, streaked breast, on moor grass
 Yellow Wagtail|male, bright yellow underside and face, olive back, long tail, among cattle pasture
+## each its own
+Pintail|drake, slim, chocolate-brown head, white breast running up the side of the neck as a thin line, fine grey body, long pointed black tail, blue-grey bill, swimming on calm water
+Smew|drake, small and white with fine black lines like cracked ice, black mask round the eye, short white crest, small grey hooked bill, swimming on a winter lake
+Sandwich Tern|white tern, pale silver-grey back, shaggy black crest, long slim black bill with a yellow tip, short black legs, on a sandbank
+Dotterel|small upright plover, dark crown, long white eyebrow, grey neck, thin white band over a chestnut breast, black belly, yellow legs, on a bare stony hilltop
+Eagle Owl|huge tawny-buff owl streaked black, long ear tufts, big orange eyes, feathered feet, on a rock ledge
+Bee-eater|chestnut crown and back fading to gold, bright yellow throat with a thin black edge, turquoise underside, black mask, long thin curved bill holding a bee, on a bare twig
+Golden Oriole|male, bright golden-yellow, black wings and black tail with yellow corners, short dark line before the eye, pinkish-red bill, among poplar leaves
+Crested Tit|small, pointed crest speckled black and white, whitish face with a curved black line behind the eye, black bib, plain brown back, buff flanks, on a pine branch
+Ring Ouzel|male, sooty-black thrush, broad clean white crescent across the breast, pale edges on the wing feathers, yellow bill, on a rock among heather
+Sand Martin|small, plain brown back, white underside with one brown band across the breast, short slightly forked tail, tiny bill, clinging by its burrow in a sandy bank
+Black Redstart|male, slate-grey and sooty-black, black face and breast, white flash in the wing, rusty-orange tail, on a stone wall
+Sanderling|winter plumage, very pale grey back, pure white face and underside, short straight black bill, black legs, dark mark at the bend of the wing, on wet sand

@@ -23,7 +23,7 @@ export function breakdownOf(pub: PublicView): BreakdownRow[] {
 	const rows = [
 		{ label: 'Birds', points: f.map((x) => x.birds) },
 		{ label: 'Field studies', points: f.map((x) => x.studies.reduce((n, s) => n + s.points, 0)) },
-		{ label: 'Surveys', points: f.map((x) => x.surveys) },
+		{ label: 'Round goals', points: f.map((x) => x.surveys) },
 		{ label: 'Eggs', points: f.map((x) => x.eggs) },
 		{ label: 'Stored food', points: f.map((x) => x.stored) },
 		{ label: 'Tucked cards', points: f.map((x) => x.tucked) }

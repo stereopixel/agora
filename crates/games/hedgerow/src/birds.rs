@@ -3,7 +3,7 @@ use crate::cards::{Bird, Eff, Family, Give, Nest, On, Power, Where};
 use crate::rules::{Cost, Food, Habitat};
 
 #[rustfmt::skip]
-pub const BIRDS: [Bird; 170] = [
+pub const BIRDS: [Bird; 180] = [
     Bird { name: "Mute Swan", latin: "Cygnus olor", family: Family::Wildfowl, homes: &[2], cost: Cost { food: [0, 3, 0, 0, 0, 0], either: false }, points: 7, nest: Nest::Ground, room: 5, span: 230, power: Power::None },
     Bird { name: "Whooper Swan", latin: "Cygnus cygnus", family: Family::Wildfowl, homes: &[1, 2], cost: Cost { food: [0, 3, 0, 0, 0, 0], either: false }, points: 7, nest: Nest::Ground, room: 3, span: 229, power: Power::None },
     Bird { name: "Greylag Goose", latin: "Anser anser", family: Family::Wildfowl, homes: &[1, 2], cost: Cost { food: [0, 3, 0, 0, 0, 0], either: false }, points: 6, nest: Nest::Ground, room: 4, span: 155, power: Power::Calls(Eff::Swap(Give::Tuck, &Eff::Food(Food::Seed, 1))) },
@@ -174,4 +174,14 @@ pub const BIRDS: [Bird; 170] = [
     Bird { name: "Pied Wagtail", latin: "Motacilla alba", family: Family::Finch, homes: &[1, 2], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 6, nest: Nest::Hole, room: 4, span: 26, power: Power::Calls(Eff::Move) },
     Bird { name: "Grey Wagtail", latin: "Motacilla cinerea", family: Family::Finch, homes: &[2], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 5, nest: Nest::Hole, room: 4, span: 26, power: Power::Calls(Eff::Swap(Give::Any, &Eff::Any(1))) },
     Bird { name: "Yellow Wagtail", latin: "Motacilla flava", family: Family::Finch, homes: &[1, 2], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 6, nest: Nest::Tussock, room: 4, span: 26, power: Power::Calls(Eff::Swap(Give::Any, &Eff::Any(1))) },
+    Bird { name: "Pintail", latin: "Anas acuta", family: Family::Wildfowl, homes: &[1, 2], cost: Cost { food: [1, 2, 0, 0, 0, 0], either: false }, points: 4, nest: Nest::Ground, room: 5, span: 90, power: Power::Calls(Eff::Swap(Give::Food(Food::Grub), &Eff::Tuck(2))) },
+    Bird { name: "Smew", latin: "Mergellus albellus", family: Family::Wildfowl, homes: &[0, 2], cost: Cost { food: [1, 0, 0, 1, 0, 0], either: false }, points: 5, nest: Nest::Hole, room: 5, span: 62, power: Power::Calls(Eff::Swap(Give::Tuck, &Eff::Food(Food::Fish, 1))) },
+    Bird { name: "Sandwich Tern", latin: "Thalasseus sandvicensis", family: Family::Seabird, homes: &[2], cost: Cost { food: [0, 0, 0, 3, 0, 0], either: false }, points: 6, nest: Nest::Ground, room: 1, span: 100, power: Power::Arrives(Eff::Food(Food::Fish, 2)) },
+    Bird { name: "Dotterel", latin: "Charadrius morinellus", family: Family::Wader, homes: &[1], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 4, nest: Nest::Ground, room: 3, span: 60, power: Power::Calls(Eff::Egg(Where::Nest(Nest::Ground), 1)) },
+    Bird { name: "Eagle Owl", latin: "Bubo bubo", family: Family::Prey, homes: &[0, 1], cost: Cost { food: [0, 0, 0, 0, 3, 0], either: false }, points: 6, nest: Nest::Hole, room: 3, span: 174, power: Power::Calls(Eff::Hunt(90)) },
+    Bird { name: "Bee-eater", latin: "Merops apiaster", family: Family::Woodlander, homes: &[1], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 3, nest: Nest::Odd, room: 5, span: 47, power: Power::Calls(Eff::StoreDie(Food::Grub)) },
+    Bird { name: "Golden Oriole", latin: "Oriolus oriolus", family: Family::Woodlander, homes: &[0], cost: Cost { food: [1, 0, 1, 0, 0, 0], either: false }, points: 4, nest: Nest::Branch, room: 3, span: 46, power: Power::Arrives(Eff::EggEach(Nest::Branch)) },
+    Bird { name: "Crested Tit", latin: "Lophophanes cristatus", family: Family::Woodlander, homes: &[0], cost: Cost { food: [0, 1, 0, 0, 0, 0], either: false }, points: 1, nest: Nest::Hole, room: 5, span: 18, power: Power::Calls(Eff::Store(Food::Seed, 1)) },
+    Bird { name: "Ring Ouzel", latin: "Turdus torquatus", family: Family::Thrush, homes: &[1], cost: Cost { food: [1, 0, 1, 0, 0, 0], either: false }, points: 5, nest: Nest::Tussock, room: 3, span: 40, power: Power::Calls(Eff::Swap(Give::Egg, &Eff::Food(Food::Berry, 2))) },
+    Bird { name: "Sand Martin", latin: "Riparia riparia", family: Family::Woodlander, homes: &[1, 2], cost: Cost { food: [2, 0, 0, 0, 0, 0], either: false }, points: 2, nest: Nest::Odd, room: 4, span: 27, power: Power::Calls(Eff::Swap(Give::Tuck, &Eff::Draw(1))) },
 ];

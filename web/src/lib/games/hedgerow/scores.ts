@@ -37,10 +37,10 @@ export function sumOf(adds: number[], things: string): string {
 const surveys = (now: PublicView, seat: number): Score => {
 	const each = now.surveys.map((s) => s.points?.[seat] ?? 0);
 	return {
-		name: 'Surveys',
-		why: 'surveys',
+		name: 'Round goals',
+		why: 'goals',
 		how: 'One each round',
-		sum: sumOf(each, 'surveys'),
+		sum: sumOf(each, 'goals'),
 		points: each.reduce((a, b) => a + b, 0),
 		surveys: each
 	};

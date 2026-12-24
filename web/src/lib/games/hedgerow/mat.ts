@@ -5,7 +5,8 @@ import type { PublicView } from '#lib/engine/hedgerow.js';
 
 import { HS, painted, signName, type Sign } from './symbols.js';
 
-const NOTE = 'Birds, eggs, stored food, tucked cards and surveys so far. Studies count at the end.';
+const NOTE =
+	'Birds, eggs, stored food, tucked cards and round goals so far. Studies count at the end.';
 
 /** The seat number the Twitcher sits at: after the only player. */
 export const TWITCHER = 1;
@@ -59,7 +60,7 @@ export function twitcherMat(pub: PublicView, root?: string, soFar?: number): Mat
 		seat: TWITCHER,
 		score: soFar ?? t.points,
 		scoreLabel: 'points',
-		scoreNote: 'Surveys, spotted birds, eggs and unseen cards',
+		scoreNote: 'Round goals, spotted birds, eggs and unseen cards',
 		piles: [],
 		stats: [
 			stat('egg', t.eggs, 'Eggs: a point each', root),

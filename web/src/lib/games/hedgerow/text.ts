@@ -16,6 +16,8 @@ export const HABITAT_NAME: Record<Habitat, string> = {
 	meadow: 'Meadow',
 	mere: 'Mere'
 };
+/** What a turn in each is called. */
+export const DOES: Record<Habitat, string> = { copse: 'Feed', meadow: 'Lay', mere: 'Draw' };
 const FAMILIES: Record<Family, string> = {
 	wildfowl: 'wildfowl',
 	waterbird: 'waterbirds',
@@ -61,11 +63,11 @@ export function effect(e: Eff): Says {
 		case 'die':
 			return ['Take', ...times(e.of, 'die')];
 		case 'dieOf':
-			return ['Take a', s(e.of), 'from the feeder'];
+			return ['Take a', s(e.of), 'from the birdfeeder'];
 		case 'allDice':
-			return ['Take every', s(e.of), 'in the feeder'];
+			return ['Take every', s(e.of), 'in the birdfeeder'];
 		case 'storeDie':
-			return ['Store a', s(e.of), 'from the feeder here'];
+			return ['Store a', s(e.of), 'from the birdfeeder here'];
 		case 'store':
 			return ['Store', ...times(e.of[1], e.of[0]), 'here'];
 		case 'egg': {
@@ -85,11 +87,11 @@ export function effect(e: Eff): Says {
 		case 'draw':
 			return ['Draw', ...times(e.of, 'card')];
 		case 'drawDrop':
-			return ['Draw', ...times(e.of, 'card'), `, drop ${e.of} at the end of your turn`];
+			return ['Draw', ...times(e.of, 'card'), `, discard ${e.of} at the end of your turn`];
 		case 'dealRound':
 			return ['Turn up a', s('card'), 'each and 1 more. All take 1, you also the last'];
 		case 'search':
-			return ['Roll the dice beside the feeder: any', s(e.of), '? Store 1'];
+			return ['Roll the dice beside the birdfeeder: any', s(e.of), '? Store 1'];
 		case 'hunt':
 			return ['Turn up a', s('card'), `: under ${e.of} cm, tuck it`];
 		case 'fewestDie':

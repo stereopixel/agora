@@ -38,7 +38,9 @@
 		colossiRoom,
 		type ColossiState,
 		hedgerowRoom,
+		hedgerowTurn,
 		type HedgerowState,
+		type HedgerowTurn,
 		mainlineRoom,
 		type MainlineState,
 		briarwoodRoom,
@@ -181,7 +183,7 @@
 		{ id: 'hg-turn', group: 'Hedgerow', name: 'Your turn' },
 		{ id: 'hg-late', group: 'Hedgerow', name: 'Your turn, late' },
 		{ id: 'hg-bigHand', group: 'Hedgerow', name: 'A large hand' },
-		{ id: 'hg-dice', group: 'Hedgerow', name: 'Take dice from the feeder' },
+		{ id: 'hg-dice', group: 'Hedgerow', name: 'Take dice from the birdfeeder' },
 		{ id: 'hg-alike', group: 'Hedgerow', name: 'Dice all alike: roll first?' },
 		{ id: 'hg-lay', group: 'Hedgerow', name: 'Lay eggs' },
 		{ id: 'hg-draw', group: 'Hedgerow', name: 'Draw birds' },
@@ -193,11 +195,15 @@
 		{ id: 'hg-more', group: 'Hedgerow', name: 'Play another bird' },
 		{ id: 'hg-study', group: 'Hedgerow', name: 'Keep one of two studies' },
 		{ id: 'hg-deal', group: 'Hedgerow', name: 'Birds turned up for everyone' },
-		{ id: 'hg-drop', group: 'Hedgerow', name: 'Drop birds at the end of a turn' },
+		{ id: 'hg-drop', group: 'Hedgerow', name: 'Discard birds at the end of a turn' },
 		{ id: 'hg-waiting', group: 'Hedgerow', name: 'Another seat’s turn' },
 		{ id: 'hg-five', group: 'Hedgerow', name: 'Five players' },
 		{ id: 'hg-alone', group: 'Hedgerow', name: 'Alone, with the Twitcher' },
-		{ id: 'hg-survey-ending', group: 'Hedgerow', name: 'A round ends: the survey' },
+		{ id: 'hg-turn-copse', group: 'Hedgerow', name: 'A rival’s turn: Feed' },
+		{ id: 'hg-turn-meadow', group: 'Hedgerow', name: 'A rival’s turn: Lay' },
+		{ id: 'hg-turn-mere', group: 'Hedgerow', name: 'A rival’s turn: Draw' },
+		{ id: 'hg-turn-play', group: 'Hedgerow', name: 'A rival’s turn: a bird' },
+		{ id: 'hg-survey-ending', group: 'Hedgerow', name: 'A round ends: the goal' },
 		{ id: 'hg-ending', group: 'Hedgerow', name: 'The end, counted' },
 		{ id: 'hg-finished', group: 'Hedgerow', name: 'Results' },
 		{ id: 'hg-aloneFinished', group: 'Hedgerow', name: 'Results, alone' },
@@ -844,6 +850,20 @@
 					voteStall={async () => toast('Vote cast (prototype)', 'good')}
 					home="/design"
 				/>
+			{/await}
+		{:else if screen.id.startsWith('hg-turn-')}
+			{#await hedgerowTurn(screen.id.slice(8) as HedgerowTurn) then [first, ...rest]}
+				<Replay before={first} after={rest}>
+					{#snippet table(rs)}
+						<HedgerowTable
+							{rs}
+							act={async () => toast('In the prototype, moves go nowhere')}
+							leave={() => goto('/design')}
+							voteStall={async () => toast('Vote cast (prototype)', 'good')}
+							home="/design"
+						/>
+					{/snippet}
+				</Replay>
 			{/await}
 		{:else if screen.id.startsWith('hg-')}
 			{@const told = {

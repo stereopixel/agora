@@ -64,7 +64,7 @@ export function survey(
 	});
 	return {
 		seat: null,
-		title: `Round ${round + 1}: the survey`,
+		title: `Round ${round + 1}: the goal`,
 		sub: `${points[t.me] ? `${points[t.me]} for you` : 'Nothing for you'}, ${Math.max(...points)} for the most`,
 		focus: [],
 		hold: { [SURVEYED]: before },
@@ -83,9 +83,7 @@ export function survey(
 				const mat = `[data-mat-seat="${seat}"]`;
 				if (!n) return [];
 				const text = `+${n}`;
-				return [
-					{ kind: 'tag', at: hit, seat, anchor: [`${mat} .score`, mat], text, why: 'survey' }
-				];
+				return [{ kind: 'tag', at: hit, seat, anchor: [`${mat} .score`, mat], text, why: 'goal' }];
 			})
 		],
 		ms

@@ -945,8 +945,21 @@ export async function taproomRoom(state: TaproomState): Promise<RoomState> {
 		TaproomState,
 		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
 	>;
+	return hedgerowAt(views[state], state);
+}
+
+/** A rival's whole turn, move by move (`hedgerow-turns.json`, `design_turns`). */
+export type HedgerowTurn = 'copse' | 'meadow' | 'mere' | 'play';
+export async function hedgerowTurn(turn: HedgerowTurn): Promise<RoomState[]> {
+	const turns = (await import('./hedgerow-turns.json')).default as unknown as Record<
+		HedgerowTurn,
+		HedgerowSeen[]
+	>;
+	return Promise.all(turns[turn].map((v) => hedgerowAt(v, turn)));
+}
+
+async function hedgerowAt(v: HedgerowSeen, state: string): Promise<RoomState> {
 	const rs = await quaysideRoom('trading');
-	const v = views[state];
 	const seats = (v.public as { players: unknown[] }).players.length;
 	return {
 		...rs,
@@ -1074,6 +1087,13 @@ export async function beforeTelling(rs: RoomState): Promise<RoomState> {
 	};
 }
 
+interface HedgerowSeen {
+	public: unknown;
+	private: unknown;
+	legal: unknown[];
+	waitingOn: number[];
+}
+
 export type HedgerowState =
 	| 'keep'
 	| 'opening'
@@ -1105,7 +1125,7 @@ export type HedgerowState =
 export async function hedgerowRoom(state: HedgerowState): Promise<RoomState> {
 	const views = (await import('./hedgerow-views.json')).default as unknown as Record<
 		HedgerowState,
-		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+		HedgerowSeen
 	>;
 	const rs = await quaysideRoom('trading');
 	const v = views[state];

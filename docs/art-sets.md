@@ -58,7 +58,7 @@ A set goes on sale only when it passes all seven.
 | Taproom   | the room round the board, the boards  | tile kinds, guest cards, dice on their places | the tavern board, guests, staff        | 15     |
 | Mainline  | the map (one painting over the guide) | the eight card colours, taken routes, coast   | carriages, the locomotive, the map     | 4      |
 | Colossi   | the monuments, the cards in hand      | goods and signs at 16px, a monument's storeys | monuments by day and night, cards      | 18     |
-| Hedgerow  | the 170 bird paintings, the reserve   | three habitats, five foods, birds in place    | the birds, the reserve, the card backs | 24     |
+| Hedgerow  | the 180 bird paintings, the reserve   | three habitats, five foods, birds in place    | the birds, the reserve, the card backs | 25     |
 
 Notes that will save a repaint:
 
