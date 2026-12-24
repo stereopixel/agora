@@ -24,11 +24,7 @@
 	let settings = $state(false);
 	const store = runtimeConfig().store;
 	const count = readyGames().length;
-	const nav = $derived([
-		{ href: `${home}#games`, label: 'The shelf' },
-		{ href: '/rules', label: 'Rules' },
-		...links
-	]);
+	const nav = $derived([{ href: `${home}#games`, label: 'The shelf' }, ...links]);
 </script>
 
 <header class="sticky top-0 z-30 border-b-2 border-rule bg-bg/95 backdrop-blur">

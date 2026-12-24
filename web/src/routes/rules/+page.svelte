@@ -1,5 +1,7 @@
 <script lang="ts">
 	import type { Component } from 'svelte';
+	import { onMount } from 'svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { gameInfo, games } from '#lib/engine/index.js';
 	import { GAME_REFERENCES, rulesFor } from '#lib/games/rules.js';
@@ -12,6 +14,11 @@
 			(x) => x.id === page.url.searchParams.get('expansion')
 		) ?? null
 	);
+	/** Without a game there is nothing to explain: the shelf has every game's rules. */
+	onMount(() => {
+		if (!gameInfo(page.url.searchParams.get('game') ?? ''))
+			void goto('/#games', { replaceState: true });
+	});
 	let body = $state<Component<Record<string, unknown>> | null>(null);
 	let reference = $state<Component<Record<string, unknown>> | null>(null);
 	$effect(() => {
