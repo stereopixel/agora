@@ -1,5 +1,5 @@
 <!-- Conflicts after an age: each pair of neighbours with their strength, then what it brings each. One
-     of yours stands large on the border it is fought over; the others' are a short list. -->
+     of yours stands large on the side it is fought on; the others' are a short list. -->
 <script lang="ts">
 	import { paced } from '#lib/design/motion/paced.svelte.js';
 	import { seatVar } from '#lib/design/table/seats.js';
@@ -59,16 +59,13 @@
 		place-items: center;
 		pointer-events: none;
 	}
-	/* on the border between the two cities */
-	.wide.left .sheet {
-		justify-self: start;
-		margin-left: calc(100% * 11 / 46);
-		transform: translateX(-50%);
+	/* under the neighbour it is fought with */
+	.wide:is(.left, .right) .sheet {
+		place-self: start;
+		margin: 0.5rem;
 	}
 	.wide.right .sheet {
 		justify-self: end;
-		margin-right: calc(100% * 11 / 46);
-		transform: translateX(50%);
 	}
 	.sheet {
 		display: grid;

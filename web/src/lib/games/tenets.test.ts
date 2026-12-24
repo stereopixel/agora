@@ -61,6 +61,9 @@ for (const id of GAMES) {
 		const all = files(dir);
 		const table = all.find((f) => /Table\.svelte$/.test(f))!;
 		const src = code(read(table));
+		/** The table, with the file its story is told from when that is one of its own. */
+		const teller = all.filter((f) => /\.svelte\.ts$/.test(f) && /\buseStory</.test(read(f)));
+		const state = [src, ...teller.map((f) => code(read(f)))].join('\n');
 
 		// the regions are what players and the checks rely on; TableFrame has them, and a game that needs
 		// another arrangement may name them itself
@@ -72,7 +75,7 @@ for (const id of GAMES) {
 		});
 
 		test('what just happened is a story, with nothing beside it', () => {
-			expect(src).toMatch(/\buseStory</);
+			expect(state).toMatch(/\buseStory</);
 			expect(src).toMatch(/<MotionLayer\b/);
 			const beside = all.filter((f) => /\bNewsStack\b/.test(code(read(f)))).map(rel);
 			expect(beside).toEqual([]);
@@ -80,7 +83,7 @@ for (const id of GAMES) {
 
 		test('sounds come with the story: no event plays its own beside it', () => {
 			// a sound the table starts itself waits for the story (whenShown), or answers a refusal
-			const loose = src
+			const loose = state
 				.split('\n')
 				.filter((l) => /sfx\(\)\.play(All)?\(/.test(l))
 				.filter((l) => !/whenShown|\.refused'/.test(l));
@@ -88,7 +91,7 @@ for (const id of GAMES) {
 		});
 
 		test('the table shows what the story has reached (director.scene)', () => {
-			expect(src).toMatch(/director\.scene\b/);
+			expect(state).toMatch(/director\.scene\b/);
 			expect(existsSync(join(dir, 'story.ts'))).toBe(true);
 			expect(existsSync(join(dir, 'story.test.ts'))).toBe(true);
 		});

@@ -1,9 +1,9 @@
 <!--
-	Colossi's arrangement of the table's regions (docs/ui-standard.md): the table seen from your seat.
-	The neighbours sit left and right of your city, the others along the top, and your hand lies whole
-	along the bottom with what to do beside it. On a phone the two neighbours share a row, and what to do
-	with a picked card opens over the cities (`dock`), since the hand fills the width. A phone on its side
-	has the same parts, with the hand on the right.
+	Colossi's arrangement of the table's regions (docs/ui-standard.md): every opponent in one row along
+	the top, as they sit (your left neighbour first, your right one last), your city under them, then
+	your whole hand, and the bar with what a card can do. On a phone the two neighbours share a row and
+	the picked card opens over the cities (`docked`) to be read. A phone on its side has the same parts,
+	with the hand on the right.
 -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -12,12 +12,16 @@
 	interface Props {
 		/** Players beyond the neighbours; none at three seats. */
 		others?: Snippet<[{ tight: boolean }]>;
+		/** How many they are. */
+		far: number;
 		left: Snippet<[{ tight: boolean }]>;
 		right: Snippet<[{ tight: boolean }]>;
 		mine: Snippet<[{ tight: boolean }]>;
 		hand: Snippet<[{ tight: boolean }]>;
-		/** Beside the hand; on a phone over the cities, when `docked`. */
-		turn: Snippet<[{ wide: boolean }]>;
+		/** The picked card in full, over a phone's cities, when `docked`. */
+		picked: Snippet;
+		/** Over the bar, at its right end: ways to pay. */
+		ways?: Snippet;
 		docked: boolean;
 		/** Choosing a side: nobody holds cards, so the monuments take the whole height. */
 		sides?: boolean;
@@ -30,11 +34,13 @@
 	}
 	let {
 		others,
+		far,
 		left,
 		right,
 		mine,
 		hand,
-		turn,
+		picked,
+		ways,
 		docked,
 		sides = false,
 		over,
@@ -54,22 +60,19 @@
 	});
 </script>
 
-<div class="layout" class:wide class:short class:sides>
+<div class="layout" class:wide class:short class:sides class:crowded={far > 2} style:--far={far}>
 	{#if full}<div class="full" data-region="board">{@render full()}</div>
 	{:else if wide}
-		{#if others}<div class="others" data-region="opponents">
-				{@render others({ tight: false })}
-			</div>{/if}
-		<div class="cities" data-region="board" data-board>
+		<div class="others" data-region="opponents">
 			{@render left({ tight: false })}
-			{@render mine({ tight: false })}
+			{@render others?.({ tight: false })}
 			{@render right({ tight: false })}
+		</div>
+		<div class="cities" data-region="board" data-board>
+			{@render mine({ tight: false })}
 			{@render over?.()}
 		</div>
-		{#if !sides}<div class="yours" data-region="me">
-				{@render hand({ tight: false })}
-				{@render turn({ wide: true })}
-			</div>{/if}
+		{#if !sides}<div class="yours" data-region="me">{@render hand({ tight: false })}</div>{/if}
 	{:else}
 		<div class="others" data-region="opponents">
 			{#if others}{@render others({ tight: true })}{/if}
@@ -81,11 +84,12 @@
 		<div class="cities" data-region="board" data-board>
 			{@render mine({ tight: true })}
 			{@render over?.()}
-			{#if docked}<div class="dock">{@render turn({ wide: false })}</div>{/if}
+			{#if docked}<div class="dock">{@render picked()}</div>{/if}
 		</div>
 		{#if !sides}<div class="yours" data-region="me">{@render hand({ tight: true })}</div>{/if}
 	{/if}
 	<div class="bar" data-region="bar" bind:offsetHeight={barH}>
+		{#if ways}<div class="ways">{@render ways()}</div>{/if}
 		{@render bar({ wide, short })}
 	</div>
 </div>
@@ -106,14 +110,20 @@
 		gap: 0.5rem;
 		padding: 0.5rem 0.75rem 0;
 	}
-	.wide:not(:has(> .others)) {
-		grid-template-rows: minmax(0, 1fr) auto;
-		grid-auto-rows: auto;
-	}
 	.others {
 		display: grid;
 		min-width: 0;
 		gap: 0.375rem;
+	}
+	/* one height; the neighbours, whom you trade with and fight, get more of a crowded row */
+	.wide .others {
+		grid-auto-columns: minmax(0, 1fr);
+		grid-auto-flow: column;
+		gap: 0.5rem;
+	}
+	.wide.crowded .others {
+		grid-auto-columns: minmax(0, 1fr);
+		grid-template-columns: minmax(0, 1.7fr) repeat(var(--far), minmax(0, 1fr)) minmax(0, 1.7fr);
 	}
 	.pair {
 		display: grid;
@@ -126,45 +136,45 @@
 		min-width: 0;
 		min-height: 0;
 	}
-	.wide .cities {
-		grid-template-columns: minmax(0, 11fr) minmax(0, 24fr) minmax(0, 11fr);
-		gap: 0.5rem;
-	}
-	.sides.wide .cities {
-		grid-template-columns: minmax(0, 7fr) minmax(0, 30fr) minmax(0, 7fr);
-	}
 	.yours {
 		min-width: 0;
 	}
 	/* one height whatever is picked, so the cities never move */
 	.wide .yours {
-		display: grid;
-		height: var(--co-hand, clamp(13.5rem, 33dvh, 18rem));
-		grid-template-columns: minmax(0, 1fr) clamp(14.5rem, 23vw, 21rem);
-		grid-template-rows: minmax(0, 1fr);
-		align-items: stretch;
-		gap: 0.6rem;
+		position: relative;
+		height: clamp(13.5rem, 34dvh, 20rem);
 	}
 	.layout:not(.wide) .yours {
-		height: 17rem;
+		height: 16rem;
 	}
 	.full {
 		min-height: 0;
 		grid-row: 1 / -2;
 	}
 	.bar {
+		position: relative;
 		min-width: 0;
 		container-type: inline-size;
 		padding-bottom: calc(0.4rem + env(safe-area-inset-bottom));
+	}
+	.ways {
+		position: absolute;
+		z-index: 6;
+		right: 0;
+		bottom: calc(100% - 0.1rem);
+		max-width: 100%;
 	}
 	.dock {
 		position: absolute;
 		z-index: 5;
 		inset: auto 0 0;
-		border: 2px solid var(--ink);
+		display: grid;
+		height: 100%;
+		grid-template-rows: minmax(0, 1fr);
+		place-items: center;
 		border-radius: var(--ui-radius-panel);
-		background: var(--surface);
-		padding: 0.6rem;
+		background: color-mix(in srgb, var(--surface) 70%, transparent);
+		pointer-events: none;
 	}
 	/* a phone on its side: the neighbours over each other, your city beside them, then your hand */
 	.short {
@@ -176,7 +186,7 @@
 	.short .others {
 		display: contents;
 	}
-	.short .others > :global(.others) {
+	.short .others > :global(.far) {
 		grid-column: 1 / 3;
 	}
 	.short .pair {
@@ -197,9 +207,6 @@
 		height: auto;
 		grid-column: 3;
 		grid-row: 1 / 3;
-	}
-	.short .dock {
-		left: -10.1rem;
 	}
 	.short .bar,
 	.short .full {

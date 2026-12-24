@@ -100,11 +100,14 @@ export const beyond = (seat: number, seats: number) =>
 /** Which way hands go in an age. */
 export const passesLeft = (age: number) => age !== 2;
 
-/** What stands in a city that isn't told by its goods, by family. */
+/** What stands in a city, by family. */
 export const standing = (c: CityView): number[] =>
-	c.built
-		.filter((id) => !['raw', 'craft'].includes(building(id).family))
-		.sort((a, b) => FAMILIES.indexOf(building(a).family) - FAMILIES.indexOf(building(b).family));
+	[...c.built].sort(
+		(a, b) => FAMILIES.indexOf(building(a).family) - FAMILIES.indexOf(building(b).family)
+	);
+/** How many of each family stand there. */
+export const tally = (c: CityView): [Family, number][] =>
+	FAMILIES.map((f) => [f, c.built.filter((id) => building(id).family === f).length]);
 
 /** What goes on once it stands: coins paid out as it was built are gone, so a city doesn't repeat them. */
 export const lastingOf = (effects: readonly Effect[]): Effect[] =>

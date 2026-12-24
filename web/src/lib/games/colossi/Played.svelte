@@ -14,10 +14,12 @@
 	interface Props {
 		play: Play;
 		age: number;
-		shape: 'dot' | 'strip' | 'cell' | 'card';
+		shape: 'dot' | 'cell' | 'card' | 'drop';
 	}
 	let { play, age, shape }: Props = $props();
 	const art = useArt('colossi');
+	/** The card in full. */
+	const whole = $derived(shape === 'card' || shape === 'drop');
 	const d = $derived(play.deed);
 	const what = $derived(
 		d.type === 'built'
@@ -39,7 +41,7 @@
 </script>
 
 <div class="played {shape}" style={litStyle(play.seat)} data-played={play.seat} {@attach paced}>
-	{#if shape === 'card'}
+	{#if whole}
 		<div class="face">
 			{#if d.type === 'built'}<BuildingCard id={d.building} />
 			{:else}<img class="back" src={paint.back(age, art())} alt="" />{/if}
@@ -52,10 +54,10 @@
 		/>
 	{/if}
 	{#if shape === 'dot'}<Mark of={mark} size={26} label={what} />
-	{:else if shape !== 'card' || d.type !== 'built' || how}
+	{:else if !whole || d.type !== 'built' || how}
 		<span class="pop-tag what">
 			<Mark of={mark} size={18} label="" />
-			<b>{shape === 'card' && how ? how : what}</b>
+			<b>{whole && how ? how : what}</b>
 		</span>
 	{/if}
 </div>
@@ -80,6 +82,27 @@
 		flex-direction: column;
 		background: color-mix(in srgb, var(--surface) 62%, transparent);
 		padding: 0.5rem;
+	}
+	/* down from an opponent's card in the top row, over your city */
+	.drop {
+		inset: calc(100% + 0.35rem) 0 auto;
+		overflow: visible;
+		flex-direction: column;
+		justify-content: flex-start;
+		background: none;
+		padding: 0;
+		animation-name: drop;
+	}
+	.drop .face {
+		width: min(11rem, 100%);
+		height: clamp(13rem, 31dvh, 15.5rem);
+		flex: none;
+	}
+	@keyframes drop {
+		from {
+			opacity: 0;
+			transform: translateY(-1rem);
+		}
 	}
 	.face {
 		display: grid;
@@ -118,9 +141,6 @@
 		font-size: 0.95rem;
 		line-height: 1.1;
 		white-space: normal;
-	}
-	.strip .what {
-		font-size: 0.8125rem;
 	}
 	b {
 		min-width: 0;

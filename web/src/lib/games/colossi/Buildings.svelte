@@ -1,14 +1,14 @@
-<!-- What stands in a city besides its goods, in the room there is (`density.ts`). -->
+<!-- What stands in your city, in the room there is (`density.ts`). -->
 <script lang="ts">
-	import type { CityView, Family } from '#lib/engine/colossi.js';
-	import { building, FAMILIES, standing } from './data.js';
+	import type { CityView } from '#lib/engine/colossi.js';
+	import { standing } from './data.js';
 	import { densityFor } from './density.js';
-	import Mark from './Mark.svelte';
 	import Slab from './Slab.svelte';
+	import Tally from './Tally.svelte';
 
 	interface Props {
 		city: CityView;
-		/** The roomiest look: a neighbour's never shows paintings. */
+		/** The roomiest look: a phone never shows paintings. */
 		from?: 'pictures' | 'names';
 		oncard: (id: number) => void;
 	}
@@ -17,16 +17,16 @@
 	let h = $state(0);
 	const built = $derived(standing(city));
 	const density = $derived(densityFor(built.length, w, h, from));
-	const count = (f: Family) => built.filter((id) => building(id).family === f).length;
-	const counts = $derived(FAMILIES.map((f) => [f, count(f)] as const).filter(([, n]) => n));
 </script>
 
 <div class="buildings {density}" bind:clientWidth={w} bind:clientHeight={h}>
 	{#if density === 'counts'}
-		{#each counts as [f, n] (f)}<Mark of={f} size={24} {n} />{/each}
+		<Tally {city} size={24} />
 	{:else}
 		{#each built as id (id)}
 			<Slab {id} names={density !== 'marks'} pic={density === 'pictures'} onopen={oncard} />
+		{:else}
+			<p>What you build stands here.</p>
 		{/each}
 	{/if}
 </div>
@@ -39,6 +39,11 @@
 		flex: 1;
 		align-content: start;
 		gap: 5px;
+	}
+	p {
+		grid-column: 1 / -1;
+		color: var(--ink-soft);
+		font-size: 0.875rem;
 	}
 	.pictures {
 		grid-template-columns: repeat(auto-fill, minmax(155px, 1fr));

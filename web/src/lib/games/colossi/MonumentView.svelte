@@ -12,25 +12,13 @@
 	interface Props {
 		city: CityView;
 		seat: number;
-		/** The picture alone, with a pip for each stage. */
-		small?: boolean;
 		size?: number;
 		/** Large, to read before choosing it. */
 		big?: boolean;
-		/** What the stages take and give stands beside the painting, each at its height. */
-		beside?: boolean;
 		/** Painted to the top, whatever stands: what it would be. */
 		whole?: boolean;
 	}
-	let {
-		city,
-		seat,
-		small = false,
-		size = 18,
-		big = false,
-		beside = false,
-		whole = false
-	}: Props = $props();
+	let { city, seat, size = 18, big = false, whole = false }: Props = $props();
 	const art = useArt('colossi');
 	let w = $state(0);
 	let h = $state(0);
@@ -43,9 +31,7 @@
 
 <div
 	class="monument"
-	class:small
 	class:big
-	class:beside
 	bind:clientWidth={w}
 	bind:clientHeight={h}
 	role="group"
@@ -72,14 +58,12 @@
 					s.effects
 				)} Costs {costText(s.cost)}."
 			>
-				{#if !small}
-					<span class="says">
-						{#if i >= city.stages}<span class="cost">
-								<Goods cost={s.cost} size={size - 2} />
-							</span>{/if}
-						<Says effects={s.effects} {size} brief={!roomy && !beside} />
-					</span>
-				{/if}
+				<span class="says">
+					{#if i >= city.stages}<span class="cost">
+							<Goods cost={s.cost} size={size - 2} />
+						</span>{/if}
+					<Says effects={s.effects} {size} brief={!roomy} />
+				</span>
 			</li>
 		{/each}
 	</ol>
@@ -150,62 +134,6 @@
 	}
 	.monument:not(.roomy, .big) .says {
 		font-size: 0.75rem;
-	}
-	/* beside: the painting stays clear, and each stage reads across from its storey */
-	.beside {
-		display: grid;
-		overflow: visible;
-		grid-template-columns: var(--mon) minmax(0, 1fr);
-		background: none;
-	}
-	.beside .painting {
-		position: relative;
-		overflow: hidden;
-		border-radius: 0.6rem;
-	}
-	.beside ol {
-		position: static;
-	}
-	.beside li {
-		align-items: center;
-		border-color: var(--line-strong);
-		padding: 0.15rem 0 0.15rem 0.6rem;
-	}
-	.beside .says {
-		gap: 0.1rem 0.45rem;
-		background: none;
-		padding: 0;
-		color: var(--ink);
-	}
-	.beside .done .says {
-		border-left: 0.25rem solid var(--good);
-		border-radius: 0;
-		background: none;
-		padding-left: 0.45rem;
-		color: var(--ink);
-	}
-	.beside .cost {
-		width: 100%;
-		border: 0;
-		padding: 0;
-	}
-	/* small: a pip for each stage up the side */
-	.small li {
-		justify-content: flex-end;
-		align-items: center;
-		border: 0;
-		padding: 0 0.2rem;
-	}
-	.small li::after {
-		width: 0.55rem;
-		height: 0.55rem;
-		border: 1.5px solid var(--card-ink);
-		border-radius: 2px;
-		background: var(--card-ground);
-		content: '';
-	}
-	.small li.done::after {
-		background: var(--good);
 	}
 	@media (prefers-reduced-motion: reduce) {
 		.raised {

@@ -1,5 +1,6 @@
 /** What a card, a stage and a choice say, in words. Pure. */
 import type { Count, Effect, Offer, Pay, Power, Who } from '#lib/engine/colossi.js';
+import type { Way } from './marks.js';
 import { CS } from './symbols.js';
 import { ALL_CRAFT, ALL_RAW, building, GOODS, goodsIn, type Building } from './data.js';
 
@@ -165,6 +166,20 @@ export function payText(p: Pay, n: Names): string {
 	];
 	if (!to.length) return 'From your own goods';
 	return listed(to.map(([c, who], i) => `${i ? c : coinsText(c)} to ${who}`));
+}
+
+/** What building a card takes: "2 coins to the bank, 4 coins to Ada", or why it can't be. */
+export function buildText(id: number, o: Offer | null, way: Way | null, n: Names): string {
+	const b = building(id);
+	const no = o && whyNot(o);
+	if (no || !way) return no ?? '';
+	if (way.means === 'gift') return 'Free: your master builders';
+	if (way.means === 'chained') return `Free with ${b.after}`;
+	const from = [
+		...(b.coins ? [`${coinsText(b.coins)} to the bank`] : []),
+		...(way.pay.left + way.pay.right ? [payText(way.pay, n)] : [])
+	];
+	return from.join(', ') || (b.cost.some(Boolean) ? 'From your own goods' : 'It costs nothing');
 }
 
 /** A card in full, for screen readers. */

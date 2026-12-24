@@ -69,7 +69,7 @@
 	<div
 		class="bar plate {tone} {urgency ?? ''}"
 		class:stacked
-		class:low={low && !stacked}
+		class:low
 		class:slim={slim && !stacked}
 		style="--edge: {edge}"
 		aria-live="polite"
@@ -226,6 +226,19 @@
 	@media (max-width: 1023px) and (orientation: portrait) {
 		.bar.stacked {
 			height: 9rem;
+		}
+		/* one line of each and a row of answers */
+		.bar.stacked.low {
+			height: 7.9rem;
+			min-height: 0;
+			padding-block: 0.5rem;
+		}
+		.bar.stacked.low .main {
+			gap: 0.4rem;
+		}
+		.bar.stacked.low :is(.headline, .hint) {
+			-webkit-line-clamp: 1;
+			line-clamp: 1;
 		}
 	}
 	.bar.stacked .main {

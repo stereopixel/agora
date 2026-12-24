@@ -4,6 +4,7 @@ import type { PublicView } from '#lib/engine/colossi.js';
 import {
 	beyond,
 	building,
+	FAMILIES,
 	cheapFrom,
 	leadsTo,
 	leftOf,
@@ -11,7 +12,8 @@ import {
 	rightOf,
 	RULES,
 	slug,
-	standing
+	standing,
+	tally
 } from './data.js';
 import { densityFor } from './density.js';
 import { headline, hint, phaseText, type Ctx } from './status.js';
@@ -75,9 +77,13 @@ describe('a city', () => {
 	test('its goods are told apart: sold, and kept', () => {
 		for (const c of cities) expect(ownOnly(c).length).toBe(c.makes.length - c.sells.length);
 	});
-	test('the slabs leave out what the goods already say', () => {
-		for (const c of cities)
-			for (const id of standing(c)) expect(['raw', 'craft']).not.toContain(building(id).family);
+	test('everything built stands, by family, and is counted', () => {
+		for (const c of cities) {
+			expect(standing(c).toSorted()).toEqual(c.built.toSorted());
+			const kinds = standing(c).map((id) => FAMILIES.indexOf(building(id).family));
+			expect(kinds).toEqual(kinds.toSorted());
+			expect(tally(c).reduce((n, [, k]) => n + k, 0)).toBe(c.built.length);
+		}
 	});
 	test('a discount shows on the side it is for', () => {
 		const road = RULES.buildings.findIndex((b) =>
@@ -102,11 +108,12 @@ describe('the bar', () => {
 		picked: false,
 		sent: null,
 		next: 'Ada',
-		sale: 3
+		price: 'Free'
 	};
 	test('says what to do, and what waits', () => {
 		expect(headline(c)).toBe('Pick a card');
-		expect(hint(c)).toContain('sell it for 3');
+		expect(hint(c)).toBe('The rest go to Ada.');
+		expect(hint({ ...c, picked: true })).toBe('Free. The rest go to Ada.');
 		expect(headline({ ...c, mine: false, sent: 'sell' })).toBe('You sell a card');
 		expect(hint({ ...c, pub: all.lastPick.public })).toContain('last pick');
 		expect(phaseText(all.first.public)).toBe('First age · card 1 of 6');

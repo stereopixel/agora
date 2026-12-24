@@ -1,7 +1,6 @@
 <!--
-	A Colossi table for one seat (docs/ui-standard.md): your city between your two neighbours', the
-	others along the top, and your whole hand along the bottom with what a card can do beside it. Tap a
-	card, then say what it is for: the bar only talks. Everything shown comes from the engine snapshot.
+	A Colossi table for one seat (docs/ui-standard.md): the others along the top, your
+	city under them and your whole hand along the bottom. Tap a card, then say what it is for in the bar. Everything shown comes from the engine snapshot.
 -->
 <script lang="ts">
 	import { untrack } from 'svelte';
@@ -15,14 +14,11 @@
 	import TurnBar from '#lib/design/table/TurnBar.svelte';
 	import GameShell from '#lib/screens/GameShell.svelte';
 	import Results from '#lib/screens/Results.svelte';
-	import type { Action, Held, PrivateView, PublicView } from '#lib/engine/colossi.js';
+	import type { Action, PrivateView, PublicView } from '#lib/engine/colossi.js';
 	import { artRoot, cssUrl, provideArt } from '#lib/skins/art.js';
-	import { sfx } from '#lib/audio/browser.svelte.js';
-	import { watchChange } from '../changes.svelte.js';
 	import { useDiffNewsFeed } from '../feeds.svelte.js';
 	import { useSounds } from '../sounds.svelte.js';
 	import StallNotice from '../StallNotice.svelte';
-	import { useStory } from '../story.svelte.js';
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn as yourTurn, wait, work, type Status } from '../watch.svelte.js';
@@ -32,24 +28,26 @@
 	import CitySheet from './CitySheet.svelte';
 	import Clashes from './Clashes.svelte';
 	import Count from './Count.svelte';
+	import Deeds from './Deeds.svelte';
 	import { beyond, board, cheapFrom, leftOf, passesLeft, rightOf, RULES } from './data.js';
 	import Frame from './Frame.svelte';
 	import Hand from './Hand.svelte';
 	import HowToPlay from './HowToPlay.svelte';
 	import Mark from './Mark.svelte';
 	import MyCity from './MyCity.svelte';
-	import Neighbour from './Neighbour.svelte';
-	import Others from './Others.svelte';
+	import Opponent from './Opponent.svelte';
+	import Played from './Played.svelte';
 	import { newsBetween } from './news.js';
 	import { paint } from './paint.js';
 	import Reference from './Reference.svelte';
 	import SidePanel from './SidePanel.svelte';
 	import Sides from './Sides.svelte';
 	import { headline, hint as hintFor, phaseText, type Ctx } from './status.js';
-	import { endCue, linesFor, storyFor, type HeldCities, type Scene } from './story.js';
+	import { Told } from './told.svelte.js';
 	import { breakdownOf, trendOf } from './trend.js';
-	import Turn from './Turn.svelte';
 	import type { People } from './view.js';
+	import Ways from './Ways.svelte';
+	import { buildText } from './words.js';
 
 	let {
 		rs,
@@ -79,59 +77,18 @@
 
 	// ---- what just happened: the table shows what the story has reached --------------------------
 
-	interface Shown {
-		pub: PublicView | null;
-		priv: PrivateView | null;
-		legal: Action[];
-		/** Your hand before this update: it stays till everyone's cards have been seen. */
-		before: Held[];
-	}
-	const story = useStory<Shown>({ game: 'colossi', motion: () => watch.motion });
-	const director = story.director;
-	const live = $derived<Shown>({
-		pub: watch.pub,
-		priv: watch.priv,
-		legal: watch.legal,
-		before: []
+	const live = $derived({ pub: watch.pub, priv: watch.priv, legal: watch.legal });
+	const told = new Told({
+		live: () => live,
+		teller: () => ({ me, who }),
+		motion: () => watch.motion
 	});
-	const told = $derived(director.scene ?? live);
-	const telling = $derived(story.telling);
-	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
-	let held: Held[] = [];
-	watchChange(
-		() => watch.pub,
-		(prev, now) => {
-			if (!now) return;
-			if (prev && now.events.length < prev.events.length) return director.skip();
-			const teller = { me, who };
-			const before = held;
-			director.play(
-				storyFor(prev, now, teller),
-				untrack(() => ({ ...live, before }))
-			);
-			note(linesFor(prev, now, teller));
-			if (prev && !prev.outcome && now.outcome) {
-				const won = now.outcome.find((o) => o.seat === me)?.rank === 1;
-				director.whenShown(() => void sfx().playAll([endCue(won)]));
-			}
-		}
-	);
-	$effect(() => {
-		held = watch.priv?.hand ?? [];
-	});
-	/** The table as the story has it: a pick's cities, then a conflict's, wait for their step. */
-	const pub = $derived.by(() => {
-		const cities = (director.held.get('picks') ?? director.held.get('war')) as
-			HeldCities | undefined;
-		return cities && told.pub ? { ...told.pub, cities } : told.pub;
-	});
+	const director = told.director;
+	const { playOf } = told;
+	const pub = $derived(told.pub);
 	const priv = $derived(told.priv);
-	const shownHand = $derived(director.held.has('picks') ? told.before : (priv?.hand ?? []));
-	const picks = $derived(scene?.kind === 'picks' ? scene : null);
-	const playOf = (s: number) => {
-		const play = picks?.plays.find((p) => p.seat === s);
-		return play && picks ? { play, age: picks.age } : null;
-	};
+	const scene = $derived(told.scene);
+	const telling = $derived(told.telling);
 	const ended = $derived(pub?.phase === 'over');
 
 	// ---- your pick -------------------------------------------------------------------------------
@@ -142,6 +99,8 @@
 		play: (a) => watch.play(a)
 	});
 	const mine = $derived(choice.legal.length > 0);
+	/** A card to pick: the bar holds what it can do. */
+	const deciding = $derived(mine && pub?.phase === 'pick');
 	const key = $derived(pub ? `${pub.phase}:${pub.age}:${pub.pick}` : '');
 	$effect(() => {
 		void key;
@@ -206,7 +165,10 @@
 			picked: choice.card !== null,
 			sent: choice.sent?.deed ?? null,
 			next: toLeft ? names.left : names.right,
-			sale
+			price:
+				choice.held?.building == null
+					? ''
+					: buildText(choice.held.building, choice.held.offer, choice.paying('build'), names)
 		}
 	);
 	const status = $derived.by((): Status => {
@@ -233,17 +195,9 @@
 		if (director.note) return director.note;
 		return ctx && !ended ? hintFor(ctx) : '';
 	});
-
-	// ---- what this browser saw -------------------------------------------------------------------
-
-	let log = $state.raw<{ id: number; text: string }[]>([]);
-	function note(lines: string[]) {
-		const from = (log[0]?.id ?? 0) + 1;
-		log = [...lines.map((text, i) => ({ id: from + i, text })).reverse(), ...log].slice(0, 200);
-	}
 </script>
 
-{#snippet panel(_id: string)}<SidePanel {log} />{/snippet}
+{#snippet panel(_id: string)}<SidePanel log={told.log} />{/snippet}
 {#snippet notice()}<StallNotice {watch} />{/snippet}
 {#snippet reference()}<Reference />{/snippet}
 {#snippet rules()}<HowToPlay />{/snippet}
@@ -255,17 +209,16 @@
 {#snippet neighbour(at: 0 | 1, tight: boolean)}
 	{#if pub && city && near}
 		{@const [side, seat] = near[at]}
-		<Neighbour
+		<Opponent
 			{seat}
 			{side}
 			{people}
-			{tight}
+			shape={tight ? 'cell' : 'card'}
 			city={pub.cities[seat]}
 			play={playOf(seat)}
 			cheap={cheapFrom(city, side)}
 			flow={toLeft === (side === 'left') ? 'to' : 'from'}
 			onopen={(s) => (looking = s)}
-			oncard={(id) => (card = id)}
 		/>
 	{/if}
 {/snippet}
@@ -273,7 +226,21 @@
 {#snippet right({ tight }: { tight: boolean })}{@render neighbour(1, tight)}{/snippet}
 
 {#snippet others({ tight }: { tight: boolean })}
-	{#if pub}<Others {pub} seats={far} {people} {tight} {picks} onopen={(s) => (looking = s)} />{/if}
+	{#if pub}
+		<div class="far" class:tight style:--n={far.length}>
+			{#each far as seat (seat)}
+				<Opponent
+					{seat}
+					side={null}
+					{people}
+					shape={tight ? 'chip' : 'card'}
+					city={pub.cities[seat]}
+					play={playOf(seat)}
+					onopen={(s) => (looking = s)}
+				/>
+			{/each}
+		</div>
+	{/if}
 {/snippet}
 
 {#snippet mineCity({ tight }: { tight: boolean })}
@@ -286,6 +253,7 @@
 			avatar={watch.avatar(me)}
 			{tight}
 			play={playOf(me)}
+			onraise={mine && choice.marks.deeds.has('raise') ? () => choice.do('raise') : undefined}
 			oncard={(id) => (card = id)}
 			onopen={() => (looking = me)}
 		/>
@@ -293,43 +261,32 @@
 {/snippet}
 
 {#snippet hand({ tight }: { tight: boolean })}
+	{@const play = playOf(me)}
 	<Hand
-		hand={shownHand}
+		hand={told.hand}
 		picked={choice.card}
 		sent={choice.sent?.card ?? null}
 		lit={choice.marks.hand}
 		{tight}
 		onpick={mine ? (c) => choice.tap(c) : undefined}
 	/>
+	{#if play && !tight}<Played {...play} shape="card" />{/if}
 {/snippet}
 
-{#snippet turn({ wide: beside }: { wide: boolean })}
-	{#if priv && mine && pub?.phase === 'pick' && choice.card !== null}
-		<div class="act" class:dock={!beside}>
-			{#if !beside && choice.held?.building != null}
-				<div class="big"><BuildingCard id={choice.held.building} offer={choice.held.offer} /></div>
-			{/if}
-			<Turn
-				{choice}
-				{priv}
-				{stage}
-				stageNo={(city?.stages ?? 0) + 1}
-				{sale}
-				{names}
-				busy={rs.busy}
-				{beside}
-			/>
-		</div>
-	{:else if beside}<div class="news"><NewsSlot {news} /></div>{/if}
+{#snippet picked()}
+	{#if choice.held?.building != null}
+		<div class="big"><BuildingCard id={choice.held.building} offer={choice.held.offer} /></div>
+	{/if}
 {/snippet}
+{#snippet ways()}<Ways {choice} {names} />{/snippet}
 
 {#snippet over()}
 	{#if scene?.kind === 'war' && pub}
 		<Clashes clashes={scene.clashes} {me} seats={pub.seats} {who} {wide} />
 	{:else if scene?.kind === 'age'}
 		<NewAge age={scene.age} to={who(scene.to)} />
-	{:else if !wide && choice.card === null}
-		<NewsSlot {news} />
+	{:else if choice.card === null}
+		<div class="news"><NewsSlot {news} /></div>
 	{/if}
 {/snippet}
 {#snippet count()}
@@ -339,6 +296,15 @@
 {#snippet answers()}
 	{#if telling}
 		<StoryControls {director} over={!!ending} yours={live.legal.length > 0} brief={!wide} />
+	{:else if deciding && priv}
+		<Deeds
+			{choice}
+			{priv}
+			stage={stage && city ? city.stages + 1 : null}
+			{sale}
+			busy={rs.busy}
+			tight={!wide}
+		/>
 	{:else if wide && director.last?.steps.length && watch.motion && !director.playing}
 		<ReplayButton {director} />
 	{/if}
@@ -352,6 +318,7 @@
 		seats={!telling && status.tone === 'wait' ? watch.waiting : []}
 		low
 		slim={w && !short}
+		stacked={!w && !short}
 		urgency={telling ? undefined : urgency({ tone: status.tone, busy: rs.busy, open: false })}
 		action={answers}
 		notice={watch.notice ? notice : undefined}
@@ -382,13 +349,15 @@
 		<Frame
 			bind:wide
 			others={far.length ? others : undefined}
+			far={far.length}
 			{left}
 			{right}
 			mine={mineCity}
 			{hand}
-			{turn}
+			{picked}
+			ways={deciding && choice.card !== null ? ways : undefined}
 			sides={pub?.phase === 'sides'}
-			docked={mine && choice.card !== null}
+			docked={mine && choice.card !== null && told.hand.length > 3}
 			full={scene?.kind === 'count' ? count : undefined}
 			{over}
 			{bar}
@@ -446,54 +415,27 @@
 		font: 750 0.95rem/1.2 var(--font-brand);
 		text-align: center;
 	}
-	.act {
-		height: 100%;
-		min-width: 0;
+	.far {
+		display: contents;
 	}
-	/* six other players, a line each: the kept news takes all the room beside the hand */
-	.news {
-		position: relative;
-		height: 100%;
-		container: news / inline-size;
-	}
-	.news :global(.news-slot) {
-		top: 0;
-		bottom: 0;
-	}
-	.news :global(.news-slot .news) {
-		height: 100%;
-	}
-	.news :global(.news-slot li) {
-		width: 100%;
-	}
-	@container news (max-width: 18.5rem) {
-		.news :global(.news-slot .news) {
-			flex-direction: column;
-			padding: 0.4rem;
-		}
-		.news :global(.news-slot .text) {
-			align-self: stretch;
-		}
-		.news :global(.news-slot .lines) {
-			gap: 0.1rem;
-			font-size: 0.72rem;
-		}
-		.news :global(.news-slot .glyph) {
-			display: none;
-		}
-		.news :global(.news-slot .side) {
-			flex-direction: row;
-		}
-		.news :global(.news-slot .side button) {
-			min-width: 0;
-			flex: 1;
-			padding-inline: 0.3rem;
-		}
-	}
-	.act.dock {
+	.far.tight {
 		display: grid;
-		grid-template-columns: 9.5rem minmax(0, 1fr);
-		gap: 0.6rem;
+		grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+		gap: 0.375rem;
+	}
+	.big {
+		width: 10.5rem;
+		height: min(100%, 15rem);
+	}
+	/* a phone on its side: wider, so all its words fit the height */
+	@media (max-height: 540px) {
+		.big {
+			--card-window: 0.2rem;
+			width: 16rem;
+		}
+	}
+	.news {
+		display: contents;
 	}
 	.close {
 		width: min(19rem, 100%);

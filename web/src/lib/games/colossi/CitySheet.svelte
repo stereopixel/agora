@@ -5,7 +5,7 @@
 	import YourColour from '#lib/design/table/YourColour.svelte';
 	import type { CityView } from '#lib/engine/colossi.js';
 	import BuildingCard from './BuildingCard.svelte';
-	import { FAMILIES, building, monument } from './data.js';
+	import { monument, standing } from './data.js';
 	import Figures from './Figures.svelte';
 	import MonumentView from './MonumentView.svelte';
 
@@ -16,11 +16,7 @@
 		onclose: () => void;
 	}
 	let { seat, city, name, onclose }: Props = $props();
-	const built = $derived(
-		[...(city?.built ?? [])].sort(
-			(a, b) => FAMILIES.indexOf(building(a).family) - FAMILIES.indexOf(building(b).family)
-		)
-	);
+	const built = $derived(city ? standing(city) : []);
 </script>
 
 <Sheet open={seat !== null} title="{name} · {city ? monument(city).name : ''}" size="xl" {onclose}>

@@ -13,8 +13,8 @@ export interface Ctx {
 	mine: boolean;
 	/** Who gets the rest of your hand. */
 	next: string;
-	/** What a sale brings. */
-	sale: number;
+	/** What building the picked card takes: whom you pay, or why you can't. */
+	price: string;
 }
 
 const DONE: Record<Deed, string> = {
@@ -34,7 +34,7 @@ export function hint(c: Ctx): string {
 	if (!c.mine) return 'Nobody sees it until everyone has chosen.';
 	if (c.pub.pick === RULES.picks - 1) return 'The last pick: the other card is thrown away.';
 	const rest = `The rest go to ${c.next}.`;
-	return c.picked ? rest : `Build it, raise a stage or sell it for ${c.sale}. ${rest}`;
+	return c.picked ? `${c.price}. ${rest}` : rest;
 }
 
 /** "Second age · card 3 of 6"; `brief`, on a phone: "Age 2 · 3/6". */
