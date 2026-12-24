@@ -1,6 +1,6 @@
 <!--
-	The shelf: every game as a box. With every game shown it is a mosaic (a wide featured box, a
-	tall one, two boxes, then small "tins" stacked in the last column); a filter shows the matching
+	The shelf: every game as a box, the new ones first. With every game shown it is a mosaic (a wide
+	box and a tall one, a row of three boxes, then small "tins" in pairs); a filter shows the matching
 	games as plain boxes. "Open table" opens a room at once; the name or "Rules" opens its details.
 -->
 <script lang="ts">
@@ -21,15 +21,25 @@
 		{ id: 'heavy', label: 'Heavy', test: (g: HomeGame) => g.weight === 'heavy' }
 	] as const;
 	let filter = $state<(typeof FILTERS)[number]['id']>('all');
-	const shown = $derived(games.filter(FILTERS.find((f) => f.id === filter)!.test));
+	const shelf = $derived([...games.filter((g) => g.fresh), ...games.filter((g) => !g.fresh)]);
+	const shown = $derived(shelf.filter(FILTERS.find((f) => f.id === filter)!.test));
 	const count = (f: (typeof FILTERS)[number]) => games.filter(f.test).length;
 
 	/** Its box number on the shelf, by its place in the full list. */
 	const box = (g: HomeGame) => games.indexOf(g) + 1;
-	const bigs = $derived(filter === 'all' ? shown.slice(0, 4) : shown);
-	const tins = $derived(filter === 'all' ? shown.slice(4) : []);
+	/** How many are full boxes: two and three, or two and two, so the tins come in pairs. */
+	const full = $derived(shown.length % 2 ? 5 : 4);
+	const bigs = $derived(filter === 'all' ? shown.slice(0, full) : shown);
+	const tins = $derived(filter === 'all' ? shown.slice(full) : []);
 	const span = (i: number) =>
-		(filter === 'all' && ['md:col-span-7', 'md:col-span-5'][i]) || 'md:col-span-6 lg:col-span-4';
+		(filter === 'all' &&
+			(['md:col-span-7', 'md:col-span-5'][i] ??
+				(full === 4
+					? 'md:col-span-6'
+					: i === 4
+						? 'md:col-span-12 lg:col-span-4'
+						: 'md:col-span-6 lg:col-span-4'))) ||
+		'md:col-span-6 lg:col-span-4';
 </script>
 
 <section
@@ -77,11 +87,9 @@
 			/>
 		{/each}
 		{#if tins.length}
-			<div class="flex flex-col gap-6 md:col-span-12 md:flex-row lg:col-span-4 lg:flex-col">
-				{#each tins as g (g.id)}
-					<GameBox game={g} box={box(g)} size="tin" class="flex-1" {onHost} {onOpen} />
-				{/each}
-			</div>
+			{#each tins as g (g.id)}
+				<GameBox game={g} box={box(g)} size="tin" class="md:col-span-6" {onHost} {onOpen} />
+			{/each}
 		{/if}
 	</div>
 </section>

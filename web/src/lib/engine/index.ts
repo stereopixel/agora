@@ -414,6 +414,8 @@ export interface GameInfo {
 	describe: (config: Record<string, unknown>, seats?: number) => string;
 	/** Not offered yet (its art is being painted): a link still opens it, no shelf shows it. */
 	soon?: boolean;
+	/** Just out: it leads the home page's shelf with a "New" stamp. */
+	fresh?: boolean;
 	/** Loads the game's module; only called through {@link loadGame}. */
 	load: () => Promise<GameModule>;
 }
@@ -748,7 +750,7 @@ const GAMES = {
 		],
 		describe: (c) =>
 			c.sides === 'day' ? 'day sides' : c.sides === 'choose' ? 'choose your side' : 'sides dealt',
-		soon: true,
+		fresh: true,
 		load: () => import('./games/colossi.js').then((m) => m.colossi)
 	},
 	hedgerow: {
@@ -805,7 +807,7 @@ const GAMES = {
 				: c.surveys === 'each'
 					? 'gentle surveys'
 					: 'four rounds',
-		soon: true,
+		fresh: true,
 		load: () => import('./games/hedgerow.js').then((m) => m.hedgerow)
 	}
 } satisfies Record<string, GameInfo>;

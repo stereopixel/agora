@@ -27,13 +27,15 @@
 	const meta = $derived(`${seats} · ${gameTime(g.minutes)}`);
 	const expansions = $derived(g.expansions?.length ?? 0);
 	const badge = $derived(
-		featured
-			? 'Featured'
-			: expansions
-				? `+${expansions} ${expansions === 1 ? 'expansion' : 'expansions'}`
-				: g.seats[0] === 1
-					? 'Plays solo'
-					: null
+		g.fresh
+			? 'New'
+			: featured
+				? 'Featured'
+				: expansions
+					? `+${expansions} ${expansions === 1 ? 'expansion' : 'expansions'}`
+					: g.seats[0] === 1
+						? 'Plays solo'
+						: null
 	);
 </script>
 
@@ -74,7 +76,8 @@
 			/>
 			{#if badge}
 				<span
-					class="stamp absolute top-3 left-3 -rotate-2 rounded border-2 border-rule px-2.5 py-1 {featured
+					class="stamp absolute top-3 left-3 -rotate-2 rounded border-2 border-rule px-2.5 py-1 {featured ||
+					g.fresh
 						? 'bg-accent text-accent-ink'
 						: 'bg-ochre-soft text-ink'}"
 				>
@@ -86,7 +89,7 @@
 			<div>
 				<p class="flex items-center justify-between gap-2">
 					<span class="stamp text-link">Box {String(box).padStart(2, '0')} · {g.genre}</span>
-					<span class="stamp">{meta}</span>
+					<span class="stamp shrink-0 whitespace-nowrap">{meta}</span>
 				</p>
 				<h3 class="mt-1 font-brand text-2xl font-extrabold">
 					<button class="name text-left" onclick={() => onOpen(g)}>

@@ -15,6 +15,8 @@
 		minutes: readonly [number, number];
 		genre: string;
 		weight: 'light' | 'medium' | 'heavy';
+		/** Just out: it leads the shelf. */
+		fresh?: boolean;
 		/** Its expansions (named on its card). */
 		expansions?: { id: string; name: string; blurb: string }[];
 	}
