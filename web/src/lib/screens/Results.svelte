@@ -16,6 +16,8 @@
 		score: number;
 		rank: number;
 		you: boolean;
+		/** A painted face instead of an initial (a game's own rival). */
+		portrait?: string;
 	}
 	export interface BreakdownRow {
 		label: string;
@@ -320,7 +322,13 @@
 									aria-hidden="true"
 								></span>
 								<span class="rank">{ORD[s.rank - 1] ?? s.rank}</span>
-								<SeatChip name={s.name} seat={s.seat} size="sm" class="relative" />
+								<SeatChip
+									name={s.name}
+									seat={s.seat}
+									portrait={s.portrait}
+									size="sm"
+									class="relative"
+								/>
 								<span class="relative min-w-0 flex-1 truncate font-semibold">
 									{s.name}{#if s.you}<span class="font-medium text-ink-soft">&nbsp;(you)</span>{/if}
 								</span>
