@@ -11,7 +11,7 @@
 	import Receipt from './Receipt.svelte';
 	import { boxOf, type Box } from './box.js';
 	import { seeded } from './story.js';
-	import { placeTag } from './tag-place.js';
+	import { placeTag, type Written } from './tag-place.js';
 
 	let { director }: { director: Director } = $props();
 
@@ -195,8 +195,8 @@
 	}
 
 	/** The boxes of everything readable on a card: its words, figures and pictures. */
-	function written(card: Element): Box[] {
-		const out: Box[] = [];
+	function written(card: Element, mine: boolean, figure: Box): Written[] {
+		const out: Written[] = [];
 		const range = document.createRange();
 		const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
 		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
@@ -212,7 +212,20 @@
 			// a picture that fills the card is its ground, not something to read
 			const c = card.getBoundingClientRect();
 			if (r.width && r.height && r.width * r.height < c.width * c.height * 0.6)
-				out.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+				out.push({
+					x: r.x,
+					y: r.y,
+					w: r.width,
+					h: r.height,
+					// the first words on a card are its name
+					dear:
+						!mine ||
+						(n instanceof Text && !out.some((b) => b.dear)) ||
+						(r.x < figure.x + figure.w - 1 &&
+							r.right > figure.x + 1 &&
+							r.y < figure.y + figure.h - 1 &&
+							r.bottom > figure.y + 1)
+				});
 		}
 		return out;
 	}
@@ -233,7 +246,9 @@
 					const at = placeTag(
 						b,
 						c ? { x: c.x, y: c.y, w: c.width, h: c.height } : b,
-						card ? written(card) : [b],
+						[...document.querySelectorAll('[data-mat-seat]')].flatMap((k) =>
+							written(k, k === card, b)
+						),
 						size,
 						{ w: innerWidth, h: innerHeight },
 						placed[t.seat]

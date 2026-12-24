@@ -53,10 +53,11 @@ off all of them at once, and no one could follow it. Now each update is one **st
    then you last (`othersFirst`). The acting player's card and the step's anchors are lit, and the
    rest is dimmed.
 3. **Cause, then result.** Within a step: the piece lands, then what it grew, then what it paid.
-   Each business pays as its own step (its plaque, its coin, the card's tag counting up by what it
-   paid), never as one total per player. The count is heard and seen together: `countUp`
+   Each player's year is one step: their businesses light together, then each pays on its own in
+   one quick run, biggest first (its plaque, and the card's tag counting up by what it paid), never
+   only a total. The count is heard and seen together: `countUp`
    (`audio/cue.ts`) gives the ticks, a note higher each, and the story puts a `tag` part on each
-   tick's time, so the card's number rolls with them (`counted` in Quayside's `story.ts`).
+   tick's time, so the card's number rolls with them (`counted` in Quayside's `payout.ts`).
 4. **The table shows what the story has reached; the wire never waits.** Each story comes with
    the update it tells, and while it plays the table draws from that update (`Director.scene`),
    not from the latest one: the board, the hands, the cards, the prompt, the "your turn" chime
@@ -97,7 +98,7 @@ off all of them at once, and no one could follow it. Now each update is one **st
    Dice are thrown by the player who rolled, stop, say the total, and go to their corner. They are
    solid (`ThrownDice.svelte`, `dice3d.ts`: rounded, one light, no seams), the number that counts
    faces up, and the board under them stays lit (the step's `focus`).
-   **A final score is counted one thing at a time** (Mainline's and Colossi's `closing.ts`): a card says whose
+   **A final score is counted one thing at a time** (Mainline's and Hedgerow's `closing.ts`; card games count a kind for everyone at once, Colossi's and Taproom's): a card says whose
    points, what for and the sum so far; the board then draws what earned them (`Trail.svelte`: a
    ticket's way, city by city); only then do the points land, on the card, the player's total and
    the bar together. The lowest total goes first, the winner last. The card takes the place of the

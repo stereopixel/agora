@@ -110,7 +110,8 @@ for (const id of GAMES) {
 				.filter((f) => /'(piece\.place|card\.flip|chip\.[a-z]+)'/.test(code(read(f))))
 				.map(rel);
 			expect(casino).toEqual([]);
-			expect(code(read(join(dir, 'story.ts')))).toMatch(/\bcountUp\(|\bCLIMB\[/);
+			const climbs = all.filter((f) => !f.endsWith('.test.ts')).map((f) => code(read(f)));
+			expect(climbs.some((c) => /\bcountUp\(|\bCLIMB\[/.test(c))).toBe(true);
 		});
 
 		test('the board holds still where it fits: a still camera has no zoom buttons', () => {

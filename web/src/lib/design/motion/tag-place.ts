@@ -9,7 +9,13 @@ export interface Size {
 	h: number;
 }
 
+export interface Written extends Box {
+	dear?: boolean;
+}
+
 const GAP = 6;
+/** How much worse it is to cover a name or a score than a small figure. */
+const DEAR = 8;
 
 const overlap = (a: Box, b: Box) =>
 	Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) *
@@ -18,14 +24,15 @@ const overlap = (a: Box, b: Box) =>
 /**
  * @param figure what the tag is about (the score)
  * @param card the player's card
- * @param written everything readable on the card, the figure too
+ * @param written everything readable on the card, the figure too; what must stay readable even when
+ *   a small card has no room (its name and score, the cards round it) is `dear`
  * @param screen the window: a tag never leaves it
  * @param last where the seat's tag was, from the figure: it stays there while that is clear
  */
 export function placeTag(
 	figure: Box,
 	card: Box,
-	written: Box[],
+	written: Written[],
 	tag: Size,
 	screen: Size,
 	last?: { dx: number; dy: number }
@@ -44,7 +51,9 @@ export function placeTag(
 		// nothing is free on the card: it hangs off its edge, near the figure
 		[Math.min(end, Math.max(card.x + GAP, figure.x + figure.w - tag.w)), under],
 		[end, under],
-		[end, over]
+		[end, over],
+		[card.x + GAP, card.y + card.h - tag.h - GAP],
+		[card.x + (card.w - tag.w) / 2, card.y + card.h - tag.h + GAP]
 	];
 	const inside = 6;
 	const first: [number, number][] = last ? [[figure.x + last.dx, figure.y + last.dy]] : [];
@@ -59,7 +68,7 @@ export function placeTag(
 		// inside the card, or hanging off its edge: never on a neighbour's
 		const out =
 			i >= first.length && i < first.length + inside ? tag.w * tag.h - overlap(at, card) : 0;
-		const cost = written.reduce((sum, b) => sum + overlap(at, b), 0) + out;
+		const cost = written.reduce((sum, b) => sum + overlap(at, b) * (b.dear ? DEAR : 1), 0) + out;
 		if (cost < 1) return at;
 		if (cost < least) {
 			least = cost;

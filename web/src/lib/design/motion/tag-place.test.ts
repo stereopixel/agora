@@ -30,6 +30,22 @@ describe('a score tag covers nothing written on the card', () => {
 		expect(at.y + at.h).toBeGreaterThan(card.y + card.h);
 	});
 
+	test('no room anywhere: it gives up a small figure, never a name or a score', () => {
+		const card = box(8, 60, 184, 44);
+		const name = { ...box(44, 64, 40, 16), dear: true };
+		const score = { ...box(44, 82, 30, 16), dear: true };
+		const stats = box(80, 82, 108, 16);
+		const top = box(90, 62, 98, 18);
+		const below = { ...box(8, 108, 184, 44), dear: true };
+		const above = { ...box(8, 0, 184, 56), dear: true };
+		const beside = { ...box(196, 60, 184, 44), dear: true };
+		const at = placeTag(score, card, [name, score, stats, top, below, above, beside], tag, {
+			w: 390,
+			h: 844
+		});
+		for (const w of [name, score, below]) expect(hits(at, w)).toBe(false);
+	});
+
 	test('it never leaves the window', () => {
 		const at = placeTag(box(340, 4, 46, 20), box(200, 0, 190, 30), [box(200, 0, 190, 30)], tag, {
 			w: 390,
