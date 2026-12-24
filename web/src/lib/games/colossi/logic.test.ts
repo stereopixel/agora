@@ -41,7 +41,13 @@ describe('words', () => {
 		const names = { left: 'Ada', right: 'Basil' };
 		expect(payText({ left: 2, right: 4 }, names)).toBe('2 coins to Ada and 4 to Basil');
 		expect(payText({ left: 0, right: 0 }, names)).toBe('From your own goods');
-		const none = { chained: false, gift: false, twin: false, missing: [0, 0, 0, 0, 0, 0, 0] };
+		const none = {
+			others: [],
+			chained: false,
+			gift: false,
+			twin: false,
+			missing: [0, 0, 0, 0, 0, 0, 0]
+		};
 		expect(whyNot({ ...none, pays: [], short: 2 })).toBe('2 coins short');
 		expect(whyNot({ ...none, pays: [], short: 0, missing: [1, 0, 0, 0, 0, 0, 0] })).toContain(
 			'cedar'

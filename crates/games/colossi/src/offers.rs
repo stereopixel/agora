@@ -2,7 +2,7 @@
 
 use crate::cards::{AGES, age_cards, building, guild_ids};
 use crate::effect::{Cost, Power, Side};
-use crate::pay::{Market, Pay, missing, payments};
+use crate::pay::{Market, Pay, missing, payments, worthwhile};
 use crate::{Action, Colossi, Means, Phase, Zone};
 use agora_core::{
     CardId, CardRef, PublicKnowledge, RuleResult, Seat, SeatKnowledge, rule_error as err,
@@ -13,8 +13,10 @@ use serde::Serialize;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Offer {
-    /// Affordable ways to pay, the cheapest first; one free one for a chain.
+    /// Affordable ways to pay worth choosing from, the cheapest first; one free one for a chain.
     pub pays: Vec<Pay>,
+    /// The other affordable ones: dearer for both neighbours, or paying where a chain is free.
+    pub others: Vec<Pay>,
     pub chained: bool,
     /// *Master builders* would build it free (never set where it is free anyway).
     pub gift: bool,
@@ -44,9 +46,11 @@ impl Colossi {
         let all = payments(cost, market);
         let missing = if all.is_empty() { missing(cost, market) } else { Cost::default() };
         let cheapest = all.first().map_or(0, |p| p.total());
-        let pays = all.into_iter().filter(|p| fee.saturating_add(p.total()) <= coins).collect();
         let short = fee.saturating_add(cheapest).saturating_sub(coins);
-        Offer { pays, missing, short, ..Offer::default() }
+        let good = worthwhile(&all);
+        let can = all.into_iter().filter(|p| fee.saturating_add(p.total()) <= coins);
+        let (pays, others) = can.partition(|p| good.contains(p));
+        Offer { pays, others, missing, short, ..Offer::default() }
     }
 
     /// C4, for a building this seat might hold.
@@ -56,10 +60,12 @@ impl Colossi {
         if city.has(id) {
             return Offer { twin: true, ..Offer::default() };
         }
-        if city.chains(id) {
-            return Offer { pays: vec![Pay::default()], chained: true, ..Offer::default() };
-        }
         let mut offer = self.priced(seat, market, b.coins, &b.cost);
+        if city.chains(id) {
+            let others = [offer.pays, offer.others].concat();
+            let pays = vec![Pay::default()];
+            return Offer { pays, others, chained: true, ..Offer::default() }; // C4.4
+        }
         let free = b.coins == 0 && offer.pays.first() == Some(&Pay::default());
         offer.gift = !free && !city.gift_used && city.has_power(Power::MasterBuilders);
         offer
@@ -69,14 +75,6 @@ impl Colossi {
     pub fn raise_offer(&self, seat: Seat, market: &Market) -> Option<Offer> {
         let stage = self.city(seat).next_stage()?;
         Some(self.priced(seat, market, 0, &stage.cost))
-    }
-
-    pub(crate) fn means(&self, seat: Seat, id: CardId, gift: bool) -> Means {
-        match (gift, self.city(seat).chains(id)) {
-            (true, _) => Means::Gift,
-            (_, true) => Means::Chained,
-            _ => Means::Paid,
-        }
     }
 
     pub(crate) fn check_hand(&self, seat: Seat, card: CardRef) -> RuleResult<()> {
@@ -104,7 +102,7 @@ impl Colossi {
         seat: Seat,
         id: CardId,
         pay: Pay,
-        gift: bool,
+        means: Means,
         pk: &PublicKnowledge,
     ) -> RuleResult<()> {
         if !self.unseen(id, pk) {
@@ -114,13 +112,16 @@ impl Colossi {
         if offer.twin {
             return Err(err("twin", "you already have that building")); // C4.5
         }
-        if !gift {
-            return check_pay(&offer, pay);
-        }
-        if offer.gift && pay == Pay::default() {
-            Ok(())
-        } else {
-            Err(err("no_gift", "your master builders can't do that"))
+        match means {
+            Means::Gift if offer.gift && pay == Pay::default() => Ok(()),
+            Means::Gift => Err(err("no_gift", "your master builders can't do that")),
+            Means::Chained if !offer.chained => {
+                Err(err("no_chain", "nothing in your city makes that free"))
+            }
+            // The free way is the chain's; paying is one of the others.
+            Means::Chained => check_pay(&offer.pays, &[], pay),
+            Means::Paid if offer.chained => check_pay(&[], &offer.others, pay),
+            Means::Paid => check_pay(&offer.pays, &offer.others, pay),
         }
     }
 
@@ -128,7 +129,7 @@ impl Colossi {
         let offer = self
             .raise_offer(seat, &self.market(seat))
             .ok_or_else(|| err("no_stage", "your monument is finished"))?;
-        check_pay(&offer, pay)
+        check_pay(&offer.pays, &offer.others, pay)
     }
 
     pub(crate) fn legal(&self, sk: &SeatKnowledge) -> Vec<Action> {
@@ -137,16 +138,19 @@ impl Colossi {
         }
         let seat = sk.seat;
         let market = self.market(seat);
-        let raise = self.raise_offer(seat, &market).map(|o| o.pays).unwrap_or_default();
+        let raise = self.raise_offer(seat, &market).unwrap_or_default();
+        let raise = [raise.pays, raise.others].concat();
         let mut out = Vec::new();
         for &card in self.zones.cards(Zone::Hand(seat)) {
             if let Some(id) = sk.get(card) {
                 let offer = self.build_offer(seat, &market, id);
-                let build = |pay, gift| Action::Build { card, building: id, pay, gift };
-                out.extend(offer.pays.iter().map(|&p| build(p, false)));
+                let build = |pay, means| Action::Build { card, building: id, pay, means };
+                let first = if offer.chained { Means::Chained } else { Means::Paid };
+                out.extend(offer.pays.iter().map(|&p| build(p, first)));
                 if offer.gift {
-                    out.push(build(Pay::default(), true));
+                    out.push(build(Pay::default(), Means::Gift));
                 }
+                out.extend(offer.others.iter().map(|&p| build(p, Means::Paid)));
             }
             out.extend(raise.iter().map(|&pay| Action::Raise { card, pay }));
             out.push(Action::Sell { card });
@@ -155,10 +159,10 @@ impl Colossi {
     }
 }
 
-fn check_pay(offer: &Offer, pay: Pay) -> RuleResult<()> {
-    if offer.pays.contains(&pay) {
+fn check_pay(pays: &[Pay], others: &[Pay], pay: Pay) -> RuleResult<()> {
+    if pays.contains(&pay) || others.contains(&pay) {
         Ok(())
-    } else if offer.pays.is_empty() {
+    } else if pays.is_empty() && others.is_empty() {
         Err(err("cant_pay", "you can't pay for that"))
     } else {
         Err(err("wrong_pay", "that isn't what it costs")) // C5.4

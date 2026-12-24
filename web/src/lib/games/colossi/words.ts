@@ -34,6 +34,9 @@ const countNoun = (c: Count): string => {
 		chained: 'building built by a chain'
 	}[c.of];
 };
+/** Coins for trade buildings (only trade buildings give them) leave out the card itself. */
+const others = (e: Extract<Effect, { type: 'per' }>) =>
+	!!e.coins && e.count.of === 'family' && e.count.family === 'trade' && e.who !== 'neighbours';
 const WHERE: Record<Who, string> = {
 	you: 'you have',
 	neighbours: 'your two neighbours have',
@@ -67,7 +70,10 @@ export function effectText(e: Effect): string {
 				...(e.coins ? [`${coinsText(e.coins)} now`] : []),
 				...(e.points ? [`${pointsText(e.points)} at the end`] : [])
 			];
-			return `${listed(got)} for each ${countNoun(e.count)} ${WHERE[e.who]}.`;
+			return (
+				`${listed(got)} for each ${countNoun(e.count)} ${WHERE[e.who]}.` +
+				(others(e) ? ' No coin for this one.' : '')
+			);
 		}
 		case 'discount': {
 			const what =
@@ -107,7 +113,11 @@ export function besideMarks(e: Effect): { noun?: string; line?: string } {
 				return { line: 'Any 1 crafted good every turn, for you alone.' };
 			return { noun: `${listed(goodsIn(e.units[0]), 'or')} every turn` };
 		case 'per':
-			return { line: `For each ${countNoun(e.count)} ${WHERE[e.who]}.` };
+			return {
+				line:
+					`For each ${others(e) && !e.points ? 'other ' : ''}${countNoun(e.count)} ${WHERE[e.who]}.` +
+					(others(e) && e.points ? ' No coin for this one.' : '')
+			};
 		case 'discount': {
 			const from = e.side === 'both' ? 'both sides' : `your ${e.side}`;
 			const what =

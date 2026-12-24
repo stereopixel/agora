@@ -31,8 +31,8 @@
 	const total = (w: Way) => w.pay.left + w.pay.right;
 	const paid = (w: Way | null, bank: number, needs = true): string => {
 		if (!w) return '';
-		if (w.gift) return 'Free: your master builders';
-		if (held?.offer?.chained && bank === (b?.coins ?? 0)) return `Free with ${b?.after}`;
+		if (w.means === 'gift') return 'Free: your master builders';
+		if (w.means === 'chained') return `Free with ${b?.after}`;
 		const from = [
 			...(bank ? [`${coinsText(bank)} to the bank`] : []),
 			...(total(w) ? [payText(w.pay, names)] : [])
@@ -40,8 +40,10 @@
 		return from.join(', ') || (needs ? 'From your own goods' : 'Free');
 	};
 	const short = (w: Way) =>
-		w.gift
-			? 'Master builders'
+		w.means !== 'paid'
+			? w.means === 'gift'
+				? 'Master builders'
+				: 'Free'
 			: [
 					w.pay.left ? `${w.pay.left} ${names.left}` : '',
 					w.pay.right ? `${w.pay.right} ${names.right}` : ''
@@ -51,7 +53,9 @@
 </script>
 
 {#snippet ways(deed: Deed)}
-	{@const all = choice.ways(deed)}
+	{@const every = choice.ways(deed)}
+	{@const plain = choice.plain(deed)}
+	{@const all = choice.more ? every : every.slice(0, plain)}
 	{#if all.length > 1}
 		<div class="ways" role="radiogroup" aria-label="How to pay">
 			{#each all as w, i (i)}
@@ -65,6 +69,11 @@
 				</button>
 			{/each}
 		</div>
+	{/if}
+	{#if !choice.more && every.length > plain}
+		<button class="more" onclick={() => (choice.more = true)}>
+			{every[0].means === 'chained' ? 'Pay for it instead' : 'Dearer ways to pay'}
+		</button>
 	{/if}
 {/snippet}
 
@@ -187,6 +196,16 @@
 		border-color: var(--ink);
 		background: var(--ink);
 		color: var(--bg);
+	}
+	.more {
+		min-height: 2.75rem;
+		align-self: flex-start;
+		color: var(--ink-soft);
+		font-size: 0.8125rem;
+		text-decoration: underline;
+	}
+	.beside .more {
+		min-height: 1.5rem;
 	}
 	.beside .ways button {
 		min-height: 1.9rem;

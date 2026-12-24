@@ -47,7 +47,8 @@ totals.
 2. **Goods aren't used up.** Each building or monument that makes goods gives them for every pick, once a
    pick. One that makes "one of" gives one of them a pick.
 3. Goods you don't make can be bought from your neighbours (C5).
-4. **Chains.** A building that names one of an earlier age is free if that one stands in your city.
+4. **Chains.** A building that names one of an earlier age is free if that one stands in your city. You may
+   pay for it instead; it then isn't built by a chain.
 5. You can't have two buildings of the same name.
 6. A building stays for the rest of the game.
 
@@ -58,8 +59,8 @@ totals.
 2. Each good costs **2 coins**, or **1** with a discount for that neighbour and kind of good. The neighbour
    gets the coins.
 3. You may buy from both in one pick. You need all the coins at the time of the pick (C3.6).
-4. **Which payment:** where a good can be bought from either, you choose. What matters is how much goes to
-   each neighbour: a payment is allowed if no other pays one neighbour less and the other no more.
+4. **Which payment:** a good you lack can be bought from either neighbour who makes it, whatever it costs
+   you. You don't buy what your own city can supply in that pick.
 
 ## C6 The monument
 1. A stage is raised by burying any card of your hand under it, face down, and paying the *stage's* cost,
@@ -82,7 +83,8 @@ totals.
 7. **Discounts:** goods of a kind from one or both neighbours cost 1 coin.
 8. **Powers**, on monuments only:
    - *Master builders*: once an age, build one building free.
-   - *Toll*: each pick in which a neighbour buys from you, the bank adds 1 coin for that neighbour.
+   - *Toll*: each pick in which a neighbour buys from you, the bank adds 1 coin for that neighbour;
+     from the pick after the stage is raised.
    - *Heritage*: 3 coins each time you build by a chain.
    - *Truce*: conflicts you lose cost you nothing.
    - *Shrewd*: sell cards for 2 coins more.
@@ -111,10 +113,14 @@ Most points wins; ties go to more coins, then share the place.
 `colossi.win`; `colossi.crowned`: win with every stage raised; `colossi.scholar`: 30 points or more from
 learning; `colossi.conqueror`: win all six conflicts.
 
-## C12 Open points
-The rulebook leaves these to the reader; this is how we play them.
+## C12 Fine points
+What the rulebook says where it is easy to read past.
 
-1. Coins for counting (C8.4) count what stands *after* everyone has built in that pick.
-2. A chained building is always built free: nobody can choose to pay for it.
-3. A payment that gives one neighbour more, and the other no less, than another one isn't offered (C5.4).
-4. A new power works from the pick that brings it: a neighbour's purchase in that pick pays the toll.
+1. Coins for counting (C8.4) count what stands *after* everyone has built in that pick, the neighbours'
+   new buildings too. The building that gives them doesn't count itself, only those that were there. At the
+   end, points for counting count it as well.
+2. A chain is an offer: the building may be paid for instead (C4.4).
+3. A missing good may be bought from either neighbour, even where that is dearer (C5.4). The table lists
+   the ways worth choosing first.
+4. What changes trading works from the next pick: a discount, and a *toll* too. The rulebook has no toll:
+   ours follows what it says of discounts. All other powers matter only later or once.

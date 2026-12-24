@@ -6,7 +6,7 @@ use crate::effect::{CRAFT, Count, Effect, GOODS, GoodSet, Power, Side};
 use crate::flow::{DEFEAT, VICTORY};
 use crate::pay::Pay;
 use crate::score::{best_learning, learning_points};
-use crate::{Action, Colossi, PICKS, Phase, Zone};
+use crate::{Action, Colossi, Means, PICKS, Phase, Zone};
 use agora_core::{CardId, Game, Seat, SeatKnowledge};
 
 /// One coin, early (it buys goods) and in the last age (a third of a point).
@@ -34,11 +34,14 @@ pub fn choose(g: &Colossi, sk: &SeatKnowledge) -> Option<Action> {
     let mut best: Option<(i32, Action)> = None;
     for action in g.legal(sk) {
         let (value, card) = match &action {
-            Action::Build { card, building: id, pay, gift } => {
+            Action::Build { card, building: id, pay, means } => {
                 let fee = building(*id).map_or(0, |b| b.coins);
-                let free = *gift || g.city(seat).chains(*id);
-                // A gift is kept for something dear.
-                let cost = if *gift { 150 } else { me.coins(if free { 0 } else { fee }) };
+                let cost = match means {
+                    Means::Paid => me.coins(fee),
+                    Means::Chained => 0,
+                    // A gift is kept for something dear.
+                    Means::Gift => 150,
+                };
                 (me.worth(*id) - cost - me.price(*pay), card)
             }
             Action::Raise { card, pay } => (stage - me.price(*pay), card),

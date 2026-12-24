@@ -70,7 +70,7 @@ export const build = (building: number, pay = FREE): Action => ({
 	card: slot(building),
 	building,
 	pay,
-	gift: false
+	means: 'paid'
 });
 /** What Ada, then Basil, do with each of their six cards. */
 const OTHERS: [Action, Action][] = [

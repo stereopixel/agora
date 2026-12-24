@@ -51,6 +51,13 @@ export function playText(p: Play, t: Teller): string {
 /** What a pick did to its player's coins. */
 export const netCoins = (p: Play) => p.gained + p.earned - p.fee - p.pay.left - p.pay.right;
 
+/** What most of those coins were for, in a word. */
+export function coinsFor(p: Play): string {
+	if (netCoins(p) < 0) return p.pay.left + p.pay.right > p.fee ? 'goods' : 'price';
+	if (p.earned > p.gained) return 'goods sold';
+	return p.deed.type === 'sold' ? 'card sold' : p.deed.type === 'raised' ? 'stage' : 'building';
+}
+
 /** The events `now` has that `was` had not. */
 export const eventsSince = (was: PublicView | null, now: PublicView): Event[] =>
 	was ? now.events.slice(was.events.length) : [];
@@ -143,7 +150,8 @@ function picks(e: Extract<Event, { type: 'picks' }>, was: PublicView, t: Teller,
 								at: read,
 								seat: p.seat,
 								anchor: statAt(p.seat, 'coins'),
-								text: signed(n)
+								text: signed(n),
+								why: coinsFor(p)
 							}
 						]
 					: [];
@@ -181,7 +189,8 @@ function war(
 							at,
 							seat: s,
 							anchor: [...statAt(s, 'victory'), ...statAt(s, 'strength')],
-							text: signed(c.points[i])
+							text: signed(c.points[i]),
+							why: c.points[i] > 0 ? 'victory' : 'defeat'
 						} as Part
 					]
 				: []

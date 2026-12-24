@@ -6,8 +6,9 @@ use agora_core::{Game, SeatSet};
 use agora_sim::Sim;
 use common::*;
 use game_colossi::effect::{Count, Family, Who};
+use game_colossi::pay::Pay;
 use game_colossi::score::{Column, Source, best_learning, learning_points};
-use game_colossi::{Action, Colossi, Config, Event, Phase, Sides, Zone};
+use game_colossi::{Action, Colossi, Config, Deed, Event, Means, Phase, Sides, Zone};
 
 type Table = Sim<Colossi>;
 
@@ -148,10 +149,79 @@ fn c4_4_chains_are_free() {
     let stair = |g: &Colossi| g.build_offer(0, &g.market(0), id("Water Stair"));
     assert!(stair(&g).chained);
     assert_eq!(stair(&g).pays, [pay(0, 0)]);
+    assert_eq!(stair(&g).others, [], "it can't pay for the granite");
     g.cities[0].built.clear();
     assert!(!stair(&g).chained);
     assert_eq!(stair(&g).pays, []);
     assert_eq!(stair(&g).missing[1], 2, "two granite short, with one of its own");
+}
+
+/// Free with a chain, *or* paid for like any other: the player says which.
+#[test]
+fn c4_4_a_chain_may_be_left_unused() {
+    let mut sim = table(
+        ["tidegate", "bridge", "mountain"],
+        &[&[&["Festival Ground"]], &[&["Orators' Steps"]]],
+    );
+    let ground = build(&sim, 0, "Festival Ground", pay(0, 0));
+    ok(&mut sim, 0, ground);
+    while sim.game().age < 2 {
+        rest_sell(&mut sim);
+    }
+    // The steps take copper, salt and dye; the neighbour to its left starts with dye.
+    let mut g = sim.game().clone();
+    g.cities[1].built = vec![id("Copper Seam")];
+    let offer = g.build_offer(0, &g.market(0), id("Orators' Steps"));
+    assert!(offer.chained);
+    assert_eq!((offer.pays, offer.others), (vec![pay(0, 0)], vec![pay(4, 0)]));
+    let steps = |means, pay| Action::Build {
+        card: held(&sim, 0, "Orators' Steps"),
+        building: id("Orators' Steps"),
+        pay,
+        means,
+    };
+    let tries = [
+        (steps(Means::Chained, pay(0, 0)), None),
+        (steps(Means::Chained, pay(4, 0)), Some("wrong_pay")),
+        (steps(Means::Paid, pay(4, 0)), None),
+        (steps(Means::Paid, pay(0, 0)), Some("wrong_pay")),
+        (steps(Means::Gift, pay(0, 0)), Some("no_gift")),
+    ];
+    let know = sim.public();
+    for (action, refused) in tries {
+        assert_eq!(
+            g.reveals(0, &action, know).err().map(|e| e.code),
+            refused.map(String::from),
+            "{action:?}"
+        );
+    }
+}
+
+#[test]
+fn c4_4_no_chain_without_the_building() {
+    let mut sim = table(PLAIN, &[&[&["Festival Ground"]]]);
+    let Action::Build { card, building, pay, .. } = build(&sim, 0, "Festival Ground", pay(0, 0))
+    else {
+        panic!("a build")
+    };
+    let chained = Action::Build { card, building, pay, means: Means::Chained };
+    assert_eq!(refused(&mut sim, 0, chained), "no_chain");
+}
+
+/// The rulebook lets you buy from either neighbour: a dearer way is allowed, but not first.
+#[test]
+fn c5_4_a_dearer_way_is_allowed() {
+    // Dye from either side; cedar from the left, or cheaper from the right.
+    let mut g = cities([
+        &["Dawn Road"],
+        &["Dye Vats", "Cedar Grove", "Copper Seam", "Salt Pans"],
+        &["Purple Quay", "Cedar Grove", "Copper Seam", "Salt Pans"],
+    ]);
+    g.cities[0].coins = 20;
+    let offer = g.build_offer(0, &g.market(0), id("Bowyers' Row"));
+    assert!(offer.pays.iter().all(|p| !offer.others.contains(p)));
+    let beaten = |p: &Pay| offer.pays.iter().any(|q| q.left <= p.left && q.right <= p.right);
+    assert!(!offer.others.is_empty() && offer.others.iter().all(beaten), "{offer:?}");
 }
 
 #[test]
@@ -265,6 +335,56 @@ fn c12_1_counting_coins_see_what_was_built_in_the_same_pick() {
         sim = Sim::<Colossi>::new(&DAY, 4, seed).expect("setup");
     }
     assert!(seen, "no deal with both");
+}
+
+/// Coins for trade buildings leave out the one that gives them; points at the end don't (C10.6).
+#[test]
+fn c12_1_a_building_is_no_coin_for_itself() {
+    let g = cities([&["Moneylender", "Grand Exchange"], &["Dusk Road"], &[]]);
+    let built = |name| Deed::Built { building: id(name), means: Means::Paid };
+    assert_eq!(g.gains(0, &built("Grand Exchange")), 1, "the moneylender alone");
+    assert_eq!(g.tally(0).column(Column::Trade), 2, "itself too");
+    let mut g = cities([&["Moneylender", "Ferry Landing"], &["Dusk Road"], &[]]);
+    assert_eq!(g.gains(0, &built("Ferry Landing")), 2, "the moneylender and the neighbour's road");
+    g.cities[0].built.push(id("Silk Booths"));
+    g.cities[0].built.push(id("Dye Vats"));
+    assert_eq!(g.gains(0, &built("Silk Booths")), 2 + 1, "other families count whole");
+}
+
+/// What changes trading starts with the next pick, a toll like a discount.
+#[test]
+fn c12_4_a_toll_starts_with_the_next_pick() {
+    use game_colossi::effect::Power;
+    let (mut with, mut same_pick) = (0, 0);
+    for seed in 0..400 {
+        let mut sim = Sim::<Colossi>::new(&Config::default(), 3, seed).expect("setup");
+        let mut bots = houses(3);
+        let mut before = sim.game().clone();
+        while sim.step(&mut bots).expect("step") {
+            let g = sim.game();
+            if g.pick == before.pick && g.age == before.age {
+                continue;
+            }
+            for e in &g.events[before.events.len()..] {
+                let Event::Picks { plays, .. } = e else { continue };
+                for seat in 0..3 {
+                    let bought = [
+                        plays[usize::from(g.left(seat))].pay.right,
+                        plays[usize::from(g.right(seat))].pay.left,
+                    ];
+                    let buyers = bought.iter().filter(|&&n| n > 0).count() as u8;
+                    let toll = before.city(seat).has_power(Power::Toll);
+                    let due = bought[0] + bought[1] + if toll { buyers } else { 0 };
+                    assert_eq!(plays[usize::from(seat)].earned, due);
+                    with += u32::from(toll && buyers > 0);
+                    let now = g.city(seat).has_power(Power::Toll);
+                    same_pick += u32::from(now && !toll && buyers > 0);
+                }
+            }
+            before = g.clone();
+        }
+    }
+    assert!(with > 20 && same_pick > 0, "{with} tolls, {same_pick} in the pick that brought it");
 }
 
 #[test]
