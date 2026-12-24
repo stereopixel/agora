@@ -197,6 +197,8 @@
 		{ id: 'hg-ending', group: 'Hedgerow', name: 'The end, counted' },
 		{ id: 'hg-finished', group: 'Hedgerow', name: 'Results' },
 		{ id: 'hg-aloneFinished', group: 'Hedgerow', name: 'Results, alone' },
+		{ id: 'hg-aloneLost', group: 'Hedgerow', name: 'Results, alone: the Twitcher wins' },
+		{ id: 'hg-alone-ending', group: 'Hedgerow', name: 'The end, counted: the Twitcher wins' },
 		{ id: 'kit-table', group: 'Kit', name: 'Table kit: panels, turn bar, flip card, sprites' },
 		{ id: 'bw-pick', group: 'Briarwood', name: 'Picking a faction' },
 		{ id: 'bw-keep', group: 'Briarwood', name: 'Advanced setup: put two back (frost board)' },
@@ -834,12 +836,16 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('hg-')}
-			{@const told = { 'hg-ending': 'finished', 'hg-survey-ending': 'late' }[screen.id]}
+			{@const told = {
+				'hg-ending': 'finished',
+				'hg-alone-ending': 'aloneLost',
+				'hg-survey-ending': 'late'
+			}[screen.id]}
 			{#await hedgerowRoom((told ?? screen.id.slice(3)) as HedgerowState) then done}
 				{@const rs =
 					told === 'late' && counted
 						? afterSurvey(done)
-						: told === 'finished' && !counted
+						: told && told !== 'late' && !counted
 							? beforeScoring(done)
 							: done}
 				<HedgerowTable

@@ -320,7 +320,8 @@ export const WALKS: Record<string, Walks> = {
 			five: [['h0']],
 			alone: [],
 			finished: [],
-			aloneFinished: []
+			aloneFinished: [],
+			aloneLost: []
 		}
 	}
 };

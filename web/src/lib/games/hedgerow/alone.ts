@@ -1,7 +1,7 @@
 /** A game played alone, for the results: the Twitcher has no seat, so what they did is added here. Pure. */
 import type { PublicView } from '#lib/engine/hedgerow.js';
 import type { BreakdownRow, Standing } from '#lib/screens/Results.svelte';
-import { twitcherScores } from './closing.js';
+import { twitcherScores } from './scores.js';
 import { TWITCHER } from './mat.js';
 
 /** Food the Twitcher has left, for a tie (H11.9). */

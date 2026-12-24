@@ -1,4 +1,4 @@
-/** Which birds a study counts (`Ask` in cards.rs), so the final count can light them. Pure. */
+/** Which birds a study or a survey counts (`Ask` in cards.rs), so the count can light them. Pure. */
 import { HABITATS, type Perch } from '#lib/engine/hedgerow.js';
 import { bird, foodAt, rowOf, spotKey, total, type Ask, type Bird } from './data.js';
 
@@ -6,6 +6,20 @@ import { bird, foodAt, rowOf, spotKey, total, type Ask, type Bird } from './data
 export interface Earner {
 	key: string;
 	adds: number;
+}
+
+/** What a bird shows as it is counted: the points it gives, or how many that makes. */
+export interface Mark {
+	key: string;
+	text: string;
+}
+
+export function marksOf(by: readonly Earner[], tally: boolean): Mark[] {
+	let n = 0;
+	return by.map(({ key, adds }) => {
+		n += adds;
+		return { key, text: !adds ? '' : tally ? `${n}` : `+${adds}` };
+	});
 }
 
 interface Placed {

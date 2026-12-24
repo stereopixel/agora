@@ -8,8 +8,10 @@ import { sfx } from '#lib/audio/browser.svelte.js';
 import type { Director } from '#lib/design/motion/director.svelte.js';
 import type { Action, PrivateView, PublicView } from '#lib/engine/hedgerow.js';
 import { watchChange } from '../changes.svelte.js';
+import type { Counting } from './Counted.svelte';
 import type { GameTable } from '../table.svelte.js';
 import { endCue, storyFor, type Scene } from './story.js';
+import { SURVEYED } from './surveying.js';
 
 export interface Shown {
 	pub: PublicView | null;
@@ -64,11 +66,22 @@ export function useTold({ watch, director, live, me, who, root }: ToldOptions) {
 		},
 		/** The birds lit (`spotKey`). */
 		get lit(): string[] {
-			if (scene?.kind === 'score') return scene.lit;
+			if (scene?.kind === 'score' || scene?.kind === 'survey') return scene.lit.map((m) => m.key);
 			return scene?.kind === 'reserve' && scene.lit ? [scene.lit] : [];
 		},
+		/** What each bird shows while it is counted, and in whose colour. */
+		get marks(): Counting | null {
+			if (scene?.kind !== 'survey' && !(scene?.kind === 'score' && scene.onBirds)) return null;
+			return {
+				of: new Map(scene.lit.map((m) => [m.key, m.text])),
+				tally: scene.kind === 'survey' || scene.tally,
+				seat: scene.seat
+			};
+		},
 		get totals(): readonly number[] | null {
-			return scene?.kind === 'score' ? scene.totals : null;
+			if (scene?.kind === 'score' || scene?.kind === 'survey') return scene.totals;
+			// a survey still to be told: not in anyone's points yet
+			return (director.held.get(SURVEYED) as number[] | undefined) ?? null;
 		},
 		get log() {
 			return log;

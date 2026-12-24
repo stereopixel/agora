@@ -374,6 +374,8 @@ fn design_views() {
         };
     run(4, 7, false, &|g| g.outcome.is_some().then_some("finished"));
     run(1, 7, false, &|g| g.outcome.is_some().then_some("aloneFinished"));
+    let lost = |g: &Hedgerow| g.outcome.as_ref().is_some_and(|o| o.0[0].rank == 2);
+    run(1, 9, true, &|g| lost(g).then_some("aloneLost"));
     let mine = |g: &Hedgerow| g.active_seats().contains(0) && g.ask.is_none();
     run(5, 3, false, &|g| (mine(g) && g.round == 3).then_some("five"));
     run(1, 3, false, &|g| (mine(g) && g.round == 2).then_some("alone"));

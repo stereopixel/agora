@@ -9,6 +9,7 @@
 	import ActMark from '#lib/design/ActMark.svelte';
 	import { cssUrl, useArt } from '#lib/skins/art.js';
 	import BirdCard from './BirdCard.svelte';
+	import Counted, { type Counting } from './Counted.svelte';
 	import { bird, oneMore, RULES, spotKey, yieldOf } from './data.js';
 	import type { Marks } from './marks.js';
 	import { paint } from './paint.js';
@@ -29,8 +30,8 @@
 		eggs?: ReadonlyMap<string, number>;
 		/** Lit by the story: a bird whose power works, or those a score counts. */
 		lit?: readonly string[];
-		/** A score is being counted: the birds not lit step back. */
-		counting?: boolean;
+		/** A score is being counted: what each lit bird adds; the others step back. */
+		counting?: Counting | null;
 		/** Not landed yet (the story). */
 		hide?: string | null;
 		onuse?: (h: Habitat) => void;
@@ -48,7 +49,7 @@
 		picked = null,
 		eggs,
 		lit = [],
-		counting = false,
+		counting = null,
 		hide = null,
 		onuse,
 		onspace,
@@ -124,7 +125,7 @@
 							tiny={!wide}
 							lit={marks?.spots.has(key)}
 							on={lit.includes(key)}
-							dim={counting && !lit.includes(key)}
+							dim={!!counting && !lit.includes(key)}
 							onclick={tap
 								? () => onspot?.({ habitat: h, col })
 								: !wide
@@ -132,6 +133,7 @@
 									: undefined}
 							label={tap ? `${bird(p.bird).name}, ${p.eggs} eggs` : undefined}
 						/>
+						{#if counting}<Counted {counting} at={key} tiny={!wide} />{/if}
 					{:else}
 						{@const next = col === row.length}
 						{@const open = next && !!marks?.spaces.has(h)}
