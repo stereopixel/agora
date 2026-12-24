@@ -49,4 +49,19 @@ describe('placeCoach', () => {
 		expect(p.cost).toBeLessThan(2);
 		expect(p.y).toBeGreaterThan(420);
 	});
+
+	test('among many places to act, never over the one it points at', () => {
+		const phone = { w: 390, h: 844 };
+		const cards = [6, 134, 262].flatMap((x) => [120, 308].map((y) => hard(x, y, 122, 182)));
+		const coach = { w: 296, h: 176 };
+		for (const target of cards) {
+			const p = placeCoach(target, coach, [...cards, hard(8, 500, 374, 240)], phone, 100);
+			const apart =
+				p.x >= target.x + target.w ||
+				p.x + coach.w <= target.x ||
+				p.y >= target.y + target.h ||
+				p.y + coach.h <= target.y;
+			expect(apart).toBe(true);
+		}
+	});
 });

@@ -5,7 +5,8 @@
  * Pure: the overlay measures the target, the card and the things to keep clear each frame and
  * asks this where the card sits. `keep` rects weigh by how much they matter: the target and the
  * places you can act or that are lit (`hard`) cost far more to cover than a region such as your
- * side of the table (`soft`), which the card may overlap when nothing better fits.
+ * side of the table (`soft`), which the card may overlap when nothing better fits. The target itself
+ * costs most of all.
  */
 
 export interface Rect {
@@ -39,6 +40,8 @@ export const MARGIN = 8;
 
 export const HARD = 3;
 export const SOFT = 0.04;
+/** What the step points at: covered only when every other place covers it too. */
+const TARGET = 1000;
 
 function overlap(a: Rect, b: Rect): number {
 	const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
@@ -71,6 +74,7 @@ export function placeCoach(
 	const maxX = view.w - card.w - MARGIN;
 	const maxY = view.h - bottom - card.h - MARGIN;
 	const candidates: Placement[] = [];
+	const clear: readonly Keep[] = target ? [...keep, { ...target, weight: TARGET }] : keep;
 	if (target) {
 		const cy = target.y + target.h / 2;
 		const cx = target.x + target.w / 2;
@@ -92,7 +96,7 @@ export function placeCoach(
 			const along = horizontal ? cy - y : cx - x;
 			const len = horizontal ? card.h : card.w;
 			const pointer = along >= 12 && along <= len - 12 ? along : null;
-			candidates.push({ x, y, side, pointer, cost: coverCost({ x, y, ...card }, keep) });
+			candidates.push({ x, y, side, pointer, cost: coverCost({ x, y, ...card }, clear) });
 		}
 	}
 	// the fallback: the bottom (or top) corner of the view away from the target
@@ -114,7 +118,7 @@ export function placeCoach(
 			y,
 			side: 'edge',
 			pointer: null,
-			cost: coverCost({ x, y, ...card }, keep) + card.w * card.h * SOFT * 1.5
+			cost: coverCost({ x, y, ...card }, clear) + card.w * card.h * SOFT * 1.5
 		});
 	}
 	let best = candidates[0];
