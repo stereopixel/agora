@@ -245,6 +245,9 @@
 		return wait(others ? `Waiting for ${others}` : 'Waiting');
 	});
 	const hint = $derived.by(() => {
+		// how a score came about is said once it is counted
+		if (scene?.kind === 'score' && !scene.counted) return scene.how;
+		if (scene?.kind === 'survey' && !scene.counted) return 'What everyone has of it';
 		if (telling && director.step) return director.step.sub ?? '';
 		if (director.step?.sub) return director.step.sub;
 		if (director.note) return director.note;
@@ -416,7 +419,7 @@
 			{#if pub}
 				<div class="six" class:wide style:padding-bottom="{room.bottom}px">
 					{#if scene?.kind === 'score'}
-						<ScoreTold {scene} who={whoAt(scene.seat)} {wide} />
+						<ScoreTold {scene} {pub} who={whoAt(scene.seat)} {wide} />
 					{:else if scene?.kind === 'survey'}
 						<SurveyTold {scene} {pub} name={whoAt} {wide} />
 					{:else}<Common
@@ -432,7 +435,12 @@
 							surveys={wide ? allSurveys : undefined}
 						/>{/if}
 					{#if seen === TWITCHER && pub.twitcher}
-						<TwitcherBoard {pub} />
+						<TwitcherBoard
+							{pub}
+							{wide}
+							scene={scene?.kind === 'score' ? scene : null}
+							counting={told.marks}
+						/>
 					{:else}
 						<Reserve
 							player={pub.players[seen]}
@@ -443,7 +451,7 @@
 							picked={moves.habitat}
 							eggs={seen === me ? eggs : undefined}
 							lit={told.lit}
-							counting={scene?.kind === 'score'}
+							counting={told.marks}
 							hide={scene?.kind === 'reserve' ? scene.hide : null}
 							onuse={(habitat) => moves.send({ type: 'use', habitat })}
 							onspace={moves.tapSpace}

@@ -8,6 +8,7 @@ import { CLIMB, countUp, outcomeCue, voiceOf, type Cue } from '#lib/audio/cue.js
 import type { Part, Step, Story } from '#lib/design/motion/story.js';
 import type { Event, Food, Habitat, PublicView, Spot } from '#lib/engine/hedgerow.js';
 import { closing, type ScoreScene } from './closing.js';
+import { survey, type SurveyScene } from './surveying.js';
 import { grouped, pending, type Told } from './grouped.js';
 import { bird, RULES, spotKey } from './data.js';
 import { TWITCHER } from './mat.js';
@@ -32,7 +33,7 @@ export type Scene =
 			hide: string | null;
 	  }
 	| { kind: 'roll' }
-	| { kind: 'survey'; round: number; counts: number[]; points: number[]; counted: boolean }
+	| SurveyScene
 	| ScoreScene;
 
 const FLIGHT = 800;
@@ -190,7 +191,8 @@ function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<S
 						at: lands,
 						seat: e.seat,
 						anchor: [`${matAt(e.seat)} .score`, matAt(e.seat)],
-						text: `+${points}`
+						text: `+${points}`,
+						why: 'bird'
 					}
 				],
 				lands + 1100,
@@ -367,29 +369,8 @@ function tell({ e, seats, by, first }: Told, now: PublicView, t: Teller): Omit<S
 				950,
 				{ sub: '', focus: [FEEDER] }
 			);
-		case 'surveyed': {
-			const scene = (at: number, ms: number, counted: boolean): Part => ({
-				kind: 'board',
-				at,
-				ms: ms + 60,
-				data: { ...e, kind: 'survey', counted } satisfies Scene
-			});
-			return step(
-				`Round ${e.round + 1}: the survey`,
-				[
-					scene(0, 1600, false),
-					scene(1600, 2200, true),
-					{
-						kind: 'cue',
-						at: 1600,
-						cues: countUp(Math.max(...e.points), { tick: 'hedgerow.count', per: 1 }).map(
-							(c) => c.cue
-						)
-					}
-				],
-				3800
-			);
-		}
+		case 'surveyed':
+			return survey(e, now, t);
 		case 'round':
 			return e.round
 				? step(`Round ${e.round + 1}`, [cue('hedgerow.round')], 1600, {

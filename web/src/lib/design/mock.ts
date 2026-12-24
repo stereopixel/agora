@@ -1097,7 +1097,8 @@ export type HedgerowState =
 	| 'five'
 	| 'alone'
 	| 'finished'
-	| 'aloneFinished';
+	| 'aloneFinished'
+	| 'aloneLost';
 
 /** Seat 0 at moments of real games (`hedgerow-views.json`, made by the engine:
  * `DUMP_VIEWS=1 cargo test -p game_hedgerow --test sim design_views`). */
@@ -1110,7 +1111,7 @@ export async function hedgerowRoom(state: HedgerowState): Promise<RoomState> {
 	const v = views[state];
 	const seats = (v.public as { players: unknown[] }).players.length;
 	const extra = { ...rs.players[1], seat: 4, name: 'Dora' };
-	const done = state === 'finished' || state === 'aloneFinished';
+	const done = state === 'finished' || (state.startsWith('alone') && state !== 'alone');
 	return {
 		...rs,
 		room: { ...rs.room!, game: 'hedgerow', seats, config: {} },

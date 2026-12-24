@@ -3,10 +3,19 @@
 	import type { PublicView } from '#lib/engine/hedgerow.js';
 	import { useArt } from '#lib/skins/art.js';
 	import BirdCard from './BirdCard.svelte';
-	import { twitcherScores } from './closing.js';
+	import type { ScoreScene } from './closing.js';
+	import Counted, { type Counting } from './Counted.svelte';
+	import { twitcherScores } from './scores.js';
 	import { paint } from './paint.js';
 
-	let { pub }: { pub: PublicView } = $props();
+	interface Props {
+		pub: PublicView;
+		wide: boolean;
+		/** The final count: what is being counted now, and the points on each bird. */
+		scene?: ScoreScene | null;
+		counting?: Counting | null;
+	}
+	let { pub, wide, scene = null, counting = null }: Props = $props();
 	const art = useArt('hedgerow');
 	const t = $derived(pub.twitcher!);
 	const lines = $derived(twitcherScores(pub));
@@ -15,11 +24,30 @@
 <div class="twitcher">
 	<img src={paint.twitcher(art())} alt="" />
 	<dl class="num">
-		{#each lines as l (l.name)}<dt>{l.name} <small>{l.how}</small></dt>
-			<dd>{l.points}</dd>{/each}
+		{#each lines as l (l.name)}
+			{@const told = !scene || scene.list.some((x) => x.label === l.name)}
+			<div class:now={scene?.name === l.name}>
+				<dt>
+					{l.name}
+					{#if wide}<small>{l.how}</small>{/if}
+				</dt>
+				<dd class:wait={!told}>{l.points}</dd>
+			</div>
+		{/each}
 	</dl>
 	<div class="birds">
-		{#each t.spotted as b (b)}<div><BirdCard id={b} whole /></div>{:else}
+		{#each t.spotted as b, i (b)}
+			{@const key = `spotted:${i}`}
+			<div class="spotted">
+				<BirdCard
+					id={b}
+					tiny={!wide}
+					on={counting?.of.has(key)}
+					dim={!!counting && !counting.of.has(key)}
+				/>
+				{#if counting}<Counted {counting} at={key} tiny={!wide} />{/if}
+			</div>
+		{:else}
 			<p>The Twitcher hasn’t spotted a bird yet.</p>
 		{/each}
 	</div>
@@ -31,8 +59,7 @@
 		min-height: 0;
 		grid-column: 1 / -1;
 		grid-row: span 3;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-content: center;
+		grid-template: minmax(0, 1fr) minmax(0, 1.2fr) / auto minmax(0, 1fr);
 		align-items: center;
 		gap: 0.6rem 1.2rem;
 		border: 2px solid var(--hg-ink);
@@ -43,14 +70,34 @@
 	}
 	img {
 		width: clamp(5rem, 14vw, 11rem);
+		height: 100%;
+		min-height: 0;
 		object-fit: contain;
 	}
 	dl {
 		display: grid;
 		max-width: 24rem;
-		grid-template-columns: 1fr auto;
-		gap: 0.15rem 1rem;
 		font-size: 1rem;
+	}
+	dl > div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		border-radius: 0.35rem;
+		padding: 0.08rem 0.5rem;
+	}
+	.now {
+		background: var(--hg-now);
+	}
+	.wait {
+		visibility: hidden;
+	}
+	/* a card's shape at the height there is; narrower when there are many */
+	.spotted {
+		height: 100%;
+		min-width: 0;
+		aspect-ratio: 5 / 7;
+		position: relative;
 	}
 	small {
 		font-size: 0.8125rem;
@@ -60,9 +107,10 @@
 		text-align: right;
 	}
 	.birds {
-		display: grid;
+		display: flex;
+		height: 100%;
+		min-height: 0;
 		grid-column: 1 / -1;
-		grid-template-columns: repeat(auto-fit, minmax(6.5rem, 9.5rem));
 		gap: 0.5rem;
 	}
 </style>

@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import views from '#lib/design/hedgerow-views.json';
 import type { PublicView } from '#lib/engine/hedgerow.js';
-import type { ScoreScene } from './closing.js';
+import { closing, folded, type ScoreScene } from './closing.js';
 import { RULES } from './data.js';
 import { earned } from './earned.js';
+import { survey, type SurveyScene } from './surveying.js';
 import { eventsSince, storyFor, type Scene } from './story.js';
 
 const all = views as unknown as Record<string, { public: PublicView }>;
 const t = { me: 0, who: (s: number) => (s ? `P${s}` : 'You'), root: '/art/hedgerow/storybook' };
-const ends = ['finished', 'aloneFinished'] as const;
+const ends = ['finished', 'aloneFinished', 'aloneLost'] as const;
 
 /** A story of just these events, at a table still playing. */
 const base = { ...all.five.public, finals: [], events: [], eventCount: 0 };
@@ -135,11 +136,14 @@ describe('the final count', () => {
 				});
 	});
 
+	const counted = (end: (typeof ends)[number]) => {
+		const now = all[end].public;
+		return { now, steps: storyFor({ ...now, finals: [] }, now, t)!.steps };
+	};
+
 	for (const end of ends)
 		test(`${end}: the lowest first, and all points add up`, () => {
-			const now = all[end].public;
-			const was = { ...now, finals: [], eventCount: now.eventCount };
-			const { steps } = storyFor(was, now, t)!;
+			const { now, steps } = counted(end);
 			const last = steps.map((s) => scenes(s).at(-1) as ScoreScene);
 			const real = now.finals.map((f) => f.total);
 			if (now.twitcher) real.push(now.twitcher.points);
@@ -147,5 +151,76 @@ describe('the final count', () => {
 			const order = [...new Set(last.map((s) => s.seat))];
 			expect(order.map((s) => real[s])).toEqual(real.toSorted((a, b) => a - b));
 			for (const s of last) expect(s.counted).toBe(true);
+			for (const seat of order) {
+				const { list } = last.findLast((s) => s.seat === seat)!;
+				for (const l of [list, folded(list)])
+					expect(l.reduce((n, x) => n + x.points, 0)).toBe(real[seat]);
+				expect(folded(list).length).toBeLessThanOrEqual(4);
+			}
 		});
+
+	for (const end of ends)
+		test(`${end}: what the birds show is what lands, and is tagged with what for`, () => {
+			for (const step of counted(end).steps) {
+				const s = scenes(step).at(-1) as ScoreScene;
+				expect(s.points).toBeGreaterThan(0);
+				if (s.onBirds && !s.tally)
+					expect(s.lit.reduce((n, m) => n + Number(m.text), 0)).toBe(s.points);
+				const tags = step.parts.filter((p) => p.kind === 'tag');
+				expect(tags).toHaveLength(1);
+				expect(tags[0]).toMatchObject({ seat: s.seat, text: `+${s.points}` });
+				expect(tags[0].why!.length).toBeGreaterThan(2);
+				expect(step.sub!.length).toBeLessThanOrEqual(34);
+			}
+		});
+
+	test('four players take about half a minute, alone about a quarter', () => {
+		const secs = (end: (typeof ends)[number]) =>
+			counted(end).steps.reduce((n, s) => n + s.ms, 0) / 1000;
+		expect(secs('finished')).toBeLessThan(35);
+		expect(secs('aloneFinished')).toBeLessThan(19);
+	});
+
+	test('level on points, the one who wins on food left is told last', () => {
+		const { finished } = all;
+		const now = structuredClone(finished.public);
+		now.finals = now.finals.map((f) => ({ ...f, total: 80 }));
+		now.outcome = [2, 0, 3, 1].map((seat, i) => ({ seat, score: 80, rank: i + 1 }));
+		const seats = closing(now, t).map((s) => s.seat);
+		expect([...new Set(seats)]).toEqual([1, 3, 0, 2]);
+	});
+});
+
+describe('the survey of a round', () => {
+	const now = all.five.public;
+	const round = now.surveys.findIndex((s) => !s.points);
+	const { counts } = now.surveys[round];
+	const event = { type: 'surveyed' as const, round, counts, points: [4, 1, 0, 0, 2] };
+
+	test('the birds lit on your reserve come to your count', () => {
+		for (const { public: pub } of Object.values(all))
+			for (const [me, { rows }] of pub.players.entries())
+				for (const s of pub.surveys.filter((x) => !x.points)) {
+					const by = earned(RULES.surveys[s.survey], rows);
+					expect(by.reduce((n, e) => n + e.adds, 0)).toBe(s.counts[me]);
+				}
+	});
+
+	test('lit one by one, then everyone’s points land at once, tagged', () => {
+		const step = survey(event, now, t);
+		const seen = scenes(step) as SurveyScene[];
+		expect(seen.map((s) => s.lit.length)).toEqual([
+			...seen.map((_, i) => i).slice(0, -1),
+			seen.length - 2
+		]);
+		expect(Number(seen.at(-1)!.lit.at(-1)?.text ?? 0)).toBe(counts[0]);
+		const real = now.players.map((p) => p.points);
+		expect(seen.at(-1)).toMatchObject({ counted: true, totals: real });
+		expect(seen[0].totals).toEqual(real.map((n, s) => n - event.points[s]));
+		expect(step.hold).toEqual({ surveyed: seen[0].totals });
+		const tags = step.parts.filter((p) => p.kind === 'tag');
+		expect(tags.map((p) => p.text)).toEqual(['+4', '+1', '+2']);
+		expect(new Set(tags.map((p) => p.at)).size).toBe(1);
+		expect(tags.every((p) => p.why === 'survey')).toBe(true);
+	});
 });
