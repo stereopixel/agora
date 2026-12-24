@@ -1,6 +1,6 @@
 //! Whole games through the multi-peer simulator, 2 to 4 seats: invariants every step.
 
-use agora_core::{Game, SeatKnowledge};
+use agora_core::{CardId, Game, SeatKnowledge};
 use agora_sim::{Bot, RandomBot, Sim};
 use game_taproom::cards::{self, Kind};
 use game_taproom::{Action, Config, Phase, Taproom, Zone};
@@ -38,6 +38,41 @@ fn check(sim: &Sim<Taproom>) {
         assert!(g.outcome().is_some());
         for s in 0..g.seats {
             assert_eq!(g.worth(s).total(), g.scores[s as usize], "T11.2: seat {s}");
+        }
+    }
+}
+
+#[test]
+fn a_finished_game_lists_every_card_by_seat() {
+    // T11.2: nothing before the end; then each seat's cards, which add up to its points by kind.
+    for (seats, seed) in [(2, 1), (3, 2), (4, 3)] {
+        let mut bots: Vec<Box<dyn Bot<Taproom>>> =
+            (0..seats).map(|_| Box::new(Engine) as _).collect();
+        let mut sim = Sim::<Taproom>::new(&Config::default(), seats, seed).expect("setup");
+        loop {
+            let more = sim.step(&mut bots).expect("step");
+            let p = sim.peer(0);
+            let view = p.game.public_view(&p.public);
+            assert_eq!(view.tally.is_some(), view.phase == "over", "only once it is over");
+            if !more {
+                break;
+            }
+        }
+        for seat in 0..seats {
+            let p = sim.peer(seat);
+            let view = p.game.public_view(&p.public);
+            let tally = view.tally.expect("the game is over");
+            assert_eq!(tally.cards.len(), seats as usize);
+            for (own, cards) in view.players.iter().zip(&tally.cards) {
+                assert_eq!(cards.len(), own.deck + own.discard);
+                assert!(cards.is_sorted());
+                let sum = |of: fn(CardId) -> bool| -> u16 {
+                    cards.iter().filter(|&&f| of(f)).map(|&f| u16::from(cards::vp(f))).sum()
+                };
+                assert_eq!(sum(|f| f == cards::NOBLE), own.worth.nobles);
+                assert_eq!(sum(|f| cards::guest_def(f).is_some()), own.worth.guests);
+                assert_eq!(sum(|f| Kind::of_face(f).is_some()), own.worth.staff);
+            }
         }
     }
 }

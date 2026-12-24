@@ -1,9 +1,9 @@
 //! How the game is going, for the table to show (T11.2): each seat's points so far and, once it is
 //! over, evening by evening. Counted as cards and money change hands, all of it public, so no deck
-//! is ever looked into. Nothing in the rules reads it, and it stays out of the state's hash.
+//! is ever looked into before the count shows them all. Nothing in the rules reads it, and it stays out of the state's hash.
 
 use crate::cards::Kind;
-use agora_core::Seat;
+use agora_core::{CardId, Seat};
 use serde::{Deserialize, Serialize};
 
 /// A seat's points so far, by the kind of card they are on.
@@ -38,6 +38,9 @@ pub struct Evening {
 pub struct Tally {
     pub worth: Vec<Worth>,
     pub evenings: Vec<Evening>,
+    /// The faces of every card each seat ended with, in order: empty until the count (T11.1), which
+    /// fills it from the cards shown to everyone.
+    pub cards: Vec<Vec<CardId>>,
     /// Thalers and Beer earned this evening.
     #[serde(skip)]
     pub(crate) earned: Vec<(u16, u16)>,
@@ -51,6 +54,7 @@ impl Tally {
         Self {
             worth: vec![Worth { nobles: 0, guests: 0, staff }; seats as usize],
             evenings: Vec::new(),
+            cards: Vec::new(),
             earned: vec![(0, 0); seats as usize],
         }
     }

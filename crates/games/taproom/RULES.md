@@ -61,7 +61,7 @@ Take the shown Tavern card; 2/3/4 Thalers; Monastery +1/+2; Service Denied (remo
 
 ## T11 Scoring
 1. After turn 8, add VP on every card in your deck and discard pile. Most VP wins; ties go to the most stored Thalers + Beer, then are shared.
-2. Display only: every card a seat gains or loses is public, so the table shows each seat's points so far, and once the game is over each evening's points and what it earned. Nothing in the rules reads this.
+2. Display only: every card a seat gains or loses is public, so the table shows each seat's points so far, and once the game is over each evening's points and what it earned, and every card each seat ended with (all shown for the count). Nothing in the rules reads this.
 
 ## Data (UNVERIFIED items flagged)
 - Tavern cards VP: Barback 0, Dishwasher 1, Server 1, Table 2, Brewer 2.

@@ -350,8 +350,10 @@ impl Taproom {
 
     /// T11: victory points on every card in each deck and discard pile.
     pub(crate) fn score(&mut self, pk: &PublicKnowledge) -> RuleResult<()> {
+        let mut held = Vec::with_capacity(self.seats as usize);
         for s in 0..self.seats {
             let mut total = 0u16;
+            let mut faces = Vec::new();
             for &c in
                 self.zones.cards(Zone::Deck(s)).iter().chain(self.zones.cards(Zone::Discard(s)))
             {
@@ -359,9 +361,13 @@ impl Taproom {
                     .get(c)
                     .ok_or_else(|| err("not_face_up", "a card wasn't shown for the count"))?;
                 total += u16::from(cards::vp(face));
+                faces.push(face);
             }
             self.scores[s as usize] = total;
+            faces.sort_unstable();
+            held.push(faces);
         }
+        self.tally.cards = held;
         self.outcome = Some(Standings::ranked_by((0..self.seats).map(|s| {
             let p = self.player(s);
             let vp = self.scores[s as usize];
