@@ -60,7 +60,7 @@ export function placeTag(
 	const first: [number, number][] = last ? [[figure.x + last.dx, figure.y + last.dy]] : [];
 	let best: Box | null = null;
 	let least = Infinity;
-	for (const [i, [x, y]] of [...first, ...spots].entries()) {
+	for (const [x, y] of [...first, ...spots]) {
 		const at = {
 			x: Math.max(2, Math.min(screen.w - tag.w - 2, x)),
 			y: Math.max(2, Math.min(screen.h - tag.h - 2, y)),
