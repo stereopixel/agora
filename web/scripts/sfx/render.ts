@@ -19,6 +19,7 @@ import { COLOSSI_SOUNDS } from '../../src/lib/games/colossi/sound-ids.js';
 import { DRIFTWAKE_SOUNDS } from '../../src/lib/games/driftwake/sound-ids.js';
 import type { Manifest } from '../../src/lib/audio/manifest.js';
 import { EMBERHOLM_SOUNDS } from '../../src/lib/games/emberholm/sound-ids.js';
+import { HEDGEROW_SOUNDS } from '../../src/lib/games/hedgerow/sound-ids.js';
 import { MAINLINE_SOUNDS } from '../../src/lib/games/mainline/sound-ids.js';
 import { MARCHWALL_SOUNDS } from '../../src/lib/games/marchwall/sound-ids.js';
 import { QUAYSIDE_SOUNDS } from '../../src/lib/games/quayside/sound-ids.js';
@@ -28,6 +29,7 @@ import { BRIARWOOD } from './recorded/briarwood.js';
 import { COLOSSI } from './recorded/colossi.js';
 import { DRIFTWAKE } from './recorded/driftwake.js';
 import { EMBERHOLM } from './recorded/emberholm.js';
+import { HEDGEROW } from './recorded/hedgerow.js';
 import { MAINLINE } from './recorded/mainline.js';
 import { MARCHWALL } from './recorded/marchwall.js';
 import { QUAYSIDE } from './recorded/quayside.js';
@@ -48,7 +50,8 @@ const RECORDED: Record<string, Record<string, Recipe>> = {
 	quayside: QUAYSIDE,
 	taproom: TAPROOM,
 	mainline: MAINLINE,
-	colossi: COLOSSI
+	colossi: COLOSSI,
+	hedgerow: HEDGEROW
 };
 /** The ids each pack must have, in file order (the TS lists the player and tests share). */
 const IDS: Record<string, readonly string[]> = {
@@ -60,7 +63,8 @@ const IDS: Record<string, readonly string[]> = {
 	driftwake: DRIFTWAKE_SOUNDS,
 	taproom: TAPROOM_SOUNDS,
 	mainline: MAINLINE_SOUNDS,
-	colossi: COLOSSI_SOUNDS
+	colossi: COLOSSI_SOUNDS,
+	hedgerow: HEDGEROW_SOUNDS
 };
 
 /** A 16-bit mono WAV. */

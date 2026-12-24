@@ -1,0 +1,187 @@
+# What to paint for each bird: name|field marks and what it is doing. Grouped as the sheets are
+# (`hedgerow.py`): a "## place" line starts a sheet of twelve and says where its birds are.
+## the pilot: a blackthorn hedge in spring
+Wren|tiny round brown bird, finely barred, pale eyebrow, short tail cocked straight up, singing on a mossy stump
+Kingfisher|brilliant electric-blue back, orange breast and cheek, long black dagger bill, perched on a branch over a stream
+## calm lake water with reeds and willows behind
+Mute Swan|huge all-white swan, S-curved neck, orange bill with a black knob, swimming
+Whooper Swan|all-white swan, straight upright neck, long wedge bill, yellow with a black tip and no knob, swimming
+Shelduck|white body, bottle-green head, broad chestnut band round the breast, red bill, standing on mud
+Mallard|drake, glossy green head, thin white collar, purple-brown breast, grey body, yellow bill, swimming
+Teal|tiny drake, chestnut head with a broad green eye patch, speckled breast, cream patch by the tail, swimming
+Wigeon|drake, chestnut head with a creamy-yellow forehead, pink breast, grey body, small blue-grey bill
+Shoveler|drake, dark green head, white breast, chestnut flanks, very big spoon-shaped black bill
+Pochard|drake, plain rusty-red head, black breast, pale grey body, dark bill with a pale band
+Tufted Duck|drake, black with bright white flanks, drooping crest on the back of the head, yellow eye
+Goldeneye|drake, black-green peaked head with a round white spot before the golden eye, white body, black back
+Goosander|drake, long white body faintly pink, dark green head, long thin red hooked bill
+Mandarin Duck|drake, ornate, orange whiskers and upright orange sails on the back, broad white eye stripe, purple breast, red bill
+## a marsh and water meadow at the edge of a lake
+Greylag Goose|bulky grey-brown goose, big plain orange bill, pink legs, walking on grass
+Pink-footed Goose|small grey goose, dark brown head and neck, short dark bill with a pink band, pink legs
+Barnacle Goose|small goose, creamy-white face, black neck and breast, grey barred back, black bill
+Canada Goose|large brown goose, long black neck and head, broad white chinstrap
+Coot|round sooty-black water bird, white bill and white shield on the forehead, red eye, swimming
+Moorhen|dark slate water bird, red shield and red bill with a yellow tip, white line along the side, green legs
+Great Crested Grebe|slender white neck, dark double crest, chestnut and black ruff round the face, pink dagger bill, swimming
+Little Grebe|tiny round diver, chestnut cheeks and neck, dark back, pale yellow spot at the base of the bill
+Red-throated Diver|low in the water, smooth grey head, dark red throat patch, slim uptilted bill
+Grey Heron|tall grey wader, white neck with black streaks, black plume behind the eye, yellow dagger bill, standing in shallows
+Little Egret|slim snow-white heron, black bill, black legs with yellow feet, fine plumes on the back
+Bittern|thickset golden-brown heron streaked black, neck stretched straight up among the reeds, bill to the sky
+## reed beds and river banks, warm evening light
+Spoonbill|white wading bird, long black bill with a flat spoon tip, yellowish crest, black legs, standing in shallows
+Crane|very tall grey bird, black and white neck, small red crown, drooping dark feathers over the tail
+Water Rail|slim, slate-blue face and breast, black and white barred flanks, long thin red bill, creeping through reeds
+Corncrake|slim tawny-brown bird streaked black, chestnut wings, grey face, short pink bill, in long grass
+White Stork|tall white bird, black wing feathers, long straight red bill, long red legs
+Cormorant|large black bird with a bronze sheen, white cheek, yellow skin at the hooked bill, drying its open wings on a post
+Dipper|plump chocolate-brown bird, gleaming white throat and breast, chestnut band below, on a wet stone in a stream
+Bearded Tit|tawny bird, long tail, soft blue-grey head, drooping black moustaches, clinging to a reed stem
+Reed Warbler|plain warm-brown back, buff-white underside, white throat, slim bill, gripping a reed sideways
+Sedge Warbler|streaked brown back, bold creamy eyebrow under a dark crown, singing on a reed
+Cetti's Warbler|plain dark chestnut-brown, greyish-white underside, short pale eyebrow, broad tail held up, low in a bush by water
+Grey Wagtail|slate-grey back, lemon-yellow underside, black throat, white eyebrow, very long tail, on a stream boulder
+## wet meadow, open mud and estuary
+Lapwing|black-green glossy back, long thin upright crest, black breast band, white belly, orange under the tail
+Golden Plover|back spangled gold and black, black face and belly edged by a white line, upright on moorland
+Ringed Plover|small sandy-brown back, white below, one black breast band, black mask, orange legs, orange bill with a black tip
+Oystercatcher|black head and back, white belly, long straight orange-red bill, pink legs, red eye
+Avocet|slim white wader with black curves on the back, black cap and nape, thin black bill curving upward, blue legs
+Stone-curlew|sandy streaked wader, very large yellow eye, short yellow bill with a black tip, thick yellow legs, on stony ground
+Curlew|large streaked brown wader, very long bill curving downward
+Black-tailed Godwit|brick-red neck and breast, long straight bill, pink at the base, long dark legs, wading
+Turnstone|stocky, tortoiseshell chestnut and black back, black and white harlequin face, short orange legs, on pebbles
+Knot|stout wader, brick-red face and underside, short straight black bill, spangled grey and rust back
+Dunlin|small wader, black belly patch, rusty back, black bill drooping at the tip
+Ruff|male in display, huge fluffed collar of black and chestnut feathers, small head, orange bill, long legs
+## bog, mudflat and shingle under a wide pale sky
+Snipe|striped brown and gold, very long straight bill, striped crown, crouching in wet grass
+Woodcock|plump dead-leaf brown, bars across the crown, large dark eye, long straight bill, on leaf litter
+Common Sandpiper|small olive-brown back, clean white belly with a white notch before the wing, on a river stone
+Redshank|grey-brown streaked wader, long bright orange-red legs, red base to the bill
+Greenshank|grey and white slim wader, long greenish legs, slightly upturned bill
+Red-necked Phalarope|tiny swimming wader, dark grey head, red patch down the neck, white throat, needle bill
+Herring Gull|white gull, pale grey back, black wing tips with white spots, yellow bill with a red spot, pink legs
+Great Black-backed Gull|massive white gull, coal-black back, heavy yellow bill with a red spot, pink legs
+Black-headed Gull|slim white gull, chocolate-brown hood, thin white crescents at the eye, dark red bill and legs
+Common Tern|slim, silver-grey above, black cap, orange-red bill with a black tip, long forked tail
+Arctic Tern|slim, silver-grey, black cap, all-dark-red bill, very long tail streamers, very short red legs
+Little Tern|tiny tern, black cap with a white forehead, yellow bill with a black tip, on shingle
+## sea cliffs and a cold green sea
+Eider|drake, white back and pinkish breast, black belly and cap, pale green nape, long wedge bill, on the sea
+Kittiwake|neat white gull, plain yellow bill, grey back, ink-dipped black wing tips, black legs, on a cliff ledge
+Razorbill|jet-black and white, thick blunt black bill crossed by a white line, upright on a ledge
+Guillemot|chocolate-brown and white, slim pointed bill, upright on a ledge
+Puffin|black back, white face, big triangular bill in orange, yellow and blue-grey, orange feet, by its burrow
+Gannet|large white sea bird, black wing tips, soft yellow head, pale blue dagger bill, wings half open
+Fulmar|stocky grey and white, thick bill with tubes on top, dark smudge at the eye, on a grassy cliff
+Manx Shearwater|black above and white below, long narrow stiff wings, skimming the waves
+Storm Petrel|tiny sooty-black sea bird, white rump, fluttering just over the water with its feet down
+Great Skua|heavy dark-brown bird streaked gold, white flash in the wing, hooked bill, on moorland by the sea
+Osprey|dark brown back, white underside and head with a dark stripe through the eye, yellow eye, holding a fish on a branch
+White-tailed Eagle|huge brown eagle, pale head, massive yellow bill, short white wedge tail, on a sea rock
+## open country and moorland, birds of prey
+Buzzard|stocky brown hawk, pale band across the breast, dark eye, yellow legs, on a fence post
+Sparrowhawk|male, slate-blue back, fine orange bars across the breast, yellow eye, long thin yellow legs
+Goshawk|large powerful hawk, grey back, close grey bars below, bold white eyebrow, orange-red eye
+Golden Eagle|very large dark brown eagle, golden nape, feathered legs, heavy hooked bill, on a crag
+Red Kite|rusty-red body, pale grey head, long deeply forked orange-red tail, wings spread in flight
+Marsh Harrier|female, dark chocolate-brown, creamy crown and throat, slim, on a post among reeds
+Hen Harrier|male, pale ash-grey, white belly, black wing tips, yellow eye, gliding low over heather
+Honey Buzzard|small grey head like a dove's, barred brown and white below, yellow eye, on a woodland branch
+Kestrel|male, blue-grey head and tail, brick-red back with black spots, dark moustache, hovering or on a post
+Merlin|male, very small falcon, slate-blue back, rusty streaked underside, on a mossy rock
+Hobby|slim falcon, dark slate back, white cheek and dark moustache, streaked breast, rusty-red thighs
+Peregrine|powerful falcon, dark slate back, black hood and broad moustache, white breast with fine bars, yellow eye-ring
+## dusk at the wood's edge: owls and game birds
+Barn Owl|white heart-shaped face, dark eyes, golden-buff back flecked grey, white below, on a barn beam
+Tawny Owl|round brown owl, large all-dark eyes, streaked body, on an ivy branch
+Long-eared Owl|slim owl, long upright ear tufts, orange eyes, orange-buff face, against a trunk
+Short-eared Owl|streaked buff owl, yellow eyes ringed in black, very short tufts, on a grass tussock
+Little Owl|small squat owl, flat head, fierce white eyebrows, yellow eyes, white-spotted brown back, on a stone wall
+Grey Partridge|round, orange face, grey breast, dark chestnut horseshoe on the belly, in stubble
+Red-legged Partridge|round, white throat with a black necklace, red bill and legs, bold striped flanks
+Quail|tiny round, sandy-brown with cream streaks, striped head, hiding in barley
+Pheasant|cock, copper and gold scaled body, green head, red face, white collar, very long barred tail
+Red Grouse|plump dark reddish-brown grouse, small red comb over the eye, white feathered feet, in heather
+Ptarmigan|summer plumage, mottled grey-brown body, white belly and wings, red comb, among grey rocks
+Black Grouse|cock, glossy blue-black, red comb, curved lyre-shaped tail spread, white under the tail
+## an old oak and pine wood
+Capercaillie|very large cock grouse, dark slate with a green sheen on the breast, fanned black tail, pale bill, red over the eye
+Woodpigeon|plump grey pigeon, pink breast, white patch on the neck, white wing bar
+Stock Dove|neat blue-grey pigeon, shiny green neck patch, no white, dark eye
+Collared Dove|pale sandy-pink dove, thin black half collar, red eye
+Turtle Dove|chestnut wings scalloped black, pink breast, black and white striped neck patch
+Cuckoo|slim, plain grey head and back, fine dark bars across a white belly, long spotted tail, yellow eye-ring
+Great Spotted Woodpecker|black and white, big white shoulder patches, crimson under the tail and on the nape, upright on a trunk
+Lesser Spotted Woodpecker|sparrow-sized, black back barred white like a ladder, red crown, on a thin branch
+Green Woodpecker|moss-green back, red crown, black face, pale eye, digging in short turf
+Wryneck|slim, bark-patterned grey and brown, dark stripe down the back, twisted neck, on a mossy log
+Nightjar|dead-leaf grey and brown, flat head, tiny bill, big dark eye, lying along a branch at dusk
+Jay|pinkish-brown, bright blue barred wing patch, black moustache, white rump, holding an acorn
+## hedges, copses and gardens
+Swift|sooty-brown, long narrow scythe wings, short forked tail, pale throat, flying in open sky
+Hoopoe|pinkish-orange, tall fan crest tipped black, black and white barred wings, long curved bill, on turf
+Magpie|glossy black and white, very long green-purple tail
+Jackdaw|small black crow, silver-grey nape, pale white eye
+Rook|glossy purple-black crow, bare grey-white face at the bill, shaggy thighs, in a ploughed field
+Carrion Crow|all-black crow, stout black bill, feathered to the bill, on a gate
+Raven|very large all-black crow, massive bill, shaggy throat, on a crag
+Chough|glossy black, thin curved bright red bill, red legs, on cliff-top turf
+Nuthatch|blue-grey back, orange-buff underside, black stripe through the eye, head-down on a trunk
+Treecreeper|mouse-like, streaked brown back, silvery-white below, thin curved bill, climbing bark
+Red-backed Shrike|male, chestnut back, grey crown, black mask, pinkish breast, on a thorn twig
+Blue Tit|blue cap, white cheeks, dark line through the eye, yellow breast
+## a mixed wood in spring, blossom and fresh leaves
+Great Tit|glossy black head, white cheeks, yellow breast with a black stripe down the middle, green back
+Coal Tit|small, black head, white cheeks, white patch on the nape, buff belly, in a conifer
+Marsh Tit|glossy black cap, pale cheeks, plain brown back, small black bib
+Long-tailed Tit|tiny round pink, black and white ball, very long thin tail
+Goldcrest|tiny, olive-green, yellow crown stripe edged black, large dark eye in a plain face, in a spruce
+Chiffchaff|small, olive-brown, pale eyebrow, dark legs, singing on a high twig
+Willow Warbler|small, fresh yellow-green, clear yellow eyebrow, pale pink legs, in a birch
+Blackcap|male, plain grey, neat black cap, among ivy berries
+Whitethroat|grey head, bright white throat, rusty wings, pinkish breast, on a bramble
+Dartford Warbler|dark slate back, wine-red breast, red eye-ring, long cocked tail, on gorse in flower
+Grasshopper Warbler|olive-brown with soft dark streaks, faint eyebrow, broad rounded tail, creeping in tangled grass
+Nightingale|plain warm-brown back, rusty tail, pale grey-buff breast, large dark eye, singing in a thicket
+## autumn hedge heavy with hips and haws
+Blackbird|male, all jet-black, orange-yellow bill, yellow eye-ring, on a lawn or hedge
+Song Thrush|warm brown back, cream breast with small dark arrow-shaped spots, holding a snail
+Mistle Thrush|large grey-brown thrush, pale breast with bold round black spots, upright, by mistletoe
+Fieldfare|slate-grey head and rump, chestnut back, golden speckled breast
+Redwing|dark brown back, creamy eyebrow, rusty-red flank, streaked breast
+Robin|orange-red face and breast edged grey, olive-brown back, round body, on a spade handle
+Redstart|male, black face and throat, white forehead, grey back, orange breast and orange-red tail
+Whinchat|streaked brown back, bold white eyebrow, orange-buff breast, on a bracken stem
+Stonechat|male, black head, white half collar, orange breast, on top of a gorse bush
+Wheatear|male, blue-grey back, black mask, black wings, apricot breast, white rump, on short turf
+Spotted Flycatcher|slim grey-brown, soft streaks on the forehead and breast, upright on a bare twig, catching a fly
+Pied Flycatcher|male, black back, white underside, white wing patch, small white spot on the forehead
+## a farmyard and village in low winter sun
+Dunnock|streaked brown back, slate-grey head and breast, thin dark bill, under a hedge
+Starling|glossy black with green and purple sheen and small pale spots, yellow bill
+Waxwing|pinkish-brown, swept-back crest, black mask and bib, yellow tail tip, red waxy drops on the wing, among rowan berries
+Swallow|glossy dark blue back, brick-red face and throat, long tail streamers, on a wire
+House Martin|glossy blue-black back, pure white rump and underside, short forked tail, by its mud nest under the eaves
+Chaffinch|male, blue-grey crown, pink breast and cheeks, two white wing bars
+Brambling|male, orange breast and shoulders, dark speckled head, white belly, on beech nuts
+Greenfinch|stocky, olive-green, bright yellow edge on the wing, thick pale bill
+Goldfinch|crimson face, black and white head, broad gold wing bar, on a teasel
+House Sparrow|male, grey crown, chestnut nape, black bib, streaked brown back, on a roof tile
+Tree Sparrow|chestnut crown, white cheek with a black spot, small black bib, by a nest hole
+Pied Wagtail|black, white and grey, white face, black bib, very long tail, on cobbles
+## heath, pasture and pinewood edge
+Siskin|male, small yellow-green finch, black cap and chin, yellow wing bars, streaked flanks, on alder cones
+Linnet|male, grey head, crimson patch on the forehead and breast, chestnut back, on gorse
+Redpoll|small streaked brown finch, red forehead, black chin, pink wash on the breast, on birch catkins
+Bullfinch|male, black cap, bright rose-red cheeks and breast, grey back, stubby black bill, white rump
+Hawfinch|big-headed finch, enormous steel-grey bill, orange-brown head, grey nape, broad white wing patch
+Crossbill|male, brick-red, crossed bill tips, dark wings, on a pine cone
+Yellowhammer|male, bright lemon-yellow head and breast, streaked chestnut back, on a hedge top
+Reed Bunting|male, black head and throat, white collar and moustache, streaked brown back, on a reed
+Skylark|streaked brown, small raised crest, streaked breast, in a field of young corn
+Woodlark|small streaked brown lark, cream eyebrows meeting on the nape, short tail, on heath
+Meadow Pipit|small streaked olive-brown, thin bill, pale legs, streaked breast, on moor grass
+Yellow Wagtail|male, bright yellow underside and face, olive back, long tail, among cattle pasture

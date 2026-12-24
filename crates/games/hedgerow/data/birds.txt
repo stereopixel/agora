@@ -1,0 +1,173 @@
+# Our list: scientific name; English name; family; habitats (C copse, M meadow, R mere); power.
+# Facts are joined on from the data in SOURCES.md by make.py; powers are ours (H7).
+# Families: wildfowl waterbird wader seabird prey gamebird woodlander warbler thrush finch
+Cygnus olor;Mute Swan;wildfowl;R;-
+Cygnus cygnus;Whooper Swan;wildfowl;MR;-
+Anser anser;Greylag Goose;wildfowl;MR;calls swap:tuck>food:seed:1
+Anser brachyrhynchus;Pink-footed Goose;wildfowl;MR;calls swap:seed>tuck:2
+Branta leucopsis;Barnacle Goose;wildfowl;MR;watches play:M handtuck
+Branta canadensis;Canada Goose;wildfowl;MR;calls swap:tuck>egg:here:1
+Tadorna tadorna;Shelduck;wildfowl;R;arrives each:hole
+Anas platyrhynchos;Mallard;wildfowl;MR;calls allegg:ground
+Anas crecca;Teal;wildfowl;R;calls drawdrop:1
+Mareca penelope;Wigeon;wildfowl;MR;calls swap:seed>tuck:2
+Spatula clypeata;Shoveler;wildfowl;R;calls drawdrop:1
+Aythya ferina;Pochard;wildfowl;R;arrives food:seed:3
+Aythya fuligula;Tufted Duck;wildfowl;R;calls draw:1
+Bucephala clangula;Goldeneye;wildfowl;CR;arrives draw:2
+Somateria mollissima;Eider;wildfowl;R;arrives each:ground
+Mergus merganser;Goosander;wildfowl;R;calls storedie:fish
+Aix galericulata;Mandarin Duck;wildfowl;CR;arrives study
+Podiceps cristatus;Great Crested Grebe;waterbird;R;calls egg:here:1
+Tachybaptus ruficollis;Little Grebe;waterbird;R;calls roll:fish
+Gavia stellata;Red-throated Diver;waterbird;R;calls fewcard:R
+Ardea cinerea;Grey Heron;waterbird;R;calls roll:fish
+Egretta garzetta;Little Egret;waterbird;R;calls dieof:fish
+Botaurus stellaris;Bittern;waterbird;R;arrives study
+Platalea leucorodia;Spoonbill;waterbird;R;calls drawdrop:2
+Grus grus;Crane;waterbird;MR;calls swap:seed>tuck:2
+Fulica atra;Coot;waterbird;R;calls swap:tuck>draw:1
+Gallinula chloropus;Moorhen;waterbird;CR;calls allfood:seed
+Rallus aquaticus;Water Rail;waterbird;R;watches play:R food:grub:1
+Crex crex;Corncrake;waterbird;M;arrives study
+Alcedo atthis;Kingfisher;waterbird;R;watches play:R food:fish:1
+Ciconia ciconia;White Stork;waterbird;MR;arrives table
+Phalacrocorax carbo;Cormorant;waterbird;R;-
+Cinclus cinclus;Dipper;waterbird;R;calls food:grub:1
+Vanellus vanellus;Lapwing;wader;MR;calls swap:tuck>egg:here:1
+Pluvialis apricaria;Golden Plover;wader;M;calls swap:tuck>draw:1
+Charadrius hiaticula;Ringed Plover;wader;R;watches lay egg:ground:1
+Haematopus ostralegus;Oystercatcher;wader;R;calls swap:egg>food:grub:2
+Recurvirostra avosetta;Avocet;wader;R;calls allegg:ground
+Burhinus oedicnemus;Stone-curlew;wader;M;arrives each:ground
+Numenius arquata;Curlew;wader;MR;arrives study
+Limosa limosa;Black-tailed Godwit;wader;MR;calls drawdrop:2
+Arenaria interpres;Turnstone;wader;R;calls copy
+Calidris canutus;Knot;wader;R;calls swap:tuck>draw:1
+Calidris alpina;Dunlin;wader;R;calls swap:tuck>food:grub:1
+Calidris pugnax;Ruff;wader;MR;calls allcard
+Gallinago gallinago;Snipe;wader;MR;arrives each:tussock
+Scolopax rusticola;Woodcock;wader;CM;calls fewdie:C
+Actitis hypoleucos;Common Sandpiper;wader;R;arrives more
+Tringa totanus;Redshank;wader;MR;watches play:M handtuck
+Tringa nebularia;Greenshank;wader;R;calls draw:1
+Phalaropus lobatus;Red-necked Phalarope;wader;R;arrives study
+Larus argentatus;Herring Gull;seabird;R;calls swap:egg>food:fish:2
+Larus marinus;Great Black-backed Gull;seabird;R;calls hunt:75
+Larus ridibundus;Black-headed Gull;seabird;MR;calls swap:tuck>food:fish:1
+Rissa tridactyla;Kittiwake;seabird;R;calls swap:fish>tuck:2
+Sterna hirundo;Common Tern;seabird;R;calls drawdrop:1
+Sterna paradisaea;Arctic Tern;seabird;R;arrives draw:2
+Sternula albifrons;Little Tern;seabird;R;arrives more
+Alca torda;Razorbill;seabird;R;calls storedie:fish
+Uria aalge;Guillemot;seabird;R;calls swap:fish>tuck:2
+Fratercula arctica;Puffin;seabird;R;arrives food:fish:3
+Morus bassanus;Gannet;seabird;R;arrives alldice:fish
+Fulmarus glacialis;Fulmar;seabird;R;-
+Puffinus puffinus;Manx Shearwater;seabird;R;calls swap:egg>draw:2
+Hydrobates pelagicus;Storm Petrel;seabird;R;arrives study
+Catharacta skua;Great Skua;seabird;MR;watches hunt die:1
+Buteo buteo;Buzzard;prey;CM;calls hunt:65
+Accipiter nisus;Sparrowhawk;prey;C;calls hunt:45
+Accipiter gentilis;Goshawk;prey;C;calls hunt:85
+Aquila chrysaetos;Golden Eagle;prey;M;calls hunt:90
+Haliaeetus albicilla;White-tailed Eagle;prey;R;-
+Pandion haliaetus;Osprey;prey;CR;calls roll:fish
+Milvus milvus;Red Kite;prey;CM;watches hunt die:1
+Circus aeruginosus;Marsh Harrier;prey;R;calls hunt:70
+Circus cyaneus;Hen Harrier;prey;M;calls hunt:55
+Pernis apivorus;Honey Buzzard;prey;C;calls store:grub:1
+Falco tinnunculus;Kestrel;prey;M;calls storedie:vole
+Falco columbarius;Merlin;prey;M;calls hunt:35
+Falco subbuteo;Hobby;prey;CR;calls copyhunt
+Falco peregrinus;Peregrine;prey;CMR;calls hunt:75
+Tyto alba;Barn Owl;prey;M;arrives alldice:vole
+Strix aluco;Tawny Owl;prey;C;calls hunt:50
+Asio otus;Long-eared Owl;prey;C;calls roll:vole
+Asio flammeus;Short-eared Owl;prey;M;calls roll:vole
+Athene noctua;Little Owl;prey;CM;calls roll:vole
+Perdix perdix;Grey Partridge;gamebird;M;calls egg:here:1
+Alectoris rufa;Red-legged Partridge;gamebird;M;calls allegg:ground
+Coturnix coturnix;Quail;gamebird;M;calls egg:here:1
+Phasianus colchicus;Pheasant;gamebird;CM;calls allfood:seed
+Lagopus lagopus;Red Grouse;gamebird;M;arrives each:ground
+Lagopus muta;Ptarmigan;gamebird;M;arrives food:berry:3
+Lyrurus tetrix;Black Grouse;gamebird;CM;arrives study
+Tetrao urogallus;Capercaillie;gamebird;C;-
+Columba palumbus;Woodpigeon;woodlander;CM;calls swap:tuck>food:berry:1
+Columba oenas;Stock Dove;woodlander;CM;arrives each:hole
+Streptopelia decaocto;Collared Dove;woodlander;CM;arrives food:seed:3
+Streptopelia turtur;Turtle Dove;woodlander;CM;arrives study
+Cuculus canorus;Cuckoo;woodlander;CMR;watches lay egg:branch:1
+Dendrocopos major;Great Spotted Woodpecker;woodlander;C;calls storedie:seed
+Dryobates minor;Lesser Spotted Woodpecker;woodlander;C;arrives more
+Picus viridis;Green Woodpecker;woodlander;CM;calls dieof:grub
+Jynx torquilla;Wryneck;woodlander;CM;arrives study
+Caprimulgus europaeus;Nightjar;woodlander;CM;calls dieof:grub
+Apus apus;Swift;woodlander;CMR;calls move
+Upupa epops;Hoopoe;woodlander;M;arrives alldice:grub
+Garrulus glandarius;Jay;woodlander;C;calls store:seed:1
+Pica pica;Magpie;woodlander;CM;watches hunt die:1
+Corvus monedula;Jackdaw;woodlander;CM;calls swap:egg>any:1
+Corvus frugilegus;Rook;woodlander;CM;calls swap:tuck>food:grub:1
+Corvus corone;Carrion Crow;woodlander;CMR;calls swap:egg>any:2
+Corvus corax;Raven;woodlander;CM;watches takes:vole store:vole:1
+Pyrrhocorax pyrrhocorax;Chough;woodlander;M;arrives study
+Sitta europaea;Nuthatch;woodlander;C;calls store:seed:1
+Certhia familiaris;Treecreeper;woodlander;C;calls food:grub:1
+Lanius collurio;Red-backed Shrike;woodlander;CM;watches takes:grub store:grub:1
+Cyanistes caeruleus;Blue Tit;warbler;C;arrives more
+Parus major;Great Tit;warbler;C;calls egg:hole:1
+Periparus ater;Coal Tit;warbler;C;calls store:seed:1
+Poecile palustris;Marsh Tit;warbler;CR;calls storedie:seed
+Aegithalos caudatus;Long-tailed Tit;warbler;C;calls swap:tuck>draw:1
+Panurus biarmicus;Bearded Tit;warbler;R;arrives more
+Regulus regulus;Goldcrest;warbler;C;arrives more
+Phylloscopus collybita;Chiffchaff;warbler;C;calls food:grub:1
+Phylloscopus trochilus;Willow Warbler;warbler;CM;calls move
+Sylvia atricapilla;Blackcap;warbler;C;calls alldie
+Sylvia communis;Whitethroat;warbler;CM;arrives food:berry:2
+Sylvia undata;Dartford Warbler;warbler;M;arrives study
+Acrocephalus scirpaceus;Reed Warbler;warbler;R;calls egg:any:1
+Acrocephalus schoenobaenus;Sedge Warbler;warbler;R;calls copy
+Cettia cetti;Cetti's Warbler;warbler;R;calls copy
+Locustella naevia;Grasshopper Warbler;warbler;MR;arrives each:tussock
+Troglodytes troglodytes;Wren;warbler;CMR;calls move
+Turdus merula;Blackbird;thrush;CM;calls dieof:berry
+Turdus philomelos;Song Thrush;thrush;C;calls copy
+Turdus viscivorus;Mistle Thrush;thrush;CM;calls storedie:berry
+Turdus pilaris;Fieldfare;thrush;CM;calls swap:tuck>food:berry:1
+Turdus iliacus;Redwing;thrush;CM;calls swap:berry>tuck:2
+Erithacus rubecula;Robin;thrush;CM;watches play:C food:grub:1
+Luscinia megarhynchos;Nightingale;thrush;C;arrives table
+Phoenicurus phoenicurus;Redstart;thrush;C;arrives draw:2
+Saxicola rubetra;Whinchat;thrush;M;arrives each:tussock
+Saxicola rubicola;Stonechat;thrush;M;arrives more
+Oenanthe oenanthe;Wheatear;thrush;M;calls egg:here:1
+Muscicapa striata;Spotted Flycatcher;thrush;C;arrives food:grub:2
+Ficedula hypoleuca;Pied Flycatcher;thrush;C;calls allegg:hole
+Prunella modularis;Dunnock;thrush;CM;calls fewdie:C
+Sturnus vulgaris;Starling;thrush;CM;calls swap:tuck>egg:here:1
+Bombycilla garrulus;Waxwing;thrush;C;arrives alldice:berry
+Hirundo rustica;Swallow;thrush;MR;calls swap:tuck>egg:here:1
+Delichon urbicum;House Martin;thrush;MR;calls swap:tuck>draw:1
+Fringilla coelebs;Chaffinch;finch;CM;calls egg:any:1
+Fringilla montifringilla;Brambling;finch;C;calls swap:tuck>food:seed:1
+Chloris chloris;Greenfinch;finch;CM;arrives food:seed:3
+Carduelis carduelis;Goldfinch;finch;CM;arrives each:branch
+Spinus spinus;Siskin;finch;C;calls storedie:seed
+Linaria cannabina;Linnet;finch;M;calls swap:tuck>egg:here:1
+Acanthis flammea;Redpoll;finch;C;calls swap:tuck>food:seed:1
+Pyrrhula pyrrhula;Bullfinch;finch;C;arrives food:berry:3
+Coccothraustes coccothraustes;Hawfinch;finch;C;-
+Loxia curvirostra;Crossbill;finch;C;arrives alldice:seed
+Emberiza citrinella;Yellowhammer;finch;M;calls egg:tussock:1
+Emberiza schoeniclus;Reed Bunting;finch;MR;calls egg:any:1
+Passer domesticus;House Sparrow;finch;CM;watches play:C handtuck
+Passer montanus;Tree Sparrow;finch;CM;arrives more
+Alauda arvensis;Skylark;finch;M;calls egg:here:1
+Lullula arborea;Woodlark;finch;CM;calls allegg:tussock
+Anthus pratensis;Meadow Pipit;finch;M;watches lay egg:tussock:1
+Motacilla alba;Pied Wagtail;finch;MR;calls move
+Motacilla cinerea;Grey Wagtail;finch;R;calls swap:any>any:1
+Motacilla flava;Yellow Wagtail;finch;MR;calls swap:any>any:1

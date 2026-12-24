@@ -1,3 +1,4 @@
+import type { PublicView as HedgerowView } from '#lib/engine/hedgerow.js';
 import type {
 	Event as EhEvent,
 	PrivateView as EhPrivate,
@@ -1043,6 +1044,71 @@ export async function beforeTelling(rs: RoomState): Promise<RoomState> {
 			public: beforeLastPick(rs.snapshot!.public as Parameters<typeof beforeLastPick>[0])
 		}
 	};
+}
+
+export type HedgerowState =
+	| 'keep'
+	| 'opening'
+	| 'turn'
+	| 'late'
+	| 'bigHand'
+	| 'dice'
+	| 'alike'
+	| 'lay'
+	| 'draw'
+	| 'extra'
+	| 'swap'
+	| 'confirm'
+	| 'any'
+	| 'copy'
+	| 'more'
+	| 'study'
+	| 'deal'
+	| 'drop'
+	| 'waiting'
+	| 'five'
+	| 'alone'
+	| 'finished'
+	| 'aloneFinished';
+
+/** Seat 0 at moments of real games (`hedgerow-views.json`, made by the engine:
+ * `DUMP_VIEWS=1 cargo test -p game_hedgerow --test sim design_views`). */
+export async function hedgerowRoom(state: HedgerowState): Promise<RoomState> {
+	const views = (await import('./hedgerow-views.json')).default as unknown as Record<
+		HedgerowState,
+		{ public: unknown; private: unknown; legal: unknown[]; waitingOn: number[] }
+	>;
+	const rs = await quaysideRoom('trading');
+	const v = views[state];
+	const seats = (v.public as { players: unknown[] }).players.length;
+	const extra = { ...rs.players[1], seat: 4, name: 'Dora' };
+	const done = state === 'finished' || state === 'aloneFinished';
+	return {
+		...rs,
+		room: { ...rs.room!, game: 'hedgerow', seats, config: {} },
+		players: [...rs.players, extra].slice(0, seats),
+		snapshot: {
+			...rs.snapshot!,
+			stage: done
+				? { kind: 'done', reason: null, cheaters: [], abandoned: [], noContest: false }
+				: { kind: 'playing' },
+			activity: done ? 'done' : 'playing',
+			waitingOn: v.waitingOn,
+			public: v.public,
+			private: v.private,
+			legal: v.legal
+		}
+	};
+}
+
+/** A Hedgerow table as its last survey is counted, so the design page can play that. */
+export function afterSurvey(rs: RoomState): RoomState {
+	const pub = rs.snapshot!.public as HedgerowView;
+	const round = pub.surveys.findLastIndex((s) => s.points);
+	const { counts, points } = pub.surveys[round];
+	const event = { type: 'surveyed' as const, round, counts, points: points! };
+	const next = { ...pub, events: [...pub.events, event], eventCount: pub.eventCount + 1 };
+	return { ...rs, snapshot: { ...rs.snapshot!, public: next } };
 }
 
 /** The same table just before its scores are counted, so the design page can play the count. */

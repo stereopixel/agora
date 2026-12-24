@@ -22,6 +22,7 @@ STYLES: dict[str, dict[str, str]] = {
         "object": "Hand-painted medieval storybook game asset sheet, warm palette, dark brown ink outlines, painterly texture",
         "wall": "a hand-painted medieval storybook game asset sheet: warm palette, dark brown ink outlines, painterly texture",
         "texture": "hand-painted storybook style",
+        "plate": "Painted in the manner of an old naturalist's field guide: loose watercolour and gouache over fine sepia ink lines, fresh natural colours, visible brush texture on cream paper, crisp in the subject and soft behind it",
         "scifi_object": "Hand-painted space-opera storybook game asset sheet, warm retro-futuristic palette with brass, amber, cobalt and teal accents, dark ink outlines, rich painterly gouache texture",
         "scifi_texture": "hand-painted space-opera storybook style, warm painterly gouache texture",
         "ancient_object": "Hand-painted ancient-world storybook game asset sheet, sunlit palette of sandstone, terracotta, turquoise and gold, dark brown ink outlines, rich painterly gouache texture",
@@ -224,6 +225,7 @@ PILOT = {
     "taproom": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "driftwake": " Pilot first: sheets 01, 02, 03, 04 and 05.",
     "colossi": " Pilot first: sheets 01 to 05. Attach sheet 04 as the style reference for every monument and building sheet, and sheet 02 for sheet 06.",
+    "hedgerow": " Pilot first: sheets 01, 02, 03, 04 and 05. Sheets 06 to 21 all go by sheet 02: attach it to each. The bird sheets (06 to 19) are big: ask for 4:3 at the largest size. The studies (20, 21) are 16:9.",
 }
 
 HEAD = """# Art kit brief: {title}, {skin} skin

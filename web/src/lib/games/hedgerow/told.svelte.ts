@@ -1,0 +1,77 @@
+/**
+ * What the table tells and in what order (docs/motion.md): each change becomes a story, and the step
+ * it has reached says whose reserve is on the board, which birds are lit and how far the scores are
+ * counted. Call once while the table initialises.
+ */
+import { untrack } from 'svelte';
+import { sfx } from '#lib/audio/browser.svelte.js';
+import type { Director } from '#lib/design/motion/director.svelte.js';
+import type { Action, PrivateView, PublicView } from '#lib/engine/hedgerow.js';
+import { watchChange } from '../changes.svelte.js';
+import type { GameTable } from '../table.svelte.js';
+import { endCue, storyFor, type Scene } from './story.js';
+
+export interface Shown {
+	pub: PublicView | null;
+	priv: PrivateView | null;
+	legal: Action[];
+}
+
+export interface ToldOptions {
+	watch: GameTable<PublicView, PrivateView, Action>;
+	director: Director<Shown>;
+	live: () => Shown;
+	me: () => number;
+	who: (seat: number) => string;
+	root: () => string;
+}
+
+export function useTold({ watch, director, live, me, who, root }: ToldOptions) {
+	const scene = $derived((director.boardPart?.data as Scene | undefined) ?? null);
+	watchChange(
+		() => watch.pub,
+		(prev, now) => {
+			if (!now) return;
+			if (prev && now.eventCount < prev.eventCount) return director.skip();
+			director.play(storyFor(prev, now, { me: me(), who, root: root() }), untrack(live));
+			if (prev && !prev.outcome && now.outcome) {
+				const won = now.outcome.find((o) => o.seat === me())?.rank === 1;
+				director.whenShown(() => void sfx().playAll([endCue(won)]));
+			}
+		}
+	);
+
+	let log = $state.raw<{ id: number; text: string }[]>([]);
+	let lastStory: unknown = null;
+	$effect(() => {
+		const latest = director.last;
+		if (!latest || latest === lastStory) return;
+		lastStory = latest;
+		untrack(() => {
+			const lines = latest.steps.map((s) => (s.sub ? `${s.title}. ${s.sub}` : s.title));
+			const from = log[0]?.id ?? 0;
+			const more = lines.map((text, i) => ({ id: from + i + 1, text })).reverse();
+			log = [...more, ...log].slice(0, 160);
+		});
+	});
+	return {
+		get scene() {
+			return scene;
+		},
+		/** Whose reserve the step happens in. */
+		get seat() {
+			return scene && 'seat' in scene ? scene.seat : null;
+		},
+		/** The birds lit (`spotKey`). */
+		get lit(): string[] {
+			if (scene?.kind === 'score') return scene.lit;
+			return scene?.kind === 'reserve' && scene.lit ? [scene.lit] : [];
+		},
+		get totals(): readonly number[] | null {
+			return scene?.kind === 'score' ? scene.totals : null;
+		},
+		get log() {
+			return log;
+		}
+	};
+}

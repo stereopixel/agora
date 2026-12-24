@@ -124,6 +124,26 @@
 	--game-taproom-2: #2e1b0f;
 	--game-mainline: #1f5a6b;
 	--game-mainline-2: #12262f;
+	--game-hedgerow: #55703a;
+	--game-hedgerow-2: #22301c;
+
+	/* Hedgerow's notebook paper, its three habitats (ink and ground), and when a power works. */
+	--hg-paper: #fdf8ea;
+	--hg-paper-2: #f0e4c4;
+	--hg-ink: #2b2a20;
+	--hg-wood: #8a6238;
+	--hg-now: #ffe08a;
+	--hg-table: #cbd3c2;
+	--hg-copse: #3c6426;
+	--hg-copse-ground: #b9cf9f;
+	--hg-meadow: #85590d;
+	--hg-meadow-ground: #ecd592;
+	--hg-mere: #1f5f7d;
+	--hg-mere-ground: #a9cbd6;
+	--hg-study: #7c5136;
+	--hg-arrives: #5a5a4e;
+	--hg-calls: #8c4a1c;
+	--hg-watches: #8a2f62;
 
 	/* Mainline's map and its eight card colours, each with the ink that reads on it (`symbols.ts`). */
 	--ml-sea: #b7d2d9;

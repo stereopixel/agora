@@ -750,6 +750,63 @@ const GAMES = {
 			c.sides === 'day' ? 'day sides' : c.sides === 'choose' ? 'choose your side' : 'sides dealt',
 		soon: true,
 		load: () => import('./games/colossi.js').then((m) => m.colossi)
+	},
+	hedgerow: {
+		id: 'hedgerow' as const,
+		name: 'Hedgerow',
+		blurb:
+			'Fill a small reserve with wild birds. Each one makes its habitat give more, and calls when you use it: the longer the row, the more a turn does.',
+		howItPlays: [
+			'Play a bird into the copse, the meadow or the mere, or use one of them.',
+			'A habitat gives food, eggs or cards, then its birds call one after another.',
+			'After four rounds, birds, eggs, stores, surveys and secret studies are counted.'
+		],
+		minutes: [40, 70],
+		genre: 'Engine building',
+		weight: 'medium',
+		seats: [1, 5],
+		defaultSeats: 3,
+		defaultConfig: { surveys: 'most', twitcher: 'keen', competitive: false },
+		options: [
+			{
+				key: 'surveys',
+				label: 'Surveys',
+				help: 'Each round’s goal pays whoever has most of it, or everyone for each one they have.',
+				choices: [
+					{ value: 'most', label: 'Most of it' },
+					{ value: 'each', label: 'One for each' }
+				]
+			},
+			{
+				key: 'twitcher',
+				label: 'The Twitcher',
+				seatsOnly: 1,
+				help: 'Your rival when you play alone. Each bird they keep unseen is worth 3, 4 or 5 points.',
+				choices: [
+					{ value: 'casual', label: 'Casual' },
+					{ value: 'keen', label: 'Keen' },
+					{ value: 'obsessed', label: 'Obsessed' }
+				]
+			},
+			{
+				key: 'competitive',
+				label: 'An eleventh plan',
+				seatsOnly: 1,
+				help: 'One more plan for the Twitcher, all of it towards the surveys.',
+				choices: [
+					{ value: false, label: 'No' },
+					{ value: true, label: 'Yes' }
+				]
+			}
+		],
+		describe: (c, seats) =>
+			seats === 1
+				? 'alone against the Twitcher'
+				: c.surveys === 'each'
+					? 'gentle surveys'
+					: 'four rounds',
+		soon: true,
+		load: () => import('./games/hedgerow.js').then((m) => m.hedgerow)
 	}
 } satisfies Record<string, GameInfo>;
 

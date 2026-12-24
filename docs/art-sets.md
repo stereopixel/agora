@@ -48,16 +48,17 @@ A set goes on sale only when it passes all seven.
 
 ## What to change in each game
 
-| Game      | Fills the picture                     | Must stay clear                               | What a buyer looks at closely      | Sheets |
-| --------- | ------------------------------------- | --------------------------------------------- | ---------------------------------- | ------ |
-| Marchwall | grass and the countryside round it    | road on grass, town on grass, followers       | towns, the crossroads, followers   | 21     |
-| Emberholm | the sea, then five lands              | the five lands from each other, roads, tokens | lands, settlements, goods cards    | 28     |
-| Briarwood | the woods' ground and trees           | paths, river, clearing suits, warriors        | animals, buildings, card paintings | 24     |
-| Quayside  | the town (one painting, two shapes)   | lots and their numbers, canals, shop tiles    | the canal, shops, trade tiles      | 10     |
-| Driftwake | the space round the board, the deck   | card symbols, contract kinds, crew faces      | crew, contracts, ships             | 13     |
-| Taproom   | the room round the board, the boards  | tile kinds, guest cards, dice on their places | the tavern board, guests, staff    | 15     |
-| Mainline  | the map (one painting over the guide) | the eight card colours, taken routes, coast   | carriages, the locomotive, the map | 4      |
-| Colossi   | the monuments, the cards in hand      | goods and signs at 16px, a monument's storeys | monuments by day and night, cards  | 18     |
+| Game      | Fills the picture                     | Must stay clear                               | What a buyer looks at closely          | Sheets |
+| --------- | ------------------------------------- | --------------------------------------------- | -------------------------------------- | ------ |
+| Marchwall | grass and the countryside round it    | road on grass, town on grass, followers       | towns, the crossroads, followers       | 21     |
+| Emberholm | the sea, then five lands              | the five lands from each other, roads, tokens | lands, settlements, goods cards        | 28     |
+| Briarwood | the woods' ground and trees           | paths, river, clearing suits, warriors        | animals, buildings, card paintings     | 24     |
+| Quayside  | the town (one painting, two shapes)   | lots and their numbers, canals, shop tiles    | the canal, shops, trade tiles          | 10     |
+| Driftwake | the space round the board, the deck   | card symbols, contract kinds, crew faces      | crew, contracts, ships                 | 13     |
+| Taproom   | the room round the board, the boards  | tile kinds, guest cards, dice on their places | the tavern board, guests, staff        | 15     |
+| Mainline  | the map (one painting over the guide) | the eight card colours, taken routes, coast   | carriages, the locomotive, the map     | 4      |
+| Colossi   | the monuments, the cards in hand      | goods and signs at 16px, a monument's storeys | monuments by day and night, cards      | 18     |
+| Hedgerow  | the 170 bird paintings, the reserve   | three habitats, five foods, birds in place    | the birds, the reserve, the card backs | 24     |
 
 Notes that will save a repaint:
 
@@ -68,6 +69,9 @@ Notes that will save a repaint:
   paid set after Marchwall.
 - **Colossi:** a stage line crosses every monument at each quarter or third of its height, so a storey
   must end there; day and night are one drawing in two lights, or the raised part won't meet its sketch.
+- **Hedgerow:** the birds are the set: 15 of the 24 sheets hold a dozen each on a grid. The table places every
+  painting by where its bird stands (`art/kit/hedgerow_place.py`); after a build look at `bird-places.json`'s
+  birds on their cards and correct a wrong one by eye in `BY_EYE`.
 - **Driftwake and Taproom** are card games on a small board: sell the cards. New faces matter more than
   a new background.
 

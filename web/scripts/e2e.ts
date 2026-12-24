@@ -14,6 +14,8 @@
 //   mainline: 3 browsers, the host leaves twelve turns in.
 //   colossi: 3 browsers, the host leaves in the second age, with everyone's picks sealed. colossi7:
 //     the same with all seven seats, each in its own browser.
+//   hedgerow: 5 browsers, the host leaves in the first round. hedgerow2: 2 browsers; the guest waits
+//     for the host, who hosts again on coming back.
 //   briarwood: 4 browsers, one for each faction; the host leaves a few rounds into the game.
 //   riverfolk: 5 browsers play Briarwood's Riverfolk Expansion (the Cult and the Company seated);
 //     the host leaves a few rounds in. riverfolk7: all seven seats, a second Vagabond among them.
@@ -37,7 +39,7 @@
 //   tidewild-goals: 4 browsers, Tidewild's Lost Kin (a goal scenario); the host leaves once kin
 //     have been brought home.
 //
-// Usage (from web/): bun run build && bun scripts/e2e.ts [quayside|marchwall|taproom|mainline|colossi|colossi7|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
+// Usage (from web/): bun run build && bun scripts/e2e.ts [quayside|marchwall|taproom|mainline|colossi|colossi7|hedgerow|hedgerow2|briarwood|riverfolk|riverfolk7|underworld|underworld8|driftwake|driftwake2|emberholm|emberholm6|ashfleet|ashfleet6|tidewild|tidewild6|tidewild-ash|tidewild-ash6|tidewild-goals]
 // Env: CHROME (browser binary), HEADFUL=1 to watch.
 import type { BrowserContext, Page } from 'puppeteer-core';
 import {
@@ -99,6 +101,20 @@ const PLAN = {
 		query: '&game=colossi&seats=7',
 		midGame: (s: State) => (s.snapshot?.public?.history?.length ?? 0) >= 8,
 		what: 'two picks into the second age'
+	},
+	hedgerow: {
+		seats: 5,
+		code: 'E2EHG',
+		query: '&game=hedgerow&seats=5',
+		midGame: (s: State) => (s.snapshot?.public?.eventCount ?? 0) >= 60,
+		what: 'in the first round'
+	},
+	hedgerow2: {
+		seats: 2,
+		code: 'E2EH2',
+		query: '&game=hedgerow&seats=2',
+		midGame: (s: State) => (s.snapshot?.public?.eventCount ?? 0) >= 40,
+		what: 'in the first round'
 	},
 	briarwood: {
 		seats: 4,

@@ -86,7 +86,8 @@ export const SLOTS: Record<GameId, SlotDef[]> = {
 	marchwall: [TILES_SLOT, THEME_SLOT],
 	taproom: [STYLE_SLOT],
 	mainline: [STYLE_SLOT],
-	colossi: [STYLE_SLOT]
+	colossi: [STYLE_SLOT],
+	hedgerow: [STYLE_SLOT]
 };
 
 /** The custom properties each slot may set; anything else in a skin is ignored. */
@@ -98,7 +99,8 @@ export const SLOT_VARS: Record<GameId, Record<string, readonly string[]>> = {
 	marchwall: { style: [], theme: [] },
 	taproom: { style: [] },
 	mainline: { style: [] },
-	colossi: { style: [] }
+	colossi: { style: [] },
+	hedgerow: { style: [] }
 };
 
 const style = (
@@ -160,7 +162,8 @@ export const SKINS: Skin[] = [
 	theme('marchwall', 'steampunk', 'Brass', { item: 'marchwall-steampunk', theme: 'brass' }),
 	style('taproom', 'storybook', 'Storybook', true),
 	style('mainline', 'storybook', 'Storybook', true),
-	style('colossi', 'storybook', 'Storybook', true)
+	style('colossi', 'storybook', 'Storybook', true),
+	style('hedgerow', 'storybook', 'Storybook', true)
 ];
 
 export const PACKS: Pack[] = [];

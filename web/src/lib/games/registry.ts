@@ -54,7 +54,8 @@ const GAME_UI: Record<GameId, () => Promise<GameUi>> = {
 	marchwall: async () => ({ Table: (await import('./marchwall/MarchwallTable.svelte')).default }),
 	taproom: async () => ({ Table: (await import('./taproom/TaproomTable.svelte')).default }),
 	mainline: async () => ({ Table: (await import('./mainline/MainlineTable.svelte')).default }),
-	colossi: async () => ({ Table: (await import('./colossi/ColossiTable.svelte')).default })
+	colossi: async () => ({ Table: (await import('./colossi/ColossiTable.svelte')).default }),
+	hedgerow: async () => ({ Table: (await import('./hedgerow/HedgerowTable.svelte')).default })
 };
 
 const cache = new Map<string, Promise<GameUi>>();

@@ -18,6 +18,8 @@
 		bot?: boolean;
 		/** The player's avatar code: shown inside a ring of their seat colour. */
 		avatar?: string | null;
+		/** A painted face instead (a game's own rival): its picture. */
+		portrait?: string;
 		class?: string;
 	}
 	let {
@@ -28,6 +30,7 @@
 		online = true,
 		bot = false,
 		avatar = null,
+		portrait,
 		class: klass = ''
 	}: Props = $props();
 
@@ -50,7 +53,11 @@
 	style="--c: var(--seat-{seat % 8}); --on: var(--on-seat-{seat % 8})"
 	aria-hidden="true"
 >
-	{#if bot}<Icon
+	{#if portrait}<img
+			src={portrait}
+			alt=""
+			class="absolute inset-0 size-full rounded-[inherit] object-cover object-[50%_18%]"
+		/>{:else if bot}<Icon
 			name="bot"
 			size={size === 'lg' ? 26 : size === 'md' ? 20 : 15}
 		/>{:else if avatar}<Avatar code={avatar} {name} size={px[size] - 4} />{:else}{initial}{/if}

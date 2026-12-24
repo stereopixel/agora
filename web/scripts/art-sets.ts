@@ -15,6 +15,7 @@ export const KIT_GAMES = [
 	'colossi',
 	'driftwake',
 	'emberholm',
+	'hedgerow',
 	'mainline',
 	'marchwall',
 	'quayside',

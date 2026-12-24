@@ -42,7 +42,9 @@ export const MUSIC: Readonly<Record<GameId, readonly Track[]>> = {
 	// crossing the continent by rail
 	mainline: list('faraway', 'cruise', 'merchants', 'seaside', 'meadows', 'winged', 'harvest'),
 	// the ancient world: stand-ins until its tracks are picked by ear
-	colossi: list('chant', 'lament', 'observing')
+	colossi: list('chant', 'lament', 'observing'),
+	// a stand-in, Briarwood's: the tracks are still to be picked by ear
+	hedgerow: list('glade', 'field', 'winged', 'hope', 'meadows', 'fire')
 };
 
 /** `tracks` in a random order (`random` as `Math.random`). */
