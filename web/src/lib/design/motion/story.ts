@@ -48,8 +48,11 @@ export type Part = At &
 				/** Its place in a fan of cards that lift off together, in card widths from the middle. */
 				slot?: number;
 		  }
-		/** The seat's tag over its score (the first of `anchor` on screen), replacing the one before. */
-		| { kind: 'tag'; seat: number; anchor: string[]; text: string }
+		/**
+		 * The seat's tag beside its score (the first of `anchor` on screen), replacing the one before.
+		 * `why`, a word or two, says what for ("+4 road"). It never covers what is written on the card.
+		 */
+		| { kind: 'tag'; seat: number; anchor: string[]; text: string; why?: string }
 		/**
 		 * What a player got (or, negative, lost) so far: the things themselves with how many, hung by
 		 * the first of `anchor` on screen. It replaces that player's one before and stays while

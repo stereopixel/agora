@@ -56,6 +56,7 @@ export interface Live {
 export interface Tag {
 	id: number;
 	text: string;
+	why?: string;
 	anchor: string[];
 }
 
@@ -247,7 +248,10 @@ export class Director<S = unknown> {
 				return this.#o.cue?.(part.cues);
 			case 'tag': {
 				const id = ++this.#seq;
-				this.tags = { ...this.tags, [part.seat]: { id, text: part.text, anchor: part.anchor } };
+				this.tags = {
+					...this.tags,
+					[part.seat]: { id, text: part.text, why: part.why, anchor: part.anchor }
+				};
 				return;
 			}
 			case 'receipt':
