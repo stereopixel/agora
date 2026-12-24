@@ -6,7 +6,7 @@ use agora_sim::{Bot, RandomBot, Sim};
 use game_colossi::boards::MONUMENTS;
 use game_colossi::cards::{age_cards, guild_ids, guilds_used, named};
 use game_colossi::pay::Pay;
-use game_colossi::{Action, Colossi, Config, Sides, Zone};
+use game_colossi::{Action, Colossi, Config, Means, Sides, Zone};
 
 pub type Bots = Vec<Box<dyn Bot<Colossi>>>;
 
@@ -94,7 +94,7 @@ pub fn pay(left: u8, right: u8) -> Pay {
 }
 
 pub fn build(sim: &Sim<Colossi>, seat: Seat, name: &str, pay: Pay) -> Action {
-    Action::Build { card: held(sim, seat, name), building: id(name), pay, gift: false }
+    Action::Build { card: held(sim, seat, name), building: id(name), pay, means: Means::Paid }
 }
 
 pub fn raise(sim: &Sim<Colossi>, seat: Seat, pay: Pay) -> Action {

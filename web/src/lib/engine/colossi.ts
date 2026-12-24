@@ -57,7 +57,7 @@ export interface CityView {
 }
 
 export type Deed =
-	| { type: 'built'; building: number; means: 'paid' | 'chained' | 'gift' }
+	| { type: 'built'; building: number; means: Means }
 	| { type: 'raised'; stage: number }
 	| { type: 'sold' };
 
@@ -72,6 +72,9 @@ export interface Play {
 	/** From the neighbours. */
 	earned: number;
 }
+
+/** How a building comes to stand. */
+export type Means = 'paid' | 'chained' | 'gift';
 
 export type Event =
 	| { type: 'age'; age: number }
@@ -111,6 +114,8 @@ export interface PublicView {
 /** Whether something can be paid for, and how. */
 export interface Offer {
 	pays: Pay[];
+	/** Allowed too, but dearer: for both neighbours, or paying where a chain is free. */
+	others: Pay[];
 	chained: boolean;
 	gift: boolean;
 	twin: boolean;
@@ -134,7 +139,7 @@ export interface PrivateView {
 
 export type Action =
 	| { type: 'side'; side: number }
-	| { type: 'build'; card: number; building: number; pay: Pay; gift: boolean }
+	| { type: 'build'; card: number; building: number; pay: Pay; means: Means }
 	| { type: 'raise'; card: number; pay: Pay }
 	| { type: 'sell'; card: number };
 

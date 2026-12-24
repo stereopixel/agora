@@ -6,7 +6,7 @@ use agora_core::{CardRef, Game};
 use agora_sim::Sim;
 use common::*;
 use game_colossi::cards::deck;
-use game_colossi::{Action, Colossi, Config, Event, Phase, Sides, Zone};
+use game_colossi::{Action, Colossi, Config, Event, Means, Phase, Sides, Zone};
 
 fn check(sim: &Sim<Colossi>) {
     let g = sim.game();
@@ -103,7 +103,7 @@ fn a_seat_that_breaks_the_rules_is_refused_and_nothing_changes() {
             let theirs = g.zones.cards(Zone::Hand((seat + 1) % 4)).first().copied();
             let mine = g.zones.cards(Zone::Hand(seat)).first().copied();
             let (theirs, mine) = (theirs.unwrap_or(CardRef(0)), mine.unwrap_or(CardRef(0)));
-            let build = |card, building, pay, gift| Action::Build { card, building, pay, gift };
+            let build = |card, building, pay, means| Action::Build { card, building, pay, means };
             let guild = if g.age < 3 { id("Masons' Guild") } else { id("Cedar Grove") };
             for a in [
                 Action::Side { side: 0 },
@@ -111,9 +111,9 @@ fn a_seat_that_breaks_the_rules_is_refused_and_nothing_changes() {
                 Action::Sell { card: CardRef(999) },
                 Action::Raise { card: theirs, pay: pay(0, 0) },
                 Action::Raise { card: mine, pay: pay(50, 0) },
-                build(mine, agora_core::CardId(999), pay(0, 0), false),
-                build(mine, guild, pay(0, 0), false),
-                build(mine, id("Royal Tombs"), pay(1, 0), true),
+                build(mine, agora_core::CardId(999), pay(0, 0), Means::Paid),
+                build(mine, guild, pay(0, 0), Means::Paid),
+                build(mine, id("Royal Tombs"), pay(1, 0), Means::Gift),
             ] {
                 assert!(sim.submit(seat, a.clone()).expect("sim").is_err(), "{a:?} was accepted");
                 tried += 1;

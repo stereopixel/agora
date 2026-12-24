@@ -46,7 +46,7 @@ test('the tutorial plays through, with either neighbour paid', () => {
 				{ type: 'raise', card: card(B.herbGarden), pay: { left: 0, right: 2 } } as Action,
 				build(B.slingersYard),
 				build(B.festivalGround),
-				{ ...build(B.hallOfNames), card: card(B.hallOfNames) } as Action
+				{ ...build(B.hallOfNames), card: card(B.hallOfNames), means: 'chained' } as Action
 			][ply / 3];
 		};
 		for (const step of def.steps) {

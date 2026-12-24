@@ -7,7 +7,7 @@ use agora_protocol::wire::Body;
 use agora_protocol::{Received, TableConfig, Verdict};
 use agora_sim::{Bot, NetSim, Sim};
 use common::{House, houses};
-use game_colossi::{Action, Colossi, Config, Phase, Sides, Zone};
+use game_colossi::{Action, Colossi, Config, Means, Phase, Sides, Zone};
 use std::time::{Duration, Instant};
 
 type Net = NetSim<Colossi>;
@@ -179,7 +179,7 @@ fn lying(seed: u64, lie: impl Fn(&Net) -> Action) -> Net {
 #[test]
 fn c3_7_a_lie_about_a_pick_is_cheating() {
     let grove = common::id("Cedar Grove");
-    let build = |card, building, pay| Action::Build { card, building, pay, gift: false };
+    let build = |card, building, pay| Action::Build { card, building, pay, means: Means::Paid };
     // Says its card is a free building; the card shown is another.
     let sim = lying(6, |sim| {
         let known = |c: &CardRef| sim.table(1).private().get(*c);

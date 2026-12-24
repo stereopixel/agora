@@ -83,8 +83,8 @@ pub enum Phase {
 pub enum Action {
     /// C2.2: 0 day, 1 night.
     Side { side: u8 },
-    /// C4: `building` is what the card says; `gift` uses *Master builders*.
-    Build { card: CardRef, building: CardId, pay: Pay, gift: bool },
+    /// C4: `building` is what the card says; `means` says whether it is paid for (C4.4, C8.8).
+    Build { card: CardRef, building: CardId, pay: Pay, means: Means },
     /// C6
     Raise { card: CardRef, pay: Pay },
     /// C7
@@ -262,9 +262,9 @@ impl Game for Colossi {
         }
         match (action, self.phase) {
             (Action::Side { side }, Phase::Sides) if *side < 2 => Ok(vec![]),
-            (Action::Build { card, building, pay, gift }, Phase::Pick) => {
+            (Action::Build { card, building, pay, means }, Phase::Pick) => {
                 self.check_hand(seat, *card)?;
-                self.check_build(seat, *building, *pay, *gift, pk)?;
+                self.check_build(seat, *building, *pay, *means, pk)?;
                 Ok(vec![*card])
             }
             (Action::Raise { card, pay }, Phase::Pick) => {

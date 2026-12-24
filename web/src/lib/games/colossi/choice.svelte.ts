@@ -17,6 +17,8 @@ export class Choice {
 	card = $state<number | null>(null);
 	/** Which of its ways each deed pays. */
 	way = $state<Record<Deed, number>>({ build: 0, raise: 0, sell: 0 });
+	/** All the ways are listed, the dearer ones too. */
+	more = $state(false);
 	#sent = $state.raw<{ card: number; deed: Deed } | null>(null);
 
 	constructor(o: ChoiceOptions) {
@@ -34,8 +36,16 @@ export class Choice {
 	paying = (deed: Deed): Way | null =>
 		this.ways(deed)[this.way[deed]] ?? this.ways(deed)[0] ?? null;
 
+	/** How many of a deed's ways are worth choosing from; the rest are dearer. */
+	plain = (deed: Deed): number => {
+		const priv = this.#o.priv();
+		const offer = deed === 'raise' ? priv?.raise : deed === 'build' ? this.held?.offer : null;
+		return offer ? offer.pays.length + (offer.gift ? 1 : 0) : 1;
+	};
+
 	reset() {
 		this.card = null;
+		this.more = false;
 		this.way = { build: 0, raise: 0, sell: 0 };
 		this.#sent = null;
 	}

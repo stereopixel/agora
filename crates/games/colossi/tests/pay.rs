@@ -1,16 +1,17 @@
-//! C5: the payment search against a plain search over every way to buy.
+//! C5: the payment search against a plain search over every way to buy what isn't made at home.
 
 use agora_sim::SplitMix64;
 use game_colossi::effect::{CRAFT, Cost, GOODS, RAW, goods, one_of};
-use game_colossi::pay::{Market, Pay, missing, payments};
+use game_colossi::pay::{Market, Pay, missing, payments, worthwhile};
 
 fn pay(left: u8, right: u8) -> Pay {
     Pay { left, right }
 }
 
-/// Every assignment of units to the cost, one good at a time.
+/// Every assignment of units to the cost, one good at a time; of those, the ones that buy the least.
 fn brute(cost: &Cost, m: &Market) -> Vec<Pay> {
-    fn go(left: &mut Cost, units: &mut Vec<(u8, u8, u8)>, now: Pay, out: &mut Vec<Pay>) {
+    type Found = Vec<(u8, Pay)>;
+    fn go(left: &mut Cost, units: &mut Vec<(u8, u8, u8)>, now: (u8, Pay), out: &mut Found) {
         let Some(good) = (0..GOODS).find(|&g| left[g] > 0) else {
             out.push(now);
             return;
@@ -24,10 +25,11 @@ fn brute(cost: &Cost, m: &Market) -> Vec<Pay> {
             let price = if cheap & (1 << good) != 0 { 1 } else { 2 };
             let mut next = now;
             match from {
-                1 => next.left += price,
-                2 => next.right += price,
+                1 => next.1.left += price,
+                2 => next.1.right += price,
                 _ => {}
             }
+            next.0 += u8::from(from > 0);
             let taken = units.swap_remove(i);
             go(left, units, next, out);
             units.push(taken);
@@ -40,15 +42,16 @@ fn brute(cost: &Cost, m: &Market) -> Vec<Pay> {
     units.extend(m.left.iter().map(|&u| (u, 1, m.cheap_left)));
     units.extend(m.right.iter().map(|&u| (u, 2, m.cheap_right)));
     let mut all = vec![];
-    go(&mut cost.clone(), &mut units, pay(0, 0), &mut all);
+    go(&mut cost.clone(), &mut units, (0, pay(0, 0)), &mut all);
+    let least = all.iter().map(|x| x.0).min();
+    let mut all: Vec<Pay> = all.iter().filter(|x| Some(x.0) == least).map(|x| x.1).collect();
     all.sort();
     all.dedup();
-    let beaten = |p: &Pay| all.iter().any(|q| q != p && q.left <= p.left && q.right <= p.right);
-    all.iter().filter(|p| !beaten(p)).copied().collect()
+    all
 }
 
 #[test]
-fn c5_4_every_payment_worth_choosing_and_no_other() {
+fn c5_4_every_way_to_buy_what_is_missing_and_no_other() {
     let mut rng = SplitMix64::new(7);
     let mut several = 0;
     for _ in 0..4000 {
@@ -72,6 +75,10 @@ fn c5_4_every_payment_worth_choosing_and_no_other() {
         let m = Market { own, left, right, cheap_left, cheap_right };
         let mut got = payments(&cost, &m);
         assert!(got.windows(2).all(|w| w[0].total() <= w[1].total()), "cheapest first");
+        let all = got.clone();
+        let beaten = |p: &Pay| all.iter().any(|q| q != p && q.left <= p.left && q.right <= p.right);
+        let good: Vec<Pay> = all.iter().filter(|p| !beaten(p)).copied().collect();
+        assert_eq!(worthwhile(&all), good, "the first ones offered");
         got.sort();
         assert_eq!(got, brute(&cost, &m), "{cost:?} {m:?}");
         assert_eq!(got.is_empty(), missing(&cost, &m).iter().any(|&n| n > 0));

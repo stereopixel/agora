@@ -3,7 +3,7 @@
 use crate::boards::MONUMENTS;
 use crate::cards::{AGES, HAND, building, guilds_used};
 use crate::city::Conflict;
-use crate::effect::{Effect, Power};
+use crate::effect::{Count, Effect, Power, Who};
 use crate::pay::Pay;
 use crate::{Action, Colossi, Deed, Event, Means, PICKS, Phase, Play, SALE, Sides, Zone};
 use agora_core::{Ctx, Resolved, RuleResult, Seat, Standings, rule_error as err};
@@ -85,10 +85,11 @@ impl Colossi {
             return Ok(());
         }
         let mut plays = Vec::new();
+        let tolls: Vec<bool> = self.cities.iter().map(|c| c.has_power(Power::Toll)).collect();
         for (seat, pick) in (0u8..).zip(&picks) {
             plays.push(self.place(seat, pick)?);
         }
-        self.pay_out(&mut plays);
+        self.pay_out(&mut plays, &tolls);
         self.pick += 1;
         self.events.push(Event::Picks { age: self.age, pick: self.pick, plays });
         if self.pick < PICKS {
@@ -108,8 +109,8 @@ impl Colossi {
         let mut play =
             Play { seat, deed: Deed::Sold, pay: Pay::default(), fee: 0, gained: 0, earned: 0 };
         match pick {
-            Action::Build { card, building: id, pay, gift } => {
-                let means = self.means(seat, *id, *gift);
+            Action::Build { card, building: id, pay, means } => {
+                let means = *means;
                 self.zones.move_card(*card, Zone::Hand(seat), Zone::City(seat))?;
                 if means == Means::Paid {
                     play.fee = building(*id).map_or(0, |b| b.coins);
@@ -133,8 +134,9 @@ impl Colossi {
         Ok(play)
     }
 
-    /// All the coins of a pick, with everything already standing (C12.1, C12.4).
-    fn pay_out(&mut self, plays: &mut [Play]) {
+    /// All the coins of a pick, with everything already standing (C12.1) but the `tolls` of before
+    /// it (C12.4).
+    fn pay_out(&mut self, plays: &mut [Play], tolls: &[bool]) {
         let pays: Vec<Pay> = plays.iter().map(|p| p.pay).collect();
         for play in plays.iter_mut() {
             let seat = play.seat;
@@ -142,7 +144,7 @@ impl Colossi {
             let from_left = pays[usize::from(self.left(seat))].right;
             let from_right = pays[usize::from(self.right(seat))].left;
             play.earned = from_left + from_right;
-            if self.city(seat).has_power(Power::Toll) {
+            if tolls[usize::from(seat)] {
                 play.earned += u8::from(from_left > 0) + u8::from(from_right > 0);
             }
             play.gained = self.gains(seat, &play.deed);
@@ -153,8 +155,9 @@ impl Colossi {
         }
     }
 
-    /// Coins from the bank for one deed.
-    fn gains(&self, seat: Seat, deed: &Deed) -> u8 {
+    /// Coins from the bank for one deed, which stands already. A building doesn't count itself
+    /// (C12.1).
+    pub fn gains(&self, seat: Seat, deed: &Deed) -> u8 {
         let city = self.city(seat);
         let effects: &[Effect] = match deed {
             Deed::Sold if city.has_power(Power::Shrewd) => return SALE + SHREWD,
@@ -162,11 +165,18 @@ impl Colossi {
             Deed::Built { building: id, .. } => building(*id).map_or(&[], |b| b.effects),
             Deed::Raised { stage } => city.board()[usize::from(*stage)].effects,
         };
+        let itself = match deed {
+            Deed::Built { building: id, .. } => building(*id).map(|b| Count::Family(b.family)),
+            _ => None,
+        };
         let printed: u8 = effects
             .iter()
             .map(|e| match e {
                 Effect::Coins { n } => *n,
-                Effect::Per { count, who, coins, .. } => coins * self.count(seat, *count, *who),
+                Effect::Per { count, who, coins, .. } => {
+                    let own = itself == Some(*count) && *who != Who::Neighbours;
+                    coins * (self.count(seat, *count, *who) - u8::from(own))
+                }
                 _ => 0,
             })
             .sum();

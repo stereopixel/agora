@@ -76,7 +76,7 @@
 		{#snippet art()}{@render card('Hall of Names')}{/snippet}
 		<p>
 			The card says which: "Free with Founder's Tomb". If that one stands in your city, you pay
-			nothing.
+			nothing. You may still pay for it if you want to.
 		</p>
 		<Callout kind="tip">
 			<p>Each card also names the building it makes free later, so you can plan an age ahead.</p>
