@@ -53,7 +53,7 @@
 		class="told"
 		role="status"
 		data-score-told={w.of}
-		style:--seat={seatVar(scene.seat)}
+		style:--seat={seatVar(scene.seat, 'tag')}
 		style:--on-seat={seatVar(scene.seat, 'on')}
 	>
 		<header>
