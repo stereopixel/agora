@@ -11,6 +11,18 @@ finished feature **on its own** (lit and named, points counted to everyone who s
 walking home), towns before roads before priories, and only then whose turn is next. The next turn's
 tile and marks wait for all of it.
 
+## Counting points
+
+Mainline's final count is the model (`games/mainline/closing.ts`). Say what is being counted before
+any points move; show what earned them, on the table itself; then the points land on the card, the
+tag and the total together; and keep a running list, so a total can be understood.
+
+- **Points from a map** are counted player by player, the lowest total first and the winner last.
+- **Points from cards** are counted kind by kind, everyone at once, side by side.
+- **One thing that pays everybody** (a roll, a contract) pays them in one step.
+- **A score tag says what for** (`why`: "+4 road") and never covers a name or a total:
+  `design/motion/tag-place.ts` finds it a clear place beside the score, or off the card's edge.
+
 ## Holding values back
 
 A table whose changes happen all over (Emberholm) keeps its components unaware of the story:

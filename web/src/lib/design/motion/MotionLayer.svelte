@@ -11,6 +11,7 @@
 	import Receipt from './Receipt.svelte';
 	import { boxOf, type Box } from './box.js';
 	import { seeded } from './story.js';
+	import { placeTag } from './tag-place.js';
 
 	let { director }: { director: Director } = $props();
 
@@ -193,22 +194,62 @@
 		return { destroy: () => cancelAnimationFrame(raf) };
 	}
 
-	function tag(el: HTMLElement, t: Tag) {
+	/** The boxes of everything readable on a card: its words, figures and pictures. */
+	function written(card: Element): Box[] {
+		const out: Box[] = [];
+		const range = document.createRange();
+		const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+		for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+			let r: DOMRect;
+			if (n instanceof Text) {
+				// words only a screen reader gets are clipped to a dot
+				if (!n.data.trim() || (n.parentElement?.offsetWidth ?? 9) < 3) continue;
+				range.selectNodeContents(n);
+				r = range.getBoundingClientRect();
+			} else if (n instanceof HTMLImageElement || n instanceof SVGSVGElement) {
+				r = n.getBoundingClientRect();
+			} else continue;
+			// a picture that fills the card is its ground, not something to read
+			const c = card.getBoundingClientRect();
+			if (r.width && r.height && r.width * r.height < c.width * c.height * 0.6)
+				out.push({ x: r.x, y: r.y, w: r.width, h: r.height });
+		}
+		return out;
+	}
+
+	/** Where each seat's tag sits, from its score: a number that grows doesn't hop about. */
+	const placed: Record<number, { dx: number; dy: number }> = {};
+
+	/** Beside the score, clear of the name and the total; looked for again a few times a second. */
+	function tag(el: HTMLElement, t: { tag: Tag; seat: number }) {
+		let frame = 0;
 		const stop = follow(
 			el,
 			(b) => {
-				el.style.left = `${b.x + b.w + 4}px`;
-				el.style.top = `${b.y + b.h / 2}px`;
-				// it covers the figure it is about; over anything wider it keeps its own size
-				el.style.minWidth = b.w < 150 ? `${b.w + 8}px` : '';
+				if (frame++ % 20 === 0) {
+					const card = document.querySelector(`[data-mat-seat="${t.seat}"]`);
+					const c = card?.getBoundingClientRect();
+					const size = { w: el.offsetWidth, h: el.offsetHeight };
+					const at = placeTag(
+						b,
+						c ? { x: c.x, y: c.y, w: c.width, h: c.height } : b,
+						card ? written(card) : [b],
+						size,
+						{ w: innerWidth, h: innerHeight },
+						placed[t.seat]
+					);
+					placed[t.seat] = { dx: at.x - b.x, dy: at.y - b.y };
+				}
+				el.style.left = `${b.x + placed[t.seat].dx}px`;
+				el.style.top = `${b.y + placed[t.seat].dy}px`;
 			},
-			t.anchor
+			t.tag.anchor
 		);
 		el.animate(
 			[
-				{ transform: 'translate(-100%, -50%) scale(.6) rotate(-6deg)', opacity: 0 },
-				{ transform: 'translate(-100%, -50%) scale(1.12) rotate(-3deg)', opacity: 1, offset: 0.5 },
-				{ transform: 'translate(-100%, -50%) scale(1) rotate(-2deg)', opacity: 1 }
+				{ transform: 'scale(.6) rotate(-6deg)', opacity: 0 },
+				{ transform: 'scale(1.12) rotate(-2deg)', opacity: 1, offset: 0.5 },
+				{ transform: 'none', opacity: 1 }
 			],
 			{ duration: 320, fill: 'both', easing: 'ease-out' }
 		);
@@ -303,9 +344,9 @@
 				class="tag"
 				style:--lit-tag="var(--seat-tag-{seat % 8})"
 				style:--lit-ink="var(--on-seat-{seat % 8})"
-				use:tag={t}
+				use:tag={{ tag: t, seat }}
 			>
-				{t.text}
+				{t.text}{#if t.why}<span class="why">{t.why}</span>{/if}
 			</span>
 		{/key}
 	{/each}
@@ -452,5 +493,9 @@
 		color: var(--lit-ink);
 		border: 2px solid var(--shadow-ink);
 		box-shadow: 2px 2px 0 var(--shadow-ink);
+	}
+	.why {
+		margin-left: 0.3rem;
+		font: 700 0.75rem/1 var(--font-sans);
 	}
 </style>
