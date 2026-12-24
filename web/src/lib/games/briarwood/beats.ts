@@ -26,7 +26,10 @@ const fell = (
 const scored = (seat: number, points: number): Event => ({ type: 'scored', seat, points });
 
 /** What each starts from: warriors put in a glade (marquise, eyrie, alliance), or pieces. */
-type Setting = Record<number, { warriors?: [number, number, number] } & Partial<GladeView>>;
+type Setting = Record<
+	number,
+	{ warriors?: [number, number, number] } & Partial<Omit<GladeView, 'warriors'>>
+>;
 const MOMENTS: Record<Beat, { woods?: Setting; events: Event[] }> = {
 	battle: {
 		woods: { 10: { warriors: [3, 0, 0] }, 11: { warriors: [0, 1, 0] } },
