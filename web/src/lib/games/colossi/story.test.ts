@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import views from '#lib/design/colossi-views.json';
 import type { PublicView } from '#lib/engine/colossi.js';
 import { beforeLastPick } from './before.js';
-import { linesIn, type CountScene } from './closing.js';
+import { closing, linesIn, type CountScene } from './closing.js';
 import { clashesOf, eventsSince, linesFor, netCoins, storyFor, type Scene } from './story.js';
 import { COLUMNS } from './trend.js';
 
@@ -37,6 +37,7 @@ describe('a pick', () => {
 		const tags = story.steps[0].parts.filter((p) => p.kind === 'tag');
 		expect(tags).toHaveLength(moved.length);
 		expect(new Set(tags.map((p) => p.at)).size).toBe(1);
+		for (const p of tags) expect((p as { why?: string }).why).toBeTruthy();
 	});
 	test('nothing new, no story', () => {
 		expect(storyFor(now, now, t)).toBeNull();
@@ -82,33 +83,54 @@ describe('conflicts', () => {
 });
 
 describe('the final count', () => {
-	for (const v of ['finished', 'finishedSeven']) {
+	for (const [v, most] of [
+		['finished', 26_000],
+		['finishedSeven', 32_000]
+	] as const) {
 		const now = all[v].public;
-		const steps = storyFor({ ...now, finals: [] }, now, t)!.steps;
+		const steps = closing(now, t);
 		const scenes = steps.map((s) => boards(s) as CountScene[]);
-		test(`${v}: every score is shown before it counts, and they add up`, () => {
-			for (const x of scenes) expect(x.map((y) => y.counted)).toEqual([false, true]);
-			for (const [a, b] of scenes) {
-				expect(a.lines.length).toBeGreaterThan(0);
-				expect(b.totals[b.seat] - a.totals[a.seat]).toBe(b.points);
-			}
-			const end = scenes.at(-1)![1];
-			expect(end.totals).toEqual(now.finals.map((f) => f.total));
-			now.finals.forEach((f, s) =>
-				COLUMNS.forEach(([key], c) => {
-					const got = linesIn(f, key).reduce((n, l) => n + l.points, 0);
-					expect(end.cells[s][c] ?? 0).toBe(got);
-				})
+		test(`${v}: each kind once for everyone, in order, and none that nobody scored`, () => {
+			const scored = COLUMNS.flatMap(([key], c) =>
+				now.finals.some((f) => linesIn(f, key).length) ? [c] : []
 			);
+			expect(scenes.map((x) => x[0].column)).toEqual([...scored, null]);
+			for (const s of steps) expect(s.title.length).toBeLessThanOrEqual(34);
+			expect(steps.reduce((n, s) => n + s.ms, 0)).toBeLessThan(most);
 		});
-		test(`${v}: column by column, the winner last in each`, () => {
-			const order = scenes.map((x) => x[0].column);
-			expect(order).toEqual([...order].sort((a, b) => a - b));
-			for (let i = 1; i < scenes.length; i++)
-				if (order[i] === order[i - 1])
-					expect(now.finals[scenes[i][0].seat].total).toBeGreaterThanOrEqual(
-						now.finals[scenes[i - 1][0].seat].total
-					);
+		test(`${v}: all that earned points shows before they count, and they add up to the engine's`, () => {
+			let totals = now.finals.map(() => 0);
+			for (const [a, b] of scenes) {
+				if (a.column === null || b.column === null) continue;
+				expect([a.counted, b.counted]).toEqual([false, true]);
+				expect(a.totals).toEqual(totals);
+				a.lines.forEach((l, s) => {
+					expect(l).toEqual(linesIn(now.finals[s], COLUMNS[a.column!][0]));
+					expect(l.reduce((n, x) => n + x.points, 0)).toBe(a.points[s]);
+				});
+				totals = totals.map((n, s) => n + a.points[s]);
+				expect(b.totals).toEqual(totals);
+			}
+			expect(totals).toEqual(now.finals.map((f) => f.total));
+		});
+		test(`${v}: the last step sorts the cities as the engine placed them`, () => {
+			const [a, b] = scenes.at(-1)!;
+			expect(a.order).toEqual(now.finals.map((_, s) => s));
+			expect(b.order).toEqual(now.outcome!.toSorted((x, y) => x.rank - y.rank).map((x) => x.seat));
+			if (b.column !== null) throw new Error('the last step names the winner');
+			expect(b.winners).toEqual([b.order[0]]);
+			b.cells.forEach((r, s) => expect(r.reduce((n, x) => n + x, 0)).toBe(now.finals[s].total));
+			expect(steps.at(-1)!.title).toBe(`P${b.order[0]} wins with ${b.totals[b.order[0]]}`);
 		});
 	}
+	test('a tie is named: broken by coins, or shared', () => {
+		const now = all.finished.public;
+		const top = now.finals[1].total;
+		const tied = (ranks: number[]) =>
+			closing({ ...now, outcome: ranks.map((rank, seat) => ({ seat, rank, score: top })) }, t).at(
+				-1
+			)!;
+		expect(tied([2, 1, 3, 4]).sub).toBe(`You have ${top} too, but fewer coins`);
+		expect(tied([1, 1, 3, 4]).title).toStartWith('You and P1 win with ');
+	});
 });
