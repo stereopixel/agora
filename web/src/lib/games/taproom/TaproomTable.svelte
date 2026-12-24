@@ -32,6 +32,7 @@
 	import { GameTable } from '../table.svelte.js';
 	import { urgency } from '../urgency.js';
 	import { list, turn, wait, work, type Status } from '../watch.svelte.js';
+	import Count from './Count.svelte';
 	import HowToPlay from './HowToPlay.svelte';
 	import { matFor, myStats, pools, worthText } from './mat.js';
 	import { newsBetween } from './news.js';
@@ -332,7 +333,12 @@
 
 {#snippet answers()}
 	{#if telling}
-		<StoryControls {director} over={!!ending} yours={live.legal.length > 0} brief={!wide} />
+		<StoryControls
+			{director}
+			over={!!ending}
+			yours={live.legal.length > 0}
+			brief={!wide || compactLandscape.current}
+		/>
 	{:else if ending && atTavern}
 		<PromptAction label="Back to the results" onclick={() => (atTavern = false)} />
 	{:else if looking !== null}
@@ -389,6 +395,7 @@
 					top={room.top}
 					bottom={room.bottom}
 				/>
+				{#if scene?.kind === 'count'}<Count {scene} {who} />{/if}
 			{/if}
 		{/snippet}
 	</Stage>

@@ -34,6 +34,8 @@ describe('storyFor', () => {
 		expect(s.steps).toHaveLength(1);
 		expect(s.steps[0].title).toMatch(/pays 3 Thalers$/);
 		expect(flights(s.steps[0])).toHaveLength(3);
+		const tags = s.steps[0].parts.filter((p) => p.kind === 'tag');
+		expect(tags).toMatchObject([{ text: '+3', why: 'guest' }]);
 		const rates = cues(s.steps[0]).map((c) => c.rate!);
 		expect(rates).toEqual([...rates].sort((a, b) => a - b));
 		expect(rates[2]).toBeGreaterThan(rates[0]);

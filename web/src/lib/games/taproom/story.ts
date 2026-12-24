@@ -9,6 +9,7 @@
  *   whoever gets it. Coins and beer climb a note for each one. Yours are asides over the live
  *   table; the others' are scenes, quicker.
  * - **Closing**: what was poured away, then the new evening and what the Moon brings.
+ * - **The end**: every card that scores, counted a kind at a time (`closing.ts`).
  *
  * Pure. Anchors are `data-*` marks on the tavern shown, else on the player's own card.
  */
@@ -24,6 +25,7 @@ import {
 	type PublicView,
 	type Space
 } from '#lib/engine/taproom.js';
+import { closing, type CountScene } from './closing.js';
 import { TURN_TRACK, bonusText, guestOf, monasteryBonus, seatedOf } from './data.js';
 import { pointsOf } from './mat.js';
 import { paint } from './paint.js';
@@ -39,7 +41,8 @@ export interface Teller {
 }
 
 /** What the tavern draws itself while a step plays (`boardPart`). */
-export type Scene = { kind: 'dice'; ms: number } | { kind: 'evening'; turn: number; ms: number };
+export type Scene =
+	{ kind: 'dice'; ms: number } | { kind: 'evening'; turn: number; ms: number } | CountScene;
 
 // ---- anchors ------------------------------------------------------------------------------------
 
@@ -100,7 +103,8 @@ class Telling {
 
 	steps(): Step[] {
 		const { was, now } = this;
-		if (!was.outcome && now.outcome) return [...this.serving(), ...this.closing()];
+		if (!was.outcome && now.outcome)
+			return [...this.serving(), ...this.closing(), ...closing(now, this.t)];
 		return [
 			...this.serving(),
 			...(now.serving !== was.serving || now.turn > was.turn ? this.closing() : []),
@@ -179,17 +183,18 @@ class Telling {
 		const n = Math.max(0, beer ? b.beer - a.beer : b.thalers - a.thalers);
 		const what = beer ? `${n} Beer` : plural(n, 'Thaler');
 		const source = at.type === 'table' ? this.guestName(a, at.index) : `The ${TILE_NAME[at.type]}`;
+		const why = at.type === 'table' ? source.replace('The ', '') : TILE_NAME[at.type];
 		const verb = beer ? (at.type === 'brewer' ? 'brews' : 'pours') : 'pays';
 		return this.step(
 			s,
 			`die-${d.id}`,
 			s === this.t.me ? `${source} ${verb} ${what}` : `${this.t.who(s)}: ${what}`,
-			[{ kind: 'ring', at: 0, anchors: [from[0]], seat: s }, ...this.flow(s, from, n, beer)],
+			[{ kind: 'ring', at: 0, anchors: [from[0]], seat: s }, ...this.flow(s, from, n, beer, why)],
 			{ focus: [from[0]] }
 		);
 	}
 
-	private flow(s: number, from: string[], n: number, beer: boolean, at = 80): Part[] {
+	private flow(s: number, from: string[], n: number, beer: boolean, why: string, at = 80): Part[] {
 		if (n <= 0) return [];
 		const img = paint.chip(beer ? 'beer' : 'thaler', this.t.root);
 		const pool = `${matAt(s)} [data-stat="${beer ? 'beer' : 'thaler'}"]`;
@@ -212,7 +217,7 @@ class Telling {
 				bare: true
 			})),
 			{ kind: 'cue', at: at + FLIGHT - 260, cues: count.map((c) => c.cue) },
-			{ kind: 'tag', at: at + FLIGHT - 200, seat: s, anchor: tag, text: `+${n}` }
+			{ kind: 'tag', at: at + FLIGHT - 200, seat: s, anchor: tag, text: `+${n}`, why }
 		];
 	}
 
@@ -231,7 +236,7 @@ class Telling {
 				...passed.map((_, i) => this.cue(s, 'taproom.step', i * 220, 2 ** (CLIMB[i] / 12))),
 				{ kind: 'ring', at: 120, anchors: spaces, seat: s },
 				...(won.length ? [this.cue(s, 'taproom.bell', passed.length * 220 + 120)] : []),
-				...this.flow(s, [spaces.at(-1)!, matAt(s)], thalers, false, 420)
+				...this.flow(s, [spaces.at(-1)!, matAt(s)], thalers, false, 'Monastery', 420)
 			],
 			{
 				sub: won.length ? `It gives: ${won.map(bonusText).join(', ')}.` : undefined,
@@ -256,7 +261,7 @@ class Telling {
 			this.cue(s, 'taproom.card', 60)
 		];
 	}
-	private points(s: number): Part[] {
+	private points(s: number, why: string): Part[] {
 		const n = pointsOf(this.now.players[s].worth) - pointsOf(this.was.players[s].worth);
 		if (!n) return [];
 		return [
@@ -270,14 +275,15 @@ class Telling {
 					`${matAt(s)} .score`,
 					matAt(s)
 				],
-				text: `${n > 0 ? '+' : '−'}${Math.abs(n)}`
+				text: `${n > 0 ? '+' : '−'}${Math.abs(n)}`,
+				why
 			}
 		];
 	}
 	private wins(s: number, k: (typeof KINDS)[number]): Step {
 		return this.step(s, `buy-${k}`, this.says(s, 'buy', `a ${KIND_NAME[k]}`), [
 			...this.card(s, [`[data-shop="staff:${k}"]`], paint.card({ kind: k }, this.t.root)),
-			...this.points(s)
+			...this.points(s, KIND_NAME[k])
 		]);
 	}
 	private recruits(s: number, a: PlayerView, b: PlayerView): Step {
@@ -288,8 +294,12 @@ class Telling {
 			? paint.card({ type: 'guest', cost: g.cost, bonus: g.bonus }, this.t.root)
 			: paint.cardBack(this.t.root);
 		const sub = g && g.bonus.type !== 'none' ? `Right away: ${bonusText(g.bonus)}.` : undefined;
-		const parts = [...this.card(s, [`[data-shop="guest:${got?.card}"]`], img), ...this.points(s)];
-		if (g?.bonus.type === 'thalers') parts.push(...this.flow(s, [matAt(s)], g.bonus.n, false, 300));
+		const parts = [
+			...this.card(s, [`[data-shop="guest:${got?.card}"]`], img),
+			...this.points(s, 'guest')
+		];
+		if (g?.bonus.type === 'thalers')
+			parts.push(...this.flow(s, [matAt(s)], g.bonus.n, false, 'guest', 300));
 		if (g?.bonus.type === 'monk' && b.monastery !== a.monastery)
 			parts.push(this.cue(s, 'taproom.step', 700), {
 				kind: 'ring',
@@ -318,7 +328,7 @@ class Telling {
 					card: true
 				})),
 				this.cue(s, 'taproom.noble', 300),
-				...this.points(s)
+				...this.points(s, n === 1 ? 'Noble' : 'Nobles')
 			],
 			{ ms: 1500 }
 		);
@@ -333,7 +343,7 @@ class Telling {
 			[
 				{ kind: 'stamp', at: 0, anchor: at[0], seat: s },
 				this.cue(s, 'taproom.build'),
-				...this.points(s)
+				...this.points(s, 'Noble')
 			],
 			{ focus: [at[0]], ms: 1300 }
 		);
@@ -346,7 +356,7 @@ class Telling {
 			[
 				{ kind: 'ring', at: 0, anchors: [tableAt(s, i)[0]], seat: s },
 				this.cue(s, 'taproom.door'),
-				...this.points(s)
+				...this.points(s, 'guest gone')
 			],
 			{ sub: 'The card leaves the deck for good.' }
 		);
@@ -471,7 +481,10 @@ class Telling {
 				s,
 				'opens',
 				you ? 'You serve now' : `${this.t.who(s)} serves now`,
-				[this.cue(s, 'taproom.door'), ...this.flow(s, tileAt(s, 'storage'), beer, true, 120)],
+				[
+					this.cue(s, 'taproom.door'),
+					...this.flow(s, tileAt(s, 'storage'), beer, true, 'Barbacks', 120)
+				],
 				{ sub: beer ? `Barbacks bring ${beer} Beer.` : undefined, ms: beer ? 1300 : 800 }
 			)
 		];

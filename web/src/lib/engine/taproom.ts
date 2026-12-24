@@ -114,7 +114,12 @@ export interface PublicView {
 	chosen: boolean[];
 	outcome: Place[] | null;
 	/** How the game went, once it is over (T11.2). */
-	tally: { worth: Worth[]; evenings: Evening[] } | null;
+	tally: {
+		worth: Worth[];
+		evenings: Evening[];
+		/** The faces of every card each seat ended with. */
+		cards: number[][];
+	} | null;
 }
 
 export interface PrivateView {

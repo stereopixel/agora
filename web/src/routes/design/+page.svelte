@@ -148,6 +148,7 @@
 		{ id: 'tp-finished', group: 'Taproom', name: 'Results' },
 		{ id: 'ml-first', group: 'Mainline', name: 'First tickets: keep at least 2' },
 		{ id: 'ml-opening', group: 'Mainline', name: 'Your turn, early' },
+		{ id: 'tp-ending', group: 'Taproom', name: 'The end, counted' },
 		{ id: 'ml-turn', group: 'Mainline', name: 'Your turn: take, build or draw' },
 		{ id: 'ml-second', group: 'Mainline', name: 'One more card to take' },
 		{ id: 'ml-tunnel', group: 'Mainline', name: 'A tunnel asks for more' },
@@ -851,7 +852,9 @@
 				/>
 			{/await}
 		{:else if screen.id.startsWith('tp-')}
-			{#await taproomRoom(screen.id.slice(3) as TaproomState) then rs}
+			{@const ends = screen.id === 'tp-ending'}
+			{#await taproomRoom(ends ? 'finished' : (screen.id.slice(3) as TaproomState)) then done}
+				{@const rs = ends && !counted ? beforeScoring(done) : done}
 				<TaproomTable
 					{rs}
 					act={async () => toast('In the prototype, moves go nowhere')}
