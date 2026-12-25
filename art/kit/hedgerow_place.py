@@ -21,6 +21,7 @@ BY_EYE = {
         "capercaillie": (0.16, 0.72), "tree-sparrow": (0.26, 0.72), "waxwing": (0.11, 0.72),
         "whooper-swan": (0.2, 0.72), "ringed-plover": (0.26, 0.66), "mute-swan": (0.19, 0.72),
         "spoonbill": (0.13, 0.7), "bearded-tit": (0.155, 0.72), "red-backed-shrike": (0.155, 0.7),
+        "smew": (0.28, 0.72), "sandwich-tern": (0.25, 0.72),
     }
 }  # fmt: skip
 #: Feet and tails may lie under the words.

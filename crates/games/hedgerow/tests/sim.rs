@@ -307,6 +307,12 @@ fn grab(sim: &Sim<Hedgerow>) -> serde_json::Value {
     })
 }
 
+/// Whether seat 0 can pay for a bird it holds.
+fn can_play(sim: &Sim<Hedgerow>) -> bool {
+    let p = sim.peer(0);
+    p.game.legal_actions(&p.private).iter().any(|a| matches!(a, Action::Play { .. }))
+}
+
 /// The name of the moment seat 0 is at, if `/design` shows it.
 fn moment(g: &Hedgerow) -> Option<&'static str> {
     let mine = g.active_seats().contains(0);
@@ -367,6 +373,7 @@ fn design_views() {
             while sim.step(&mut bots).expect("step") {
                 if let Some(k) = name(sim.game())
                     && !views.contains_key(k)
+                    && (k != "turn" || can_play(&sim))
                 {
                     views.insert(k.into(), grab(&sim));
                 }
